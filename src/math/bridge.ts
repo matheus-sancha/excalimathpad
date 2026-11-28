@@ -158,6 +158,7 @@ export function createBridge(math: MathJsInstance, parse: (text: string) => Math
       if (isOperatorNode(node) && PASSED.has(node.fn)) {
         const value = numeric(node)
         if (value !== null) {
+          if (Number.isNaN(value)) throw new Refusal('unsupported', node)
           if (!Number.isFinite(value)) throw new Refusal('tooLarge', node)
           return
         }
@@ -455,11 +456,12 @@ export function createBridge(math: MathJsInstance, parse: (text: string) => Math
           .map(({ factor }) => factor)
         // A number and the unit after it stay one literal, as typed (`250 MPa`).
         const product = sorted.reduce(
-          (left, right) => new math.OperatorNode('*', 'multiply', [left, right], isConstantNode(left) && isUnit(right)),
+          (left, right) => new math.OperatorNode('*', 'multiply', [left, right], isNumber(left) && isUnit(right)),
         )
         return negative ? new math.OperatorNode('-', 'unaryMinus', [product]) : product
       })
 
+    const isNumber = (node: MathNode): boolean => isConstantNode(node) || atomOf(node)?.kind === 'decimal'
     const isUnit = (node: MathNode): boolean =>
       atomOf(isOperatorNode(node) && node.fn === 'pow' ? node.args[0] : node)?.kind === 'unit'
     // Once, at the end: an atom's own node is never read again, even one named like a placeholder.

@@ -85,6 +85,14 @@ describe("the bridge's one fraction (spec section 9a, Formula results)", () => {
     expect(formula('b, F', 'q = 250 MPa * b / F')).toBe('250 MPa * b / F')
   })
 
+  it('keeps a decimal and the unit after it as one literal', () => {
+    expect(formula('b, F', 'q = 0.85 MPa * b / F')).toBe('0.85 MPa * b / F')
+  })
+
+  it('gives each atom its own node back once, even a symbol named like a placeholder', () => {
+    expect(formula('v2, v1', 'z = v1 / (v2 * v1^2)')).toBe('1 / (v2 * v1)')
+  })
+
   it('reads a declared name as a symbol even straight after a number', () => {
     expect(formula('s_x, s_y, t_xy', 's = 3 t_xy^2 / t_xy')).toBe('3 * t_xy')
   })
@@ -169,6 +177,11 @@ describe('what the bridge refuses (spec section 9a, How it is built, step 1)', (
     if (run.ok) return
     expect(run.reason).toBe('unsupported')
     expect(run.node.toString()).toBe(at)
+  })
+
+  it('refuses a number with no value as unsupported, not as too large', () => {
+    const run = refused('F', 'y = F * (0 / 0)')
+    expect(run.ok ? 'combined' : `${run.reason} at ${run.node.toString()}`).toBe('unsupported at 0 / 0')
   })
 
   it('refuses a refused form inside a call', () => {

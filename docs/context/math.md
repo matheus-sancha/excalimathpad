@@ -343,8 +343,8 @@ or a `Refused` (`unsupported` or `tooLarge`, with the node that stopped it); it 
 **`check`** runs first: anything but number constants, names, parentheses, `+ - * / ^`, unary
 signs and calls is refused, and so are `if` (`IF_FN`), an index (`INDEX_FN`) and a call of a
 declared symbol, anywhere in the tree, calls' arguments included. The size guard is there too: a
-numeric exponent past `MAX_EXPONENT` (1,000), alone or multiplied down nested powers, a number that
-isn't a finite double, or more than `MAX_NODES` (1,000) nodes; an integer nerdamer gives back that
+numeric exponent past `MAX_EXPONENT` (1,000), alone or multiplied down nested powers, an infinite
+number, or more than `MAX_NODES` (1,000) nodes (a number with no value, `0 / 0`, is unsupported); an integer nerdamer gives back that
 math.js can't hold exactly is refused as too large after the run. **Atoms:** every name becomes a
 placeholder `v1`, `v2`, … in order of first use, of a kind that decides its place in a product:
 `symbol` (declared, even after a number), `name` (in `order`), `unit` (a name after a number in an
@@ -356,8 +356,8 @@ parse leaves `v1/(v1*v2)` uncancelled. A sum reduces each term and takes the lea
 monomial denominators (exponents by atom, integer coefficients as `bigint`), else their product.
 **Back:** the halves are parsed with `parse`, `x^(1/2)` becomes `sqrt(x)`, an `abs` of a product of
 declared symbols' powers is dropped, each product is sorted (integer, decimals, `pi`, constants and
-units, names by `order`, then everything else in nerdamer's order) with a number and the unit after
-it kept implicit (`250 MPa`), and each placeholder gets its atom's node back, once. nerdamer is
+units, names by `order`, then everything else in nerdamer's order) with a number or a decimal and the
+unit after it kept implicit (`250 MPa`), and each placeholder gets its atom's node back, once. nerdamer is
 `nerdamer/core`'s `Expression.create`, `numerator()` and `denominator()` only; `bridge.test.ts`
 holds that the source calls nothing else and that every text sent holds only placeholders, numbers,
 operators, `sqrt` and nerdamer's own `abs`.
