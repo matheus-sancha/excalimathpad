@@ -580,8 +580,9 @@ async function pass(home, target) {
 
     // A failure's text: the chat made to fail as it draws, into its tab's notice.
     await tab.evaluate(() => (window.__breakChat = true))
+    // Constants, then the Math assistant, last (the eighth from the formula library release, section 8a).
     await tab.click('.sheet-sidebar .sheet-tab >> nth=4')
-    await tab.click('.sheet-sidebar .sheet-tab >> nth=6')
+    await tab.click('.sheet-sidebar .sheet-tab >> nth=7')
     const failedTab = await tab.locator('.sheet-panel__failed').first().getAttribute('title', { timeout: 5000 }).catch(() => null)
     row('the tab fails: its failure’s text carries no key', failedTab?.includes('The assistant tab failed') && !failedTab.includes(CANARY), failedTab)
     await tab.evaluate(() => (window.__breakChat = false))
