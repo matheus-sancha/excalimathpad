@@ -40,10 +40,18 @@ const panel = () => document.querySelector<HTMLElement>('.sheet-sidebar')!
 const show = (name: string) => fireEvent.mouseDown(within(panel()).getByRole('tab', { name }))
 
 describe('the Sheet panel in Português (0.6.0)', () => {
-  it('names its six tabs, and each tab’s words are Portuguese', async () => {
+  it('names its seven tabs, and each tab’s words are Portuguese', async () => {
     await openPanel('pt-BR')
     const tabs = within(panel()).getAllByRole('tab')
-    expect(tabs.map((tab) => tab.title)).toEqual(['Formato', 'Símbolos', 'Variáveis', 'Problemas', 'Constantes', 'Configurações'])
+    expect(tabs.map((tab) => tab.title)).toEqual([
+      'Formato',
+      'Símbolos',
+      'Variáveis',
+      'Problemas',
+      'Constantes',
+      'Fórmulas',
+      'Configurações',
+    ])
 
     // Format, nothing open.
     show('Formato')
@@ -75,6 +83,18 @@ describe('the Sheet panel in Português (0.6.0)', () => {
     fireEvent.change(within(panel()).getByRole('searchbox', { name: 'Filtrar constantes' }), { target: { value: 'vácuo' } })
     expect(within(panel()).getByText('Velocidade da luz no vácuo')).toBeInTheDocument()
     expect(within(panel()).queryByText('Constante de Planck')).toBeNull()
+
+    // Formulas (section 8a): the filter, the groups folded, a row and its opened words.
+    show('Fórmulas')
+    const formulas = await within(panel()).findByRole('searchbox', { name: 'Filtrar fórmulas' })
+    expect(formulas).toHaveAttribute('placeholder', 'Filtrar fórmulas')
+    const group = within(panel()).getByRole('button', { name: 'Propriedades de seção 1' })
+    expect(group).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(group)
+    fireEvent.click(within(panel()).getByRole('button', { name: /^Retângulo/ }))
+    const opened = within(panel()).getByRole('region', { name: 'Retângulo' })
+    expect(opened.querySelector('.sheet-formulas__inputs')!.textContent).toMatch(/^Entradas: /)
+    expect(within(opened).getByRole('button', { name: 'Colocar na folha' })).toBeInTheDocument()
 
     // Symbols: the groups and a hint in its hover, which the filter matches.
     show('Símbolos')

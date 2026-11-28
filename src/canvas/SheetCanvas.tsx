@@ -93,6 +93,8 @@ export interface SheetPanelSlot {
   settings?: ReactNode
   /** The built-in constants. */
   constants?: ReactNode
+  /** The formula library (section 8a, The Formulas tab): the tab after Constants. */
+  formulas?: ReactNode
   /**
    * The Math assistant (section 8, Math assistant, 0.7.0): the seventh tab and
    * its More tools item. Unset, there is neither.
@@ -414,6 +416,7 @@ export function SheetCanvas({
           variables: sheetPanel.variables,
           problems: sheetPanel.problemsTab,
           constants: sheetPanel.constants,
+          formulas: sheetPanel.formulas,
           settings: sheetPanel.settings,
           // Never on a phone's bottom sheet (section 8, Math assistant, Its place).
           assistant: phone ? undefined : sheetPanel.assistant,
@@ -642,8 +645,8 @@ function isShowing(open: { name: string; tab?: string } | null, tab: SheetPanelT
 /**
  * A tab's icon (section 8, from M4d), drawn like Excalidraw's own: Format a
  * letter over a rule, Symbols π, Variables x =, Problems a warning sign,
- * Constants ∞, Settings the sliders of Math settings, Math assistant a speech
- * bubble (0.7.0).
+ * Constants ∞, Formulas an open book (section 8a), Settings the sliders of
+ * Math settings, Math assistant a speech bubble (0.7.0).
  */
 function TabIcon({ tab }: { tab: SheetPanelTab }) {
   if (tab === 'settings') return <SettingsIcon />
@@ -654,6 +657,7 @@ function TabIcon({ tab }: { tab: SheetPanelTab }) {
     problems: 'M12 4.5l8.5 15h-17zM12 10v4.5M12 17v.01',
     constants:
       'M12 12c-2-2.5-3.5-3.5-5.5-3.5a3.5 3.5 0 0 0 0 7c2 0 3.5-1 5.5-3.5s3.5-3.5 5.5-3.5a3.5 3.5 0 0 1 0 7c-2 0-3.5-1-5.5-3.5z',
+    formulas: 'M12 7c-1.8-1.4-4.3-2-7.5-2v12.5c3.2 0 5.7.6 7.5 2 1.8-1.4 4.3-2 7.5-2V5c-3.2 0-5.7.6-7.5 2zM12 7v12.5',
     assistant: 'M6.5 5h11a2.5 2.5 0 0 1 2.5 2.5v6a2.5 2.5 0 0 1-2.5 2.5H12l-4.5 3.5V16h-1A2.5 2.5 0 0 1 4 13.5v-6A2.5 2.5 0 0 1 6.5 5z',
   }
   return (

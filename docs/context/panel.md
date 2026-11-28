@@ -140,8 +140,30 @@ under its condition for the same reason (M4e, #198: every tab is usable at
 `panelMemory.ts` is the `PanelMemory` port for the open/closed state and,
 from M4e (#198), the panel's width (`rememberedWidth`, `rememberWidth`; a
 second key in `localStorage` on the web, given by `src/main.tsx`;
-`sheetPanelWidth` in the plugin's `data.json`). The memory keeps what it is
-told; `SheetCanvas` brings a remembered width into range. The frame the tabs
+`sheetPanelWidth` in the plugin's `data.json`) and, from the formula library
+release (#373), the Formulas tab's open groups (`rememberedFormulaGroups`,
+`rememberFormulaGroups`: a JSON list of group ids in a third key on the web,
+`formulaGroups` in `data.json`; anything but a list of strings reads as none,
+`formulaGroupsOf`). The memory keeps what it is
+told; `SheetCanvas` brings a remembered width into range.
+**The Formulas tab** (spec section 8a, The Formulas tab, #373;
+`FormulasTab.tsx`): the filter box (drawn; matching is its own ticket), the
+`mine` slot, then the seven groups of `FORMULA_ENTRIES` (`formulaGroups` in
+`formulasTab.ts`, pure), each a header with its count that folds, read from the
+memory once as the tab mounts and told it at each fold (`FormulaGroupMemory`,
+the part of `PanelMemory` it needs; App passes its own). A row is the entry's
+name and description (`entryWords`, `src/text/words.ts`); one row is open at a
+time (`openRow`), and folding its group closes it. Opened, `formulaRowView`
+gives every result's line as the engine typesets it (`evaluateSheet` over
+`formulaLines`, once per entry), each drawn in display style in its own
+`.sheet-formulas__formula` box that scrolls sideways at full size, then the
+input names, the source (`panel.formulas`), the `figure` slot and Place on
+sheet, a no-focus button that hands `onPlace(entry)` to App and is dimmed
+while App passes none. The `footer` slot comes last. Its presses keep an open
+line by the panel's rule (`App.test.tsx`); `FormulasTab.test.tsx` holds the
+folding, its memory and the opened row; `scripts/panel-run.mjs` the layout at
+280 and 320 px in both languages, the opened Rectangle row and a wide
+formula's sideways scroll. The frame the tabs
 are drawn in, the icon tabs, each tab's heading and the drag handle are the
 canvas's ([canvas](canvas.md)). `SettingsTab.tsx`
 edits the unit system, Custom's kind → unit table (each kind named by the

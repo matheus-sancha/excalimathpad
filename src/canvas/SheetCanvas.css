@@ -348,6 +348,19 @@
   background: var(--default-bg-color);
 }
 
+/* Too narrow for every tab at 40 px and Close inside the frame (seven tabs at
+   320 px, section 8a): the frame goes, the tabs and Close keep their 40 px
+   (`tight` in BottomSheet.tsx, whose FRAME mirrors the padding, gap and border above). */
+.excalidraw .sheet-bottom__bar.is-tight {
+  gap: 0;
+  padding-inline: 0;
+}
+
+.excalidraw .sheet-bottom__bar.is-tight .sheet-bottom__tabs {
+  padding: 0;
+  border-width: 0;
+}
+
 /* Buttons for a finger are at least 40 px (section 8, On a phone). */
 .excalidraw .sheet-bottom .sheet-tab {
   position: relative;

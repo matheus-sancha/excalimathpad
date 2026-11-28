@@ -7,10 +7,12 @@ import { constantSuggestions, functionSuggestions, unitSuggestions } from '../ov
 import { listConstants } from '../math/evaluate.ts'
 import { en } from '../text/en.ts'
 import { ptBR } from '../text/ptBR.ts'
+import { SHEET_PANEL_TABS } from '../canvas/panelPresses.ts'
 import { QUICK_KEYS } from './quickKeys.ts'
 import { elementLabel, problemRows, variableGroups } from './sheetPanel.ts'
 import { evaluateSheet } from '../math/evaluate.ts'
-import { entryWords, wordProblems } from '../test/formulaCheck.ts'
+import { wordProblems } from '../test/formulaCheck.ts'
+import { entryWords } from '../text/words.ts'
 
 /**
  * The Sheet panel's catalogues in both text tables (docs/spec-v1.md section
@@ -46,6 +48,13 @@ describe.each(Object.entries(TABLES))('the %s table', (_, w) => {
 
   it('names every quick key', () => {
     for (const key of QUICK_KEYS) expect(w.panel.keys[key.name], key.label).toMatch(/\S/)
+  })
+
+  // The Formulas tab's own words (section 8a, The Formulas tab; section 13, Formula library).
+  it('names every tab, the Formulas tab among them, and words that tab', () => {
+    for (const tab of SHEET_PANEL_TABS) expect(w.panel.tabs[tab], tab).toMatch(/\S/)
+    expect(Object.keys(w.panel.formulas).sort()).toEqual(['filter', 'inputs', 'place', 'source'])
+    for (const [key, word] of Object.entries(w.panel.formulas)) expect(word, key).toMatch(/\S/)
   })
 
   // The book check's words (section 8a, The book check, item 5).
@@ -104,6 +113,19 @@ describe('the panel’s words in Português (0.6.0)', () => {
     expect(unitSuggestions(ptBR).find((item) => item.name === 'V')?.detail).toBe('Elétrica')
     const c = constantSuggestions(listConstants(), ptBR).find((item) => item.name === 'c')
     expect(c?.detail).toMatch(/^Velocidade da luz no vácuo · /)
+  })
+
+  it('words the Formulas tab as section 13 has it', () => {
+    expect([ptBR.panel.tabs.formulas, ptBR.panel.formulas.filter, ptBR.panel.formulas.place]).toEqual([
+      'Fórmulas',
+      'Filtrar fórmulas',
+      'Colocar na folha',
+    ])
+    expect([en.panel.tabs.formulas, en.panel.formulas.filter, en.panel.formulas.place]).toEqual([
+      'Formulas',
+      'Filter formulas',
+      'Place on sheet',
+    ])
   })
 
   it('carries each count’s plural in the Rules list', () => {

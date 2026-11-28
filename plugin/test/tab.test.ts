@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, onTestFinished } from 'vitest'
 import { isOffered, notices, Platform, runCommand, type Command, type WorkspaceLeaf } from './obsidian.ts'
 import { DEFAULT_SETTINGS, writeSheet } from '../../src/file/sheetFormat.ts'
@@ -133,6 +133,54 @@ describe('the panel’s width (section 8, M4e, #198: per device, in data.json, n
     await openPanel(odd, leaf)
     fireEvent.keyDown(handleIn(leaf), { key: 'ArrowLeft' })
     expect(odd.recorded.dataJson).toEqual({ sheetPanel: false, sheetPanelWidth: 336 })
+  })
+})
+
+describe('the Formulas tab’s open groups (section 8a, The Formulas tab: per device, in data.json, never in the file)', () => {
+  const formulasIn = async (vault: Vault, leaf: WorkspaceLeaf) => {
+    vault.app.workspace.setActiveLeaf(leaf)
+    await act(() => runCommand(command(vault, 'toggle-math-settings')))
+    await waitFor(() => expect(panelIn(leaf)).not.toBeNull())
+    const panel = panelIn(leaf) as HTMLElement
+    fireEvent.mouseDown(within(panel).getByRole('tab', { name: 'Formulas' }))
+    await waitFor(() => expect(within(panel).getByRole('heading', { name: 'Formulas' })).toBeInTheDocument())
+    return panel
+  }
+  const headerIn = (panel: HTMLElement, name: RegExp) => within(panel).getByRole('button', { name })
+
+  it('remembers the groups opened in data.json, beside the rest, and never writes the file', async () => {
+    const vault = await setUp({ theme: 'dark', sheetPanel: false })
+    const leaf = await openTab(vault, A)
+    const panel = await formulasIn(vault, leaf)
+    expect(headerIn(panel, /^Section properties/)).toHaveAttribute('aria-expanded', 'false')
+
+    fireEvent.click(headerIn(panel, /^Section properties/))
+    fireEvent.click(headerIn(panel, /^Buckling/))
+
+    expect(vault.recorded.dataJson).toEqual({
+      theme: 'dark',
+      sheetPanel: false,
+      formulaGroups: ['sectionProperties', 'buckling'],
+    })
+    await act(() => (leaf.view as unknown as { save: () => Promise<void> }).save())
+    expect(vault.app.vault.writes).toEqual([])
+    // A tab opened after it shows them open.
+    const other = await formulasIn(vault, await openTab(vault, B))
+    expect(headerIn(other, /^Buckling/)).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('opens the remembered groups after a restart, and drops a value that isn’t a list of names', async () => {
+    const vault = await setUp({ formulaGroups: ['stress'] })
+    const panel = await formulasIn(vault, await openTab(vault, A))
+    expect(headerIn(panel, /^Stress/)).toHaveAttribute('aria-expanded', 'true')
+    expect(headerIn(panel, /^Section properties/)).toHaveAttribute('aria-expanded', 'false')
+    await act(() => open.splice(0)[0].detach())
+
+    const odd = await setUp({ formulaGroups: 'stress', sheetPanel: false })
+    const oddPanel = await formulasIn(odd, await openTab(odd, A))
+    expect(headerIn(oddPanel, /^Stress/)).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(headerIn(oddPanel, /^Stress/))
+    expect(odd.recorded.dataJson).toEqual({ sheetPanel: false, formulaGroups: ['stress'] })
   })
 })
 

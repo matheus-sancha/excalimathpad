@@ -19,7 +19,8 @@ what to read for an issue and where to write.
 - `index.html` → `src/main.tsx` — the web app's entry; mounts `App` with the
   browser's ports: the file pickers, the IndexedDB recovery copy and the
   per-browser memory (`localStorage`: the panel open or closed, its width,
-  from 0.5.0 the language, and the Math assistant's setup, 0.7.0).
+  from 0.5.0 the language, the Math assistant's setup, 0.7.0, and the
+  Formulas tab's open groups, section 8a).
 - `plugin/main.ts` — the plugin's entry (section 12a), built by
   `esbuild.plugin.mjs` into `dist-plugin/` (`main.js`, `styles.css`, a copy of
   the root `manifest.json`). `tsconfig.plugin.json` type-checks `plugin/`.
@@ -119,7 +120,7 @@ an issue touches that module ([`CLAUDE.md`](CLAUDE.md) has the reading route).
   elements at build time, and its dialog. Depends on: nothing.
   [`docs/context/guide.md`](docs/context/guide.md)
 - **panel** (`src/panel/`) — the Sheet panel's tabs, drawn inside Excalidraw's sidebar:
-  Variables with its rename form, Problems, Format with its Rules list, Symbols, Constants and Settings.
+  Variables with its rename form, Problems, Format with its Rules list, Symbols, Constants, Formulas and Settings.
   Depends on: math, overlay (KaTeX), print. [`docs/context/panel.md`](docs/context/panel.md)
 - **print** (`src/print/`) — the print pages (spec section 11): `printPages`, one pure function
   from the scene's boxes, the overlay's measured rows (`printRows`) and the Page to the pages and

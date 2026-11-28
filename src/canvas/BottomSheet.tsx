@@ -27,7 +27,11 @@ export interface BottomSheetTab {
  * The active tab shows its name only if it fits (0.6.0, section 8): the room
  * the other icons and Close leave in the row, measured as it is laid out
  * (`nameFits`); otherwise it shows its icon alone, like the others, and every
- * tab stays a 40 px target. Its words are the text table's (`panel`).
+ * tab stays a 40 px target. Where the bar is too narrow for every tab at
+ * 40 px and Close inside its frame (seven tabs on a 320 px phone, from the
+ * formula library release), it drops the frame (`is-tight`): no side padding,
+ * no gap, no pill padding or border, so the tabs stay 40 px and Close stays
+ * (`tight`). Its words are the text table's (`panel`).
  */
 export function BottomSheet({
   tabs,
@@ -53,6 +57,17 @@ export function BottomSheet({
   const { panel } = useWords()
   const row = useRef<HTMLDivElement>(null)
   const [named, setNamed] = useState(true)
+  const [narrow, setNarrow] = useState(false)
+  useLayoutEffect(() => {
+    if (!box) return
+    const measure = () => setNarrow(tight(box.clientWidth, tabs.length))
+    measure()
+    const Observer = box.ownerDocument.defaultView?.ResizeObserver
+    if (!Observer) return
+    const observer = new Observer(measure)
+    observer.observe(box)
+    return () => observer.disconnect()
+  }, [box, tabs.length])
   useLayoutEffect(() => {
     const tabRow = row.current
     if (!tabRow) return
@@ -75,7 +90,7 @@ export function BottomSheet({
       <div className="sheet-sidebar__keys" onKeyDown={(event) => event.stopPropagation()}>
         {offer}
         {quickKeys}
-        <div className="sheet-bottom__bar">
+        <div className={`sheet-bottom__bar${narrow ? ' is-tight' : ''}`}>
           <div
             ref={row}
             className={`sheet-bottom__tabs${named ? '' : ' is-icons'}`}
@@ -122,6 +137,24 @@ export function BottomSheet({
 /** A tab's least width in the row, a finger's target (40 px), and the room kept each side of the active tab's face. */
 const TAB_LEAST = 40
 const PILL_PADDING = 4
+
+/**
+ * The bar's frame, as `SheetCanvas.css` draws it: its side padding (8 px each
+ * side), the gap before Close (4 px), and the tab row's padding (2 px) and
+ * border (1 px) each side. Close is 40 px, as a tab is.
+ */
+const FRAME = 2 * 8 + 4 + 2 * (2 + 1)
+const CLOSE = 40
+
+/**
+ * Whether a sheet `width` px wide is too narrow for `count` tabs at 40 px and
+ * Close inside the bar's frame (section 8a, The Formulas tab: seven tabs and ✕
+ * in 320 px). Read from the sheet's own width, which the frame doesn't change,
+ * so dropping the frame never undoes itself. A sheet not laid out (jsdom) keeps it.
+ */
+function tight(width: number, count: number): boolean {
+  return width > 0 && width < count * TAB_LEAST + CLOSE + FRAME
+}
 
 /**
  * Whether the active tab's name fits its row (section 8, On a phone, 0.6.0):

@@ -3349,8 +3349,13 @@ the set: Wikipedia (CC BY-SA) and OpenStax (CC BY-NC-SA) don't fit the repositor
 - **An icon tab after Constants:** Format, Symbols, Variables, Problems, Constants, **Formulas**
   (`Fórmulas`), Settings, Math assistant. Its icon is an **open book**, a line drawing like the
   other tabs' icons. Eight tabs are about 26.2 px each at 320 px and 21.1 px at
-  280 px (measured on the prototype). On a phone the bottom sheet, which has no Math assistant tab,
-  shows seven 40 px icons and ✕: 320 px.
+  280 px (measured on the prototype), and 30.6 px in a floating panel at 320 px (measured in
+  Chromium, #373). On a phone the bottom sheet, which has no Math assistant tab,
+  shows seven 40 px icons and ✕: 320 px. **The bar's frame goes where that is tight:** its side
+  padding, the gap before ✕, and the tab row's padding and border need 26 px more, so on a phone
+  narrower than 346 px the bar draws none of them, and the tabs and ✕ keep their 40 px. A wider
+  phone keeps the frame; at 360 px no tab's name fits beside the other six, so the active tab shows
+  its icon alone, as any tab whose name doesn't fit does.
 - **The tab, top to bottom:**
   1. Its heading, as every tab has, and a filter box, "Filter formulas" (`Filtrar fórmulas`).
   2. **My formulas** (`Minhas fórmulas`), first. It folds like a group and starts open. A row shows
@@ -3573,7 +3578,12 @@ block's input lines with one `symbols` line.
 - **Size:** the entries, their words, about 80 to 100 kB of SVGs (estimated) and the storage code
   land in **one measured raise of `BUDGET`**, in the release's issue, as [section 12a](#releases)
   says. About 0.4 MB is left under the 5,000,000-byte cap after the Excalidraw upgrade and
-  nerdamer, shared with whatever is queued first after 1.0.0.
+  nerdamer, shared with whatever is queued first after 1.0.0. **A ticket built before then that
+  takes `main.js` over `BUDGET` raises it by an interim step,** to the next 5,000 bytes above what it
+  measures, said so beside the number, so its pull request passes `npm run check`; the release's
+  raise is still measured from the whole bundle and replaces every interim step (the Formulas tab,
+  [#373](https://github.com/matheus-sancha/excalimathpad/issues/373): 3,591,620 to 3,596,714 bytes,
+  `BUDGET` 3,600,000).
 
 ### Not in the library release
 
@@ -6978,6 +6988,17 @@ The table of the tickets this spec came from, and the sections each fed, is in [
 Each section above ends with its own tickets.
 
 ## Changes since agreed
+
+- 2026-11-28, [section 8a](#the-release), for the formula library release
+  ([#373](https://github.com/matheus-sancha/excalimathpad/issues/373), chosen by Matheus while it was
+  built): **a ticket before the release may raise `BUDGET` by an interim step.** "One measured raise
+  of `BUDGET`, in the release's issue" left the tickets before it no room: the Formulas tab took
+  `main.js` 1,714 bytes over the budget, so `npm run check` failed. Each such ticket raises it to the
+  next 5,000 bytes above what it measures and says so; the release's raise is still the one measured
+  from the whole bundle.
+  **The phone's bottom sheet drops its frame below 346 px.** "Seven 40 px icons and ✕: 320 px" left
+  out the bar's frame (26 px), so at 320 px the tabs ran out of their row; there the bar now draws
+  no padding, gap or border, and every target keeps its 40 px.
 
 - 2026-11-28, [section 8](#sheet-panel), for the formula
   library release after 1.0.0 (the map

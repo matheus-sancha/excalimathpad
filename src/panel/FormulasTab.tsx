@@ -1,0 +1,188 @@
+import { useState, type MouseEvent, type ReactNode } from 'react'
+import { FORMULA_ENTRIES, type FormulaEntry } from '../math/formulas.ts'
+import { texToHtml, useKatexReady } from '../overlay/katex.ts'
+import { entryWords, useWords } from '../text/words.ts'
+import { formulaGroups, formulaRowView, type FormulaRowLine } from './formulasTab.ts'
+import type { PanelMemory } from './panelMemory.ts'
+
+/** Where the open groups are remembered, per device and never in the file (section 8a): `PanelMemory` is one. */
+export type FormulaGroupMemory = Pick<PanelMemory, 'rememberedFormulaGroups' | 'rememberFormulaGroups'>
+
+export interface FormulasTabProps {
+  /** Read once as the tab mounts; told the open groups at each fold or unfold. */
+  memory: FormulaGroupMemory
+  /** Place on sheet (section 8a, Placing an entry). Unset, the button is drawn dimmed and does nothing. */
+  onPlace?: (entry: FormulaEntry) => void
+  /** My formulas, first, above the seven groups (section 8a, My formulas). */
+  mine?: ReactNode
+  /** An opened built-in row's figure, after its source (section 8a, Figures). */
+  figure?: (entry: FormulaEntry) => ReactNode
+  /** The pinned footer, under the list (section 8a, The Formulas tab, item 5). */
+  footer?: ReactNode
+  /** The built-in set; the tests give their own. */
+  entries?: readonly FormulaEntry[]
+}
+
+/**
+ * The Formulas tab (docs/spec-v1.md section 8a, The Formulas tab): the filter
+ * box, then the slot for My formulas, then the seven groups of built-in
+ * entries, each a header with its count, folded until the user opens it, with
+ * the open groups remembered through `memory`. A row shows the entry's name and
+ * description in the language shown; opened, every result's formula typeset,
+ * one per row (each scrolls sideways in its own box), the input names, the
+ * source, the figure's slot, then Place on sheet. One row is open at a time.
+ *
+ * The filter is a typed field and takes the keyboard, so it leaves an open
+ * line; every other press here keeps it (section 8, Sheet panel): the panel's
+ * `keepPanelPresses` prevents its `mousedown`, and Place on sheet, which acts
+ * on the line, is a no-focus button besides.
+ */
+export function FormulasTab({ memory, onPlace, mine, figure, footer, entries = FORMULA_ENTRIES }: FormulasTabProps) {
+  const [filter, setFilter] = useState('')
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(memory.rememberedFormulaGroups() ?? []))
+  const [openRow, setOpenRow] = useState<string | null>(null)
+  const katexReady = useKatexReady()
+  const w = useWords()
+  const groups = formulaGroups(entries)
+
+  const toggleGroup = (id: string, folding: boolean) => {
+    const next = new Set(open)
+    if (folding) next.delete(id)
+    else next.add(id)
+    setOpen(next)
+    memory.rememberFormulaGroups([...next])
+    // A row folded out of sight is no longer the open one.
+    if (folding && entries.some((entry) => entry.id === openRow && entry.group === id)) setOpenRow(null)
+  }
+
+  return (
+    <div className="sheet-panel sheet-formulas">
+      <input
+        className="sheet-panel__filter"
+        // Not `type="search"`: Excalidraw counts only text, number and password
+        // inputs as fields, and runs its shortcuts on keys from any other.
+        type="text"
+        role="searchbox"
+        placeholder={w.panel.formulas.filter}
+        aria-label={w.panel.formulas.filter}
+        value={filter}
+        onChange={(event) => setFilter(event.target.value)}
+      />
+      {mine}
+      {groups.map((group) => {
+        const name = w.formulas.groups[group.id]
+        const unfolded = open.has(group.id)
+        return (
+          <section key={group.id} className="sheet-formulas__group" aria-label={name}>
+            <h3 className="sheet-panel__group-label">
+              <button
+                type="button"
+                className="sheet-formulas__header"
+                aria-expanded={unfolded}
+                onClick={() => toggleGroup(group.id, unfolded)}
+              >
+                <span className="sheet-formulas__fold" aria-hidden="true">
+                  {unfolded ? '▾' : '▸'}
+                </span>
+                <span className="sheet-formulas__group-name">{name}</span>{' '}
+                <span className="sheet-formulas__count">{group.entries.length}</span>
+              </button>
+            </h3>
+            {unfolded && (
+              <ul className="sheet-panel__list">
+                {group.entries.map((entry) => {
+                  const own = entryWords(w, entry.id)
+                  const opened = openRow === entry.id
+                  return (
+                    <li key={entry.id} className="sheet-formulas__entry">
+                      <button
+                        type="button"
+                        className="sheet-formulas__row"
+                        aria-expanded={opened}
+                        onClick={() => setOpenRow(opened ? null : entry.id)}
+                      >
+                        <span className="sheet-formulas__name">{own?.name ?? entry.id}</span>
+                        {own && <span className="sheet-formulas__description">{own.description}</span>}
+                      </button>
+                      {opened && (
+                        <OpenedRow
+                          entry={entry}
+                          label={own?.name ?? entry.id}
+                          katexReady={katexReady}
+                          figure={figure?.(entry)}
+                          onPlace={onPlace}
+                        />
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </section>
+        )
+      })}
+      {footer}
+    </div>
+  )
+}
+
+/** An opened built-in row: its formulas, its inputs' names, its source, its figure, then Place on sheet. */
+function OpenedRow({
+  entry,
+  label,
+  katexReady,
+  figure,
+  onPlace,
+}: {
+  entry: FormulaEntry
+  label: string
+  katexReady: boolean
+  figure: ReactNode
+  onPlace?: (entry: FormulaEntry) => void
+}) {
+  const w = useWords().panel.formulas
+  const view = formulaRowView(entry)
+  return (
+    <div className="sheet-formulas__opened" role="region" aria-label={label}>
+      {view.formulas.map((line) => (
+        // Its own box scrolls sideways when the formula is wider than the row (section 8a, item 4).
+        <div key={line.name} className="sheet-formulas__formula" data-name={line.name}>
+          <Typeset line={line} katexReady={katexReady} display />
+        </div>
+      ))}
+      <p className="sheet-formulas__meta sheet-formulas__inputs">
+        {w.inputs}:{' '}
+        {view.inputs.map((line, index) => (
+          <span key={line.name} data-name={line.name}>
+            {index > 0 && ', '}
+            <Typeset line={line} katexReady={katexReady} />
+          </span>
+        ))}
+      </p>
+      <p className="sheet-formulas__meta sheet-formulas__source">
+        {w.source}: {entry.source}
+      </p>
+      {figure}
+      <button
+        type="button"
+        className={`sheet-formulas__place${onPlace ? '' : ' is-dimmed'}`}
+        aria-disabled={onPlace ? undefined : true}
+        // A no-focus button (section 14): it acts on the open line, which keeps the keyboard.
+        tabIndex={-1}
+        onMouseDown={(event: MouseEvent) => event.preventDefault()}
+        onClick={() => onPlace?.(entry)}
+      >
+        {w.place}
+      </button>
+    </div>
+  )
+}
+
+/**
+ * A line as KaTeX sets it, or its code until KaTeX has loaded (or can't set it).
+ * A formula is set in display style, so a fraction is full size, on its row.
+ */
+function Typeset({ line, katexReady, display = false }: { line: FormulaRowLine; katexReady: boolean; display?: boolean }) {
+  const html = katexReady ? texToHtml(display ? `\\displaystyle ${line.tex}` : line.tex) : null
+  return html === null ? <code>{line.code}</code> : <span dangerouslySetInnerHTML={{ __html: html }} />
+}

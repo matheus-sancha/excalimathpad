@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { en, type Words } from './en.ts'
+import { en, type FormulaWords, type Words } from './en.ts'
 import { ptBR } from './ptBR.ts'
 
 /**
@@ -23,6 +23,11 @@ const TABLES: Record<SheetLanguage, Words> = { en, 'pt-BR': ptBR }
 
 let shown: SheetLanguage = 'en'
 const listeners = new Set<() => void>()
+
+/** A built-in formula entry's words in a table, by the entry's id (section 8a, An entry), if it has any. */
+export function entryWords(words: Words, id: string): FormulaWords | undefined {
+  return (words.formulas.entries as Readonly<Record<string, FormulaWords | undefined>>)[id]
+}
 
 /** The table of one language, for what is worded before any sheet shows (the plugin's `onload`). */
 export function wordsFor(language: SheetLanguage): Words {

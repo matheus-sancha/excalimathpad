@@ -56,6 +56,8 @@ function fakePanelMemory({ open = false as boolean | null, width = null as numbe
     rememberOpen: (next: boolean) => void remembered.push(next),
     rememberedWidth: () => width,
     rememberWidth: (next: number) => void widths.push(next),
+    rememberedFormulaGroups: () => null,
+    rememberFormulaGroups: () => {},
   }
 }
 
@@ -346,9 +348,10 @@ describe('App', () => {
         'Variables',
         'Problems',
         'Constants',
+        'Formulas',
         'Settings',
       ])
-      expect(tabs.map((tab) => tab.title)).toEqual(['Format', 'Symbols', 'Variables', 'Problems', 'Constants', 'Settings'])
+      expect(tabs.map((tab) => tab.title)).toEqual(['Format', 'Symbols', 'Variables', 'Problems', 'Constants', 'Formulas', 'Settings'])
       for (const tab of tabs) expect(tab.querySelector('svg')).not.toBeNull()
       // Each tab is named by its label, read on every tab, shown on the active one only.
       expect(screen.getByRole('tab', { name: 'Problems' })).toBe(tabs[3])
@@ -613,6 +616,34 @@ describe('App', () => {
         expect(within(panel() as HTMLElement).queryByRole('region', { name: 'Greek' })).toBeNull()
       })
 
+      it('a press on a Formulas group, a row or Place on sheet keeps the line open (section 8a)', async () => {
+        await start()
+        await editLine()
+        await waitFor(() => expect(selected()).toBe('Format'))
+        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Formulas' }))
+        await waitFor(() => expect(selected()).toBe('Formulas'))
+        const inPanel = (name: string | RegExp) => within(panel() as HTMLElement).getByRole('button', { name })
+        const press = (button: HTMLElement) => {
+          fireEvent.pointerDown(button)
+          const down = createEvent.mouseDown(button)
+          fireEvent(button, down)
+          fireEvent.click(button)
+          return down
+        }
+
+        expect(press(inPanel(/^Section properties/)).defaultPrevented).toBe(true)
+        expect(press(inPanel(/^Rectangle/)).defaultPrevented).toBe(true)
+        expect(within(panel() as HTMLElement).getByRole('region', { name: 'Rectangle' })).toBeInTheDocument()
+        expect(press(inPanel('Place on sheet')).defaultPrevented).toBe(true)
+
+        expect(selected()).toBe('Formulas')
+        expect(lineField()).toHaveValue('x = 1 m + 1 s')
+        expect(lineField()).toHaveFocus()
+        // The control: the filter is a typed field, and takes the keyboard (section 8).
+        const filter = screen.getByRole('searchbox', { name: 'Filter formulas' })
+        expect(press(filter).defaultPrevented).toBe(false)
+      })
+
       it('stays closed when closed during the edit, until the next edit', async () => {
         await start()
         await editLine()
@@ -761,7 +792,7 @@ describe('App', () => {
         expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument()
         expect(screen.queryByRole('heading', { name: 'Variables' })).toBeNull()
         // Each tab keeps its name as its tooltip and its accessible name.
-        expect(screen.getAllByRole('tab').map((tab) => tab.getAttribute('title'))).toEqual(['Format', 'Symbols', 'Variables', 'Problems', 'Constants', 'Settings'])
+        expect(screen.getAllByRole('tab').map((tab) => tab.getAttribute('title'))).toEqual(['Format', 'Symbols', 'Variables', 'Problems', 'Constants', 'Formulas', 'Settings'])
       })
     })
 
@@ -874,6 +905,7 @@ describe('App', () => {
     it.each([
       ['Variables', 'Filter names'],
       ['Constants', 'Filter constants'],
+      ['Formulas', 'Filter formulas'],
     ])("the %s filter keeps its keys from Excalidraw's shortcuts (#99)", async (tab, label) => {
       renderApp({ initialElements: sampleSheet() })
       await ready()
