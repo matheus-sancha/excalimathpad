@@ -10,6 +10,7 @@ import { readdir, readFile, stat } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PROVIDERS } from '../src/assistant/providers.ts'
+import { featureOn } from '../featureSwitches.ts'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -172,9 +173,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     for (const problem of problems) console.error(`  - ${problem}`)
     process.exit(1)
   }
-  console.log(
-    'Bundle audit passed: three files, each under 5,000,000 bytes and within its budget. ' +
-      `The only hosts reached are ${new Intl.ListFormat('en').format(PROVIDER_HOSTS)}, ` +
-      "the Math assistant's built-in providers, on a press; every other host is named, never reached.",
-  )
+  // The reached list follows the form audited (#420): a release build has the Math assistant off
+  // until 0.7.0, so its providers' hosts are named in the bundle but nothing reaches them.
+  const reached = featureOn('assistant', process.env, true)
+    ? `The only hosts reached are ${new Intl.ListFormat('en').format(PROVIDER_HOSTS)}, the Math assistant's built-in providers, on a press; every other host is named, never reached.`
+    : "No host is reached: the Math assistant is off in this build (featureSwitches.ts), so its providers' hosts are named, never reached, as every other host is."
+  console.log('Bundle audit passed: three files, each under 5,000,000 bytes and within its budget. ' + reached)
 }

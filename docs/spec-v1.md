@@ -4797,7 +4797,8 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   `main` shows testers nothing half-built. The switch is on in dev and in the tests, and an
   environment variable turns it on in any build. The Playwright runs check the form the build was
   made in: in CI that is the release form, so a switch left on fails the run. The switches are
-  listed in `featureSwitches.ts`: the formula library ([section 8a](#8a-formula-library)) now,
+  listed in `featureSwitches.ts`: the Math assistant ([section 8](#math-assistant), until #314
+  ships it in `0.7.0`; #420) and the formula library ([section 8a](#8a-formula-library)) now,
   and each later feature as its first ticket merges.
 - **Before Publish,** Matheus ticks the draft's checklist, kept also in `CONTRIBUTING.md`: install
   the three files in a test vault (by hand or with BRAT), open a sheet, type a line and see its
@@ -6119,8 +6120,13 @@ working key while this was specified.
   built (#306): both builds define it from `EXCALIMATHPAD_ASSISTANT` in the build's own
   environment, on only when that reads `on`, so a developer's build can have the assistant
   before it is proved and nothing in a built home can change it. Turned on by #312, with the
-  assistant run: every build is on unless its environment reads `off`, which only a
-  developer's build sets.
+  assistant run, in every build unless its environment read `off`. **Off again in a release
+  build from 2026-11-28 (#420),** so `0.6.0`, cut from `main`, ships without 0.7.0's chat: the
+  switch is one of the unfinished features' switches ([section 12a](#releases)), off in a release
+  build and on in dev and the tests, and `EXCALIMATHPAD_ASSISTANT=on` turns it on in any build.
+  The assistant run builds that form itself when the build it finds has it off. `0.7.0`'s last
+  issue (#314) removes the switch, with the README's Privacy section and the description of
+  [Listing](#listing).
 - **A source test** (beside `plugin/test/boundary.test.ts`, which already reads every file
   in `src/`) fails when `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource` or
   `sendBeacon` is named in `src/` anywhere but `src/main.tsx`, or when `fetch` or
@@ -7120,6 +7126,14 @@ The table of the tickets this spec came from, and the sections each fed, is in [
 Each section above ends with its own tickets.
 
 ## Changes since agreed
+
+- 2026-11-28, [sections 12a](#releases) and [14](#14-engineering-constraints), Off until it is
+  proved ([#420](https://github.com/matheus-sancha/excalimathpad/issues/420), decided on
+  [What does 0.6.0 ship, and on which date?](https://github.com/matheus-sancha/excalimathpad/issues/415)):
+  **the Math assistant is off in a release build until `0.7.0`.** #312 had turned it on in every
+  build, so `0.6.0` cut from `main` would have shipped the chat. It is now an unfinished feature's
+  switch in `featureSwitches.ts`, on in dev and the tests; `manifest.json`'s description and the
+  README's first line are the offline ones again until #314.
 
 - 2026-11-28, [sections 1](#1-what-v1-is-and-what-it-isnt), [8](#math-assistant), [8a](#the-release),
   [9a](#9a-formulas-with-symbols), [12](#12-offline-pwa), [12a](#releases) and

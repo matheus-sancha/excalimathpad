@@ -111,19 +111,34 @@ const ONLY = process.env.PANEL_RUN_ONLY
  * `EXCALIMATHPAD_FORMULA_LIBRARY=on` to check the tab itself. Off, the run checks it isn't there.
  */
 const LIBRARY = featureOn('formulaLibrary', process.env, true)
-// From 0.7.0 the Math assistant, last, on a computer (section 8, Sheet panel); with the formula
-// library, Formulas after Constants (section 8a).
-const TABS = ['Format', 'Symbols', 'Variables', 'Problems', 'Constants', 'Formulas', 'Settings', 'Math assistant'].filter((name) => LIBRARY || name !== 'Formulas')
+/**
+ * Whether the build holds the Math assistant (section 8, Math assistant). It is off in a release
+ * build until 0.7.0 ships it (`featureSwitches.ts`, #420); `EXCALIMATHPAD_ASSISTANT=on` checks
+ * its tab. Off, the run checks it isn't there.
+ */
+const ASSISTANT = featureOn('assistant', process.env, true)
+// The Math assistant, last, on a computer (section 8, Sheet panel); with the formula library,
+// Formulas after Constants (section 8a).
+const TABS = ['Format', 'Symbols', 'Variables', 'Problems', 'Constants', 'Formulas', 'Settings', 'Math assistant'].filter(
+  (name) => (LIBRARY || name !== 'Formulas') && (ASSISTANT || name !== 'Math assistant'),
+)
 // The same tabs in Português, read to check, never pressed by (0.6.0).
-const TABS_PT = ['Formato', 'Símbolos', 'Variáveis', 'Problemas', 'Constantes', 'Fórmulas', 'Configurações', 'Assistente de cálculo'].filter((name) => LIBRARY || name !== 'Fórmulas')
-const COUNT = LIBRARY ? 'eight' : 'seven'
+const TABS_PT = ['Formato', 'Símbolos', 'Variáveis', 'Problemas', 'Constantes', 'Fórmulas', 'Configurações', 'Assistente de cálculo'].filter(
+  (name) => (LIBRARY || name !== 'Fórmulas') && (ASSISTANT || name !== 'Assistente de cálculo'),
+)
+const COUNT = ['six', 'seven', 'eight'][TABS.length - 6]
 /**
  * A tab's width (section 8, Sheet panel; section 8a, The Formulas tab). With eight: about 26.2 px
  * at 320 px and 21.1 px at 280 px, as measured on the prototype; 32 px, the most, at 480 px;
  * floating at 320 px (no Keep sidebar open) 30.6 px, as measured in Chromium (#373). With seven
- * (0.7.0): 29.9 px at 320 px and 24.1 px at 280 px; 32 px at 480 px and floating.
+ * (0.7.0): 29.9 px at 320 px and 24.1 px at 280 px; 32 px at 480 px and floating. With six (a
+ * release build before 0.7.0, #420): the 32 px most at 320 px, 28.1 px at 280 px.
  */
-const TAB = LIBRARY ? { 320: 26.2, 280: 21.1, most: 32, floating: 30.6 } : { 320: 29.9, 280: 24.1, most: 32, floating: 32 }
+const TAB = {
+  6: { 320: 32, 280: 28.1, most: 32, floating: 32 },
+  7: { 320: 29.9, 280: 24.1, most: 32, floating: 32 },
+  8: { 320: 26.2, 280: 21.1, most: 32, floating: 30.6 },
+}[TABS.length]
 
 const fake = await build({
   absWorkingDir: root,
@@ -697,7 +712,7 @@ try {
         row('the panel opens at launch, docked beside the sheet', docked(s) && s.tab === 'Variables', `panel ${s.panel ? px(s.panel.width) : 'closed'} px, UI layer ${px(s.layer.width)} of ${px(s.editor.width)}, dock button ${s.dock}`)
         row('the panel itself is 8 px narrower, at the editor’s right edge', s.panel && Math.abs(s.panel.width - 312) < 0.5 && Math.abs(s.panel.right - s.editor.right) < 0.5, s.panel && `${px(s.panel.width)} px`)
         row(
-          `the ${COUNT} tabs are icons of about ${TAB[320]} px with no name shown, ${LIBRARY ? 'Formulas after Constants' : 'no Formulas tab (its switch is off in a release build)'}, the Math assistant last`,
+          `the ${COUNT} tabs are icons of about ${TAB[320]} px with no name shown, ${LIBRARY ? 'Formulas after Constants' : 'no Formulas tab (its switch is off in a release build)'}, ${ASSISTANT ? 'the Math assistant last' : 'no Math assistant tab (off until 0.7.0)'}`,
           s.tabs.length === TABS.length && s.tabs.every((t, i) => t.title === TABS[i] && t.name === TABS[i] && Math.abs(t.box.width - TAB[320]) < 0.5 && t.label.width <= 1 && t.icon.left >= t.box.left && t.icon.right <= t.box.right),
           s.tabs.map((t) => `${t.title} ${px(t.box.width)}`).join(', '),
         )
@@ -1582,4 +1597,4 @@ if (failed.length || errors.length || results.length === 0) {
   process.exit(1)
 }
 for (const { where, ms } of timings.filter(({ where }) => where.includes('pt-BR'))) console.log(`${where}: the Português pass took ${(ms / 1000).toFixed(1)} s`)
-console.log(`Panel run passed: 320 px, ${COUNT} icon tabs, ${LIBRARY ? 'the Formulas tab and its opened row' : 'no Formulas tab (off in a release build)'}, the drag handle, docking by width, every tab usable at 280 px (the Math assistant’s setup card too), the Format tab’s sample, the charts, the Page row, the page breaks, a rename from a Variables row, the offer on a committed line, the Português pass and Language on the web.`)
+console.log(`Panel run passed: 320 px, ${COUNT} icon tabs, ${LIBRARY ? 'the Formulas tab and its opened row' : 'no Formulas tab (off in a release build)'}, the drag handle, docking by width, every tab usable at 280 px${ASSISTANT ? ' (the Math assistant’s setup card too)' : ', no Math assistant tab (off in a release build)'}, the Format tab’s sample, the charts, the Page row, the page breaks, a rename from a Variables row, the offer on a committed line, the Português pass and Language on the web.`)

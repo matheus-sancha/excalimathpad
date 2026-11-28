@@ -73,7 +73,7 @@ the chat on a phone and a tablet, and the refactors #204 and #205.
   [#413](https://github.com/matheus-sancha/excalimathpad/issues/413) is the fix, due before
   0.6.0.
 - **The Math assistant's first slice** [R]. [Section 14, Off until it is
-  proved](../spec-v1.md#14-engineering-constraints), and [`assistantSwitch.ts`](../../assistantSwitch.ts),
+  proved](../spec-v1.md#14-engineering-constraints), and `assistantSwitch.ts` (folded into `featureSwitches.ts` by #420),
   put the switch on in every build since #312, on a computer. The spec's table puts the
   assistant in 0.7.0, and 0.7.0's #313 (paste) and #314 (guide, real conversations, release)
   are open. So a 0.6.0 cut from `main` ships the chat a release early, with the Math guide not

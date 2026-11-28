@@ -28,7 +28,9 @@
 // the setup card (a built-in's key and model, then another provider's, then a
 // typed address), saves nothing, and still sees no request: it stays the proof
 // of "not set up, no request" (section 12a, Checked on every pull request).
-// The secret storage is read and never written.
+// The secret storage is read and never written. In a release build, where the
+// assistant is off until 0.7.0 (`featureSwitches.ts`, #420), it checks instead
+// that More tools has no Math assistant item and the panel no assistant tab.
 //
 // The page also carries a stand-in for Obsidian's global rules for buttons,
 // inputs and selects (plugin/test/obsidian-globals.css), on a dark-theme body:
@@ -41,6 +43,10 @@ import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { featureOn } from '../featureSwitches.ts'
+
+/** Whether the build holds the Math assistant: off in a release build until 0.7.0 (#420). */
+const ASSISTANT = featureOn('assistant', process.env, true)
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const dist = join(root, 'dist-plugin')
@@ -262,6 +268,15 @@ try {
 async function notSetUp(tab) {
   await tab.click('.App-toolbar__extra-tools-trigger')
   const item = tab.locator('.App-toolbar__extra-tools-dropdown .dropdown-menu-item', { hasText: 'Math assistant' })
+  if (!ASSISTANT) {
+    // Off in this build: no item, and no tab in the panel (section 12a, Releases).
+    await tab.waitForSelector('.App-toolbar__extra-tools-dropdown .dropdown-menu-item', { timeout: 10_000 }).catch(() => {})
+    const items = await item.count()
+    await tab.keyboard.press('Escape')
+    const panelTab = await tab.locator('[data-testid="assistant-tab"], .sheet-sidebar .sheet-tab[title="Math assistant"]').count()
+    if (items || panelTab) failures.push(`the Math assistant is in a build with its switch off: ${items} More tools item(s), ${panelTab} tab(s)`)
+    return
+  }
   if (!(await item.count())) {
     failures.push("More tools has no Math assistant item: the switch isn't on in the built plugin")
     await tab.keyboard.press('Escape')
@@ -402,5 +417,5 @@ if (failures.length) {
   process.exit(1)
 }
 console.log(
-  "Network-blocked run passed: math, a table, a plot, an image, CJK text, the Math guide, the Math assistant's setup card typed in and nothing saved, and Português, and no request.",
+  `Network-blocked run passed: math, a table, a plot, an image, CJK text, the Math guide, ${ASSISTANT ? "the Math assistant's setup card typed in and nothing saved" : 'no Math assistant (off in this build)'}, and Português, and no request.`,
 )
