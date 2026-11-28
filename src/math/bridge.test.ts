@@ -2,7 +2,7 @@ import { all, create, type MathNode } from 'mathjs'
 import { Expression } from 'nerdamer/core'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import bridgeSource from './bridge.ts?raw'
-import { createBridge, MAX_EXPONENT, type Combined } from './bridge.ts'
+import { createBridge, MAX_DENOMINATORS, MAX_EXPONENT, MAX_SUM_DENOMINATORS } from './bridge.ts'
 
 // The bridge (docs/spec-v1.md section 9a, How it is built; ADR 0009) on its own, before
 // `evaluateSheet` calls it. `sheet` stands in for the engine: each `name = expr` line is
@@ -15,7 +15,7 @@ const bridge = createBridge(math, math.parse)
 interface Run {
   /** The last line's result as math.js text, or `refused: <reason> at <node>`. */
   text: string
-  last: Combined | ReturnType<typeof bridge.combine>
+  last: ReturnType<typeof bridge.combine>
 }
 
 function sheet(symbols: string, ...lines: string[]): Run {
@@ -116,6 +116,31 @@ describe("the bridge's one fraction (spec section 9a, Formula results)", () => {
     expect(formula('a, b, c, d', 's = a / b + c / d')).toBe('(a * d + b * c) / (b * d)')
   })
 
+  it('combines a fraction of integers as integers, not as a decimal', () => {
+    expect(formula('x', 'y = (1/2) * x * 2')).toBe('x')
+    expect(formula('x', 'y = x / 2 + 1 / 3')).toBe('(2 + 3 * x) / 6')
+    expect(formula('x', 'y = x^(1/2) * x^(1/2)')).toBe('x')
+  })
+
+  it('reads one name as one atom wherever it stands', () => {
+    expect(formula('x', 'y = 2 m * m')).toBe('2 m ^ 2')
+    expect(formula('x', 'y = x * 2 m / m')).toBe('2 * x')
+    expect(formula('r', 'y = 2 pi r / pi')).toBe('2 * r')
+    expect(formula('r', 'y = 2 pi r * pi')).toBe('2 * pi ^ 2 * r')
+  })
+
+  it('combines a sum of three fractions over sums, with nothing left uncancelled', () => {
+    expect(formula('a', 'y = 1 / (a + 1) + 1 / (a + 2) + 1 / (a + 3)')).not.toMatch(/\^ \(?-/)
+    const run = sheet('a', 'y = 1 / (a + 1) + 1 / (a + 2) + 1 / (a + 3)').last
+    if (!run.ok) throw new Error(run.reason)
+    // The value is right: at a = 1, 1/2 + 1/3 + 1/4 = 13/12.
+    expect(run.node.evaluate({ a: 1 })).toBeCloseTo(13 / 12, 12)
+  })
+
+  it('takes a typed abs as positive too', () => {
+    expect(formula('a', 'y = sqrt(abs(a)^2)')).toBe('abs(a)')
+  })
+
   it('cancels integers and powers', () => {
     expect(formula('a, b', 'p = (a b)^2 / a^3')).toBe('b ^ 2 / a')
     expect(formula('a, b', 's = a^-2 * b')).toBe('b / a ^ 2')
@@ -214,6 +239,27 @@ describe("the size guard (spec section 9a, Formula results, the size guard's exa
     expect(timed('x', `y = x^${MAX_EXPONENT + 1} / x`).run.ok).toBe(false)
     expect(formula('x', `y = x^${MAX_EXPONENT} / x`)).toBe(`x ^ ${MAX_EXPONENT - 1}`)
     expect(formula('a, b', 'y = (a + b)^200 / (a + b)')).toBe('(a + b) ^ 199')
+  })
+
+  it('refuses a long sum over sums before nerdamer runs, and combines a short one', () => {
+    const terms = (n: number, term: (k: number) => string) => Array.from({ length: n }, (_, k) => term(k + 1)).join(' + ')
+    const long = timed('a', `y = ${terms(30, (k) => `a^${k} / (a + ${k + 1})^3`)}`)
+    expect(long.run.ok ? 'combined' : long.run.reason).toBe('tooLarge')
+    expect(long.ms).toBeLessThan(1000)
+    const short = timed('a', `y = ${terms(MAX_SUM_DENOMINATORS, (k) => `1 / (a + ${k})`)}`)
+    expect(short.run.ok).toBe(true)
+    expect(short.ms).toBeLessThan(1000)
+    expect(timed('a', `y = ${terms(MAX_SUM_DENOMINATORS + 1, (k) => `1 / (a + ${k})`)}`).run.ok).toBe(false)
+  })
+
+  it('refuses a long sum of fractions before nerdamer runs, and combines one at the bound', () => {
+    const fractions = (n: number) => Array.from({ length: n }, (_, k) => `a${k} / b${k}`).join(' + ')
+    const names = (n: number) => Array.from({ length: n }, (_, k) => `a${k}, b${k}`).join(', ')
+    const atBound = timed(names(MAX_DENOMINATORS), `y = ${fractions(MAX_DENOMINATORS)}`)
+    expect(atBound.run.ok).toBe(true)
+    expect(atBound.ms).toBeLessThan(1000)
+    const past = timed(names(MAX_DENOMINATORS + 1), `y = ${fractions(MAX_DENOMINATORS + 1)}`)
+    expect(past.run.ok ? 'combined' : past.run.reason).toBe('tooLarge')
   })
 
   it('keeps a large number as typed rather than refusing it', () => {
