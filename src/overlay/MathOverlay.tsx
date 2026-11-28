@@ -11,7 +11,7 @@ import {
 } from 'react'
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 import { ABOVE_DRAWING_BELOW_UI_Z_INDEX, DARK_THEME_FILTER } from '../canvas/layers.ts'
-import { isPlacing } from '../canvas/addMath.ts'
+import { placingPayload, type PlacingSize } from '../canvas/placing.ts'
 import {
   isMathAnchor,
   NO_TITLE_FORMAT,
@@ -278,8 +278,8 @@ interface SceneSnapshot {
   anchors: readonly MathAnchor[]
   /** Excalidraw's theme: in dark, math darkens with the canvas's own filter. */
   dark: boolean
-  /** Add math is waiting for its click (docs/spec-v1.md section 8). */
-  placing: boolean
+  /** While placing waits for its click, the payload's ghost box (docs/spec-v1.md section 8); else null. */
+  placing: PlacingSize | null
   /** The selected math elements' ids, sorted and joined by spaces: on touch they show their slots. */
   selected: string
 }
@@ -896,7 +896,7 @@ export function MathOverlay({
           />
         ))}
       {tip && <HoverTip key={tip.key} tip={tip} room={() => tipRoom(overlayRef.current, canvasRoot)} />}
-      {placing && <PlacingGhost canvasRoot={canvasRoot} zoom={viewport.zoom} />}
+      {placing && <PlacingGhost canvasRoot={canvasRoot} size={placing} zoom={viewport.zoom} />}
     </div>
   )
 }
@@ -1132,7 +1132,7 @@ function readSnapshot(api: SceneApi): SceneSnapshot {
     viewport: { scrollX, scrollY, zoom: zoom.value },
     anchors,
     dark: theme === 'dark',
-    placing: isPlacing(app),
+    placing: placingPayload(api)?.size ?? null,
     selected: anchors
       .filter(({ id }) => selectedElementIds[id])
       .map(({ id }) => id)
@@ -1147,8 +1147,12 @@ function sameSnapshot(a: SceneSnapshot, b: SceneSnapshot): boolean {
   if (va.scrollX !== vb.scrollX || va.scrollY !== vb.scrollY || va.zoom !== vb.zoom) {
     return false
   }
-  if (a.dark !== b.dark || a.placing !== b.placing || a.selected !== b.selected) return false
+  if (a.dark !== b.dark || !sameSize(a.placing, b.placing) || a.selected !== b.selected) return false
   return sameAnchors(a, b)
+}
+
+function sameSize(a: PlacingSize | null, b: PlacingSize | null): boolean {
+  return a === b || (!!a && !!b && a.width === b.width && a.height === b.height)
 }
 
 function sameAnchors(a: SceneSnapshot, b: SceneSnapshot): boolean {

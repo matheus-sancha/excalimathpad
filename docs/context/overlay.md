@@ -134,9 +134,13 @@ a table is drawn in `ScaledTable` (`'panel'` only): laid out at its own
 width, then a `transform: scale` to its box's `clientWidth` with the box's
 height set to match, measured again on a `ResizeObserver` of both; no floor.
 The sheet's rows are untouched by any of it. `useSheetGestures` opens, moves and
-leaves the line edit from the events `listenToCanvas` hands it, starts and
-cancels placing (M, Esc) and opens the first line of a placed element.
-`PlacingGhost` draws the new element's box at the pointer while placing. A
+leaves the line edit from the events `listenToCanvas` hands it, starts Add
+math's placing (M), cancels any placing (Esc), watches the placing click
+(`watchPlacing`) and opens the first line of an element Add math placed
+(`watchAddMath`). `PlacingGhost` draws the ghost box at the pointer while
+placing, at the size it is given: the scene snapshot's `placing` is the
+payload's `size` (`placingPayload`, [canvas](canvas.md)), or null when
+nothing is being placed, so a second placing redraws it at the new size. A
 leave that finds the element with no text (`hasText`, in `lineEdit.ts`)
 removes it instead of writing the line. The open line
 is a field over the equation's cells, beside its live result as
