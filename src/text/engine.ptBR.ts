@@ -1,6 +1,7 @@
 import type { Kind } from '../math/unitSystems.ts'
 import type { PointAt, RangePart, ShadowedKind, ValueKind } from '../math/messages.ts'
 import type { EngineWords } from './engine.ts'
+import { groupedNumber } from './grouped.ts'
 import { mathjsInPortuguese } from './mathjs.ptBR.ts'
 
 /**
@@ -11,8 +12,8 @@ import { mathjsInPortuguese } from './mathjs.ptBR.ts'
  * typed; a count has its singular and plural, and a kind its article.
  */
 
-/** `10 000`, with a narrow no-break space (section 13, Grouped numbers). */
-const grouped = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
+/** `10 000` (section 5, Separators): the language's grouped numbers. */
+const grouped = (n: number) => groupedNumber(n, 'pt-BR')
 
 const what = (kind: ShadowedKind) => (kind === 'unit' ? 'a unidade' : 'o nome interno')
 

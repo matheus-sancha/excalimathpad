@@ -5,7 +5,7 @@ import { Boundary } from '../failure/Boundary.tsx'
 import { FailedNotice } from '../failure/FailureActions.tsx'
 import { colorOf, drawChart, loadPlot, tipFailures, type PlotModule } from './plotDrawing.ts'
 import { wordMessage } from '../text/engine.ts'
-import { useWords } from '../text/words.ts'
+import { shownLanguage, useWords } from '../text/words.ts'
 
 /**
  * A plot line's chart (docs/spec-v1.md section 10, Plots), under its line and
@@ -59,13 +59,16 @@ function Chart({ plot }: { plot: PlotView }) {
   // Rebuilt only when the plot's data or settings change (section 14).
   const key = JSON.stringify(plot)
   const { engine } = useWords()
+  // The tick numbers group thousands in the language's form (section 5, Separators), so a change of
+  // language draws the chart again; `useWords` above draws this component again on that change.
+  const language = shownLanguage()
   useEffect(() => {
     if (!module || !host.current) return
-    host.current.replaceChildren(drawChart(module, plot))
+    host.current.replaceChildren(drawChart(module, plot, language))
     tipFailures(host.current, plot, (message) => wordMessage(engine, message))
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for `plot`, so an equal plot draws nothing; the tips follow `engine` below.
-  }, [module, key])
-  // A language change re-words the failed points' tips; the chart stays as drawn.
+  }, [module, key, language])
+  // A language change re-words the failed points' tips.
   useEffect(() => {
     if (host.current) tipFailures(host.current, plot, (message) => wordMessage(engine, message))
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for `plot`.

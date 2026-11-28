@@ -37,6 +37,21 @@ describe('the chart’s layout (docs/spec-v1.md section 10, Plots, M4e)', () => 
     expect(tickFormat(-1, 1, 5)(-0.0001)).toBe('0.0')
   })
 
+  it('groups a tick’s thousands in the language’s form, and counts the narrow space’s width (section 5, Separators)', () => {
+    expect(tickFormat(0, 10000, 5, 'pt-BR')(2500)).toBe('2\u202F500')
+    expect(tickFormat(0, 2e8, 5, 'pt-BR')(1.2e8)).toBe('120\u202F000\u202F000')
+    expect(tickFormat(-1, 1, 5, 'pt-BR')(-0.4)).toBe('−0.4')
+    expect(tickFormat(0, 10000, 5)(2500)).toBe('2,500')
+    // A y axis with four-digit ticks: Português's margin holds its ticks as English's does.
+    const plot = view({ x: { label: '', unit: '', log: false, domain: null, values: [0, 10] }, series: [{ name: 'y', tex: 'y', values: [0, 12500] }] })
+    const en = layoutChart(plot)
+    const pt = layoutChart(plot, 'pt-BR')
+    const longest = Math.max(...pt.y.ticks!.map((tick) => pt.y.format(tick).length))
+    expect(pt.y.ticks!.map(pt.y.format)).toContain('12\u202F000')
+    expect(longest).toBeGreaterThanOrEqual(6)
+    expect(pt.margin.left).toBeGreaterThanOrEqual(en.margin.left)
+  })
+
   it('gives equal scales: a unit of x is as long as a unit of y, the data padded and centred', () => {
     const plot = view({
       x: { label: 'dx [mm]', unit: 'mm', log: false, domain: null, values: [] },

@@ -1,3 +1,5 @@
+import { regroup } from '../text/grouped.ts'
+import type { SheetLanguage } from '../text/words.ts'
 import type { PlotAxis, PlotView } from '../math/evaluate.ts'
 
 /**
@@ -36,8 +38,11 @@ const TICK_ROOM = 6 + 3
 /** Room kept between text and the chart's edge. */
 const EDGE = 3
 
-/** The chart's ranges, ticks and margins. */
-export function layoutChart(plot: PlotView): ChartLayout {
+/**
+ * The chart's ranges, ticks and margins. The tick numbers group thousands in the language's form
+ * (section 5, Separators): `2,500` in English, `2 500` in Português.
+ */
+export function layoutChart(plot: PlotView, language: SheetLanguage = 'en'): ChartLayout {
   const meets = plot.marks.flatMap((mark) =>
     plot.series.flatMap((series) => {
       const y = interpolate(plot.x.values, series.values, mark.x)
@@ -65,8 +70,8 @@ export function layoutChart(plot: PlotView): ChartLayout {
   const bottom = 30
   let left = 40
   let right = 20
-  let x: AxisLayout = axis(plot.x, extentX, 1, false)
-  let y: AxisLayout = axis(plot.y, extentY, 1, false)
+  let x: AxisLayout = axis(plot.x, extentX, 1, false, language)
+  let y: AxisLayout = axis(plot.y, extentY, 1, false, language)
   // The margins depend on the tick numbers, and the ticks on the room the margins leave: settle them.
   for (let round = 0; round < 6; round++) {
     const innerW = Math.max(1, plot.width - left - right)
@@ -74,8 +79,8 @@ export function layoutChart(plot: PlotView): ChartLayout {
     let domainX: [number, number] | null = plot.x.domain ? [...plot.x.domain] : null
     let domainY: [number, number] | null = plot.y.domain ? [...plot.y.domain] : null
     if (equal) [domainX, domainY] = equalDomains(plot, extentX, extentY, innerW, innerH)
-    x = axis(plot.x, domainX ?? extentX, innerW / TICK_SPACING.x, domainX === null)
-    y = axis(plot.y, domainY ?? extentY, innerH / TICK_SPACING.y, domainY === null)
+    x = axis(plot.x, domainX ?? extentX, innerW / TICK_SPACING.x, domainX === null, language)
+    y = axis(plot.y, domainY ?? extentY, innerH / TICK_SPACING.y, domainY === null, language)
     const xTexts = tickTexts(x, plot.x.log)
     const yTexts = tickTexts(y, plot.y.log)
     const half = (text: string | undefined) => (text === undefined ? 0 : textWidth(text) / 2 + EDGE)
@@ -90,9 +95,9 @@ export function layoutChart(plot: PlotView): ChartLayout {
 }
 
 /** An axis's range and ticks: the given range, else the data's, rounded out on a linear axis. */
-function axis(view: PlotAxis, domain: [number, number], count: number, fit: boolean): AxisLayout {
+function axis(view: PlotAxis, domain: [number, number], count: number, fit: boolean, language: SheetLanguage): AxisLayout {
   if (view.log) {
-    return { domain, ticks: null, format: plainNumber }
+    return { domain, ticks: null, format: (n) => plainNumber(n, language) }
   }
   // A typed range may run high to low: the axis runs that way, its ticks the same.
   const range = fit ? nice(domain) : domain
@@ -100,7 +105,7 @@ function axis(view: PlotAxis, domain: [number, number], count: number, fit: bool
   // At least three numbers on an axis: a small square chart's x would otherwise show 0 alone.
   let wanted = count
   while (ticks(low, high, wanted).length < 3 && wanted < count * 8) wanted *= 2
-  return { domain: range, ticks: ticks(low, high, wanted), format: tickFormat(low, high, wanted) }
+  return { domain: range, ticks: ticks(low, high, wanted), format: tickFormat(low, high, wanted, language) }
 }
 
 /** The texts an axis's ticks show, for its margin; on a log axis, each power of ten in range. */
@@ -109,7 +114,7 @@ function tickTexts(layout: AxisLayout, log: boolean): string[] {
   if (!log) return []
   const [low, high] = layout.domain
   const texts: string[] = []
-  for (let p = Math.floor(Math.log10(low)); p <= Math.ceil(Math.log10(high)); p++) texts.push(plainNumber(10 ** p))
+  for (let p = Math.floor(Math.log10(low)); p <= Math.ceil(Math.log10(high)); p++) texts.push(layout.format(10 ** p))
   return texts
 }
 
@@ -249,20 +254,20 @@ export function nice([start, stop]: [number, number], count = 10): [number, numb
   return [start, stop]
 }
 
-/** D3's linear tick format: `,f` to the ticks' step, with a true minus sign. */
-export function tickFormat(start: number, stop: number, count: number): (n: number) => string {
+/** D3's linear tick format: `,f` to the ticks' step, with a true minus sign, grouped in the language's form. */
+export function tickFormat(start: number, stop: number, count: number, language: SheetLanguage = 'en'): (n: number) => string {
   const inc = tickIncrement(start, stop, count)
   const step = inc < 0 ? 1 / -inc : inc
   const exponent = Number.isFinite(step) && step > 0 ? Number(step.toExponential().split('e')[1]) : 0
   const precision = Math.max(0, -exponent)
   return (n: number) => {
-    const text = Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: precision, maximumFractionDigits: precision })
+    const text = regroup(Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: precision, maximumFractionDigits: precision }), language)
     return n < 0 && /[1-9]/.test(text) ? `−${text}` : text
   }
 }
 
-function plainNumber(n: number): string {
-  return n.toLocaleString('en-US', { maximumSignificantDigits: 12 }).replace(/^-/, '−')
+function plainNumber(n: number, language: SheetLanguage): string {
+  return regroup(n.toLocaleString('en-US', { maximumSignificantDigits: 12 }), language).replace(/^-/, '−')
 }
 
 /**
@@ -280,6 +285,8 @@ const CHAR_EM: Record<string, number> = {
   ...Object.fromEntries([...'0123456789'].map((d) => [d, 0.64])),
   '.': 0.32,
   ',': 0.32,
+  // Português's thousands separator (section 5, Separators), counted as generously as the comma.
+  '\u202F': 0.32,
   ' ': 0.3,
   '−': 0.84,
   '-': 0.42,

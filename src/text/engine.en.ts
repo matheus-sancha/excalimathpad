@@ -1,5 +1,6 @@
 import type { PointAt, RangePart, ShadowedKind, ValueKind } from '../math/messages.ts'
 import type { EngineWords } from './engine.ts'
+import { groupedNumber } from './grouped.ts'
 
 /**
  * The engine's messages in English (docs/spec-v1.md section 13, the Message
@@ -7,8 +8,8 @@ import type { EngineWords } from './engine.ts'
  * arguments; a message inside one arrives already worded.
  */
 
-/** `10,000`: the app's own grouped numbers in English (section 13, Grouped numbers). */
-const grouped = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+/** `10,000` (section 5, Separators): the language's grouped numbers. */
+const grouped = (n: number) => groupedNumber(n, 'en')
 
 const what = (kind: ShadowedKind) => (kind === 'unit' ? 'the unit' : 'the built-in')
 
