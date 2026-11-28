@@ -37,6 +37,7 @@ export default defineConfig([
     'vitest.probe.config.ts',
     'buildStamp.ts',
     'assistantSwitch.ts',
+    'featureSwitches.ts',
     // Tests and their helpers, as the community scanner leaves them out.
     '**/*.test.*',
     '**/*.probe.*',

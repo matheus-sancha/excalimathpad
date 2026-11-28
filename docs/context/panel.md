@@ -147,7 +147,8 @@ release (#373), the Formulas tab's open groups (`rememberedFormulaGroups`,
 `formulaGroupsOf`). The memory keeps what it is
 told; `SheetCanvas` brings a remembered width into range.
 **The Formulas tab** (spec section 8a, The Formulas tab, #373;
-`FormulasTab.tsx`): the filter box (drawn; matching is its own ticket), the
+`FormulasTab.tsx`; App mounts it only while `__FORMULA_LIBRARY__` is on, which a release build
+leaves off until the library ships: `featureSwitches.ts`, spec section 12a, Releases, #413): the filter box (drawn; matching is its own ticket), the
 `mine` slot, then the seven groups of `FORMULA_ENTRIES` (`formulaGroups` in
 `formulasTab.ts`, pure), each a header with its count that folds, read from the
 memory once as the tab mounts and told it at each fold (`FormulaGroupMemory`,

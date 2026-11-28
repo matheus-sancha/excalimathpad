@@ -7,8 +7,9 @@
 // - At 1536, 1280 and 1000 px the panel is 320 px, opens at launch docked
 //   beside the sheet, and an edit shows Format and puts the tab back; at
 //   880 px it stays closed at launch and on an edit, and floats when Math
-//   settings opens it. Its tabs are eight icons (the Math assistant's last, 0.7.0; Formulas after
-//   Constants, section 8a) of about 26.2 px, the shown tab's name a heading over its content.
+//   settings opens it. Its tabs are icons (the Math assistant's last, 0.7.0; Formulas after
+//   Constants when the build has the library, section 8a, #413) of about 29.9 px, or 26.2 px
+//   with eight, the shown tab's name a heading over its content.
 // - A drag of the left edge moves the width with the pointer between 280 and
 //   480 px, with a line open and half typed: the line stays open, nothing is
 //   asked to be saved, no undo step is added and the file never holds the
@@ -21,7 +22,8 @@
 //   web it survives a reload (`localStorage`).
 // - At 280 px every tab's content is usable: no control is cut by the panel's
 //   edge and nothing scrolls sideways (section 17's check for M4e).
-// - The Formulas tab (section 8a, The Formulas tab, #373), at 280 and 320 px
+// - The Formulas tab (section 8a, The Formulas tab, #373), in a build with the library on
+//   (EXCALIMATHPAD_FORMULA_LIBRARY=on; a release build has none, #413), at 280 and 320 px
 //   and in Português at 280 px: its groups folded at first, Section
 //   properties opened and its Rectangle row opened, A_r, I_r and W_r typeset
 //   one per row, then the inputs, the source and Place on sheet dimmed; and a
@@ -95,6 +97,7 @@ import { mkdir, readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { dirname, extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { featureOn } from '../featureSwitches.ts'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const dist = join(root, 'dist-plugin')
@@ -102,18 +105,25 @@ const web = join(root, 'dist')
 const FILE = 'Calcs/panel.excalimathpad'
 const SHOTS = process.env.PANEL_RUN_SHOTS
 const ONLY = process.env.PANEL_RUN_ONLY
-// From 0.7.0 the Math assistant, last, on a computer (section 8, Sheet panel); from the formula
-// library release Formulas, after Constants (section 8a).
-const TABS = ['Format', 'Symbols', 'Variables', 'Problems', 'Constants', 'Formulas', 'Settings', 'Math assistant']
-// The same tabs in Português, read to check, never pressed by (0.6.0).
-const TABS_PT = ['Formato', 'Símbolos', 'Variáveis', 'Problemas', 'Constantes', 'Fórmulas', 'Configurações', 'Assistente de cálculo']
 /**
- * A tab's width with eight (section 8, Sheet panel; section 8a, The Formulas tab): about 26.2 px
- * at 320 px and 21.1 px at 280 px, as measured on the prototype; 32 px, the most, at 480 px.
- * Floating at 320 px (no Keep sidebar open) eight have 30.6 px, as measured in Chromium (#373):
- * with seven they had the most, 32 px.
+ * Whether the build holds the Formulas tab (section 8a). It is off in a release build until the
+ * library ships (`featureSwitches.ts`, #413); build and run with
+ * `EXCALIMATHPAD_FORMULA_LIBRARY=on` to check the tab itself. Off, the run checks it isn't there.
  */
-const TAB = { 320: 26.2, 280: 21.1, most: 32, floating: 30.6 }
+const LIBRARY = featureOn('formulaLibrary', process.env, true)
+// From 0.7.0 the Math assistant, last, on a computer (section 8, Sheet panel); with the formula
+// library, Formulas after Constants (section 8a).
+const TABS = ['Format', 'Symbols', 'Variables', 'Problems', 'Constants', 'Formulas', 'Settings', 'Math assistant'].filter((name) => LIBRARY || name !== 'Formulas')
+// The same tabs in Português, read to check, never pressed by (0.6.0).
+const TABS_PT = ['Formato', 'Símbolos', 'Variáveis', 'Problemas', 'Constantes', 'Fórmulas', 'Configurações', 'Assistente de cálculo'].filter((name) => LIBRARY || name !== 'Fórmulas')
+const COUNT = LIBRARY ? 'eight' : 'seven'
+/**
+ * A tab's width (section 8, Sheet panel; section 8a, The Formulas tab). With eight: about 26.2 px
+ * at 320 px and 21.1 px at 280 px, as measured on the prototype; 32 px, the most, at 480 px;
+ * floating at 320 px (no Keep sidebar open) 30.6 px, as measured in Chromium (#373). With seven
+ * (0.7.0): 29.9 px at 320 px and 24.1 px at 280 px; 32 px at 480 px and floating.
+ */
+const TAB = LIBRARY ? { 320: 26.2, 280: 21.1, most: 32, floating: 30.6 } : { 320: 29.9, 280: 24.1, most: 32, floating: 32 }
 
 const fake = await build({
   absWorkingDir: root,
@@ -687,7 +697,7 @@ try {
         row('the panel opens at launch, docked beside the sheet', docked(s) && s.tab === 'Variables', `panel ${s.panel ? px(s.panel.width) : 'closed'} px, UI layer ${px(s.layer.width)} of ${px(s.editor.width)}, dock button ${s.dock}`)
         row('the panel itself is 8 px narrower, at the editor’s right edge', s.panel && Math.abs(s.panel.width - 312) < 0.5 && Math.abs(s.panel.right - s.editor.right) < 0.5, s.panel && `${px(s.panel.width)} px`)
         row(
-          `the eight tabs are icons of about ${TAB[320]} px with no name shown, Formulas after Constants, the Math assistant last`,
+          `the ${COUNT} tabs are icons of about ${TAB[320]} px with no name shown, ${LIBRARY ? 'Formulas after Constants' : 'no Formulas tab (its switch is off in a release build)'}, the Math assistant last`,
           s.tabs.length === TABS.length && s.tabs.every((t, i) => t.title === TABS[i] && t.name === TABS[i] && Math.abs(t.box.width - TAB[320]) < 0.5 && t.label.width <= 1 && t.icon.left >= t.box.left && t.icon.right <= t.box.right),
           s.tabs.map((t) => `${t.title} ${px(t.box.width)}`).join(', '),
         )
@@ -708,8 +718,8 @@ try {
         await mathSettings()
         s = await read('asked')
         row('Math settings opens it floating over the sheet', floating(s) && Math.abs(s.panel.width - 312) < 0.5, `panel ${s.panel ? px(s.panel.width) : 'closed'} px, UI layer ${px(s.layer.width)} of ${px(s.editor.width)}, dock button ${s.dock}`)
-        // Floating, the header has no Keep sidebar open, so the eight tabs are wider than docked.
-        row(`floating, its eight tabs (${TAB.floating} px: no Keep sidebar open) and Close fit it too`, s.close && s.close.right <= s.panel.right && s.tabs.length === TABS.length && s.tabs.every((t) => Math.abs(t.box.width - TAB.floating) < 0.5), s.tabs.map((t) => px(t.box.width)).join(', '))
+        // Floating, the header has no Keep sidebar open, so the tabs are wider than docked.
+        row(`floating, its ${COUNT} tabs (${TAB.floating} px: no Keep sidebar open) and Close fit it too`, s.close && s.close.right <= s.panel.right && s.tabs.length === TABS.length && s.tabs.every((t) => Math.abs(t.box.width - TAB.floating) < 0.5), s.tabs.map((t) => px(t.box.width)).join(', '))
         // With the panel open, an edit from it (Format's Edit) switches it to Format.
         await tab.click('.sheet-sidebar .sheet-tab[title="Format"]')
         await tab.click('.sheet-sidebar [aria-label="Edit (Enter)"]')
@@ -748,7 +758,7 @@ try {
     await drag(700)
     s = await read('widest')
     row('480 px is the most', s.variable === 480 && Math.abs(s.panel.width - 472) < 0.5, `--right-sidebar-width ${s.variable}`)
-    row('at 480 px the eight tabs are 32 px', s.tabs.length === TABS.length && s.tabs.every((t) => Math.abs(t.box.width - TAB.most) < 0.5), s.tabs.map((t) => px(t.box.width)).join(', '))
+    row(`at 480 px the ${COUNT} tabs are 32 px`, s.tabs.length === TABS.length && s.tabs.every((t) => Math.abs(t.box.width - TAB.most) < 0.5), s.tabs.map((t) => px(t.box.width)).join(', '))
     await drag(100)
     s = await read('narrowest')
     row('280 px is the least', s.variable === 280 && Math.abs(s.panel.width - 272) < 0.5, `--right-sidebar-width ${s.variable}`)
@@ -833,7 +843,7 @@ try {
 
   // The least width (section 17, M4e): every tab's content usable at 280 px;
   // from 0.6.0 again in Português (#293), each tab and control found by its place or class.
-  // From the formula library release at 320 px in Português too: the eight tabs in both languages at both widths.
+  // At 320 px in Português too (the formula library, #373): the tabs in both languages at both widths.
   for (const [least, language] of [[280, 'en'], [320, 'en'], [280, 'pt-BR'], [320, 'pt-BR']]) {
     const names = language === 'pt-BR' ? TABS_PT : TABS
     await run(`${least} px panel${language === 'en' ? '' : ` ${language}`}`, 1280, async ({ tab, row, read, start, edit }) => {
@@ -847,7 +857,7 @@ try {
       const size = TAB[least]
       row(`the panel opens at ${least} px`, s.variable === least && Math.abs(s.panel.width - (least - 8)) < 0.5, `--right-sidebar-width ${s.variable}`)
       row(
-        `the eight tabs are about ${size} px, their icons whole`,
+        `the ${COUNT} tabs are about ${size} px, their icons whole`,
         s.tabs.length === TABS.length && s.tabs.every((t) => Math.abs(t.box.width - size) <= 1 && t.icon.left >= t.box.left - 0.5 && t.icon.right <= t.box.right + 0.5 && t.icon.width >= 17),
         s.tabs.map((t) => px(t.box.width)).join(', '),
       )
@@ -864,8 +874,8 @@ try {
       for (const [index, name] of names.entries()) {
         await tab.click(`.sheet-sidebar .sheet-tab >> nth=${index}`)
         // The Formulas tab (section 8a): a group and its Rectangle row opened, then a formula too wide for its row.
-        if (index === 5) await formulasTab(tab, row, least, language)
-        if (index === 6) {
+        if (TABS[index] === 'Formulas') await formulasTab(tab, row, least, language)
+        if (TABS[index] === 'Settings') {
           // Custom shows the kind → unit table, the widest thing in Settings.
           await tab.locator('.sheet-sidebar select').first().selectOption('custom')
           // The Page row (section 11, M5): its longest choices, whole in their boxes.
@@ -905,7 +915,7 @@ try {
           )
         }
         // The Math assistant's setup card (0.7.0) with its longest choice: a typed address, its field shown too.
-        if (index === 7) await tab.locator('.sheet-sidebar .assistant-card select').first().selectOption('other')
+        if (TABS[index] === 'Math assistant') await tab.locator('.sheet-sidebar .assistant-card select').first().selectOption('other')
         s = await read(name)
         const cut = await tab.evaluate(() => window.__cut())
         row(
@@ -1572,4 +1582,4 @@ if (failed.length || errors.length || results.length === 0) {
   process.exit(1)
 }
 for (const { where, ms } of timings.filter(({ where }) => where.includes('pt-BR'))) console.log(`${where}: the Português pass took ${(ms / 1000).toFixed(1)} s`)
-console.log('Panel run passed: 320 px, eight icon tabs, the Formulas tab and its opened row, the drag handle, docking by width, every tab usable at 280 px (the Math assistant’s setup card too), the Format tab’s sample, the charts, the Page row, the page breaks, a rename from a Variables row, the offer on a committed line, the Português pass and Language on the web.')
+console.log(`Panel run passed: 320 px, ${COUNT} icon tabs, ${LIBRARY ? 'the Formulas tab and its opened row' : 'no Formulas tab (off in a release build)'}, the drag handle, docking by width, every tab usable at 280 px (the Math assistant’s setup card too), the Format tab’s sample, the charts, the Page row, the page breaks, a rename from a Variables row, the offer on a committed line, the Português pass and Language on the web.`)

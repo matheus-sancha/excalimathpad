@@ -23,6 +23,7 @@ import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ASSISTANT_SWITCH, assistantSwitch } from './assistantSwitch.ts'
+import { featureDefines } from './featureSwitches.ts'
 import { GUIDE_QUERY, GUIDE_TEXT_QUERY, guideModule, guideTextModule } from './src/guide/markdown.ts'
 import { trimKatexCss } from './src/overlay/katexFonts.ts'
 
@@ -208,6 +209,8 @@ export async function buildPlugin({ outDir = out, log = console.log } = {}) {
       __APP_VERSION__: JSON.stringify(pkg.version),
       // Section 14, 0.7.0: the Math assistant is off unless the build says on.
       __ASSISTANT__: JSON.stringify(assistantSwitch(process.env[ASSISTANT_SWITCH])),
+      // Section 12a, Releases: every plugin build is a release build, so an unfinished feature is off (#413).
+      ...featureDefines(process.env, true),
     },
     plugins: [mathGuide, trims],
     metafile: true,
