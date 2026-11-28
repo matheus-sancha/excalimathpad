@@ -1185,7 +1185,7 @@ buttons. A row that doesn't apply is left out, not greyed:
 
 - On a math line the [Rules list](#rules-list) sits below the rows.
 - A blank line, or a clause with no comment text, shows the sample and "This line takes no
-  format."
+  format." From the symbols release, so does a symbols line ([section 9a](#the-symbols-line)).
 - With nothing open: "Open a line or a title to format it: double-click it, or select its
   element and press Enter." With one math element selected, an **Edit** button beside the
   hint opens its last line, as Enter does; on touch the hint reads "Double-tap a line, or
@@ -3311,7 +3311,7 @@ and the result is written as one fraction.
 
 ```
 symbols F in kN, d in mm                    (grey, across the row)
-A = pi * d^2 / 4                            see Open questions below
+A = pi * d^2 / 4                            (empty: it reads as its equation)
 sigma = F / A in MPa                        4 F / (π d²)  MPa
 F = 10 kN
 d = 20 mm
@@ -3350,7 +3350,9 @@ and no `expand` or `factor` to call ([Not in this release](#not-in-this-release)
 - **Any other name with no value stays an error** (`Undefined symbol sigam`), so a typo still errors.
   A sheet with no symbols line evaluates exactly as before.
 - **A trailing `# note`** is allowed and draws grey after the declaration. **A format** typed on the
-  line (`@bold`) is the line's error: `a symbols line takes no format`.
+  line (`@bold`) is the line's error: `a symbols line takes no format`. With a symbols line open, the
+  [Format tab](#format-tab) shows what it shows for a blank line: the sample and "This line takes no
+  format."
 - **Reserved:** `symbols` and `symbol` become line-form names, like `table`, `plot` and `solve`.
   `symbols = 3` or `symbol(x) = …` is the line's error, `symbols is a line form: choose another name`.
   There is no migration and no rename offer for a sheet that used either as a name. The user
@@ -3388,23 +3390,42 @@ error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
     convert and never cancel (`m` and `mm`), so a formula is not reduced across units.
   - **A function call** other than `sqrt` and `abs` is kept whole, with its arguments substituted:
     `sin(π x / L) / L` stays as written, and `log10(x) / log10(x)` cancels to `1`.
-  - **`sqrt(a^2)` comes back as `abs(a)`.** `sqrt(I/A)` for a round bar shows `|d| / 4`.
-  - **The order of factors is the engine's,** not the line's. **A sum keeps its terms:** no common
-    factor is taken out of them.
+  - **Symbols are taken as positive.** The `abs` that nerdamer puts around a symbol's power (from
+    `sqrt(d^2)`) is dropped, so `sqrt(I/A)` for a round bar shows `d / 4`, not `|d| / 4`. An
+    `abs(…)` the user typed is kept whole. A formula that needs a negative symbol under a root
+    shows a form that holds for positive values only. That is accepted.
+  - **Each product is ordered:** the integer first, then `π` and the other constants, then the names
+    in the order they first appear on the sheet (`π² E I / (K² L²)`). The same sheet always gives
+    the same order. **A sum keeps its terms:** no common factor is taken out of them.
   - A formula that comes back unchanged (von Mises) shows as its substituted form.
+- **A formula that reads as its own equation shows nothing.** When the result typesets the same as
+  the line's right side (`A = pi * d^2 / 4`, `sigma_y = p r / t`: nothing above to substitute), the
+  result cell stays empty, as a plain input's does, with its unit slot on hover.
+- **Outside the subset, a symbol is the line's error.** A formula or a symbol with no value that
+  reaches a comparison, a conditional (`if()`, `? :`), a range, an index, a matrix or a solve stops
+  the line. The message names the formula and its first symbol with no value in reading order
+  (`sigma is a formula; give F a value first`), or the symbol itself when it is used there directly
+  (`F is a symbol; give it a value first`). The lines below that use the line get `has an error
+  above`. In a rule's condition the same text is the usual rule warning
+  (`if sigma > 3 MPa: sigma is a formula; give F a value first`), and the line keeps its result.
+- **A symbol before `(` is a call, as a value is** (ADR 0005). `M (h/2)` with `M` a symbol is the
+  line's error, `M is a symbol, not a function: write M * (...) to multiply`.
 - **Every formula is checked for units.** The app evaluates the substituted formula in math.js with a
-  stand-in value of the declared unit for each symbol (a pure number for a symbol with no unit). Only
+  stand-in value of the declared unit for each symbol (a pure number for a symbol with no unit). The
+  build picks the stand-ins, under this rule: only
   a **unit** error from that run counts: a function's domain, a comparison or a zero in the stand-ins
   never fails the line. A mismatch (`bad = F + d`) is the line's **error**, `Units do not match`, as
   on a numeric line. No formula is shown, and lines below that use it get `bad has an error above`.
   The check is math.js alone: nerdamer is not involved.
 - **`in <unit>` on a formula line is a kind check.** `sigma = F / A in MPa` checks that the formula
-  is a pressure. A wrong kind is an amber `⚠` warning: `sigma is a force per length, not a pressure`.
+  is a pressure. A wrong kind is an amber `⚠` warning that gives the formula's unit only, composed in
+  the sheet's unit system: `sigma is in N/m`.
   This differs from a number, where a wrong-kind unit is balanced silently ([section 5](#unit-slot)).
   The clause is kept, so once every symbol has a value the line shows its number in that unit, and
   balances it as section 5 says.
 - **A size guard runs before the engine combines a formula,** like the guard in `limits.ts`. An input
-  too large to combine is the line's error, not a frozen sheet. Two examples: `10^100000 x`, whose
+  too large to combine is the line's error, `this formula is too large to combine`, not a frozen
+  sheet. Two examples: `10^100000 x`, whose
   integer math.js reads as `Infinity`, and a chain of 30 squarings, whose exponents reach about 1e9.
 
 ### In the result cell and print
@@ -3418,10 +3439,13 @@ error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
   symbols have values. The unit check guarantees that kind. With no `in`, it can differ from every
   declared symbol's unit (σ shows `Pa` while F is in kN and d in mm). That is accepted, and so is a
   reader taking the unit as "times one MPa".
-- **A formula wider than about 320 px moves to its own row.** 320 px is the cap an error has
-  ([section 4](#problems)). That one formula is drawn on a row of its own under its equation, at
-  display size, led by a grey `=`, with its unit after it. The other formulas and every number stay
-  in the result column. So one long formula neither widens its element nor shrinks the printed
+- **The unit slot** on a formula works as on a number. Its list has Sheet units on top, then the units
+  of the formula's kind, by name only, since there is no value to convert. Choosing one writes
+  `in <unit>`.
+- **A formula wider than 320 px moves to its own row.** 320 px is the cap an error has
+  ([section 4](#problems)), and the width is measured on the typeset formula. That one formula is drawn on a row of its own under its equation, at
+  display size, led by a grey `=`, with its unit after it. The line's result cell is left empty. The
+  other formulas and every number stay in the result column. So one long formula neither widens its element nor shrinks the printed
   sheet. On that row a long numerator breaks into lines under one fraction bar, at its top-level `+`
   and `−` signs, because KaTeX can't break inside a fraction.
 
@@ -3444,7 +3468,9 @@ error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
   on the symbols line and every later line that reads **or assigns** that name, left sides included,
   down to the next symbols line that declares it again. So `F = 10 kN` below becomes
   `F_ax = 10 kN`, and `sigma_num = sigma` keeps its number. A rename from a value row or a formula
-  row follows today's rule, one assignment. The warning under the field follows whatever the line
+  row follows today's rule, one assignment. For a symbol, the form's line count includes every line
+  changed, and one line under it names each later assignment it renames too (`Also renames
+  F = 10 kN (Beam, line 5).`). No result changes, since every use moves with it. The warning under the field follows whatever the line
   would raise, because a rename allows what typing allows. Renaming a symbol to `F` is silent, and
   renaming it to `sin` is refused.
 - **Math assistant** ([Math assistant](#math-assistant)). In the sheet's listing, a formula goes as
@@ -3503,7 +3529,8 @@ error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
      `numerator()`/`denominator()` on the whole text is not used: it fails on a sum of fractions and
      on `a/(b/(c/d))`.
   3. **Back to math.js.** `parse` reads the numerator's and the denominator's text, `x^(1/2)` becomes
-     `sqrt(x)`, and each atom gets its original node back. `num / den` then goes to the app's own
+     `sqrt(x)`, an `abs` nerdamer added around a symbol's power is dropped, each product is put in the
+     order above, and each atom gets its original node back. `num / den` then goes to the app's own
      `lineTex`. The own-row line break at the numerator's top-level `+` and `−` is the bridge's too.
 - **Messages are codes** ([ADR 0007](adr/0007-engine-returns-message-codes.md)). Each new message has
   its row in [section 13](#13-messages).
@@ -3521,34 +3548,22 @@ error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
 - Converting a unit literal to the sheet's unit, or reducing a formula across units.
 - An example sheet, and a third acceptance sheet.
 
-**Open questions** (to settle before or while building; none changes the shape above):
+### Tests
 
-- Whether a formula that reads the same as its equation (`A = pi * d^2 / 4`, `σ_y = p r / t`) shows
-  again in the result cell, or leaves the cell empty, as a plain input does.
-- What the result cell shows when its formula has moved to its own row: empty, or a mark (the
-  prototype used a small grey "formula ↓").
-- The exact width at which a formula moves, and whether it is measured on the typeset formula or on
-  its source.
-- What a line shows when the bridge refuses it: a symbol reaching a comparison, a conditional
-  (`if()`, `? :`), a range, an index, a matrix or a solve. The same question covers a rule's
-  condition (`@text-red if sigma > …`) on a formula line, a function body that uses a symbol, and a
-  formula passed to a sheet function.
-- `M (h/2)` with `M` a symbol: math.js reads it as a call of `M`. For a value the sheet errors
-  (`M is a value, not a function: …`). The same error for a symbol is the obvious pick, not yet
-  chosen.
-- Which symbol `sigma is a formula; give F a value first` names when several have no value. The
-  first in reading order is the obvious pick.
-- How the stand-in values for the unit check are picked, so that nothing but units can fail.
-- The wording of the kind warning from `in` when the formula's kind has no name in the kinds list,
-  and of the size guard's error.
-- Whether the Format tab offers a format on a symbols line, which takes none when typed.
-- What the unit slot's list shows for a formula, which has no value to show in each unit.
-- How the rename form's "changed result" report counts a symbol's rename, which covers several
-  assignments.
-- Whether symbols are taken as positive, so `sqrt(d^2)` shows `d` and not `|d|`, and whether the
-  factors are put back in the line's own order. Today both come from nerdamer as they are.
-- The Português wordings this section adds (the guide's section title, `símbolo`, and the new rows
-  in section 13): drafted with the spec, to be confirmed by Matheus on its pull request.
+At seams that exist today, each in CI:
+
+- **The engine** through `evaluateSheet` (prior art: `evaluate.test.ts`, `lineForm.test.ts`,
+  `rename.test.ts`), plus a test file of the bridge's own. They cover the symbols line, formula
+  results, the one fraction, the units check, each error and warning above, and the rename's scope.
+- **The Math guide's test** (`math-guide.test.ts`), in both languages, runs the new section's Write
+  cells and checks its Shows cells.
+- **The bundle audit**, for the measured size and for no `new Function` once `buildFunction` is
+  stubbed.
+- **The panel words test** (`panelWords.test.ts`), for every new word in both tables.
+- **The panel run** (`scripts/panel-run.mjs`), for a symbol's and a formula's Variables rows at
+  280 px, in both languages.
+- **The print run** (`scripts/print-run.mjs`), for a symbols line and a formula on its own row.
+- **The assistant's listing test**, for `(formula)` and the symbols line.
 
 Decided in: [map](https://github.com/matheus-sancha/excalimathpad/issues/343),
 [math.js's simplify and resolve](https://github.com/matheus-sancha/excalimathpad/issues/345)
@@ -3567,7 +3582,9 @@ Decided in: [map](https://github.com/matheus-sancha/excalimathpad/issues/343),
 [the symbols line](https://github.com/matheus-sancha/excalimathpad/issues/360)
 ([`symbols-line-facts.md`](research/symbols-line-facts.md)),
 [the release and the guide](https://github.com/matheus-sancha/excalimathpad/issues/361),
-[older sheets and builds](https://github.com/matheus-sancha/excalimathpad/issues/362).
+[older sheets and builds](https://github.com/matheus-sancha/excalimathpad/issues/362),
+and the questions the tickets left, settled by Matheus on 2026-11-28
+([the map's record](https://github.com/matheus-sancha/excalimathpad/issues/343)).
 
 ## 10. Ranges, tables, plots
 
@@ -4835,14 +4852,19 @@ are quoted and the rest were written for this spec.
 | A line-form keyword declared as a symbol | `solve is a line form and can't be a symbol`; for `if`, `if is a function and can't be a symbol` | `solve é uma forma de linha e não pode ser um símbolo`; `if é uma função e não pode ser um símbolo` | Symbols release |
 | A format on a symbols line | `a symbols line takes no format` | `uma linha symbols não aceita formato` | Symbols release |
 | A later value of another kind than declared (warning) | `F was declared as a force` | `F foi declarado como uma força` | Symbols release |
-| `in <unit>` of another kind on a formula (warning) | `sigma is a force per length, not a pressure` | `sigma é uma força por comprimento, não uma pressão` | Symbols release |
+| `in <unit>` of another kind on a formula (warning) | `sigma is in N/m` | `sigma está em N/m` | Symbols release |
+| A formula reaching a comparison, `if()`, a range, an index, a matrix or a solve | `sigma is a formula; give F a value first` | `sigma é uma fórmula; dê um valor a F primeiro` | Symbols release |
+| A symbol used there directly | `F is a symbol; give it a value first` | `F é um símbolo; dê um valor a ele primeiro` | Symbols release |
+| The same in a rule's condition (warning) | `if sigma > 3 MPa: sigma is a formula; give F a value first` | `if sigma > 3 MPa: sigma é uma fórmula; dê um valor a F primeiro` | Symbols release |
+| A symbol called like a function | `M is a symbol, not a function: write M * (...) to multiply` | `M é um símbolo, não uma função: escreva M * (...) para multiplicar` | Symbols release |
+| A formula too large to combine | `this formula is too large to combine` | `esta fórmula é grande demais para combinar` | Symbols release |
+| The rename form, a symbol's later assignments | `Also renames F = 10 kN (Beam, line 5).` | `Também renomeia F = 10 kN (Beam, linha 5).` | Symbols release |
 | A formula whose units don't match | `Units do not match`, math.js's, as on a number | `As unidades não correspondem` | Symbols release |
 | A formula passed to `table()` or `plot()` | `sigma is a formula; give F a value first` | `sigma é uma fórmula; dê um valor a F primeiro` | Symbols release |
 
 The English rows are quoted from the tickets in section 9a's Decided in, except the keyword row,
-which applies the function row's shape. The whole Português column was written for this spec and
-is for Matheus to review on its pull request. The size guard's error and the kind warning for a
-kind with no name are open (section 9a, Open questions).
+which applies the function row's shape. The rows from the refusal row down, and the whole
+Português column, were written for this spec and agreed by Matheus on 2026-11-28.
 
 ## 14. Engineering constraints
 

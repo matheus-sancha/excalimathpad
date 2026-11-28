@@ -65,9 +65,10 @@ ruling ([#355](https://github.com/matheus-sancha/excalimathpad/issues/355)). The
   everything after it.
 - What a formula shows is limited by the plain parse.
   - Integers cancel, but decimals and unit literals stay as typed and never combine.
-  - `sqrt(a^2)` comes back as `abs(a)`.
-  - The order of factors is nerdamer's.
   - No common factor is taken out of a sum.
+  - The bridge does two things of its own on the way back. It drops the `abs` nerdamer puts
+    around a symbol's power, because symbols are taken as positive. And it orders each product:
+    the integer, then the constants, then the names in first-use order.
 - If an input is ever found that makes the plain parse run without bound, a sheet freezes until
   a worker with a time limit is added. That is the larger change this decision avoids. Every
   adversarial input tried took under 50 ms, and the slowest case took 1.2 s.
