@@ -3995,7 +3995,11 @@ error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
   its row in [section 13](#13-messages).
 - **Size.** `nerdamer/core` adds about 0.41 MB to the plugin's `main.js`: 414,578 bytes in the real
   build, and 401,535 bytes when stubbed, measured on its own. The release's issue raises `BUDGET` by
-  the measured growth, as [section 12a](#releases) says. With the Excalidraw upgrade, `main.js` is
+  the measured growth, as [section 12a](#releases) says. **A ticket built before then that takes
+  `main.js` over `BUDGET` raises it by an interim step,** to the next 5,000 bytes above what it
+  measures, said so beside the number, so its pull request passes `npm run check`, as in the
+  [formula library release](#the-release). The release's raise is still measured from the whole
+  bundle and replaces every interim step. With the Excalidraw upgrade, `main.js` is
   about 4.6 MB of the 5,000,000-byte cap, and whatever is queued first after 1.0.0 takes from the
   same room.
 
