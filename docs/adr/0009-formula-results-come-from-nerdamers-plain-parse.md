@@ -1,6 +1,6 @@
 # 0009. Formula results come from nerdamer's plain parse, through a bridge of the app's own
 
-- **Status**: accepted, not built. It ships in the symbols release, a minor release after 1.0.0
+- **Status**: accepted, not built. It ships in the symbols release, the beta `0.11.0`
 - **Date**: 2026-11-28
 
 ## Context

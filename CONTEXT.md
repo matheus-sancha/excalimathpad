@@ -6,7 +6,7 @@ a Vite + React + TypeScript app that builds to static files; there is no
 server. v1 target: for anyone, built around Matheus's own engineering work;
 free and best effort. M4d adds an Obsidian community plugin built from this
 source (`docs/spec-v1.md` section 12a, ADR 0006): **one source, two builds**.
-M1 to M5 are built and out, with beta 0.5.0; two betas precede 1.0.0 (spec section 16).
+M1 to M5 are out, with beta 0.5.0; next 0.6.0, then a beta per feature to 1.0.0 (spec 16).
 
 This file holds the model, the terms, the load-bearing rules and where things
 are. It is read by every build session, so it has a budget
@@ -552,4 +552,4 @@ marked with a milestone aren't built yet.
   Math assistant calls the user's provider directly, with the user's key, only on a press
   (0.7.0, on since #312).
 - [ADR 0009](docs/adr/0009-formula-results-come-from-nerdamers-plain-parse.md) — formula
-  results come from nerdamer's plain parse through the app's own bridge (after 1.0.0, not built).
+  results come from nerdamer's plain parse through the app's own bridge (0.11.0, not built).
