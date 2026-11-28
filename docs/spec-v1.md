@@ -19,7 +19,9 @@ With no setup it makes no request ([section 12a](#data-protection), [Math assist
 From `0.6.0` the app's own text reads in English or in Português (Brasil), chosen in ☰
 ([Language](#language)). After 1.0.0, a minor release of its own adds **formulas with symbols**:
 a `symbols F, d` line, and lines that show a combined formula instead of an error
-([section 9a](#9a-formulas-with-symbols)).
+([section 9a](#9a-formulas-with-symbols)). Another adds the **formula library**: 42 engineering
+formulas, checked against their books, and the user's own, placed from the Sheet panel as filled-in
+blocks ([section 8a](#8a-formula-library)).
 
 From M4d it has a second home: an **Obsidian community plugin** that opens
 `.excalimathpad` files from a vault in its own tab, on desktop, phone and tablet,
@@ -99,6 +101,7 @@ a term that never reaches the screen. The words were agreed in
 | **Plain input** | A line whose right side is a literal (`D = 102.3 mm`). Its result cell stays empty | entrada simples |
 | **Symbol** | From the symbols release: a name declared on a symbols line (`symbols F in kN`), standing for a quantity with no value yet. Its optional unit sets its kind ([section 9a](#9a-formulas-with-symbols)) | símbolo |
 | **Formula result** | From the symbols release: a line's result while a symbol it uses has no value, the formulas above substituted in and written as one fraction | resultado em fórmula |
+| **Formula library** | From the formula library release: the Formulas tab's **built-in entries** (42, checked against their books) and **My formulas**, the user's own entries. Placing an entry makes an ordinary titled math element ([section 8a](#8a-formula-library)) | biblioteca de fórmulas; Minhas fórmulas |
 | **Problem** | An error or warning on a line, with its element and line. Derived | problema: erro, aviso |
 | **Unit slot** | The clickable unit in a result cell or table header. The UI for a display unit | seletor de unidade |
 | **Display unit** | Optional, per line, stored as a trailing `in <unit>`. Display-only | unidade de exibição |
@@ -148,7 +151,7 @@ a term that never reaches the screen. The words were agreed in
 | **Chosen width** | A math element's optional width, set with the resize handles. Without one the element is **automatic** | largura escolhida |
 | **Floor** | The width an element's math lines and title need. Comments don't count toward it | — |
 | **Laid-out width** | The larger of the chosen width and the floor | — |
-| **Placing** | The UI mode between Add math and the click that creates the anchor | — |
+| **Placing** | The UI mode between Add math and the click that creates the anchor; from the formula library release, also between Place on sheet and its click | — |
 | **Rename** | One name changed in the line that assigns it and in every use in its reach, in one write (0.5.0). Started from the **form** on a Variables row or from the **offer** on a committed line ([section 4](#renaming-a-name)) | renomear; o formulário, a sugestão |
 | **Reach** | The lines one assignment feeds: from the line that assigns the name down to the next line that assigns the same name, in reading order (0.5.0) | alcance |
 | **Use** | A place in a reach's lines where the engine reads the name as that assignment: never a text, a note, a unit after `in`, a parameter or a solve's unknown (0.5.0) | uso |
@@ -1506,7 +1509,9 @@ that hovers keeps hover.
   another line of the element moves the edit; a tap outside or a drag leaves; Enter on the
   on-screen keyboard splits the line; a tap on empty canvas deselects. Hiding the
   keyboard doesn't leave the line; a tap in the field brings it back.
-- **Add math** is ∑ Add math under More tools, then a tap to place.
+- **Add math** is ∑ Add math under More tools, then a tap to place. From the formula library
+  release, tapping any tool in Excalidraw's toolbar while placing cancels it, and Place on sheet
+  places by a tap too ([section 8a](#placing-an-entry)).
 - **A rename** (0.5.0) starts from the ✎ on a Variables row, as on a computer, and its offer
   is a row at the top of the bottom sheet ([Renaming a name](#renaming-a-name)).
 - **A tap shows a tip** where hover would: a gutter `●` or `⚠` (when shown), a table's red
@@ -1820,6 +1825,10 @@ Excalidraw's own selection steps, and a nudge or Link edit that a line commit fo
   edit pending on an anchor that Apply changes is recorded first as its own step, as a
   rename records it. Undoing either shows nothing extra on the sheet; the card follows it
   and offers Insert or Apply again.
+- **Place on sheet** (the formula library release, [section 8a](#placing-an-entry)) is one step:
+  the block, its figure and their selection, as Insert's. An open line its click left is its own
+  step before it. Saving, renaming and removing an entry of My formulas are not
+  undo steps: they don't touch the sheet.
 - **Redo** (Ctrl+Y, Ctrl+Shift+Z) is Excalidraw's own and mirrors undo.
 - **Undoing a line shows nothing extra:** no selection, scroll or highlight. An undo off
   screen shows only as changed results. Undoing a rename is the same: no toast and no flash.
@@ -2131,6 +2140,10 @@ Settings, wherever the assistant is on ([Math assistant](#math-assistant)). Seve
 29.9 px each at 320 px and 24.1 px at the least width, 280 px (measured on the prototype),
 against 32 px and about 28 px for six; "Keep sidebar open" and Close still fit.
 
+**From the formula library release the panel has an eighth tab, Formulas,** after Constants,
+before Settings ([section 8a](#the-formulas-tab)). Eight tabs are about 26.2 px each at 320 px
+and 21.1 px at 280 px (measured on the prototype).
+
 **From M4e the panel is narrower, resizable, and docks by its own width:**
 
 - **320 px wide by default** (`--right-sidebar-width`; the panel itself is 8 px narrower).
@@ -2211,6 +2224,7 @@ As built (#198):
 | **Problems** | Errors `●` and warnings `⚠` in one list in reading order, each with its message and "element, line n · name". Comments and notes don't appear |
 | **Settings** | Unit system, and for Custom its kind → unit table. Digits, 2 to 15. Result colour, one of six (M4c). Page: A4 or Letter, portrait or landscape (M5, #80: one row, the paper size over the orientation, so both fit at 280 px) |
 | **Constants** | A filter box, then every [built-in constant](#constants) in its group. Row: its symbol typeset and its value in the unit system and Digits, then what it is and the names a line reads it by (`c or speedOfLight`). The filter matches names and descriptions. Nothing here is the sheet's, so a row doesn't jump. From M4d a click inserts its name at the caret ([Symbols tab](#symbols-tab)) |
+| **Formulas** | From the formula library release ([section 8a](#the-formulas-tab)): a filter box, then My formulas, then the seven groups of built-in entries, folded. A row opens in place and offers Place on sheet, which starts placing a filled-in block. A pinned footer holds Save to my formulas, Export and Add this sheet's formulas |
 
 - **An element with a title is named by it** in Variables and Problems ("Pipe flow, line 3"),
   in place of its position. Built with the panel (#58).
@@ -2233,7 +2247,10 @@ Excalidraw's Help). It is the same on the web, offline and in a vault, and makes
   the Symbols tab; the Sheet panel; files and recovery; keys and gestures (saying that
   Excalidraw's Help lists the drawing keys); common messages. From the symbols release it has
   18: **Formulas with symbols** comes after solve, and the 600-line limit is raised by what that
-  section adds ([section 9a](#everywhere-else)).
+  section adds ([section 9a](#everywhere-else)). The formula library release adds one more, **The
+  Formulas tab**, after the Symbols tab, and raises the limit by what it adds
+  ([section 8a](#the-math-guide-and-the-math-assistant)). Whichever of the two ships second
+  renumbers on top of the first.
 - Each form is a row of **Write | Shows | Note**; a multi-line example is a code block with
   each line's result after `→`. No screenshots.
 - It links only to its own sections, and to no file or site.
@@ -2698,6 +2715,11 @@ How to write:
   line, only in the Math guide's forms. The app does not run them.
 ```
 
+From the formula library release the instructions gain one line, after the last line above:
+"When the user asks for a formula that the Math guide's Formulas tab section lists, name its group
+and its row first, and draft it only if the user still asks." The instruction hand checks run again
+for that release ([section 8a](#the-math-guide-and-the-math-assistant)).
+
 **An answer**
 
 - **The chat draws a small Markdown and nothing else:** paragraphs, lists, bold, inline
@@ -3157,7 +3179,8 @@ above, by the editor's width (1229 px until M4e).
 - **A rename's offer** (0.5.0) is a row at the top of the bottom sheet, above the quick keys,
   and opens the sheet if it was closed ([Renaming a name](#renaming-a-name)).
 - **No Math assistant** on a phone or a tablet through 1.0.0: the bottom sheet keeps
-  six tabs ([Math assistant](#math-assistant)).
+  six tabs ([Math assistant](#math-assistant)). From the formula library release it has seven,
+  with Formulas: seven 40 px icons and ✕ fill 320 px ([section 8a](#the-formulas-tab)).
 
 Decided in: [chrome](https://github.com/matheus-sancha/excalimathpad/issues/17),
 [gestures](https://github.com/matheus-sancha/excalimathpad/issues/28),
@@ -3189,6 +3212,432 @@ Decided in: [chrome](https://github.com/matheus-sancha/excalimathpad/issues/17),
 [what is kept of a conversation](https://github.com/matheus-sancha/excalimathpad/issues/248),
 [the attachments hand check](https://github.com/matheus-sancha/excalimathpad/issues/324),
 [the third slice](https://github.com/matheus-sancha/excalimathpad/issues/254).
+
+## 8a. Formula library
+
+Built after 1.0.0, in a minor release of its own, the **formula library release**
+([After 1.0.0](#after-100)). Until that release nothing here is built. The **formula library** is
+the Sheet panel's **Formulas** tab: a searchable list of **built-in entries**, 42 engineering
+formulas checked against their books, and **My formulas**, the user's own entries. Pressing
+**Place on sheet** on an entry places it as an ordinary titled math element, filled in with example
+values:
+
+```
+Darcy–Weisbach head loss                              (the title)
+# Example values: replace them
+f_D = 0.02           # Darcy friction factor (Moody chart)
+L_p = 120 m          # pipe length
+D_i = 80 mm          # inner diameter
+v_m = 1.8 m/s        # mean velocity
+rho_w = 1000 kg/m^3  # fluid density
+h_f = f_D * L_p / D_i * v_m^2 / (2 * gravity)   # head loss
+dp_f = rho_w * gravity * h_f                     # pressure loss
+# Steady, full pipe; Darcy, not Fanning (f_D = 4 f_F)
+# Source: Munson et al., Fundamentals of Fluid Mechanics, sec. 8.4
+```
+
+The block above illustrates the shape. The entries' own text is written with the set, and every
+locator is checked against the book before the release ([The book check](#the-book-check)).
+
+### The built-in set
+
+**42 entries in 7 groups**, the formulas engineers reach for most.
+
+| Group | Entries |
+|---|---|
+| **Section properties** (6) | Rectangle (area, second moment of area, section modulus); hollow rectangle; solid circle (with polar moment); tube; symmetric I-section; parallel axis theorem |
+| **Stress** (7) | Axial stress; bending stress `M c / I`; transverse shear `V Q / (I b)`; torsion in a round shaft (stress and angle of twist); thin-walled pressure vessel (hoop and axial); principal stresses in 2D; von Mises |
+| **Beam deflection** (6) | Cantilever with an end load; cantilever with a uniform load; simply supported with a centre load; simply supported with an off-centre load; simply supported with a uniform load; fixed-fixed with a uniform load. Each gives the maximum moment and the maximum deflection |
+| **Buckling** (3) | Euler with an effective-length factor K; slenderness ratio and the Euler–Johnson transition; Johnson |
+| **Energy and rotation** (7) | Angular velocity from rpm, and rim speed `v = omega r`; power from torque `P = T omega`; torque from force `T = F r`; power from force and speed `P = F v`; kinetic energy; rotational kinetic energy with a solid disc's inertia; potential energy `m g h` |
+| **Fluid mechanics** (7) | Volumetric flow `Q = A v`; mass flow; hydrostatic pressure; Bernoulli; Reynolds number; Darcy–Weisbach head loss; hydraulic power `P = Q Δp` |
+| **Electricity and magnetism** (6) | Ohm's law with power; series and parallel resistors; RC time constant; energy in a capacitor and in an inductor; force on a conductor `F = B I L`; three-phase power |
+
+- **No design-code checks** (Eurocode 3, AISC 360 and the like): they go out of date between
+  editions and differ by country.
+- **Material values are the user's inputs.** Johnson and the transition entry take a yield stress
+  as an input with an example value, never a value from a materials table. **Darcy–Weisbach takes
+  the friction factor as an input.** Colebrook is not in the set, since it would need a solve.
+- **Each entry uses one form,** the one users hold inputs for:
+  - Three-phase power is `sqrt(3) U_L I_L cos(phi)`: line-to-line voltage and line current,
+    balanced and sinusoidal, `phi` the per-phase angle. It holds for star and delta.
+  - Darcy–Weisbach uses the **Darcy** friction factor, never Fanning (`f_D = 4 f_F`), and gives the
+    head loss as a head, `h_f = f_D (L/D) v² / (2 g)`, with the pressure loss `ρ g h_f` as a second
+    result.
+  - Bernoulli is in pressure form, solved for `p_2`: steady, incompressible, inviscid, no pump.
+  - The Reynolds number is `ρ v D / μ` with the inner diameter. Its text mentions `ν` and the
+    hydraulic diameter, and it states no flow regime (sources give 2000, 2100 and 2300).
+  - Angular velocity is `omega = 2 pi n` with the app's `rpm` unit: no `/60` and no `rad`. Its
+    line carries `in 1/s`, so it doesn't show as `Hz`. (`rad` is a unit of its own in math.js:
+    with it, `P = T omega` shows `W rad`.)
+  - Standard gravity is the engine's `gravity` (9.80665), not 9.81. Hydrostatic pressure is gauge.
+    Hydraulic power `P = Q Δp` is fluid power; the shaft's is that over the efficiency.
+    `F = B I L sin(theta)`; `T = F r` with `r` perpendicular; the solid disc's `I = ½ m r²`;
+    Ohm's law as `U = R I`.
+
+**Sources.** Every entry cites its source with edition and locator. The first sources:
+
+| Group | First source | Free second source |
+|---|---|---|
+| Section properties, stress, beam deflection, buckling | Shigley, *Mechanical Engineering Design*, 11th ed.; Roark's *Formulas for Stress and Strain* | None chosen |
+| Energy and rotation | Hibbeler, *Engineering Mechanics: Dynamics*, 14th ed. (*Statics* for `T = F r`) | DOE-HDBK-1010-92 *Classical Physics*; NIST SP 811 for rpm |
+| Fluid mechanics | Munson et al., *Fundamentals of Fluid Mechanics* (or White, *Fluid Mechanics*) | DOE-HDBK-1012/3-92 *Fluid Flow* |
+| Electricity and magnetism | Nilsson & Riedel, *Electric Circuits*, 11th ed.; Halliday, Resnick & Walker, *Fundamentals of Physics*, for the force on a conductor | DOE-HDBK-1011-92 *Electrical Science* |
+
+**What is copied.** Only the mathematics. A formula, its symbol names and the numbers it gives are
+free to use (US, Brazil and the EU alike); a book's wording, its figures, its worked examples and a
+table's arrangement are not. So each entry's formula is written in the app's own notation, its
+figure is drawn from scratch, and its example values are the app's own. No open collection seeds
+the set: Wikipedia (CC BY-SA) and OpenStax (CC BY-NC-SA) don't fit the repository's MIT licence.
+(Research, not legal advice: [`formula-library-sources.md`](research/formula-library-sources.md).)
+
+### An entry
+
+- **An entry is data,** in a pure module, `src/math/formulas.ts`, which imports neither math.js nor
+  the words. Per entry:
+  - `id` and `group`.
+  - `inputs`: `{ name, value }`, the example value with its unit as inserted
+    (`{ name: 'E_y', value: '200 GPa' }`).
+  - `formulas`: `{ name, expr, unit, in? }`. `unit` is the unit the result is **tested** in
+    (`'N'`); it is never inserted, so the sheet's unit system still picks what the user sees.
+    `in` is an optional display unit that is inserted as `in` on the line (`in 1/s` on ω).
+  - `source`: the citation with its locator, never translated.
+  - `check`: a second case, with some inputs overridden.
+- **The insert builds the block's lines from these fields,** so the math is the same in both
+  languages by construction. An entry holds no expected numbers.
+- **Its words are keyed by entry id** in `en.ts` and `ptBR.ts`, as the constants' are; both tables
+  are required and `tsc -b` holds their shape:
+  - a **name**, which is the block's title and the tab's row;
+  - a one-line **description**, the row's second line;
+  - a **note on every input line and every result line**, drawn as the line's `# note`;
+  - one **assumptions** comment line, placed just above the source line;
+  - **keywords**, a short list the search reads ([Search](#search)).
+- **The naming rule.** No input or result name may be anything the engine already knows: a math.js
+  unit, a built-in, or one of the app's short [constants](#constants). Entries keep the textbook
+  letter and add a short subscript that says what it is: `F_a`, `A_s`, `m_d`, `r_d`, `L_b`, `E_y`,
+  `sigma_b`, `c_f`, `R_1`, `U_R`. So bare `E`, `sigma`, `c`, `R`, `k`, `G` and `alpha` are out, and
+  so are subscripted names that are short constants (`m_e`, `N_A`, `a_0`). The reason: `m L F T V A
+  h g K N t S J C B W H b l s Pa` are units and `E e phi tau pi i` are built-ins, and an input named
+  like one shadows it for the lines below (`r = 0.1 m` after `m = 2 kg` gives 200 g).
+
+### The book check
+
+- **CI, per entry:**
+  1. **Names:** every input and result name is unknown to the engine (`what(name)` in
+     `warnings.ts`, and the short-constant list in `constants.ts`).
+  2. **Runs:** the block is built and evaluated as one block, once with the example values and
+     once with the `check` case. Each run has **zero errors and zero warnings**.
+  3. **Values:** each result, converted to its `unit`, equals the reference at **4 significant
+     figures** in both runs. A wrong dimension fails the conversion (`1570 W rad` doesn't convert
+     to `W`).
+  4. **Reference:** `src/math/formulas.reference.ts` holds one plain-number SI function per entry
+     and never imports math.js. The test converts the inputs to SI and calls it. Nothing is pasted,
+     so it can't drift from the stored values.
+  5. **Words:** both tables cover every entry's name, description, notes, assumptions and keywords.
+  6. **Figures:** every entry has one, and every label names one of its inputs or results
+     ([Figures](#figures)).
+- **A person, with the book in hand.** Before the release, Matheus opens the cited edition and
+  checks each entry's formula, its form (Darcy, line-to-line voltage and the like), its locator
+  and its figure against the case it shows. The reference function is written from the entry with
+  its values re-derived, not from the book's answer. The rule goes into `CONTRIBUTING.md` and the
+  release checklist with the release ([Releases](#releases)). **The release waits for all 42.** An entry that
+  disagrees with its book is fixed and checked again. It is never cut from the set or shipped marked
+  as unchecked.
+
+### The Formulas tab
+
+- **An icon tab after Constants:** Format, Symbols, Variables, Problems, Constants, **Formulas**
+  (`Fórmulas`), Settings, Math assistant. Its icon is an **open book**, a line drawing like the
+  other tabs' icons. Eight tabs are about 26.2 px each at 320 px and 21.1 px at
+  280 px (measured on the prototype). On a phone the bottom sheet, which has no Math assistant tab,
+  shows seven 40 px icons and ✕: 320 px.
+- **The tab, top to bottom:**
+  1. Its heading, as every tab has, and a filter box, "Filter formulas" (`Filtrar fórmulas`).
+  2. **My formulas** (`Minhas fórmulas`), first. It folds like a group and starts open. A row shows
+     the entry's title and its line count ("6 lines"), with ✎ Rename and 🗑 Remove at its end.
+     Opened, it shows the saved lines as text, then, for an entry saved with grouped drawings, one
+     grey line counting them ("With 2 drawings"), then **Place on sheet**.
+  3. **The seven groups**, each a header with its count, **folded when the tab first opens**. Which
+     groups are open (My formulas among them) is **remembered per device**, like the panel's width:
+     browser storage on the web, `data.json` in a vault, never the file. While the filter has text,
+     every group with a match shows open.
+  4. **A built-in row** shows the entry's name and its description. Opened, it shows **every
+     result's formula, typeset**, one per row in the entry's order (Rectangle shows `A_r`, `I_r`
+     and `W_r`), then the input names, the source and the figure, then **Place on sheet**. A
+     formula wider than the row **scrolls sideways in its own row**, at full size; nothing is cut
+     or shrunk, and the rest of the row stays still.
+  5. **A pinned footer**, always in view: **Save to my formulas**, the line saying where the
+     library is kept, then **Export** and **Add this sheet's formulas** ([My formulas](#my-formulas)).
+- **One row is open at a time.** Opening a row closes the one that was open.
+- **A press in the tab never leaves an open line,** by the panel's rule ([Sheet panel](#sheet-panel)),
+  except in the filter, a typed field.
+
+#### Search
+
+- **It ignores case and accents, and every typed word must match** somewhere in the row.
+- **A built-in row matches** its name, its description, its keywords and its symbol names, **in both
+  languages, whichever is shown**. A symbol matches with or without its underscore (`P_cr`, `Pcr`).
+- **A row matched only through a keyword, a symbol or the other language** shows what matched under
+  its description: "keyword: moment of inertia", "Português: Retângulo" (`palavra-chave: momento de
+  inércia`, `English: Rectangle`).
+- **An own row matches** its title and its lines.
+
+### Placing an entry
+
+**A placed built-in entry, top to bottom:**
+
+1. **The title:** the entry's name, in the language shown when it is placed.
+2. **One comment line:** `# Example values: replace them`. No input line is marked on its own.
+3. **The inputs,** with their example values, units and notes.
+4. **The formula lines,** each with its note and any `in` the entry carries.
+5. **The assumptions comment line.**
+6. **The source comment line:** `# Source: <citation with locator>`, so the citation prints with the
+   calc.
+
+The comment lines and notes are in the language shown at insert; the math lines and the citation
+never are. Afterwards the block is an ordinary titled math element: nothing ties it to its entry,
+and nothing is stored about it.
+
+**Placing works as Add math does** ([Add math](#add-math)). Place on sheet starts placing: a ghost
+box the size of the block, its figure included, follows the pointer; a click puts the block there,
+with its top-left at the pointer; Esc cancels. Only the user knows where the block belongs in
+reading order.
+
+- **A line open when Place on sheet is pressed stays open:** the press is a panel button, which
+  never leaves a line ([Sheet panel](#sheet-panel)). Esc while placing writes nothing and leaves it
+  open.
+- **The placing click writes that line first, as its own step,** then the block, its figure and
+  their selection as **one step**, as a proposal's Insert is ([section 6](#6-undo)). So the first
+  Ctrl+Z removes the block and its figure together, and the second takes back the line's edit.
+  Placing is no step until the click.
+- **After the click the block and its figure are selected, and its first input line is open,**
+  with the caret at the end of the line's value, ready to replace the example value; ↑ ↓ move to
+  the others. A line "use yours" made a comment is skipped. With no input line left, the first
+  formula line opens. The panel switches to Format for that edit and comes back to Formulas when
+  it ends, by the panel's rule ([Sheet panel](#sheet-panel)).
+- **By touch** ([Touch](#touch)), as Add math: the next tap on the canvas places the block, its
+  top-left at the tap. There is no ghost box, since there is no hover. On a phone the bottom sheet
+  closes when placing starts and opens again with the first input line. **Tapping any tool in
+  Excalidraw's toolbar cancels placing,** for Place on sheet and for Add math, in place of Esc.
+
+**The figure** goes to the right of the block, top-aligned, **24 px** away, and **grouped with
+it** (Excalidraw's group), so the two move together ([Figures](#figures)).
+
+**Names already on the sheet: "use yours".** At the click, the insert reads the sheet in reading
+order, with the block at the clicked position:
+
+- **An input that already has a value above the block is not set again.** Its line becomes a
+  comment, `# E_y: uses yours, from above`, and the formulas use the user's value.
+  **A line above that assigns it with an error counts as set:** the block reuses it, and its
+  results show the usual `E_y has an error above` until the user fixes that line. Setting it again
+  would turn the user's lines below from errors into numbers.
+- **A result name already assigned anywhere on the sheet** gets the first free suffix (`P_cr`
+  becomes `P_cr_2`), in its own line, in every line of the block that reads it, and in the figure's
+  label. So none of the user's results change.
+- **An input the user assigns only below the block** keeps its example value, and **one toast at
+  insert** names every such input: "E_y, L_b and I_z are also set below this block; it uses its own
+  example values." Nothing is stored, and there is no lasting warning.
+
+The prototype showed why: placed as it is, a beam block silently changed three of the user's
+results (`sigma` from 36 to 70.31 MPa); with every collision renamed, it ignored the user's own
+inputs; with "use yours", no result of the user's changed and the block computed from the user's
+values. The toast answers the one trap left, a block placed above the user's own values
+([`formula-block-prototype/`](research/formula-block-prototype/NOTES.md)).
+
+**From whichever of this release and the symbols release ships second**
+([section 9a](#9a-formulas-with-symbols)): an input declared as a symbol above the block (on a
+`symbols` line, with no value) counts as set above. Its line becomes `# E_y: uses yours, from
+above`, and the block's results come out as formulas in `E_y`. A symbol declared only below is an
+input set only below. There is no symbolic insert: a user who wants the formula replaces the
+block's input lines with one `symbols` line.
+
+### Figures
+
+- **Every built-in entry has a figure: all 42.** An entry with no shape to show (Ohm's law,
+  `P = T omega`, the Reynolds number, the RC time constant) has a **labelled schematic** that marks
+  each input on a small diagram: a resistor with its `U_R` and `I_R` arrows, a shaft with `T_s` and
+  `omega_s`, a pipe with `D_i` and `v_m`.
+- **One SVG per entry,** about 2 kB each (estimated), built by `scripts/figures.mjs` from shared
+  drawing parts (a fixed end, a pin, a roller, a dimension line, a load arrow, a uniform load,
+  hatching, a resistor, a pipe) and one short recipe per entry, and committed. All 42 share one
+  stroke width, one font and one scale.
+- **Labels are symbol names only.** Supports, loads and sections are shown by drawing convention, so
+  one SVG serves both languages. Each label is a text node tagged with its name
+  (`<text data-name="P_cr">P<tspan>cr</tspan></text>`). CI fails on a label whose `data-name` isn't
+  one of the entry's input or result names, and on an entry with no figure.
+- **On the sheet every figure is 240 px wide** (scene px at 100% zoom), its height from its own
+  drawing. With a block of about 320 px, the two are about 580 px wide.
+- **Shown in the tab's opened row,** drawn in `currentColor`, so it follows the theme, and scaled
+  to the row's width, 240 px at most.
+- **Placed on the sheet as an image,** through the existing image path (`insertImage`), and
+  printed as it is. The user can move, resize or delete it, or ungroup it, but not edit its lines
+  or labels.
+- **A renamed result is relabelled at insert:** the insert writes the new name, subscript included,
+  into the tagged label and stores that SVG as the image. The figure always matches the block's
+  lines.
+
+### My formulas
+
+- **An own entry is a whole titled math element.** The user selects one and presses **Save to my
+  formulas**. The title is the entry's name, and the entry keeps the title, the title format and
+  every line as typed. It keeps no position, width or results. Placed later, it goes in exactly as
+  saved.
+- **Save to my formulas is on only while exactly one titled math element is selected.** Otherwise it
+  is dimmed, with its reason under it: "Give it a title first" for one untitled element, "Select one
+  titled math element to save it" for anything else.
+- **Drawings grouped with the block** (Excalidraw's group) are saved with it, as Excalidraw
+  elements, and placed beside it again. **A group that holds an image is refused**, with the reason
+  under Save: "Images can't be saved; remove it from the group first". (An anchor can already be
+  selected through its group.)
+- **A name already in My formulas** asks once: **Replace** swaps the old entry for the new one in
+  its place; **Keep both** adds it as "Bolt preload (2)".
+- **Kept in the app's own memory, never in a file:**
+  - On the web, an IndexedDB store beside the recovery copy, behind a port that `src/main.tsx`
+    passes in, as panel memory is, so the plugin bundle never names browser storage.
+  - In a vault, a `formulas` key in the plugin's `data.json`.
+  - There is no count limit (an entry is about 1 kB of text). A save that fails, storage full
+    among the reasons, shows an error, as the assistant's setup does.
+  - The footer says where: "Kept in this browser" or "Kept in this vault's plugin settings". There
+    is no export reminder.
+- **Rename and Remove** are on each row. Remove shows a toast with Undo. Neither is an undo step on
+  the sheet, and neither marks the sheet dirty. **To change an entry's lines,** the user places it,
+  edits it on the sheet, and saves it again with Replace: the sheet stays the only place math is
+  edited.
+- **Export** writes an ordinary `.excalimathpad` sheet with one titled element per entry, each with
+  its grouped drawings: through the Save picker or a download on the web, as a new sheet in the
+  vault in the plugin (within its reach, [Data protection](#data-protection)). It opens in either
+  home, and it is how a library is handed to someone else.
+  - **Its name is `My formulas.excalimathpad`** (`Minhas fórmulas.excalimathpad` under Português:
+    the language at export names it). On the web it is the name the Save picker suggests, or the
+    download's.
+  - **In a vault it follows New sheet's rules** ([A sheet in a vault](#a-sheet-in-a-vault)): Obsidian's
+    *Default location for new notes*, a taken name numbered (`My formulas 1`, `My formulas 2`…), and
+    it opens in a new tab.
+- **Add this sheet's formulas** imports from the open sheet: every titled math element on it goes
+  in, with its grouped drawings. One question covers every name clash: replace, keep both, or skip.
+  There is no import file picker in either home: the user opens the sheet as usual first.
+  - **With no titled math element on the open sheet,** the button is dimmed, with its reason under
+    it: "This sheet has no titled math element".
+  - **An element whose group holds an image is skipped,** as Save refuses one. The import ends with
+    one toast that counts what went in and names what was skipped: "Added 5 formulas. Skipped Pump
+    curve: its group holds an image."
+- **An empty My formulas** says "Select a titled math element and press Save to my formulas", with
+  Add this sheet's formulas beside it.
+- **Placing an own entry** follows [Placing an entry](#placing-an-entry): click to place, "use
+  yours", the suffix and the toast. There is no example-values or source line, since the block goes
+  in as saved. **Its inputs are inferred:** an input is a line that gives a name a value using no
+  name the block itself assigns (`L_p = 120 m`, and also `A_s = pi * 0.01 m^2`). Every other name the
+  block assigns is a result (`r_2 = 2 * r_1`).
+- **Own entries never go in a Send** ([Math assistant](#math-assistant)): they are on the device,
+  not on the sheet. A placed one is an ordinary element, listed like any other.
+
+### The Math guide and the Math assistant
+
+- **The Math guide gains a section of its own, "The Formulas tab"** (`A aba Fórmulas`), right after
+  "The Symbols tab", in both guides, row for row ([Math guide](#math-guide)). The sections after it
+  move down one, with the contents list and the internal links. Whichever of this release and the
+  symbols release ships second renumbers on top of the first. The section is about 25 to 30 lines
+  plus the group lines, and the 600-line limit is raised by what it adds. The Sheet panel
+  section's tab table gains a **Formulas** row pointing at it. The section holds:
+  - **One grey block, a placed entry exactly as it lands:** the rectangle's second moment of area,
+    with its title, the example-values line, the inputs, the formula and the source line. The
+    guide's CI test runs it.
+  - **Rows** (Write | Shows | Note, the Write cell in italics where it isn't math) for: Place on
+    sheet and the click to place; an input set above, reused; a taken result name and its suffix;
+    the toast for an input set only below; the figure, to the right and grouped; Save to my
+    formulas, Rename and Remove, Export, and Add this sheet's formulas.
+  - **One line per group, naming its entries** ("Stress: axial, bending, …, von Mises"). A CI test
+    holds the English guide's lines equal to the names in `en.ts`, and the Português guide's to
+    `ptBR.ts`.
+  - **From whichever release ships second,** one row: to see the formula, replace the input lines
+    with one `symbols` line.
+- **The assistant's instructions gain one line,** among the drafting rules: "When the user asks
+  for a formula that the Math guide's Formulas tab section lists, name its group and its row first,
+  and draft it only if the user still asks." So the instruction hand checks run again for this
+  release ([Math assistant](#math-assistant)). The assistant gets the English guide, so it names the
+  English row ("Von Mises stress") under Português too; the tab's search finds it, since search
+  covers both languages.
+- **What a Send carries doesn't change.** No entry, built-in or own, is listed, and there is no new
+  proposal kind: the assistant can't place an entry, and Insert stays the only way a proposal
+  writes.
+
+### The release
+
+- **One release carries the whole library:** the 42 entries with their figures and keywords, My
+  formulas, and the tab exactly as above. It is a minor release (`1.x.0`) after 1.0.0, with a test
+  week of its own, and the spec gives it no number. It ships with no other feature, the symbols
+  release included, and its place in the queue is set once 1.0.0 is out ([After 1.0.0](#after-100)).
+- **It waits for the book check of all 42 entries and figures** ([The book check](#the-book-check)).
+  The rest can be built and merged before then, but none of it reaches a user until the last check
+  passes.
+- **Size:** the entries, their words, about 80 to 100 kB of SVGs (estimated) and the storage code
+  land in **one measured raise of `BUDGET`**, in the release's issue, as [section 12a](#releases)
+  says. About 0.4 MB is left under the 5,000,000-byte cap after the Excalidraw upgrade and
+  nerdamer, shared with whatever is queued first after 1.0.0.
+
+### Not in the library release
+
+- A symbolic insert ("Place as formula", or a switch between values and formulas).
+- Design-code checks, materials tables, Colebrook, and a second set of entries.
+- Seeding from an open collection, or copying any book's text, figure or worked example.
+- Editing an entry's lines in the panel; a library kept as a sheet file; an import file picker.
+- An image in an own entry.
+- Entries, built-in or own, in a Send; a proposal that places an entry.
+- A figure placed as editable Excalidraw lines, or labelled in words.
+
+### Testing the library
+
+At seams that exist today, plus one pure planner, each in CI:
+
+- **The entries,** through `evaluateSheet` (prior art: `evaluate.test.ts`): for each entry, the
+  names, the two runs with zero errors and warnings, and the values against
+  `formulas.reference.ts` at 4 significant figures ([The book check](#the-book-check)). From
+  whichever release ships second, a third run with every input declared as a symbol carrying its
+  example value's unit, with zero errors and warnings.
+- **The insert,** a pure planner beside `planRename` (prior art: `rename.test.ts`): the block's lines
+  and notes from an entry in each language, "use yours" (reused inputs, suffixed results and every
+  read of them, the below-only list), the inferred inputs of an own entry, and the relabelled
+  figure.
+- **The figures:** CI reads every SVG: one per entry, and every `data-name` one of the entry's names.
+- **The words test** (`panelWords.test.ts`): every entry's name, description, notes, assumptions and
+  keywords, and every new panel word, in both tables.
+- **The tab,** a jsdom component test (prior art: the Constants tab's filter): the search rules,
+  folding and its memory, one open row, and the footer's states and reasons.
+- **Storage,** through a fake port on the web and the fake `obsidian`'s `data.json` in the plugin:
+  save, the name clash, rename, remove and its undo, a failed save.
+- **Export and import,** a round trip through the sheet file, grouped drawings included (prior art:
+  the file module's tests).
+- **Placing,** in jsdom against the real Excalidraw (prior art: Add math's tests): the ghost box,
+  the click, Esc, the figure to the right and grouped.
+- **The Math guide's test** (`math-guide.test.ts`), in both languages, for the new section's block,
+  and a new test holding its group lines equal to `en.ts` and `ptBR.ts`.
+- **The panel run** (`scripts/panel-run.mjs`): the tab at 280 and 320 px in both languages, the
+  eight tabs fitting, the pinned footer, and an opened row with its figure.
+- **The print run** (`scripts/print-run.mjs`): a placed block with its figure.
+- **The bundle audit,** for the measured `BUDGET` raise.
+
+Decided in: [map](https://github.com/matheus-sancha/excalimathpad/issues/344),
+[how comparable tools offer formulas](https://github.com/matheus-sancha/excalimathpad/issues/349)
+([`formula-library-prior-art.md`](research/formula-library-prior-art.md)),
+[sources and what may be copied](https://github.com/matheus-sancha/excalimathpad/issues/350)
+([`formula-library-sources.md`](research/formula-library-sources.md)),
+[the first set](https://github.com/matheus-sancha/excalimathpad/issues/351),
+[sources for the other groups](https://github.com/matheus-sancha/excalimathpad/issues/358)
+([`formula-library-sources-more-groups.md`](research/formula-library-sources-more-groups.md)),
+[the placed block and "use yours"](https://github.com/matheus-sancha/excalimathpad/issues/352)
+([`formula-block-prototype/`](research/formula-block-prototype/NOTES.md)),
+[an entry and its check](https://github.com/matheus-sancha/excalimathpad/issues/354)
+([`formula-entry-facts.md`](research/formula-entry-facts.md)),
+[my formulas](https://github.com/matheus-sancha/excalimathpad/issues/353)
+([`user-formulas-storage-facts.md`](research/user-formulas-storage-facts.md)),
+[the tab](https://github.com/matheus-sancha/excalimathpad/issues/363)
+([`formula-tab-prototype/`](research/formula-tab-prototype/build.mjs)),
+[figures](https://github.com/matheus-sancha/excalimathpad/issues/364),
+[symbolic results](https://github.com/matheus-sancha/excalimathpad/issues/365),
+[one release](https://github.com/matheus-sancha/excalimathpad/issues/366),
+[the guide and the assistant](https://github.com/matheus-sancha/excalimathpad/issues/367),
+and the questions the tickets left, settled by Matheus on 2026-11-28
+([the map's record](https://github.com/matheus-sancha/excalimathpad/issues/344)).
 
 ## 9. Solve
 
@@ -4340,6 +4789,9 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     Obsidian, once with the sheet's tab in a pop-out window." Google is in it because its
     PDF goes in a shape Google's reference doesn't name.
   - "Write in the release notes which providers were tried, and which were not."
+  - From the formula library release, for that release and any that changes an entry or a
+    figure: "The book check: every changed entry and its figure checked against the cited
+    edition, its formula, form and locator" ([section 8a](#the-book-check)).
 - **A default model's retirement** (0.7.0): each built-in's default sits in one constant
   with its retirement date (or none announced) and the date it was last checked. The
   Release button refuses a release within 90 days of a known retirement date, or when any
@@ -4872,6 +5324,44 @@ are quoted and the rest were written for this spec.
 The English rows are quoted from the tickets in section 9a's Decided in, except the keyword row,
 which applies the function row's shape. The rows from the refusal row down, and the whole
 Português column, were written for this spec and agreed by Matheus on 2026-11-28.
+
+**Formula library** (the formula library release, after 1.0.0; [section 8a](#8a-formula-library))
+
+| When | Message | Português | Arrives |
+|---|---|---|---|
+| The tab's name | `Formulas` | `Fórmulas` | Formula library release |
+| Its filter box | `Filter formulas` | `Filtrar fórmulas` | Formula library release |
+| The own entries' group | `My formulas` | `Minhas fórmulas` | Formula library release |
+| An own row's line count | `1 line`, `6 lines` | `1 linha`, `6 linhas` | Formula library release |
+| A row matched another way | `keyword: moment of inertia`; `symbol: P_cr`; `Português: Retângulo` | `palavra-chave: momento de inércia`; `símbolo: P_cr`; `English: Rectangle` | Formula library release |
+| An opened row's button | `Place on sheet` | `Colocar na folha` | Formula library release |
+| A placed entry's first comment | `# Example values: replace them` | `# Valores de exemplo: substitua-os` | Formula library release |
+| An input set above | `# E_y: uses yours, from above` | `# E_y: usa o seu, definido acima` | Formula library release |
+| A placed entry's last comment | `# Source: <citation>` | `# Fonte: <citation>` | Formula library release |
+| Inputs set only below (toast) | `E_y is also set below this block; it uses its own example value.`; `E_y, L_b and I_z are also set below this block; it uses its own example values.` | `E_y também é definido abaixo deste bloco, que usa o próprio valor de exemplo.`; `E_y, L_b e I_z também são definidos abaixo deste bloco, que usa os próprios valores de exemplo.` | Formula library release |
+| The footer's save button | `Save to my formulas` | `Salvar nas minhas fórmulas` | Formula library release |
+| Save off, one untitled element | `Give it a title first` | `Dê um título primeiro` | Formula library release |
+| Save off, anything else | `Select one titled math element to save it` | `Selecione um bloco de cálculo com título para salvá-lo` | Formula library release |
+| Save refused, an image in the group | `Images can't be saved; remove it from the group first` | `Imagens não podem ser salvas; tire-a do grupo primeiro` | Formula library release |
+| A name already in My formulas | `Bolt preload is already in My formulas.` with `Replace` and `Keep both`; the kept copy `Bolt preload (2)` | `Bolt preload já está em Minhas fórmulas.` com `Substituir` e `Manter as duas`; a cópia `Bolt preload (2)` | Formula library release |
+| A save that fails | `Couldn't save Bolt preload to My formulas: <reason>` | `Não foi possível salvar Bolt preload em Minhas fórmulas: <reason>` | Formula library release |
+| Where the library is kept | `Kept in this browser`; `Kept in this vault's plugin settings` | `Guardadas neste navegador`; `Guardadas nas configurações do plugin deste cofre` | Formula library release |
+| A row's buttons | `Rename`, `Remove` | `Renomear`, `Remover` | Formula library release |
+| An own entry's grouped drawings | `With 1 drawing`, `With 2 drawings` | `Com 1 desenho`, `Com 2 desenhos` | Formula library release |
+| Remove (toast) | `Removed Bolt preload.` with `Undo` | `Bolt preload foi removida.` com `Desfazer` | Formula library release |
+| The footer's other buttons | `Export`, `Add this sheet's formulas` | `Exportar`, `Adicionar as fórmulas desta folha` | Formula library release |
+| Import, names already in My formulas | `3 of these formulas have names already in My formulas.` with `Replace`, `Keep both` and `Skip` | `3 destas fórmulas já têm nomes em Minhas fórmulas.` com `Substituir`, `Manter as duas` e `Pular` | Formula library release |
+| Import off, no titled element | `This sheet has no titled math element` | `Esta folha não tem bloco de cálculo com título` | Formula library release |
+| Import done (toast) | `Added 1 formula.`, `Added 5 formulas.`; with a skip, `Skipped Pump curve: its group holds an image.` after it (`Skipped Pump curve and Fan curve: their groups hold an image.`) | `1 fórmula adicionada.`, `5 fórmulas adicionadas.`; `Pump curve não entrou: o grupo tem uma imagem.` (`Pump curve e Fan curve não entraram: os grupos têm uma imagem.`) | Formula library release |
+| An empty My formulas | `Select a titled math element and press Save to my formulas` | `Selecione um bloco de cálculo com título e pressione Salvar nas minhas fórmulas` | Formula library release |
+| The guide's section | `The Formulas tab` | `A aba Fórmulas` | Formula library release |
+
+The English rows are quoted from the tickets in section 8a's Decided in, or were chosen by Matheus on
+2026-11-28, except the save failure, the clash and import questions, the Remove toast, the match hint
+`symbol:` and the toast's singular, which were written for this spec in the shape of the rows beside
+them. The whole Português column except `Fórmulas`, `Filtrar fórmulas` and `A aba Fórmulas` was
+written for this spec. All of it was agreed by Matheus on 2026-11-28. An entry's own words (its name, description, notes, assumptions and
+keywords) are written with the set, in both tables.
 
 ## 14. Engineering constraints
 
@@ -6285,11 +6775,17 @@ tablet, formulas with symbols, and the formula library, which is still being cha
   their own (`1.x.0`), with a test week of their own. They don't ship with the formula library or
   with any other feature. The spec gives no version number now, and the release is called the
   **symbols release** here.
+- **The formula library** ([section 8a](#8a-formula-library)) ships in a minor release of its own
+  (`1.x.0`), with a test week of its own, called the **formula library release** here. It carries
+  the 42 built-in entries, their figures and My formulas together, and waits until every entry and
+  figure has passed the book check. Its order against the symbols release doesn't matter: whichever
+  ships second adds what joins the two ([section 8a](#placing-an-entry)).
 - **Size is shared.** With the Excalidraw upgrade and nerdamer, `main.js` is about 4.6 MB, about
   0.4 MB under the 5,000,000-byte cap. Whichever work is queued first after 1.0.0 takes from the
   same room.
 
-Decided in: [the release and the guide](https://github.com/matheus-sancha/excalimathpad/issues/361).
+Decided in: [the release and the guide](https://github.com/matheus-sancha/excalimathpad/issues/361),
+[the formula library's release](https://github.com/matheus-sancha/excalimathpad/issues/366).
 
 ## 17. Verify first
 
@@ -6460,12 +6956,37 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
 - nerdamer's maintenance (one committer on its ten latest commits, 24 open issues), checked again
   when the release is built.
 
+**Formula library release** (section 8a)
+
+- Every cited chapter, section and equation number. The sources research opened no book; the book
+  check covers each one.
+- A placed figure, a black-stroke SVG image, under Excalidraw's dark theme: whether it is inverted,
+  and how it reads.
+- The figures' size: about 2 kB each, 80 to 100 kB for the set, estimated, not measured.
+- A block with its figure, about 580 px wide, near a page edge in print.
+- Eight tab icons at 280 px (21.1 px each), measured on the prototype, not in the built panel.
+- My formulas in a vault's `data.json` edited on two devices: nothing reconciles `data.json` today
+  (`onExternalSettingsChange` is unused).
+- Inferred inputs on an own entry whose input is computed from a constant (`A_s = pi * 0.01 m^2`).
+- A tap on a tool in Excalidraw's toolbar ending a custom tool's placing (Add math's included), on a
+  phone and a tablet. Expected from `setActiveTool`, not seen on a device.
+
 ## 18. Decision index
 
 The table of the tickets this spec came from, and the sections each fed, is in [`docs/spec-history.md`](spec-history.md#18-decision-index).
 Each section above ends with its own tickets.
 
 ## Changes since agreed
+
+- 2026-11-28, [section 8](#sheet-panel), for the formula
+  library release after 1.0.0 (the map
+  [Spec for a searchable formula library in the Sheet panel](https://github.com/matheus-sancha/excalimathpad/issues/344),
+  each chosen by Matheus from 2026-11-25 to 2026-11-28; the behaviour is in
+  [section 8a](#8a-formula-library)):
+  - **The panel has eight tabs, not seven,** and the phone's bottom sheet seven, not six.
+  - **The Math assistant's instructions gain a line,** and its hand checks run again.
+  - **The Math guide gains a section,** The Formulas tab, and its 600-line limit is raised by what
+    it adds.
 
 - 2026-11-28, [sections 2](#terms), [4](#typeset-grid), [5](#warnings), [8](#math-guide) and
   [14](#14-engineering-constraints), for the symbols release after 1.0.0 (the map
