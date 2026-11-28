@@ -443,6 +443,39 @@ export const en = {
       },
     },
   },
+  /**
+   * The formula library's words (section 8a, An entry): each group's name, by
+   * its id, and each built-in entry's, by its id (`src/math/formulas.ts`): its
+   * name (the block's title), a one-line description, a note on every input
+   * and result line by the line's name, the assumptions comment line and the
+   * keywords the search reads. A name in a note stays as a line writes it.
+   */
+  formulas: {
+    groups: {
+      sectionProperties: 'Section properties',
+      stress: 'Stress',
+      beamDeflection: 'Beam deflection',
+      buckling: 'Buckling',
+      energyRotation: 'Energy and rotation',
+      fluidMechanics: 'Fluid mechanics',
+      electricityMagnetism: 'Electricity and magnetism',
+    },
+    entries: {
+      rectangle: {
+        name: 'Rectangle',
+        description: 'Area, second moment of area and section modulus of a solid rectangle',
+        notes: {
+          b_r: 'width, along the bending axis',
+          h_r: 'height, across the bending axis',
+          A_r: 'area',
+          I_r: 'second moment of area about the centroidal axis',
+          W_r: 'elastic section modulus, I_r / (h_r / 2)',
+        },
+        assumptions: 'Solid section; bending about the centroidal axis parallel to b_r',
+        keywords: ['rectangular section', 'cross-section', 'moment of inertia', 'second moment of area', 'section modulus', 'beam'],
+      },
+    } satisfies Readonly<Record<string, FormulaWords>>,
+  },
   /** The typing suggestions' details (section 4, While editing a line, Suggestions). */
   suggest: {
     boldRow: 'bold row',
@@ -723,3 +756,13 @@ export const en = {
 
 /** The shape every text table has: the English table's keys, each word a string or a function of its arguments. */
 export type Words = typeof en
+
+/** A built-in formula entry's words (section 8a, An entry), in either table. */
+export interface FormulaWords {
+  name: string
+  description: string
+  /** A note on every input and result line, by the line's name. */
+  notes: Readonly<Record<string, string>>
+  assumptions: string
+  keywords: readonly string[]
+}

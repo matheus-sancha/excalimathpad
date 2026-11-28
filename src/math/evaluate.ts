@@ -21,7 +21,7 @@ import {
   type UnitSlot,
 } from './display.ts'
 import { createCalls, isSheetFunction, messageOf, SheetError, thrownMessage } from './functions.ts'
-import type { EngineMessage, PointAt, ValueKind } from './messages.ts'
+import type { EngineMessage, PointAt, ShadowedKind, ValueKind } from './messages.ts'
 import {
   applyFormatWord,
   hasTopLevelSemicolon,
@@ -45,7 +45,7 @@ import { comparisonSignatures, createIf, IF_FN, strictConditionals } from './con
 import { AGGREGATES, createRanges, isSheetList, listSummary, MAX_POINTS, SheetList, type Point } from './lists.ts'
 import { codeText, guardEngine, LimitError, matrixSize, tooManyValues, wordLimit } from './limits.ts'
 import { lineTex, rangeTex, resultTex, solveTex, textTex, unitTex, type Names } from './typeset.ts'
-import { bodyNames, lineWarnings, solveWarnings, usedNames } from './warnings.ts'
+import { bodyNames, lineWarnings, solveWarnings, usedNames, what } from './warnings.ts'
 
 /**
  * The math engine: math.js with units, fully client-side.
@@ -155,6 +155,22 @@ export function engineFunctionNames(): string[] {
   return Object.keys(visible)
     .filter((name) => typeof visible[name] === 'function' && !name.startsWith('__') && /^[a-z]/.test(name))
     .sort()
+}
+
+/** What the engine knows of a name whatever the sheet holds, for a line's warnings (`warnings.ts`). */
+const ENGINE_FACTS = {
+  isUnit: (name: string) => math.Unit.isValuelessUnit(name),
+  isBuiltIn: (name: string) => name in math,
+}
+
+/**
+ * What the engine already knows a name as (`what` in `warnings.ts`): a unit,
+ * the app units included, or a built-in, the constants' short names among
+ * them; null for a name it doesn't know. The formula library's book check
+ * reads every entry's names with it (section 8a, The book check).
+ */
+export function knownName(name: string): ShadowedKind | null {
+  return what(name, ENGINE_FACTS)
 }
 
 /** How results show when the sheet sets nothing: SI with prefixes, 4 digits. */
@@ -959,8 +975,7 @@ export function evaluateSheet(
   function warningsOf(line: ParsedLine, here: number): EngineMessage[] {
     const at = (name: string) => definedAt.get(name) ?? []
     const facts = {
-      isUnit: (name: string) => math.Unit.isValuelessUnit(name),
-      isBuiltIn: (name: string) => name in math,
+      ...ENGINE_FACTS,
       isShortConstant: (name: string) => SHORT_CONSTANTS.has(name),
       inScope: (name: string) => scope.holds(name),
       isSheetFunction: (name: string) => typeof scope.peek(name) === 'function',

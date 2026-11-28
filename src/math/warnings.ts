@@ -46,11 +46,22 @@ export interface WarningFacts {
   failed(name: string): boolean
 }
 
+/**
+ * What the engine already knows a name as, if anything: a unit (the app units
+ * included) or a built-in; null for a name it doesn't know. The formula
+ * library's names are checked by it too (section 8a, The book check), through
+ * the engine's own facts (`knownName` in `evaluate.ts`).
+ */
+export function what(name: string, facts: Pick<WarningFacts, 'isUnit' | 'isBuiltIn'>): ShadowedKind | null {
+  if (facts.isUnit(name)) return 'unit'
+  return facts.isBuiltIn(name) ? 'builtIn' : null
+}
+
 export function lineWarnings(node: MathNode, facts: WarningFacts): EngineMessage[] {
   const warnings: EngineMessage[] = []
   const add = addOnce(warnings)
-  const what = (name: string): ShadowedKind => (facts.isUnit(name) ? 'unit' : 'builtIn')
-  const clashes = (name: string) => facts.isUnit(name) || facts.isBuiltIn(name)
+  const kind = (name: string): ShadowedKind => what(name, facts) ?? 'builtIn'
+  const clashes = (name: string) => what(name, facts) !== null
   // A short constant the sheet also defines is the sheet's name: used before
   // its line it is an error, not the constant (see `SheetScope`).
   const taken = (name: string) => facts.isShortConstant(name) && (facts.definedAbove(name) || facts.definedBelow(name))
@@ -60,13 +71,13 @@ export function lineWarnings(node: MathNode, facts: WarningFacts): EngineMessage
     if (parameter && facts.isSheetFunction(name)) continue
     // `R`, `k`, `c` are everyday variable names: taking one is no problem to flag.
     if (facts.isShortConstant(name) && !facts.isUnit(name)) continue
-    add({ code: 'shadows', name, what: what(name) })
+    add({ code: 'shadows', name, what: kind(name) })
   }
 
   for (const name of usedNames(node)) {
     if (!clashes(name) || facts.inScope(name) || taken(name)) continue
-    if (facts.failed(name)) add({ code: 'readsAsUnit', name, what: what(name), failed: true })
-    else if (facts.definedBelow(name)) add({ code: 'readsAsUnit', name, what: what(name), failed: false })
+    if (facts.failed(name)) add({ code: 'readsAsUnit', name, what: kind(name), failed: true })
+    else if (facts.definedBelow(name)) add({ code: 'readsAsUnit', name, what: kind(name), failed: false })
   }
 
   for (const definition of functionDefinitions(node)) {
@@ -101,8 +112,8 @@ export interface SolveWarningParts {
 export function solveWarnings(parts: SolveWarningParts, facts: WarningFacts): EngineMessage[] {
   const warnings: EngineMessage[] = []
   const add = addOnce(warnings)
-  const what = (name: string): ShadowedKind => (facts.isUnit(name) ? 'unit' : 'builtIn')
-  const clashes = (name: string) => facts.isUnit(name) || facts.isBuiltIn(name)
+  const kind = (name: string): ShadowedKind => what(name, facts) ?? 'builtIn'
+  const clashes = (name: string) => what(name, facts) !== null
   const taken = (name: string) => facts.isShortConstant(name) && (facts.definedAbove(name) || facts.definedBelow(name))
   const { name, params, unknown } = parts
   const defined = [
@@ -114,14 +125,14 @@ export function solveWarnings(parts: SolveWarningParts, facts: WarningFacts): En
     if (!clashes(entry.name)) continue
     if (entry.parameter && facts.isSheetFunction(entry.name)) continue
     if (facts.isShortConstant(entry.name) && !facts.isUnit(entry.name)) continue
-    add({ code: 'shadows', name: entry.name, what: what(entry.name) })
+    add({ code: 'shadows', name: entry.name, what: kind(entry.name) })
   }
   const sides = [parts.lhs, parts.rhs, ...(parts.guess ? [parts.guess] : []), ...(parts.range ? [parts.range.from, parts.range.to] : [])]
   if (params === null) {
     for (const used of sides.flatMap(usedNames)) {
       if (used === unknown || !clashes(used) || facts.inScope(used) || taken(used)) continue
-      if (facts.failed(used)) add({ code: 'readsAsUnit', name: used, what: what(used), failed: true })
-      else if (facts.definedBelow(used)) add({ code: 'readsAsUnit', name: used, what: what(used), failed: false })
+      if (facts.failed(used)) add({ code: 'readsAsUnit', name: used, what: kind(used), failed: true })
+      else if (facts.definedBelow(used)) add({ code: 'readsAsUnit', name: used, what: kind(used), failed: false })
     }
     return warnings
   }

@@ -10,10 +10,18 @@ import { onLanguage, showLanguage, shownLanguage, words, wordsFor } from './word
 
 afterEach(() => showLanguage('en'))
 
-/** Every key of a table, nested ones as `group.key`, with what kind of word it holds. */
+/**
+ * Every key of a table, nested ones as `group.key`, with what kind of word it
+ * holds. A list (a formula entry's keywords) is one word: each language has
+ * its own count.
+ */
 function shape(table: object, prefix = ''): string[] {
   return Object.entries(table).flatMap(([key, value]) =>
-    typeof value === 'object' && value !== null ? shape(value, `${prefix}${key}.`) : [`${prefix}${key}: ${typeof value}`],
+    Array.isArray(value)
+      ? [`${prefix}${key}: list`]
+      : typeof value === 'object' && value !== null
+        ? shape(value, `${prefix}${key}.`)
+        : [`${prefix}${key}: ${typeof value}`],
   )
 }
 

@@ -308,6 +308,31 @@ use, each thing left alone, each refusal and each "changes a result", and
 every name of the Math guide's examples (read by
 `src/test/guideExamples.ts`, which `math-guide.test.ts` shares) and of both
 acceptance sheets renamed and renamed back.
+**The formula library's entries** (spec section 8a, An entry, #372; nothing
+shows them yet; `formulas.ts`, pure data, no math.js and no words): `FORMULA_ENTRIES`, each a `FormulaEntry`:
+its `id`, its `group` (one of `FORMULA_GROUPS`, the seven `FormulaGroupId`s), its `inputs`
+(`{ name, value }`, the example value as inserted), its `formulas` (`{ name, expr, unit, in? }`:
+`unit` is the unit the result is tested in and is never inserted, `in` a display unit that is),
+its `source` (never translated) and its `check`, a second case of some inputs' values by name.
+It holds no expected numbers. `formulaLines(entry, values?)` builds the block's math lines from
+the fields, inputs then results, each `{ name, role, code }` with no note; the insert planner adds
+the title, the comment lines and the notes. Its words are the text tables', by id
+([text](text.md)). Only Rectangle is in the set so far. **The reference**
+(`formulas.reference.ts`, never imports math.js): `FORMULA_REFERENCE`, one plain-number
+function per entry id, from the inputs in SI base units to each result in SI base units, by
+name. **The book check** (section 8a, The book check) is `src/test/formulaCheck.ts`, one
+function per check, each giving an entry's problems (none when it passes): `nameProblems`
+(every name unknown to the engine: `knownName`, which `evaluate.ts` exports from `what` in
+`warnings.ts` and the engine's facts, then `SHORT_CONSTANTS` and `isReservedName`),
+`runProblems` (the block built and run as one block, with the example values and with `check`,
+no error and no warning), `valueProblems` (the block at 12 digits; each result read back by a
+separate math.js with the app units and converted to its `unit`, which fails on a wrong
+dimension, equals the reference's at 4 significant figures; the inputs are converted to SI there
+and handed to the reference) and `wordProblems` (a table's name, description, a note on every
+line and on nothing else, assumptions and keywords). `formulas.test.ts` runs the first three for
+every entry, feeds each a broken entry to show it fails, and holds that `formulas.ts` imports
+nothing and the reference no math.js; `panelWords.test.ts` runs the words in both tables. A
+later entry joins the set by its entry, its reference function and its words.
 App code must evaluate only
 through `evaluateSheet`: math.js functions that depend on the disabled
 names (`help`, `rationalize`, a `parser()`'s methods) no longer work. The

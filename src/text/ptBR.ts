@@ -382,6 +382,32 @@ export const ptBR: Words = {
       },
     },
   },
+  formulas: {
+    groups: {
+      sectionProperties: 'Propriedades de seção',
+      stress: 'Tensões',
+      beamDeflection: 'Deflexão de vigas',
+      buckling: 'Flambagem',
+      energyRotation: 'Energia e rotação',
+      fluidMechanics: 'Mecânica dos fluidos',
+      electricityMagnetism: 'Eletricidade e magnetismo',
+    },
+    entries: {
+      rectangle: {
+        name: 'Retângulo',
+        description: 'Área, momento de inércia e módulo de resistência de um retângulo maciço',
+        notes: {
+          b_r: 'largura, ao longo do eixo de flexão',
+          h_r: 'altura, perpendicular ao eixo de flexão',
+          A_r: 'área',
+          I_r: 'momento de inércia em relação ao eixo centroidal',
+          W_r: 'módulo de resistência elástico, I_r / (h_r / 2)',
+        },
+        assumptions: 'Seção maciça; flexão em torno do eixo centroidal paralelo a b_r',
+        keywords: ['seção retangular', 'seção transversal', 'momento de inércia', 'momento de segunda ordem', 'módulo de resistência', 'viga'],
+      },
+    },
+  },
   suggest: {
     boldRow: 'linha em negrito',
     underlinedRow: 'linha sublinhada',
