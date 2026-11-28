@@ -3355,7 +3355,8 @@ the set: Wikipedia (CC BY-SA) and OpenStax (CC BY-NC-SA) don't fit the repositor
   1. Its heading, as every tab has, and a filter box, "Filter formulas" (`Filtrar fórmulas`).
   2. **My formulas** (`Minhas fórmulas`), first. It folds like a group and starts open. A row shows
      the entry's title and its line count ("6 lines"), with ✎ Rename and 🗑 Remove at its end.
-     Opened, it shows the saved lines as text, then **Place on sheet**.
+     Opened, it shows the saved lines as text, then, for an entry saved with grouped drawings, one
+     grey line counting them ("With 2 drawings"), then **Place on sheet**.
   3. **The seven groups**, each a header with its count, **folded when the tab first opens**. Which
      groups are open (My formulas among them) is **remembered per device**, like the panel's width:
      browser storage on the web, `data.json` in a vault, never the file. While the filter has text,
@@ -3503,9 +3504,20 @@ block's input lines with one `symbols` line.
   its grouped drawings: through the Save picker or a download on the web, as a new sheet in the
   vault in the plugin (within its reach, [Data protection](#data-protection)). It opens in either
   home, and it is how a library is handed to someone else.
+  - **Its name is `My formulas.excalimathpad`** (`Minhas fórmulas.excalimathpad` under Português:
+    the language at export names it). On the web it is the name the Save picker suggests, or the
+    download's.
+  - **In a vault it follows New sheet's rules** ([A sheet in a vault](#a-sheet-in-a-vault)): Obsidian's
+    *Default location for new notes*, a taken name numbered (`My formulas 1`, `My formulas 2`…), and
+    it opens in a new tab.
 - **Add this sheet's formulas** imports from the open sheet: every titled math element on it goes
   in, with its grouped drawings. One question covers every name clash: replace, keep both, or skip.
   There is no import file picker in either home: the user opens the sheet as usual first.
+  - **With no titled math element on the open sheet,** the button is dimmed, with its reason under
+    it: "This sheet has no titled math element".
+  - **An element whose group holds an image is skipped,** as Save refuses one. The import ends with
+    one toast that counts what went in and names what was skipped: "Added 5 formulas. Skipped Pump
+    curve: its group holds an image."
 - **An empty My formulas** says "Select a titled math element and press Save to my formulas", with
   Add this sheet's formulas beside it.
 - **Placing an own entry** follows [Placing an entry](#placing-an-entry): click to place, "use
@@ -3605,10 +3617,6 @@ At seams that exist today, plus one pure planner, each in CI:
 
 Not decided yet, and none blocks the build from starting:
 
-- **What an own entry's opened row shows** for its grouped drawings.
-- **The exported sheet's name,** and in a vault its folder.
-- **Add this sheet's formulas** on a sheet with no titled math element, and for a titled element
-  whose group holds an image.
 - **"Set above" for an input whose line above has an error:** reused, or set again.
 - **The new words' Português,** drafted for this spec in [section 13](#13-messages), and the
   singular of the below-only toast.
@@ -5342,9 +5350,12 @@ Português column, were written for this spec and agreed by Matheus on 2026-11-2
 | A save that fails | `Couldn't save Bolt preload to My formulas: <reason>` | `Não foi possível salvar Bolt preload em Minhas fórmulas: <reason>` | Formula library release |
 | Where the library is kept | `Kept in this browser`; `Kept in this vault's plugin settings` | `Guardadas neste navegador`; `Guardadas nas configurações do plugin deste cofre` | Formula library release |
 | A row's buttons | `Rename`, `Remove` | `Renomear`, `Remover` | Formula library release |
+| An own entry's grouped drawings | `With 1 drawing`, `With 2 drawings` | `Com 1 desenho`, `Com 2 desenhos` | Formula library release |
 | Remove (toast) | `Removed Bolt preload.` with `Undo` | `Bolt preload foi removida.` com `Desfazer` | Formula library release |
 | The footer's other buttons | `Export`, `Add this sheet's formulas` | `Exportar`, `Adicionar as fórmulas desta folha` | Formula library release |
 | Import, names already in My formulas | `3 of these formulas have names already in My formulas.` with `Replace`, `Keep both` and `Skip` | `3 destas fórmulas já têm nomes em Minhas fórmulas.` com `Substituir`, `Manter as duas` e `Pular` | Formula library release |
+| Import off, no titled element | `This sheet has no titled math element` | `Esta folha não tem bloco de cálculo com título` | Formula library release |
+| Import done (toast) | `Added 1 formula.`, `Added 5 formulas.`; with a skip, `Skipped Pump curve: its group holds an image.` after it (`Skipped Pump curve and Fan curve: their groups hold an image.`) | `1 fórmula adicionada.`, `5 fórmulas adicionadas.`; `Pump curve ficou de fora: o grupo dela tem uma imagem.` (`Pump curve e Fan curve ficaram de fora: os grupos delas têm uma imagem.`) | Formula library release |
 | An empty My formulas | `Select a titled math element and press Save to my formulas` | `Selecione um bloco de cálculo com título e pressione Salvar nas minhas fórmulas` | Formula library release |
 | The guide's section | `The Formulas tab` | `A aba Fórmulas` | Formula library release |
 
