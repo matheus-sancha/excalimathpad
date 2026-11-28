@@ -3847,7 +3847,7 @@ error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
   - **Unit literals stay as typed** (`y = 2 m * (a + 3 mm)` shows `2 m (a + 3 mm)`). The same unit
     combines with itself (`m · m` is `m²`, `4 kN / (a · 2 kN)` is `2 / a`). Different units never
     convert and never cancel (`m` and `mm`), so a formula is not reduced across units.
-  - **A function call** other than `sqrt` and `abs` is kept whole, with its arguments substituted:
+  - **A function call** other than `sqrt` is kept whole, with its arguments substituted:
     `sin(π x / L) / L` stays as written, and `log10(x) / log10(x)` cancels to `1`.
   - **Symbols are taken as positive.** The `abs` that nerdamer puts around a symbol's power (from
     `sqrt(d^2)`) is dropped, so `sqrt(I/A)` for a round bar shows `d / 4`, not `|d| / 4`. An
@@ -3886,6 +3886,12 @@ error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
   too large to combine is the line's error, `this formula is too large to combine`, not a frozen
   sheet. Two examples: `10^100000 x`, whose
   integer math.js reads as `Infinity`, and a chain of 30 squarings, whose exponents reach about 1e9.
+  The build's bounds: a numeric exponent of at most 1,000, alone or multiplied down nested powers;
+  at most 1,000 nodes once substituted; at most 24 denominators, of which at most 8 hold a sum (a
+  sum of 30 such fractions ran for 6 s); and a result whose integers a double holds exactly, in at
+  most 4,000 characters for each of its numerator and denominator. A number too large for an exact
+  integer that is still finite (`6.022 * 10^23`) is not refused: it is kept as typed, as a decimal
+  is.
 
 ### In the result cell and print
 
@@ -3976,11 +3982,13 @@ error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
   Symbols tab's catalogue. It works on the math.js node after `resolve`, in three steps:
   1. **Into nerdamer.** Every name becomes a placeholder atom (`v1`, `v2`, … in order of first use):
      a declared symbol, a unit literal (`MPa` in `250 MPa`), and an undeclared constant (`pi`, `e`,
-     `E`, `i`). So does every decimal literal, and every function call other than `sqrt` and `abs`.
-     Integers, `+ - * / ^`, unary minus and parentheses go through as they are. Anything else
-     (`mod`, `!`, comparisons, ranges, indices, matrices) is refused. A declared name is a symbol
-     even straight after a number (`3 t_xy^2`). Otherwise a name after a number is a unit literal,
-     and otherwise it is a constant.
+     `E`, `i`). So does every decimal literal, and every function call other than `sqrt`. A typed
+     `abs(…)` is one too, so it is kept whole and every `abs` in a result is nerdamer's.
+     Integers, `+ - * / ^`, unary minus, parentheses and `sqrt` go through as they are. Anything else
+     (`mod`, `!`, comparisons, ranges, indices, matrices, text, a number with no value such as
+     `0 / 0`) is refused. A declared name is a symbol even straight after a number (`3 t_xy^2`).
+     Otherwise a name after a number is a unit literal, and otherwise it is a constant. One name is
+     one atom wherever it stands, so `2 m * m` is `2 m²`.
   2. **One fraction, built by the bridge.** A product multiplies both halves, and a quotient crosses
      them. An integer power raises both, and a negative one swaps them. A sum reduces each term, then
      puts the terms over the least common multiple of their monomial denominators, or over their

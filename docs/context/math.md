@@ -333,7 +333,25 @@ line and on nothing else, assumptions and keywords). `formulas.test.ts` runs the
 every entry, feeds each a broken entry to show it fails, and holds that `formulas.ts` imports
 nothing and the reference no math.js; `panelWords.test.ts` runs the words in both tables. A
 later entry joins the set by its entry, its reference function and its words.
+**The bridge** (spec section 9a, How it is built and Formula results; ADR 0009, #398; nothing
+calls it yet, so no result changes and the bundles hold no nerdamer): `bridge.ts`,
+`createBridge(math, parse)` with the engine's instance and captured `parse`, gives
+`combine(node, { symbols, order })` for a formula already substituted (`resolve`): `symbols` the
+declared names with no value at that line, `order` every sheet name there in first-use order. It
+returns `Combined` (`numerator`, `denominator` or null, and `node`, their quotient) or `NotCombined`
+(`unsupported` or `tooLarge`, and the node that stopped it), and never throws. `check` is the
+subset and the size guard, before nerdamer runs (its bounds are the exported `MAX_*`). Each name,
+decimal and call is an `Atom` of an `AtomKind`, which sets its `RANK` in a product; `unitNames`
+finds the unit literals. A formula is built as `Parts`, two lists of factors, and nerdamer gets the
+denominator as separate `^-1` factors, because its plain parse leaves `v1/(v1*v2)` uncancelled;
+`sum` takes the least common multiple of monomial denominators (`lcm`, `monomial`) or their
+product. `back` reads nerdamer's text with `parse` (`exact` refuses an integer a double can't hold),
+then `tidy`, `ordered` and `restore`, once. nerdamer is `nerdamer/core`'s `Expression.create`,
+`numerator()` and `denominator()` only; its own parse uses `expand` inside, which the bridge never
+calls. `bridge.test.ts` holds the examples of 9a, each refusal and bound, and that the bridge's
+source calls nothing else of nerdamer's and every text it sends holds only placeholders, numbers,
+operators, `sqrt` and nerdamer's own `abs`.
 App code must evaluate only
 through `evaluateSheet`: math.js functions that depend on the disabled
 names (`help`, `rationalize`, a `parser()`'s methods) no longer work. The
-only module that imports `mathjs`. Depends on: `mathjs`.
+only module that imports `mathjs` or `nerdamer`. Depends on: `mathjs`, `nerdamer`.
