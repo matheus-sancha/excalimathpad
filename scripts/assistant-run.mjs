@@ -57,6 +57,7 @@ import { createRequire } from 'node:module'
 import { dirname, extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { INSTRUCTIONS } from '../src/assistant/instructions.ts'
+import { featureOn } from '../featureSwitches.ts'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const dist = join(root, 'dist-plugin')
@@ -580,9 +581,10 @@ async function pass(home, target) {
 
     // A failure's text: the chat made to fail as it draws, into its tab's notice.
     await tab.evaluate(() => (window.__breakChat = true))
-    // Constants, then the Math assistant, last (the eighth from the formula library release, section 8a).
+    // Constants, then the Math assistant, last: the eighth tab with the formula library on (section
+    // 8a), the seventh in a release build, where its switch is off (featureSwitches.ts, #413).
     await tab.click('.sheet-sidebar .sheet-tab >> nth=4')
-    await tab.click('.sheet-sidebar .sheet-tab >> nth=7')
+    await tab.click(`.sheet-sidebar .sheet-tab >> nth=${featureOn('formulaLibrary', process.env, true) ? 7 : 6}`)
     const failedTab = await tab.locator('.sheet-panel__failed').first().getAttribute('title', { timeout: 5000 }).catch(() => null)
     row('the tab fails: its failure’s text carries no key', failedTab?.includes('The assistant tab failed') && !failedTab.includes(CANARY), failedTab)
     await tab.evaluate(() => (window.__breakChat = false))

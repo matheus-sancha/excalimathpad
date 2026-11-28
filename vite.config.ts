@@ -3,9 +3,10 @@ import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
-import { defineConfig } from 'vitest/config'
+import { defineConfig, type ViteUserConfig } from 'vitest/config'
 import { ASSISTANT_SWITCH, assistantSwitch } from './assistantSwitch.ts'
 import { buildStamp } from './buildStamp.ts'
+import { featureDefines } from './featureSwitches.ts'
 import { GUIDE_QUERY, GUIDE_TEXT_QUERY, guideModule, guideTextModule } from './src/guide/markdown.ts'
 
 /**
@@ -29,40 +30,51 @@ const mathGuide: Plugin = {
 
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
 
+/**
+ * The config for a command: `build` is a release build, so the unfinished features' switches are
+ * off in it (`featureSwitches.ts`); the dev server and the tests (`serve`) have them on.
+ * `vitest.probe.config.ts` merges the `serve` form.
+ */
+export function viteConfig({ command }: { command: 'build' | 'serve' }): ViteUserConfig {
+  return {
+    plugins: [mathGuide, react()],
+    // Relative asset URLs, so `dist/` works from any static host and sub-path
+    // (e.g. GitHub Pages at /excalimathpad/) without rebuilding.
+    base: './',
+    // math.js's help texts, read only by `help()`, which the engine disables
+    // (docs/spec-v1.md section 14, M4e, Lighter plugin): one empty module in
+    // their place, as `esbuild.plugin.mjs` does for the plugin.
+    resolve: {
+      alias: [
+        {
+          find: /^(?:\.\.?\/)+(?:expression\/)?embeddedDocs\/embeddedDocs\.js$/,
+          replacement: fileURLToPath(new URL('./src/math/noHelpTexts.ts', import.meta.url)),
+        },
+      ],
+    },
+    // GitHub Actions sets GITHUB_SHA; a local build has none and reads `dev`.
+    define: {
+      __BUILD_STAMP__: JSON.stringify(buildStamp(process.env.GITHUB_SHA, new Date())),
+      // Section 4, Unexpected failures: Copy details names the version.
+      __APP_VERSION__: JSON.stringify(version),
+      // Section 14, 0.7.0: the Math assistant is off unless the build says on.
+      __ASSISTANT__: JSON.stringify(assistantSwitch(process.env[ASSISTANT_SWITCH])),
+      // Section 12a, Releases: an unfinished feature is off in a release build (#413).
+      ...featureDefines(process.env, command === 'build'),
+    },
+    test: {
+      environment: 'jsdom',
+      setupFiles: ['./src/test/setup.ts'],
+      // The plugin's tests run against a hand-written fake of Obsidian's module
+      // (docs/spec-v1.md section 12a, Tests); Obsidian itself isn't on npm.
+      alias: { obsidian: fileURLToPath(new URL('./plugin/test/obsidian.ts', import.meta.url)) },
+      css: false,
+      // Excalidraw's ESM build imports JSON without import attributes, which
+      // Node rejects; let Vite transform it instead of loading it natively.
+      server: { deps: { inline: ['@excalidraw/excalidraw'] } },
+    },
+  }
+}
+
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [mathGuide, react()],
-  // Relative asset URLs, so `dist/` works from any static host and sub-path
-  // (e.g. GitHub Pages at /excalimathpad/) without rebuilding.
-  base: './',
-  // math.js's help texts, read only by `help()`, which the engine disables
-  // (docs/spec-v1.md section 14, M4e, Lighter plugin): one empty module in
-  // their place, as `esbuild.plugin.mjs` does for the plugin.
-  resolve: {
-    alias: [
-      {
-        find: /^(?:\.\.?\/)+(?:expression\/)?embeddedDocs\/embeddedDocs\.js$/,
-        replacement: fileURLToPath(new URL('./src/math/noHelpTexts.ts', import.meta.url)),
-      },
-    ],
-  },
-  // GitHub Actions sets GITHUB_SHA; a local build has none and reads `dev`.
-  define: {
-    __BUILD_STAMP__: JSON.stringify(buildStamp(process.env.GITHUB_SHA, new Date())),
-    // Section 4, Unexpected failures: Copy details names the version.
-    __APP_VERSION__: JSON.stringify(version),
-    // Section 14, 0.7.0: the Math assistant is off unless the build says on.
-    __ASSISTANT__: JSON.stringify(assistantSwitch(process.env[ASSISTANT_SWITCH])),
-  },
-  test: {
-    environment: 'jsdom',
-    setupFiles: ['./src/test/setup.ts'],
-    // The plugin's tests run against a hand-written fake of Obsidian's module
-    // (docs/spec-v1.md section 12a, Tests); Obsidian itself isn't on npm.
-    alias: { obsidian: fileURLToPath(new URL('./plugin/test/obsidian.ts', import.meta.url)) },
-    css: false,
-    // Excalidraw's ESM build imports JSON without import attributes, which
-    // Node rejects; let Vite transform it instead of loading it natively.
-    server: { deps: { inline: ['@excalidraw/excalidraw'] } },
-  },
-})
+export default defineConfig(viteConfig)

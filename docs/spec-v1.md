@@ -4787,6 +4787,14 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   runs `npm version`, commits and tags on `main`, runs `npm run check`, and drafts a GitHub
   release with `main.js`, `manifest.json` and `styles.css` and generated notes. Matheus publishes
   it. The workflow may push to `main`.
+- **An unfinished feature is off in a release build** (#413). A feature's tickets merge on
+  `main` as they land, before the feature ships. Until the ticket that ships it, a build-time
+  switch keeps it out of every release build, the web app's and the plugin's, so a beta cut from
+  `main` shows testers nothing half-built. The switch is on in dev and in the tests, and an
+  environment variable turns it on in any build. The Playwright runs check the form the build was
+  made in: in CI that is the release form, so a switch left on fails the run. The switches are
+  listed in `featureSwitches.ts`: the formula library ([section 8a](#8a-formula-library)) now,
+  and each later feature as its first ticket merges.
 - **Before Publish,** Matheus ticks the draft's checklist, kept also in `CONTRIBUTING.md`: install
   the three files in a test vault (by hand or with BRAT), open a sheet, type a line and see its
   result, close and reopen, repeat on one phone or tablet, and (M4e) run the odd-values probe

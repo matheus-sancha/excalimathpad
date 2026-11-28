@@ -754,8 +754,9 @@ function Sheet({
             problemsTab: tab(<ProblemsTab sheet={sheet ?? []} onJump={jump} />),
             settings: file && tab(<SettingsTab settings={settings} onChange={file.sheet.setSettings} />),
             constants: tab(<ConstantsTab settings={settings} canInsert={canInsert} onInsert={insert} />),
-            // The formula library (section 8a); its open groups are remembered per device.
-            formulas: tab(<FormulasTab memory={memory} />),
+            // The formula library (section 8a); its open groups are remembered per device. Off in a
+            // release build until the library ships (featureSwitches.ts, #413).
+            formulas: __FORMULA_LIBRARY__ ? tab(<FormulasTab memory={memory} />) : undefined,
             // Only where the home passed the ports (section 14, 0.7.0).
             assistant:
               assistant &&

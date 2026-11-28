@@ -85,6 +85,7 @@ what to read for an issue and where to write.
 - `buildStamp.ts` (repo root, pure) — the build stamp's text, short commit and
   date or `dev`. `vite.config.ts` runs it at build time from `GITHUB_SHA` and
   defines `__BUILD_STAMP__` (typed in `src/buildStamp.d.ts`).
+- `featureSwitches.ts` — unfinished features' switches, off in a release.
 
 ## Modules
 

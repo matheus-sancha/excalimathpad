@@ -7,3 +7,8 @@ declare const __APP_VERSION__: string
  * `assistantSwitch.ts` (section 14, 0.7.0, Off until it is proved).
  */
 declare const __ASSISTANT__: boolean
+/**
+ * The formula library's build-time switch, set by both builds from `featureSwitches.ts`
+ * (section 12a, Releases, #413): off in a release build until the library ships.
+ */
+declare const __FORMULA_LIBRARY__: boolean
