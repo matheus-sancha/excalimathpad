@@ -93,7 +93,7 @@ describe('the lookbehind check (section 12a; iOS below 16.4)', () => {
   const withoutLookbehind = async (language: 'en' | 'pt-BR' | null) => {
     const vault = await vaultWith({ [PUMP]: pumpSheet() })
     const memory = {
-      panel: { rememberedOpen: () => null, rememberOpen: () => {}, rememberedWidth: () => null, rememberWidth: () => {} },
+      panel: { rememberedOpen: () => null, rememberOpen: () => {}, rememberedWidth: () => null, rememberWidth: () => {}, rememberedFormulaGroups: () => null, rememberFormulaGroups: () => {} },
       theme: { rememberedTheme: () => null, rememberTheme: () => {} },
       language: { rememberedLanguage: () => language, rememberLanguage: () => {} },
     }

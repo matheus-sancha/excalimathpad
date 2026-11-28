@@ -99,7 +99,7 @@ describe('the Math assistant in a sheet tab', () => {
   async function openPump(assistant: boolean | undefined) {
     vault = await vaultWith({ [PUMP]: pumpSheet() })
     const memory = {
-      panel: { rememberedOpen: () => null, rememberOpen: () => {}, rememberedWidth: () => null, rememberWidth: () => {} },
+      panel: { rememberedOpen: () => null, rememberOpen: () => {}, rememberedWidth: () => null, rememberWidth: () => {}, rememberedFormulaGroups: () => null, rememberFormulaGroups: () => {} },
       theme: { rememberedTheme: () => null, rememberTheme: () => {} },
       language: { rememberedLanguage: () => null, rememberLanguage: () => {} },
     }

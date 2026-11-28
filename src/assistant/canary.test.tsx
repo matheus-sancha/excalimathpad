@@ -66,7 +66,7 @@ it('a key saved through the card shows nowhere but the store’s entry and a req
   }
   const files = fakeFileAccess()
   const recovery = fakeRecovery()
-  const panelMemory = { rememberedOpen: () => false, rememberOpen: () => {}, rememberedWidth: () => null, rememberWidth: () => {} }
+  const panelMemory = { rememberedOpen: () => false, rememberOpen: () => {}, rememberedWidth: () => null, rememberWidth: () => {}, rememberedFormulaGroups: () => null, rememberFormulaGroups: () => {} }
   const elements = createMathAnchorElements([{ id: 'm1', x: 100, y: 100, width: 300, height: 72, source: 'a = 2\nb = a + 1', title: 'Pipe flow' }])
   render(<App files={files} recovery={recovery} initialElements={elements} panelMemory={panelMemory} assistant={ports} />)
   await screen.findByTestId('file-name')

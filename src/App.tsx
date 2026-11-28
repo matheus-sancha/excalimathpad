@@ -23,6 +23,7 @@ import {
 import { sessionPanelMemory, type PanelMemory } from './panel/panelMemory.ts'
 import { ConstantsTab, ProblemsTab, VariablesTab } from './panel/SheetPanel.tsx'
 import { SymbolsTab } from './panel/SymbolsTab.tsx'
+import { FormulasTab } from './panel/FormulasTab.tsx'
 import type { SymbolInsert } from './math/symbols.ts'
 import { FormatTab, type FormatActions } from './panel/FormatTab.tsx'
 import { QuickKeys } from './panel/QuickKeys.tsx'
@@ -753,6 +754,8 @@ function Sheet({
             problemsTab: tab(<ProblemsTab sheet={sheet ?? []} onJump={jump} />),
             settings: file && tab(<SettingsTab settings={settings} onChange={file.sheet.setSettings} />),
             constants: tab(<ConstantsTab settings={settings} canInsert={canInsert} onInsert={insert} />),
+            // The formula library (section 8a); its open groups are remembered per device.
+            formulas: tab(<FormulasTab memory={memory} />),
             // Only where the home passed the ports (section 14, 0.7.0).
             assistant:
               assistant &&

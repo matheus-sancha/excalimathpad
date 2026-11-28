@@ -36,7 +36,7 @@ async function start(request: AssistantRequest, files = fakeFileAccess()) {
   )
   const record = vi.fn(request)
   const ports: AssistantPorts = { request: record, store }
-  const panelMemory = { rememberedOpen: () => false, rememberOpen: () => {}, rememberedWidth: () => null, rememberWidth: () => {} }
+  const panelMemory = { rememberedOpen: () => false, rememberOpen: () => {}, rememberedWidth: () => null, rememberWidth: () => {}, rememberedFormulaGroups: () => null, rememberFormulaGroups: () => {} }
   render(<App files={files} recovery={fakeRecovery()} initialElements={sheet()} panelMemory={panelMemory} assistant={ports} />)
   await screen.findByTestId('file-name')
   await screen.findAllByRole('list', { name: 'Lines' })

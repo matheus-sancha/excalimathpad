@@ -9,7 +9,7 @@ import type { AssistantPorts } from './ports.ts'
 
 /**
  * The Math assistant's place (docs/spec-v1.md section 8, Math assistant, Its
- * place; Sheet panel; App chrome), against the real Excalidraw: the seventh
+ * place; Sheet panel; App chrome), against the real Excalidraw: the last
  * tab, the third More tools item, and an edit that keeps the chat. The
  * assistant is there only where App is handed its ports (section 14, 0.7.0).
  */
@@ -36,7 +36,7 @@ function editorWidth(width: number) {
 /** The app on a wide editor, where the panel docks, its panel last closed. */
 async function start(assistant?: AssistantPorts) {
   editorWidth(1440)
-  const panelMemory = { rememberedOpen: () => false, rememberOpen: () => {}, rememberedWidth: () => null, rememberWidth: () => {} }
+  const panelMemory = { rememberedOpen: () => false, rememberOpen: () => {}, rememberedWidth: () => null, rememberWidth: () => {}, rememberedFormulaGroups: () => null, rememberFormulaGroups: () => {} }
   render(<App files={fakeFileAccess()} recovery={fakeRecovery()} initialElements={sheet()} panelMemory={panelMemory} assistant={assistant} />)
   await screen.findByTestId('file-name')
   await waitFor(() => expect(document.title).toBe('Untitled'))
@@ -74,18 +74,18 @@ describe('with no ports (the assistant is off, or the device is a phone or a tab
 
     expect(await moreTools()).toEqual(['Add math', 'Math settings'])
     fireEvent.click(await item(/^Math settings/))
-    await waitFor(() => expect(tabs()).toHaveLength(6))
+    await waitFor(() => expect(tabs()).toHaveLength(7))
     expect(tabs().map((tab) => tab.title)).not.toContain('Math assistant')
     expect(screen.queryByTestId('assistant-tab')).toBeNull()
   })
 })
 
 describe('with the ports', () => {
-  it('has a seventh tab, last, a speech bubble with its name as tooltip and as the heading over its content', async () => {
+  it('has an eighth tab, last, a speech bubble with its name as tooltip and as the heading over its content', async () => {
     const ports = fakePorts()
     await start(ports)
     fireEvent.click(await item(/^Math settings/))
-    await waitFor(() => expect(tabs()).toHaveLength(7))
+    await waitFor(() => expect(tabs()).toHaveLength(8))
 
     expect(tabs().map((tab) => tab.title)).toEqual([
       'Format',
@@ -93,11 +93,12 @@ describe('with the ports', () => {
       'Variables',
       'Problems',
       'Constants',
+      'Formulas',
       'Settings',
       'Math assistant',
     ])
     const tab = screen.getByRole('tab', { name: 'Math assistant' })
-    expect(tab).toBe(tabs()[6])
+    expect(tab).toBe(tabs()[7])
     expect(tab.querySelector('svg path')).not.toBeNull()
 
     fireEvent.mouseDown(tab)

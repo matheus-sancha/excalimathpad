@@ -5,6 +5,7 @@ import { isSheetTheme, type SheetTheme } from '../src/canvas/theme.ts'
 import { DEFAULT_LANGUAGE, isSheetLanguage, type SheetLanguage } from '../src/canvas/language.ts'
 import type { SheetCommands } from '../src/App.tsx'
 import { wordsFor, type Words } from '../src/text/words.ts'
+import { formulaGroupsOf } from '../src/panel/panelMemory.ts'
 import { freeSheetPath } from './names.ts'
 import { errorReason, SHEET_EXTENSION_NAME, SheetView, VIEW_TYPE, type SheetMemory } from './SheetView.ts'
 
@@ -14,6 +15,8 @@ interface PluginData {
   sheetPanel?: boolean
   /** The Sheet panel's width in px, as last dragged (section 8, Sheet panel, M4e). */
   sheetPanelWidth?: number
+  /** The Formulas tab's open groups, by id (section 8a, The Formulas tab). */
+  formulaGroups?: readonly string[]
   /** Light or dark, as last chosen with ☰ Dark mode (section 8, Inside an Obsidian tab). */
   theme?: SheetTheme
   /** Excalidraw's language, as last chosen with ☰ → Language (section 8, Language, 0.5.0). */
@@ -60,6 +63,8 @@ export default class ExcalimathpadPlugin extends Plugin {
         rememberOpen: (open) => this.remember({ sheetPanel: open }),
         rememberedWidth: () => this.stored.sheetPanelWidth ?? null,
         rememberWidth: (width) => this.remember({ sheetPanelWidth: width }),
+        rememberedFormulaGroups: () => this.stored.formulaGroups ?? null,
+        rememberFormulaGroups: (groups) => this.remember({ formulaGroups: [...groups] }),
       },
       theme: {
         rememberedTheme: () => this.stored.theme ?? null,
@@ -115,6 +120,7 @@ export default class ExcalimathpadPlugin extends Plugin {
     if (
       next.sheetPanel === this.stored.sheetPanel &&
       next.sheetPanelWidth === this.stored.sheetPanelWidth &&
+      sameList(next.formulaGroups, this.stored.formulaGroups) &&
       next.theme === this.stored.theme &&
       next.language === this.stored.language
     ) {
@@ -151,12 +157,18 @@ export default class ExcalimathpadPlugin extends Plugin {
 /** `data.json` as read: anything that isn't ours is dropped. */
 function readData(value: unknown): PluginData {
   if (typeof value !== 'object' || value === null) return {}
-  const { sheetPanel, sheetPanelWidth, theme, language } = value as Record<string, unknown>
+  const { sheetPanel, sheetPanelWidth, formulaGroups, theme, language } = value as Record<string, unknown>
+  const groups = formulaGroupsOf(formulaGroups)
   return {
     ...(typeof sheetPanel === 'boolean' && { sheetPanel }),
     ...(typeof sheetPanelWidth === 'number' && Number.isFinite(sheetPanelWidth) && { sheetPanelWidth }),
+    ...(groups && { formulaGroups: groups }),
     ...(isSheetTheme(theme) && { theme }),
     ...(isSheetLanguage(language) && { language }),
   }
 }
 
+/** Whether two remembered lists hold the same items in the same order (or are both unset). */
+function sameList(a: readonly string[] | undefined, b: readonly string[] | undefined): boolean {
+  return a === b || (a !== undefined && b !== undefined && a.length === b.length && a.every((item, i) => item === b[i]))
+}

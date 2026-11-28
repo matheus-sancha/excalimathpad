@@ -4,7 +4,8 @@ import { SHORT_CONSTANTS } from '../math/constants.ts'
 import { DEFAULT_DISPLAY, isReservedName, knownName } from '../math/evaluate.ts'
 import { formulaLines, type FormulaEntry } from '../math/formulas.ts'
 import { FORMULA_REFERENCE, type FormulaReference } from '../math/formulas.reference.ts'
-import type { FormulaWords, Words } from '../text/en.ts'
+import type { Words } from '../text/en.ts'
+import { entryWords } from '../text/words.ts'
 import { evaluateSheet, type EnglishLine } from './english.ts'
 
 /**
@@ -118,11 +119,6 @@ export function valueProblems(entry: FormulaEntry, reference: Readonly<Record<st
       return []
     })
   })
-}
-
-/** An entry's words in a table, if it has any. */
-export function entryWords(words: Words, id: string): FormulaWords | undefined {
-  return (words.formulas.entries as Readonly<Record<string, FormulaWords | undefined>>)[id]
 }
 
 /**

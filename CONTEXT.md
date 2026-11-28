@@ -118,8 +118,8 @@ an issue touches that module ([`CLAUDE.md`](CLAUDE.md) has the reading route).
 - **guide** (`src/guide/`) — the Math guide in the app: `docs/math-guide.md` turned into
   elements at build time, and its dialog. Depends on: nothing.
   [`docs/context/guide.md`](docs/context/guide.md)
-- **panel** (`src/panel/`) — the Sheet panel's tabs, drawn inside Excalidraw's sidebar:
-  Variables with its rename form, Problems, Format with its Rules list, Symbols, Constants and Settings.
+- **panel** (`src/panel/`) — the Sheet panel's tabs, in Excalidraw's sidebar:
+  Variables and its rename form, Problems, Format and its Rules list, Symbols, Constants, Formulas, Settings.
   Depends on: math, overlay (KaTeX), print. [`docs/context/panel.md`](docs/context/panel.md)
 - **print** (`src/print/`) — the print pages (spec section 11): `printPages`, one pure function
   from the scene's boxes, the overlay's measured rows (`printRows`) and the Page to the pages and

@@ -27,17 +27,19 @@
 // settings opens it floating, with the quick keys (M4e, #198). It
 // runs in Chromium, so it covers neither WebKit nor a real on-screen keyboard:
 // those are the device checklist's (CONTRIBUTING.md). From 0.7.0 it also sees
-// six tabs and no Math assistant item on every device: the plugin passes the
+// no Math assistant tab or item on every device (seven tabs, with Formulas from
+// the formula library release, section 8a): the plugin passes the
 // assistant's ports only on a computer. It fails on any check
 // that doesn't hold, and on any page error.
 //
 // Then the Português pass (0.6.0, #293; section 8, Sheet panel, and section
 // 14, 0.6.0): the phone as Android, its language Português in data.json, at
-// 360 and 320 px, and in English at 320 px, where every name once ran out of
-// its pill. With a line open, each of the bottom sheet's six tabs is shown in
+// 412, 360 and 320 px, and in English at 320 px, where every name once ran out of
+// its pill. With a line open, each of the bottom sheet's seven tabs is shown in
 // turn: every tab stays a 40 px target inside the row, clear of Close, and the
 // active one's name shows only whole, else its icon alone (the name shows at
-// 360 px where it fits). The Format tab's link keeps its arrow on its last
+// 412 px where it fits; with seven tabs none fits at 360 px, and at 320 px the
+// bar drops its frame so seven 40 px tabs and Close fit, section 8a). The Format tab's link keeps its arrow on its last
 // word's line, a rule's note keeps its condition on one line, and Settings →
 // Custom's options are whole in their selects. It presses by class, role and
 // position, never by English text, and prints the time it adds.
@@ -267,10 +269,10 @@ try {
       }
 
       // No Math assistant on a phone or a tablet (section 14, 0.7.0: the plugin passes its ports
-      // only on a computer): six tabs, and no item in More tools.
+      // only on a computer): seven tabs, Formulas among them (section 8a), and no item in More tools.
       const count = await tab.evaluate(() => document.querySelectorAll('.sheet-sidebar .sheet-tab, .sheet-bottom .sheet-tab').length)
       const assistant = await tab.evaluate(() => !!document.querySelector('.assistant-tab, [data-testid="assistant-tab"]'))
-      row('the panel has six tabs and no Math assistant', count === 6 && !assistant, `${count} tabs`)
+      row('the panel has seven tabs and no Math assistant', count === 7 && !assistant, `${count} tabs`)
 
       // The quick keys: above the tab icons, typing at the caret and keeping the line, each one Ctrl+Z step.
       const keys = await tab.locator('.sheet-quick-keys').boundingBox()
@@ -765,7 +767,8 @@ try {
   }
 
   // The Português pass (0.6.0, #293): the bottom sheet's fit rules where they are at risk.
-  for (const [language, width] of [['pt-BR', 360], ['pt-BR', 320], ['en', 320]]) {
+  // From the formula library release (seven tabs) no name fits at 360 px: a 412 px phone shows one.
+  for (const [language, width] of [['pt-BR', 412], ['pt-BR', 360], ['pt-BR', 320], ['en', 320]]) {
     const where = `phone ${language} ${width}`
     if (ONLY && !where.startsWith(ONLY)) continue
     const began = Date.now()
@@ -835,7 +838,7 @@ try {
 
       // Each tab in turn, by its place: 40 px targets inside the row, clear of Close, the active name whole or not shown.
       const named = []
-      for (let index = 0; index < 6; index += 1) {
+      for (let index = 0; index < 7; index += 1) {
         await tap(await pointOf(`.sheet-bottom .sheet-tab >> nth=${index}`, 1000))
         const bar = await tab.evaluate(() => {
           const box = (e) => e.getBoundingClientRect()
@@ -860,7 +863,18 @@ try {
         if (bar.shown) named.push(bar.name)
         row(`tab ${index + 1}, ${bar.name}: the row fits, and its name shows whole or not at all`, bar.fits && bar.clear && bar.whole, `${bar.shown ? 'named' : 'icon only'}; ${bar.widths.join(', ')} px`)
       }
-      if (width === 360) row('at 360 px a name that fits shows', named.length > 0, `named: ${named.join(', ')}`)
+      if (width === 412) row('at 412 px a name that fits shows', named.length > 0, `named: ${named.join(', ')}`)
+      // Seven 40 px tabs and Close need 346 px inside the bar's frame: narrower, the frame goes (section 8a).
+      const frame = await tab.evaluate(() => {
+        const bar = document.querySelector('.sheet-bottom__bar')
+        const style = getComputedStyle(bar)
+        return { tight: bar.classList.contains('is-tight'), padding: style.paddingLeft, close: document.querySelector('.sheet-bottom__close').getBoundingClientRect().width }
+      })
+      row(
+        width < 346 ? 'the bar drops its frame, so seven 40 px tabs and Close fit' : 'the bar keeps its frame',
+        frame.tight === width < 346 && frame.close >= 39.5,
+        `${frame.tight ? 'no frame' : 'framed'}, padding ${frame.padding}, Close ${Math.round(frame.close)} px`,
+      )
 
       // Settings → Custom: each kind's default option whole in its select (its units only, 0.6.0).
       await tab.locator('.sheet-bottom .sheet-settings select').first().selectOption('custom')
@@ -900,4 +914,4 @@ if (failed.length || errors.length || results.length === 0) {
   process.exit(1)
 }
 for (const { where, ms } of timings) console.log(`${where}: the Português pass took ${(ms / 1000).toFixed(1)} s`)
-console.log('Touch run passed: a phone and a tablet, as Android and as iOS, edit by touch, with six tabs and no Math assistant; the bottom sheet in Português.')
+console.log('Touch run passed: a phone and a tablet, as Android and as iOS, edit by touch, with seven tabs and no Math assistant; the bottom sheet in Português.')

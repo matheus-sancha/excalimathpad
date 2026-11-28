@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { rememberedOpen, rememberedWidth, rememberOpen, rememberWidth, sessionPanelMemory, storagePanelMemory } from './panelMemory.ts'
+import {
+  rememberedFormulaGroups,
+  rememberedOpen,
+  rememberedWidth,
+  rememberFormulaGroups,
+  rememberOpen,
+  rememberWidth,
+  sessionPanelMemory,
+  storagePanelMemory,
+} from './panelMemory.ts'
 
 function memoryStorage(): Storage {
   const values = new Map<string, string>()
@@ -81,5 +90,52 @@ describe('the Sheet panel’s width, per browser (section 8, M4e, #198)', () => 
     expect(session.rememberedWidth()).toBeNull()
     session.rememberWidth(296)
     expect(session.rememberedWidth()).toBe(296)
+  })
+})
+
+describe('the Formulas tab’s open groups, per browser (section 8a, The Formulas tab)', () => {
+  it('are none until set, then remembered as a list, beside the width', () => {
+    const storage = memoryStorage()
+    expect(rememberedFormulaGroups(storage)).toBeNull()
+    rememberFormulaGroups(['sectionProperties', 'stress'], storage)
+    rememberWidth(400, storage)
+    expect(rememberedFormulaGroups(storage)).toEqual(['sectionProperties', 'stress'])
+    expect(storage.getItem('excalimathpad.formulaGroups')).toBe('["sectionProperties","stress"]')
+    rememberFormulaGroups([], storage)
+    expect(rememberedFormulaGroups(storage)).toEqual([])
+  })
+
+  it('read anything that isn’t a list of strings as none', () => {
+    const storage = memoryStorage()
+    for (const odd of ['stress', '{"stress":true}', '[1, 2]', '["stress", null]', 'not json']) {
+      storage.setItem('excalimathpad.formulaGroups', odd)
+      expect(rememberedFormulaGroups(storage)).toBeNull()
+    }
+  })
+
+  it('survive storage that throws, and storage that is missing', () => {
+    const broken = {
+      getItem: () => {
+        throw new Error('blocked')
+      },
+      setItem: () => {
+        throw new Error('blocked')
+      },
+    } as unknown as Storage
+    expect(() => rememberFormulaGroups(['stress'], broken)).not.toThrow()
+    expect(rememberedFormulaGroups(broken)).toBeNull()
+    const none = storagePanelMemory(() => null)
+    expect(() => none.rememberFormulaGroups(['stress'])).not.toThrow()
+    expect(none.rememberedFormulaGroups()).toBeNull()
+  })
+
+  it('the storage memory and the page’s own memory both keep them', () => {
+    const storage = memoryStorage()
+    storagePanelMemory(() => storage).rememberFormulaGroups(['buckling'])
+    expect(storagePanelMemory(() => storage).rememberedFormulaGroups()).toEqual(['buckling'])
+    const session = sessionPanelMemory()
+    expect(session.rememberedFormulaGroups()).toBeNull()
+    session.rememberFormulaGroups(['buckling'])
+    expect(session.rememberedFormulaGroups()).toEqual(['buckling'])
   })
 })

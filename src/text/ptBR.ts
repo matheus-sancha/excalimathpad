@@ -51,6 +51,7 @@ export const ptBR: Words = {
       variables: 'Variáveis',
       problems: 'Problemas',
       constants: 'Constantes',
+      formulas: 'Fórmulas',
       settings: 'Configurações',
       assistant: 'Assistente de cálculo',
     },
@@ -91,6 +92,12 @@ export const ptBR: Words = {
       noMatch: 'Nenhuma constante corresponde.',
       names: (short, name) => `${short} ou ${name}`,
       insert: (name) => `Inserir ${name}`,
+    },
+    formulas: {
+      filter: 'Filtrar fórmulas',
+      inputs: 'Entradas',
+      source: 'Fonte',
+      place: 'Colocar na folha',
     },
     symbols: {
       filter: 'Filtrar símbolos',

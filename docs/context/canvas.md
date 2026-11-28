@@ -135,8 +135,10 @@ opens the Sheet panel. `panelPresses.ts` holds `SHEET_SIDEBAR_CLASS`,
 `isInSheetPanel` and `keepPanelPresses` (see Load-bearing), and `LINE_FIELD`
 with `isLineField`, the mark the line's field shares with a rule's condition
 field so the keyboard can pass between them (M4e, #197). The Sheet panel
-(M4d, #143) has six icon tabs, `SHEET_PANEL_TABS`: Format, Symbols,
-Variables, Problems, Constants, Settings, each named by a label span (read
+(M4d, #143) has icon tabs, `SHEET_PANEL_TABS`: Format, Symbols,
+Variables, Problems, Constants, Formulas (the formula library, spec section 8a,
+#373: `SheetPanelSlot.formulas`, its icon `TabIcon`'s open book), Settings and
+Math assistant, each drawn only where the slot fills it, each named by a label span (read
 on all; shown only on the bottom sheet's active tab, and from 0.6.0 only if
 it fits) and its `title`, both the text table's `panel.tabs` (#293), the
 error badge on Problems; in the sidebar the shown tab's name is a heading
@@ -178,7 +180,11 @@ short of its box) at about half the visible height, short while `compact`.
 Its active tab shows its name only if it fits (spec section 8, 0.6.0, #293):
 `nameFits` measures, as the row is laid out and on each of its resizes, the
 name with its icon beside the other tabs at 40 px, and the row takes
-`is-icons` when it doesn't fit, so the pill is its icon alone; its region,
+`is-icons` when it doesn't fit, so the pill is its icon alone. On a sheet too
+narrow for every tab at 40 px and ✕ inside the bar's frame (seven tabs below
+346 px, spec section 8a), `tight` gives the bar `is-tight`, which drops its
+padding, gap and the row's border (`FRAME` mirrors them in `SheetCanvas.css`);
+it reads the sheet's own width, which the frame doesn't change. Its region,
 tab row and ✕ are named by `panel.region`, `panel.tabList` and `panel.close`.
 On a phone the slot's `offer` (0.5.0, #262: a rename's offer, as App draws it)
 sits above the quick keys, at the very top. The sidebar takes `quickKeys` too, above its tab triggers. `moreTools.ts` finds the open dropdown

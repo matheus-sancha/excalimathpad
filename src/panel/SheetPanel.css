@@ -948,3 +948,114 @@ li + li > .sheet-panel__constant {
   min-width: 40px;
   min-height: 40px;
 }
+
+/* The Formulas tab (section 8a, The Formulas tab): the seven groups, each a
+   header that folds, and their rows; an opened row's formulas each scroll
+   sideways in their own box, at full size, and the rest of the row stays still. */
+.sheet-formulas__group .sheet-panel__group-label {
+  margin: 4px 0 0;
+}
+
+.sheet-formulas__header,
+.sheet-formulas__row {
+  box-sizing: border-box;
+  width: 100%;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sheet-formulas__header {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px;
+}
+
+.sheet-formulas__group-name {
+  min-width: 0;
+}
+
+.sheet-formulas__count {
+  margin-left: auto;
+  font-weight: 400;
+}
+
+.sheet-formulas__row {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px 6px;
+}
+
+.sheet-formulas__header:hover,
+.sheet-formulas__row:hover,
+.sheet-formulas__header:focus-visible,
+.sheet-formulas__row:focus-visible {
+  background: var(--button-hover-bg, rgba(0, 0, 0, 0.05));
+}
+
+.sheet-formulas__name {
+  font-weight: 600;
+}
+
+.sheet-formulas__description {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--color-gray-50, #868e96);
+}
+
+.sheet-formulas__opened {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 6px 8px;
+  padding: 8px;
+  min-width: 0;
+  border: 1px solid var(--default-border-color, #dee2e6);
+  border-radius: 6px;
+}
+
+.sheet-formulas__formula {
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  /* Never broken at an operator: the box scrolls instead. */
+  white-space: nowrap;
+}
+
+.sheet-formulas__meta {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--color-gray-50, #868e96);
+  overflow-wrap: anywhere;
+}
+
+.sheet-formulas__place {
+  box-sizing: border-box;
+  min-height: 28px;
+  padding: 4px 12px;
+  border: 1px solid var(--color-primary, #6965db);
+  border-radius: 6px;
+  background: var(--color-primary, #6965db);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Until placing is built, the button is drawn and does nothing. */
+.sheet-formulas__place.is-dimmed {
+  opacity: 0.45;
+  cursor: default;
+}
+
+[data-math-touch] .sheet-formulas__place,
+.sheet-bottom .sheet-formulas__place {
+  min-height: 40px;
+}

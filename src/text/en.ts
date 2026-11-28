@@ -82,6 +82,7 @@ export const en = {
       variables: 'Variables',
       problems: 'Problems',
       constants: 'Constants',
+      formulas: 'Formulas',
       settings: 'Settings',
       assistant: 'Math assistant',
     },
@@ -128,6 +129,16 @@ export const en = {
       /** The names a line reads a constant by (section 5, Constants). */
       names: (short: string, name: string) => `${short} or ${name}`,
       insert: (name: string) => `Insert ${name}`,
+    },
+    /**
+     * The Formulas tab (section 8a, The Formulas tab; section 13, Formula
+     * library). An opened built-in row labels its input names and its source.
+     */
+    formulas: {
+      filter: 'Filter formulas',
+      inputs: 'Inputs',
+      source: 'Source',
+      place: 'Place on sheet',
     },
     symbols: {
       filter: 'Filter symbols',

@@ -28,10 +28,13 @@ export const MAX_BYTES = 5_000_000
  * rounded up; and again by the answer's form (#311): 3,589,407 bytes plus 5% of
  * the growth so far (96,395), rounded up. The issue that turns the assistant on
  * (#312) measured 3,589,415 bytes (the slice's whole growth, 96,403 of its
- * 120,000); the same rule gives 3,595,000, so it stands.
+ * 120,000); the same rule gives 3,595,000, so it stands. Interim, until the
+ * formula library release measures its one raise (docs/spec-v1.md section 8a,
+ * The release): the Formulas tab (#373) took main.js from 3,591,620 to
+ * 3,596,714 bytes, so it is the next 5,000 above, 3,600,000.
  */
 export const BUDGET = {
-  'main.js': 3_595_000,
+  'main.js': 3_600_000,
   'styles.css': 584_000,
 }
 
