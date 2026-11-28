@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { SheetCanvas, type SheetCanvasHandle } from '../canvas/SheetCanvas.tsx'
-import { isPlacing } from '../canvas/addMath.ts'
+import { isPlacing } from '../canvas/placing.ts'
 import { sceneLoaded } from '../test/excalidraw.ts'
 
 /**

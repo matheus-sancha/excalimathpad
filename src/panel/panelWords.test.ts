@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CONSTANT_GROUPS } from '../math/constants.ts'
+import { FORMULA_ENTRIES, FORMULA_GROUPS } from '../math/formulas.ts'
 import { filterSymbols, symbolHint, symbolHover, SYMBOLS } from '../math/symbols.ts'
 import { KINDS } from '../math/unitSystems.ts'
 import { constantSuggestions, functionSuggestions, unitSuggestions } from '../overlay/suggest.ts'
@@ -9,6 +10,7 @@ import { ptBR } from '../text/ptBR.ts'
 import { QUICK_KEYS } from './quickKeys.ts'
 import { elementLabel, problemRows, variableGroups } from './sheetPanel.ts'
 import { evaluateSheet } from '../math/evaluate.ts'
+import { entryWords, wordProblems } from '../test/formulaCheck.ts'
 
 /**
  * The Sheet panel's catalogues in both text tables (docs/spec-v1.md section
@@ -44,6 +46,36 @@ describe.each(Object.entries(TABLES))('the %s table', (_, w) => {
 
   it('names every quick key', () => {
     for (const key of QUICK_KEYS) expect(w.panel.keys[key.name], key.label).toMatch(/\S/)
+  })
+
+  // The book check's words (section 8a, The book check, item 5).
+  it('words every built-in formula entry, and names every formula group', () => {
+    expect(Object.keys(w.formulas.entries).sort()).toEqual(FORMULA_ENTRIES.map(({ id }) => id).sort())
+    for (const entry of FORMULA_ENTRIES) expect(wordProblems(entry, w), entry.id).toEqual([])
+    expect(Object.keys(w.formulas.groups).sort()).toEqual([...FORMULA_GROUPS].sort())
+    for (const id of FORMULA_GROUPS) expect(w.formulas.groups[id], id).toMatch(/\S/)
+  })
+})
+
+describe('the formula entries’ words check fails when it should', () => {
+  const rectangle = FORMULA_ENTRIES.find((entry) => entry.id === 'rectangle')!
+  const own = entryWords(ptBR, 'rectangle')!
+  /** The Português table with Rectangle's words changed. */
+  const withRectangle = (words: object) =>
+    ({ ...ptBR, formulas: { ...ptBR.formulas, entries: { ...ptBR.formulas.entries, rectangle: { ...own, ...words } } } }) as typeof ptBR
+
+  it('on a missing Português note', () => {
+    const { h_r: _missing, ...notes } = own.notes
+    expect(wordProblems(rectangle, withRectangle({ notes }))).toEqual(['no note on h_r'])
+  })
+
+  it('on an empty word, a note on no line, no keywords and no words at all', () => {
+    expect(wordProblems(rectangle, withRectangle({ description: ' ', notes: { ...own.notes, E_y: 'nota' }, keywords: [] }))).toEqual([
+      'no description',
+      'a note on E_y, which is no line of the entry',
+      'no keywords, or an empty one',
+    ])
+    expect(wordProblems({ ...rectangle, id: 'nothing' }, ptBR)).toEqual(['nothing has no words'])
   })
 })
 

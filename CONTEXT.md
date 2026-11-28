@@ -104,7 +104,7 @@ an issue touches that module ([`CLAUDE.md`](CLAUDE.md) has the reading route).
   and its typeset form, and never throws; `limits.ts` refuses a call that would build more
   than 10,000 values or freeze, before math.js runs it. Reads the app's line forms before math.js
   (ADR 0005). `planRename` (`rename.ts`, 0.5.0) plans a rename from that same reading.
-  Depends on: `mathjs`. [`docs/context/math.md`](docs/context/math.md)
+  Entries: `formulas.ts`. Depends on: `mathjs`. [`docs/context/math.md`](docs/context/math.md)
 - **overlay** (`src/overlay/`) — draws math elements over the canvas as typeset grids, and
   holds the line edit, a rename's offer, the unit slot, tables and plots. Depends on: canvas, math, print, text, `katex`
   (lazily). [`docs/context/overlay.md`](docs/context/overlay.md)
@@ -169,9 +169,9 @@ and everything downstream recalculates. Engine: math.js, client-side.
 - **Anchor** — the Excalidraw rectangle that carries a math element's
   position, size, rotation and source. Excalidraw owns it (move, select, delete,
   undo); the app writes only `customData.source` and `formats`, the only stored copy.
-- **Placing** — the UI mode between Add math (M or the More tools item) and the click
-  that creates the anchor. It is Excalidraw's active tool, never in the scene,
-  and no undo step. Esc cancels it.
+- **Placing** — the mode between a start (Add math: M, More tools) and the click
+  that puts its **payload** down (a ghost size, a creator). One custom tool,
+  never in the scene, no undo step. Esc cancels it.
 - **Title** — a math element's optional name: plain text on one line, in
   `customData.title`, shown in a header above the lines. Never evaluated. Its
   **title format** (bold, italic, underline, alignment, size, text colour,
@@ -438,7 +438,7 @@ and everything downstream recalculates. Engine: math.js, client-side.
   once in `main.js`, or the audit fails; the assistant run proves only a press sends.
 - **Excalidraw's typings give some of its API as `any`** (its `.d.ts` imports
   types the package doesn't ship; `setCursor` indexes a private member).
-  `setCanvasCursor` (`addMath.ts`), `clearHistory` (`sceneFile.ts`) and
+  `setCanvasCursor` (`placing.ts`), `clearHistory` (`sceneFile.ts`) and
   `toMathAnchor`'s `angle` state their shapes, so the type-aware lint passes.
 - **Obsidian's lint runs over shipping code only**, as the community scanner
   does: tests and Node scripts are left out. Its exceptions are named in

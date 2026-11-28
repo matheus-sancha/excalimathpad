@@ -15,7 +15,10 @@ where the words show (`menu`, `tools`, `welcome`, `hint`, `file`, `print`, `vaul
 #293, `panel`, and the catalogues' `kinds`, `constants`, `symbols` and `suggest`); `Words`
 is its type. A catalogue's words are keyed by the catalogue, never held in it: a constant's
 description by math.js's name, a symbol's hint by its group and spelling, a kind by its id
-(`kinds.name`, and `kinds.a` with its article); `panelWords.test.ts` checks every entry has
+(`kinds.name`, and `kinds.a` with its article), a formula library entry's by its id
+(`formulas.entries`: `name`, `description`, `notes` by line name, `assumptions` and `keywords`,
+a list with its own count in each language; `FormulaWords`, spec section 8a, An entry) and a
+formula group's by its id (`formulas.groups`); `panelWords.test.ts` checks every entry has
 its words in both tables. `ptBR.ts` is `export const ptBR: Words = { … }`, so a key missing there, or added
 there alone, fails `tsc -b`, and `words.test.ts` holds that with `@ts-expect-error` lines
 and checks the two shapes match key by key. A word with arguments is a function of them
