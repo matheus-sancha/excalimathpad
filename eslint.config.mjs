@@ -28,6 +28,7 @@ export default defineConfig([
     'node_modules',
     'dist',
     'dist-plugin',
+    'dist-assistant',
     'docs',
     'public',
     // Node build and check scripts, which never run in Obsidian.
@@ -36,7 +37,6 @@ export default defineConfig([
     'vite.config.ts',
     'vitest.probe.config.ts',
     'buildStamp.ts',
-    'assistantSwitch.ts',
     'featureSwitches.ts',
     // Tests and their helpers, as the community scanner leaves them out.
     '**/*.test.*',
