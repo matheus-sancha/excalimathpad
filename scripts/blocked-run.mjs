@@ -361,7 +361,8 @@ async function portuguese(tab, manifest) {
       generate: shown(dropdown?.querySelector('.dropdown-menu-container > div:not([class])')),
     }
   })
-  if (tools.heading !== 'Cálculo' || tools.items.join() !== 'Adicionar cálculo,Configurações de cálculo,Assistente de cálculo') {
+  const expected = ['Adicionar cálculo', 'Configurações de cálculo', ...(ASSISTANT ? ['Assistente de cálculo'] : [])]
+  if (tools.heading !== 'Cálculo' || tools.items.join() !== expected.join()) {
     failures.push(`More tools' Math items under Português: ${JSON.stringify(tools)}`)
   }
   if (tools.embed || tools.generate) failures.push(`a hidden More tools item shows under Português: ${JSON.stringify(tools)}`)
