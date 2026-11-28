@@ -14,7 +14,7 @@ import type { Point } from './viewport.ts'
 export interface CanvasState {
   /** The active tool. Math gestures act only with the selection tool. */
   tool: AppState['activeTool']['type']
-  /** Placing: Add math's tool is active, and the next click creates the anchor. */
+  /** Placing: the placing tool is active, and the next click puts its payload down. */
   placing: boolean
   /**
    * Excalidraw is in the middle of something Esc or a double-click belongs to:
@@ -120,9 +120,10 @@ export function clickTarget(
  * - Esc with a math element in the selection, alone or mixed, deselects
  *   everything: Excalidraw keeps a selection on Esc. A selection of drawings
  *   only stays Excalidraw's.
- * - M starts placing, from any tool, like Excalidraw's own letter shortcuts.
- *   Pressed again while placing, it keeps placing (and stays the app's).
- * - Esc while placing cancels it.
+ * - M starts Add math's placing, from any tool, like Excalidraw's own letter
+ *   shortcuts. Pressed again while placing, it keeps placing (and stays the
+ *   app's); while another payload is being placed, Add math replaces it.
+ * - Esc while placing cancels it, whatever the payload.
  */
 export function keyAction(
   state: CanvasState,

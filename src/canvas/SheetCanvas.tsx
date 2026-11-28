@@ -4,7 +4,8 @@ import { Excalidraw, FONT_FAMILY, MainMenu, Sidebar, WelcomeScreen, useI18n } fr
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import type { ExcalidrawImperativeAPI, UIOptions } from '@excalidraw/excalidraw/types'
 import '@excalidraw/excalidraw/index.css'
-import { isPlacing, startPlacing } from './addMath.ts'
+import { startAddMath } from './addMath.ts'
+import { isPlacing } from './placing.ts'
 import { IMAGE_TOO_BIG_SIZE, insertImage, measureIn, takeOverImageTool, type PickedImage } from './imageTool.ts'
 import { markMathSelection, markTouch } from './mathSelection.ts'
 import { SHEET_PANEL_TABS, SHEET_SIDEBAR_CLASS, type SheetPanelTab } from './panelPresses.ts'
@@ -311,7 +312,7 @@ export function SheetCanvas({
     const root = containerRef.current
     if (!api || !root) return
     const addMath = () => {
-      startPlacing(api)
+      startAddMath(api)
       // The keyboard goes to the canvas, so Esc cancels and M keeps placing.
       focusCanvas()
     }
@@ -457,7 +458,7 @@ export function SheetCanvas({
                 title={words.tools.addMathTitle}
                 onSelect={() => {
                   closeMoreTools(root)
-                  startPlacing(api)
+                  startAddMath(api)
                   // The item would keep the keyboard: Esc and M go to the canvas.
                   focusCanvas()
                 }}

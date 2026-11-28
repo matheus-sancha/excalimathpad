@@ -110,9 +110,23 @@ Excalidraw's own 4 MB cap, refused with its own `errors.fileTooBig` as it
 shows it, which `SheetCanvas` words from Excalidraw's `t` and
 `IMAGE_TOO_BIG_SIZE`). `layers.ts` records where overlay
 content sits among Excalidraw's DOM layers, and the dark theme's filter.
-`addMath.ts` is Add math: a public custom tool (`startPlacing`,
-`cancelPlacing`, `isPlacing`) and `watchPlacing`, which turns the placing
-click into a new anchor, selected in the same write, and holds the crosshair.
+**Placing** (spec section 8, Add math; 8a, Placing an entry) is `placing.ts`:
+one public custom tool (`PLACING_TOOL`, still named `add-math`) that carries
+what it places as a **payload**, `PlacingPayload`: `size`, the ghost box in
+scene units, and `place(at)`, the click, called once with the press's scene
+point (the top-left) after the tool has returned to selection, which writes
+what is placed and does whatever follows. `startPlacing(api, payload)` keeps
+the payload beside the tool, per editor (a `WeakMap` on the API, never in the
+scene); started again while placing, it replaces the payload under way, so
+only the last is placed. `cancelPlacing` (Esc) drops it uncalled, with no
+undo step; `isPlacing(appState)` reads the tool and `placingPayload(api)` the
+payload while it is active. `watchPlacing(api, root)` turns the placing
+click into the payload's `place` and holds the crosshair (`setCanvasCursor`).
+`addMath.ts` is Add math, one payload: `addMathPayload(api)`, sized
+`NEW_ANCHOR_SIZE`, whose `place` writes the empty anchor with its selection
+in one step and hands its id to what `watchAddMath(api, opened)` registered
+(the overlay opens its first line); `startAddMath(api)` starts it, for M,
+the More tools item and the vault's command.
 `mathAnchor.ts` also has `removeAnchor`, the one-step removal of an element
 left empty. `SheetCanvas` draws the welcome screen (its hint naming the taps
 while `touch` is set, spec section 13), and the app's two

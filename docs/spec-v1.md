@@ -5536,8 +5536,9 @@ Engineer's design gate. Tested on Excalidraw 0.18.1, math.js 15.2 and Chromium.
 - **Leaving an edit gives the keyboard back** by focusing `.excalidraw`.
 - **Add math is a custom tool:** `setActiveTool({ type: 'custom', customType })`, with the placing click
   from `onPointerUp`. Re-apply the crosshair two animation frames after each `pointermove`.
-  - As built (#45): `src/canvas/addMath.ts` holds the tool, the placing click (`watchPlacing`) and the
-    crosshair. The anchor goes at `pointerDownState.origin`, selected in the same `updateScene`, after the
+  - As built (#45; the payload, #371): `src/canvas/placing.ts` holds the one placing tool, the payload it
+    carries (the ghost box's size and the click's `place`), the placing click (`watchPlacing`) and the
+    crosshair; `src/canvas/addMath.ts` holds Add math's payload. The anchor goes at `pointerDownState.origin`, selected in the same `updateScene`, after the
     tool returns to selection. The button is in `renderTopRightUI` and gives the keyboard back to
     `.excalidraw`, or Esc and M would stay on the button. The ghost is the overlay's, from a capture
     `pointermove` on the box Excalidraw fills.
