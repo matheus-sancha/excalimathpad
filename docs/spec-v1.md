@@ -3847,7 +3847,7 @@ error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
   - **Unit literals stay as typed** (`y = 2 m * (a + 3 mm)` shows `2 m (a + 3 mm)`). The same unit
     combines with itself (`m · m` is `m²`, `4 kN / (a · 2 kN)` is `2 / a`). Different units never
     convert and never cancel (`m` and `mm`), so a formula is not reduced across units.
-  - **A function call** other than `sqrt` and `abs` is kept whole, with its arguments substituted:
+  - **A function call** other than `sqrt` is kept whole, with its arguments substituted:
     `sin(π x / L) / L` stays as written, and `log10(x) / log10(x)` cancels to `1`.
   - **Symbols are taken as positive.** The `abs` that nerdamer puts around a symbol's power (from
     `sqrt(d^2)`) is dropped, so `sqrt(I/A)` for a round bar shows `d / 4`, not `|d| / 4`. An
@@ -3976,8 +3976,9 @@ error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
   Symbols tab's catalogue. It works on the math.js node after `resolve`, in three steps:
   1. **Into nerdamer.** Every name becomes a placeholder atom (`v1`, `v2`, … in order of first use):
      a declared symbol, a unit literal (`MPa` in `250 MPa`), and an undeclared constant (`pi`, `e`,
-     `E`, `i`). So does every decimal literal, and every function call other than `sqrt` and `abs`.
-     Integers, `+ - * / ^`, unary minus and parentheses go through as they are. Anything else
+     `E`, `i`). So does every decimal literal, and every function call other than `sqrt`. A typed
+     `abs(…)` is one too, so it is kept whole and every `abs` in a result is nerdamer's.
+     Integers, `+ - * / ^`, unary minus, parentheses and `sqrt` go through as they are. Anything else
      (`mod`, `!`, comparisons, ranges, indices, matrices) is refused. A declared name is a symbol
      even straight after a number (`3 t_xy^2`). Otherwise a name after a number is a unit literal,
      and otherwise it is a constant.

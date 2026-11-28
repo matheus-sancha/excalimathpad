@@ -333,7 +333,35 @@ line and on nothing else, assumptions and keywords). `formulas.test.ts` runs the
 every entry, feeds each a broken entry to show it fails, and holds that `formulas.ts` imports
 nothing and the reference no math.js; `panelWords.test.ts` runs the words in both tables. A
 later entry joins the set by its entry, its reference function and its words.
+**The bridge** (spec section 9a, How it is built; ADR 0009, #398; nothing calls it yet, so no
+result changes and the bundles don't hold nerdamer): `bridge.ts`, `createBridge(math, parse)` given
+the engine's instance and captured `parse`, gives `combine(node, { symbols, order })`. The node is a
+formula with the formulas above already substituted (`resolve`); `symbols` are the declared names
+with no value at that line and `order` every sheet name there, in first-use order. It gives a
+`Combined` (`numerator`, `denominator` or null for 1, and `node`, their quotient, all math.js nodes)
+or a `Refused` (`unsupported` or `tooLarge`, with the node that stopped it); it never throws.
+**`check`** runs first: anything but number constants, names, parentheses, `+ - * / ^`, unary
+signs and calls is refused, and so are `if` (`IF_FN`), an index (`INDEX_FN`) and a call of a
+declared symbol, anywhere in the tree, calls' arguments included. The size guard is there too: a
+numeric exponent past `MAX_EXPONENT` (1,000), alone or multiplied down nested powers, a number that
+isn't a finite double, or more than `MAX_NODES` (1,000) nodes; an integer nerdamer gives back that
+math.js can't hold exactly is refused as too large after the run. **Atoms:** every name becomes a
+placeholder `v1`, `v2`, … in order of first use, of a kind that decides its place in a product:
+`symbol` (declared, even after a number), `name` (in `order`), `unit` (a name after a number in an
+implicit product, `unitLiterals`), `pi`, `constant`; so do a decimal or a number too large for an
+exact integer (`decimal`, kept as typed) and every call but `sqrt` (`call`, kept whole; a typed
+`abs` included, so every `abs` in a result is nerdamer's). **The fraction:** each half is a list of
+factors (`Half`), and nerdamer gets the denominator as separate `^-1` factors, because its plain
+parse leaves `v1/(v1*v2)` uncancelled. A sum reduces each term and takes the least common multiple of
+monomial denominators (exponents by atom, integer coefficients as `bigint`), else their product.
+**Back:** the halves are parsed with `parse`, `x^(1/2)` becomes `sqrt(x)`, an `abs` of a product of
+declared symbols' powers is dropped, each product is sorted (integer, decimals, `pi`, constants and
+units, names by `order`, then everything else in nerdamer's order) with a number and the unit after
+it kept implicit (`250 MPa`), and each placeholder gets its atom's node back, once. nerdamer is
+`nerdamer/core`'s `Expression.create`, `numerator()` and `denominator()` only; `bridge.test.ts`
+holds that the source calls nothing else and that every text sent holds only placeholders, numbers,
+operators, `sqrt` and nerdamer's own `abs`.
 App code must evaluate only
 through `evaluateSheet`: math.js functions that depend on the disabled
 names (`help`, `rationalize`, a `parser()`'s methods) no longer work. The
-only module that imports `mathjs`. Depends on: `mathjs`.
+only module that imports `mathjs`, and `nerdamer` (the bridge). Depends on: `mathjs`, `nerdamer`.

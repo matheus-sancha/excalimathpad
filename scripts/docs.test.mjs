@@ -15,12 +15,13 @@ const count = (n) => n.toLocaleString('en-US')
  * reader in Load-bearing (0.6.0, #290), and by 300 B for ADR 0008's line in
  * Decisions (0.7.0, the Math assistant's spec change), and by 500 B for the
  * assistant module's line in Modules (0.7.0, #306), and by 200 B for ADR
- * 0009's line in Decisions (the symbols release's spec change). Every build session
+ * 0009's line in Decisions (the symbols release's spec change), and by 100 B
+ * for nerdamer in the math module's line (#398). Every build session
  * reads the file whole, so it holds the model, the terms and where things
  * are, and nothing else. If the growth is meant, raise the budget in a commit
  * that says what was added.
  */
-export const CONTEXT_BUDGET = 39_100
+export const CONTEXT_BUDGET = 39_200
 
 /** The files a build session is routed through, and the history beside the spec. */
 const modules = readdirSync(join(root, 'docs/context')).map((name) => `docs/context/${name}`)
