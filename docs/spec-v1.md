@@ -3428,6 +3428,9 @@ order, with the block at the clicked position:
 
 - **An input that already has a value above the block is not set again.** Its line becomes a
   comment, `# E_y: uses yours, from above`, and the formulas use the user's value.
+  **A line above that assigns it with an error counts as set:** the block reuses it, and its
+  results show the usual `E_y has an error above` until the user fixes that line. Setting it again
+  would turn the user's lines below from errors into numbers.
 - **A result name already assigned anywhere on the sheet** gets the first free suffix (`P_cr`
   becomes `P_cr_2`), in its own line, in every line of the block that reads it, and in the figure's
   label. So none of the user's results change.
@@ -3613,14 +3616,6 @@ At seams that exist today, plus one pure planner, each in CI:
 - **The print run** (`scripts/print-run.mjs`): a placed block with its figure.
 - **The bundle audit,** for the measured `BUDGET` raise.
 
-### Open questions
-
-Not decided yet, and none blocks the build from starting:
-
-- **"Set above" for an input whose line above has an error:** reused, or set again.
-- **The new words' Português,** drafted for this spec in [section 13](#13-messages), and the
-  singular of the below-only toast.
-
 Decided in: [map](https://github.com/matheus-sancha/excalimathpad/issues/344),
 [how comparable tools offer formulas](https://github.com/matheus-sancha/excalimathpad/issues/349)
 ([`formula-library-prior-art.md`](research/formula-library-prior-art.md)),
@@ -3640,7 +3635,9 @@ Decided in: [map](https://github.com/matheus-sancha/excalimathpad/issues/344),
 [figures](https://github.com/matheus-sancha/excalimathpad/issues/364),
 [symbolic results](https://github.com/matheus-sancha/excalimathpad/issues/365),
 [one release](https://github.com/matheus-sancha/excalimathpad/issues/366),
-[the guide and the assistant](https://github.com/matheus-sancha/excalimathpad/issues/367).
+[the guide and the assistant](https://github.com/matheus-sancha/excalimathpad/issues/367),
+and the questions the tickets left, settled by Matheus on 2026-11-28
+([the map's record](https://github.com/matheus-sancha/excalimathpad/issues/344)).
 
 ## 9. Solve
 
@@ -5339,9 +5336,9 @@ Português column, were written for this spec and agreed by Matheus on 2026-11-2
 | A row matched another way | `keyword: moment of inertia`; `symbol: P_cr`; `Português: Retângulo` | `palavra-chave: momento de inércia`; `símbolo: P_cr`; `English: Rectangle` | Formula library release |
 | An opened row's button | `Place on sheet` | `Colocar na folha` | Formula library release |
 | A placed entry's first comment | `# Example values: replace them` | `# Valores de exemplo: substitua-os` | Formula library release |
-| An input set above | `# E_y: uses yours, from above` | `# E_y: usa o seu, de cima` | Formula library release |
+| An input set above | `# E_y: uses yours, from above` | `# E_y: usa o seu, definido acima` | Formula library release |
 | A placed entry's last comment | `# Source: <citation>` | `# Fonte: <citation>` | Formula library release |
-| Inputs set only below (toast) | `E_y is also set below this block; it uses its own example value.`; `E_y, L_b and I_z are also set below this block; it uses its own example values.` | `E_y também é definido abaixo deste bloco; ele usa o próprio valor de exemplo.`; `E_y, L_b e I_z também são definidos abaixo deste bloco; ele usa os próprios valores de exemplo.` | Formula library release |
+| Inputs set only below (toast) | `E_y is also set below this block; it uses its own example value.`; `E_y, L_b and I_z are also set below this block; it uses its own example values.` | `E_y também é definido abaixo deste bloco, que usa o próprio valor de exemplo.`; `E_y, L_b e I_z também são definidos abaixo deste bloco, que usa os próprios valores de exemplo.` | Formula library release |
 | The footer's save button | `Save to my formulas` | `Salvar nas minhas fórmulas` | Formula library release |
 | Save off, one untitled element | `Give it a title first` | `Dê um título primeiro` | Formula library release |
 | Save off, anything else | `Select one titled math element to save it` | `Selecione um bloco de cálculo com título para salvá-lo` | Formula library release |
@@ -5355,15 +5352,15 @@ Português column, were written for this spec and agreed by Matheus on 2026-11-2
 | The footer's other buttons | `Export`, `Add this sheet's formulas` | `Exportar`, `Adicionar as fórmulas desta folha` | Formula library release |
 | Import, names already in My formulas | `3 of these formulas have names already in My formulas.` with `Replace`, `Keep both` and `Skip` | `3 destas fórmulas já têm nomes em Minhas fórmulas.` com `Substituir`, `Manter as duas` e `Pular` | Formula library release |
 | Import off, no titled element | `This sheet has no titled math element` | `Esta folha não tem bloco de cálculo com título` | Formula library release |
-| Import done (toast) | `Added 1 formula.`, `Added 5 formulas.`; with a skip, `Skipped Pump curve: its group holds an image.` after it (`Skipped Pump curve and Fan curve: their groups hold an image.`) | `1 fórmula adicionada.`, `5 fórmulas adicionadas.`; `Pump curve ficou de fora: o grupo dela tem uma imagem.` (`Pump curve e Fan curve ficaram de fora: os grupos delas têm uma imagem.`) | Formula library release |
+| Import done (toast) | `Added 1 formula.`, `Added 5 formulas.`; with a skip, `Skipped Pump curve: its group holds an image.` after it (`Skipped Pump curve and Fan curve: their groups hold an image.`) | `1 fórmula adicionada.`, `5 fórmulas adicionadas.`; `Pump curve não entrou: o grupo tem uma imagem.` (`Pump curve e Fan curve não entraram: os grupos têm uma imagem.`) | Formula library release |
 | An empty My formulas | `Select a titled math element and press Save to my formulas` | `Selecione um bloco de cálculo com título e pressione Salvar nas minhas fórmulas` | Formula library release |
 | The guide's section | `The Formulas tab` | `A aba Fórmulas` | Formula library release |
 
-The English rows are quoted from the tickets in section 8a's Decided in, except the save failure,
-the clash and import questions, the Remove toast, the match hint `symbol:` and the toast's singular,
-which were written for this spec in the shape of the rows beside them. The whole Português column
-except `Fórmulas`, `Filtrar fórmulas` and `A aba Fórmulas` was written for this spec, and is open
-([section 8a](#open-questions)). An entry's own words (its name, description, notes, assumptions and
+The English rows are quoted from the tickets in section 8a's Decided in, or were chosen by Matheus on
+2026-11-28, except the save failure, the clash and import questions, the Remove toast, the match hint
+`symbol:` and the toast's singular, which were written for this spec in the shape of the rows beside
+them. The whole Português column except `Fórmulas`, `Filtrar fórmulas` and `A aba Fórmulas` was
+written for this spec. All of it was agreed by Matheus on 2026-11-28. An entry's own words (its name, description, notes, assumptions and
 keywords) are written with the set, in both tables.
 
 ## 14. Engineering constraints
