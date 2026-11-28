@@ -5344,6 +5344,7 @@ Português column, were written for this spec and agreed by Matheus on 2026-11-2
 | The own entries' group | `My formulas` | `Minhas fórmulas` | Formula library release |
 | An own row's line count | `1 line`, `6 lines` | `1 linha`, `6 linhas` | Formula library release |
 | A row matched another way | `keyword: moment of inertia`; `symbol: P_cr`; `Português: Retângulo` | `palavra-chave: momento de inércia`; `símbolo: P_cr`; `English: Rectangle` | Formula library release |
+| An opened row's labels (#373) | `Inputs: b_r, h_r`; `Source: <citation>` | `Entradas: b_r, h_r`; `Fonte: <citation>` | Formula library release |
 | An opened row's button | `Place on sheet` | `Colocar na folha` | Formula library release |
 | A placed entry's first comment | `# Example values: replace them` | `# Valores de exemplo: substitua-os` | Formula library release |
 | An input set above | `# E_y: uses yours, from above` | `# E_y: usa o seu, definido acima` | Formula library release |
@@ -5370,7 +5371,8 @@ The English rows are quoted from the tickets in section 8a's Decided in, or were
 2026-11-28, except the save failure, the clash and import questions, the Remove toast, the match hint
 `symbol:` and the toast's singular, which were written for this spec in the shape of the rows beside
 them. The whole Português column except `Fórmulas`, `Filtrar fórmulas` and `A aba Fórmulas` was
-written for this spec. All of it was agreed by Matheus on 2026-11-28. An entry's own words (its name, description, notes, assumptions and
+written for this spec. All of it was agreed by Matheus on 2026-11-28; the opened row's labels were
+written while #373 was built and agreed by him on its review. An entry's own words (its name, description, notes, assumptions and
 keywords) are written with the set, in both tables.
 
 ## 14. Engineering constraints
