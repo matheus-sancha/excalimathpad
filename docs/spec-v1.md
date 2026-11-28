@@ -1509,7 +1509,9 @@ that hovers keeps hover.
   another line of the element moves the edit; a tap outside or a drag leaves; Enter on the
   on-screen keyboard splits the line; a tap on empty canvas deselects. Hiding the
   keyboard doesn't leave the line; a tap in the field brings it back.
-- **Add math** is ∑ Add math under More tools, then a tap to place.
+- **Add math** is ∑ Add math under More tools, then a tap to place. From the formula library
+  release, tapping any tool in Excalidraw's toolbar while placing cancels it, and Place on sheet
+  places by a tap too ([section 8a](#placing-an-entry)).
 - **A rename** (0.5.0) starts from the ✎ on a Variables row, as on a computer, and its offer
   is a row at the top of the bottom sheet ([Renaming a name](#renaming-a-name)).
 - **A tap shows a tip** where hover would: a gutter `●` or `⚠` (when shown), a table's red
@@ -1823,8 +1825,9 @@ Excalidraw's own selection steps, and a nudge or Link edit that a line commit fo
   edit pending on an anchor that Apply changes is recorded first as its own step, as a
   rename records it. Undoing either shows nothing extra on the sheet; the card follows it
   and offers Insert or Apply again.
-- **Place on sheet** (the formula library release): its steps are an open question
-  ([section 8a](#open-questions)). Saving, renaming and removing an entry of My formulas are not
+- **Place on sheet** (the formula library release, [section 8a](#placing-an-entry)) is one step:
+  the block, its figure and their selection, as Insert's. An open line its click left is its own
+  step before it. Saving, renaming and removing an entry of My formulas are not
   undo steps: they don't touch the sheet.
 - **Redo** (Ctrl+Y, Ctrl+Shift+Z) is Excalidraw's own and mirrors undo.
 - **Undoing a line shows nothing extra:** no selection, scroll or highlight. An undo off
@@ -3344,7 +3347,8 @@ the set: Wikipedia (CC BY-SA) and OpenStax (CC BY-NC-SA) don't fit the repositor
 ### The Formulas tab
 
 - **An icon tab after Constants:** Format, Symbols, Variables, Problems, Constants, **Formulas**
-  (`Fórmulas`), Settings, Math assistant. Eight tabs are about 26.2 px each at 320 px and 21.1 px at
+  (`Fórmulas`), Settings, Math assistant. Its icon is an **open book**, a line drawing like the
+  other tabs' icons. Eight tabs are about 26.2 px each at 320 px and 21.1 px at
   280 px (measured on the prototype). On a phone the bottom sheet, which has no Math assistant tab,
   shows seven 40 px icons and ✕: 320 px.
 - **The tab, top to bottom:**
@@ -3356,8 +3360,11 @@ the set: Wikipedia (CC BY-SA) and OpenStax (CC BY-NC-SA) don't fit the repositor
      groups are open (My formulas among them) is **remembered per device**, like the panel's width:
      browser storage on the web, `data.json` in a vault, never the file. While the filter has text,
      every group with a match shows open.
-  4. **A built-in row** shows the entry's name and its description. Opened, it shows the typeset
-     formula, the input names, the source and the figure, then **Place on sheet**.
+  4. **A built-in row** shows the entry's name and its description. Opened, it shows **every
+     result's formula, typeset**, one per row in the entry's order (Rectangle shows `A_r`, `I_r`
+     and `W_r`), then the input names, the source and the figure, then **Place on sheet**. A
+     formula wider than the row **scrolls sideways in its own row**, at full size; nothing is cut
+     or shrunk, and the rest of the row stays still.
   5. **A pinned footer**, always in view: **Save to my formulas**, the line saying where the
      library is kept, then **Export** and **Add this sheet's formulas** ([My formulas](#my-formulas)).
 - **One row is open at a time.** Opening a row closes the one that was open.
@@ -3395,7 +3402,24 @@ box the size of the block, its figure included, follows the pointer; a click put
 with its top-left at the pointer; Esc cancels. Only the user knows where the block belongs in
 reading order.
 
-**The figure** goes to the right of the block, top-aligned, a fixed gap away, and **grouped with
+- **A line open when Place on sheet is pressed stays open:** the press is a panel button, which
+  never leaves a line ([Sheet panel](#sheet-panel)). Esc while placing writes nothing and leaves it
+  open.
+- **The placing click writes that line first, as its own step,** then the block, its figure and
+  their selection as **one step**, as a proposal's Insert is ([section 6](#6-undo)). So the first
+  Ctrl+Z removes the block and its figure together, and the second takes back the line's edit.
+  Placing is no step until the click.
+- **After the click the block and its figure are selected, and its first input line is open,**
+  with the caret at the end of the line's value, ready to replace the example value; ↑ ↓ move to
+  the others. A line "use yours" made a comment is skipped. With no input line left, the first
+  formula line opens. The panel switches to Format for that edit and comes back to Formulas when
+  it ends, by the panel's rule ([Sheet panel](#sheet-panel)).
+- **By touch** ([Touch](#touch)), as Add math: the next tap on the canvas places the block, its
+  top-left at the tap. There is no ghost box, since there is no hover. On a phone the bottom sheet
+  closes when placing starts and opens again with the first input line. **Tapping any tool in
+  Excalidraw's toolbar cancels placing,** for Place on sheet and for Add math, in place of Esc.
+
+**The figure** goes to the right of the block, top-aligned, **24 px** away, and **grouped with
 it** (Excalidraw's group), so the two move together ([Figures](#figures)).
 
 **Names already on the sheet: "use yours".** At the click, the insert reads the sheet in reading
@@ -3437,7 +3461,10 @@ block's input lines with one `symbols` line.
   one SVG serves both languages. Each label is a text node tagged with its name
   (`<text data-name="P_cr">P<tspan>cr</tspan></text>`). CI fails on a label whose `data-name` isn't
   one of the entry's input or result names, and on an entry with no figure.
-- **Shown in the tab's opened row,** drawn in `currentColor`, so it follows the theme.
+- **On the sheet every figure is 240 px wide** (scene px at 100% zoom), its height from its own
+  drawing. With a block of about 320 px, the two are about 580 px wide.
+- **Shown in the tab's opened row,** drawn in `currentColor`, so it follows the theme, and scaled
+  to the row's width, 240 px at most.
 - **Placed on the sheet as an image,** through the existing image path (`insertImage`), and
   printed as it is. The user can move, resize or delete it, or ungroup it, but not edit its lines
   or labels.
@@ -3578,16 +3605,6 @@ At seams that exist today, plus one pure planner, each in CI:
 
 Not decided yet, and none blocks the build from starting:
 
-- **The tab's icon.**
-- **An opened built-in row with several results:** whether it shows every result's formula, or only
-  the main one (the prototype showed one).
-- **Place on sheet while a line is open,** and **its undo:** whether the open line is written first
-  as its own step and the block, its figure and their selection are then one step, as a proposal's
-  Insert is ([section 6](#6-undo)).
-- **Placing by touch:** how a tap places and how placing is cancelled with no Esc, and whether the
-  phone's bottom sheet closes while placing.
-- **The figure's box size and its gap beside the block,** and how an opened row fits a figure at
-  280 px.
 - **What an own entry's opened row shows** for its grouped drawings.
 - **The exported sheet's name,** and in a vault its folder.
 - **Add this sheet's formulas** on a sheet with no titled math element, and for a titled element
@@ -6943,6 +6960,8 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
 - My formulas in a vault's `data.json` edited on two devices: nothing reconciles `data.json` today
   (`onExternalSettingsChange` is unused).
 - Inferred inputs on an own entry whose input is computed from a constant (`A_s = pi * 0.01 m^2`).
+- A tap on a tool in Excalidraw's toolbar ending a custom tool's placing (Add math's included), on a
+  phone and a tablet. Expected from `setActiveTool`, not seen on a device.
 
 ## 18. Decision index
 
