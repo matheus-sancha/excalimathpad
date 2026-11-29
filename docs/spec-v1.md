@@ -6989,7 +6989,6 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
   rule moves it from the line to the new row's field, which isn't the tap's own focus; whether
   the bottom sheet shows that field above a real keyboard; and Ctrl+Z between the two fields
   in WebKit and Firefox, which may not share Chromium's one text undo.
-- The plugin's start-up time in Obsidian, on the work laptop and one phone.
 - That the overlay scrolling (0.2.1) is what Matheus saw as the chart "spilling out of its
   box" is not confirmed: he looks again on the beta.
 - Unexpected failures were tested in jsdom against the fake `obsidian` only. In Obsidian, on
