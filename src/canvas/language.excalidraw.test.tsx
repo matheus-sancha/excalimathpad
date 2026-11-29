@@ -40,7 +40,8 @@ async function renderApp(props: Partial<Parameters<typeof App>[0]> = {}) {
 
 const openMenu = () => fireEvent.click(screen.getByTestId('main-menu-trigger'))
 const languageSelect = () => screen.getByTestId<HTMLSelectElement>('language-select')
-const rectangleTool = () => document.querySelector('[data-testid="toolbar-rectangle"]')!.closest('label')!
+/** The rectangle tool: from the canary a button that carries its own title and `aria-pressed`. */
+const rectangleTool = () => document.querySelector<HTMLElement>('[data-testid="toolbar-rectangle"]')!
 const mathElements = () => screen.queryAllByRole('list', { name: 'Lines' })
 /** The box the canvas fills, which carries the hint's texts for the stylesheet. */
 const hintRoot = () => document.querySelector<HTMLElement>('.excalidraw')!.parentElement!
@@ -67,14 +68,18 @@ async function shownIn(language: SheetLanguage) {
 }
 
 describe('☰ → Language (section 8, Language)', () => {
-  it('is a row just below Dark mode and above Canvas background, with English and Português (Brasil)', async () => {
+  it('is a row just below Dark mode and above Preferences, with English and Português (Brasil)', async () => {
     await renderApp()
     openMenu()
     const entries = menuEntries()
     const row = entries.indexOf('Language')
     expect(entries[row - 1]).toBe('Dark mode')
-    // Canvas background is a custom entry of Excalidraw's with no item text: it follows the row.
-    expect(screen.getByTestId('language-row').nextElementSibling?.textContent).toMatch(/Canvas background/)
+    // Preferences follows the row (section 8, The Excalidraw upgrade), then Canvas background,
+    // a custom entry of Excalidraw's with no item text.
+    expect(entries[row + 1]).toBe('Preferences')
+    expect(screen.getByTestId('language-row').nextElementSibling?.nextElementSibling?.textContent).toMatch(
+      /Canvas background/,
+    )
     expect(Array.from(languageSelect().options, (option) => [option.value, option.textContent])).toEqual([
       ['en', 'English'],
       ['pt-BR', 'Português (Brasil)'],
@@ -212,7 +217,7 @@ describe('☰ → Language (section 8, Language)', () => {
     fireEvent.keyDown(select, { key: 'm', code: 'KeyM' })
 
     expect(mathElements()).toHaveLength(2)
-    expect(document.querySelector('[data-testid="toolbar-rectangle"]')).not.toBeChecked()
+    expect(rectangleTool()).toHaveAttribute('aria-pressed', 'false')
     expect(document.querySelector('[data-math-placing]')).toBeNull()
     // The control: the same key on the canvas deletes the selected math.
     fireEvent.keyDown(excalidraw, { key: 'Delete', code: 'Delete' })

@@ -2,6 +2,7 @@ import { Notice, Platform, Plugin, TFolder, type TAbstractFile } from 'obsidian'
 import { emptyScene } from '../src/canvas/sceneFile.ts'
 import { DEFAULT_SETTINGS, writeSheet } from '../src/file/sheetFormat.ts'
 import { isSheetTheme, type SheetTheme } from '../src/canvas/theme.ts'
+import { cleanPreferences, samePreferences, type Preferences } from '../src/canvas/preferences.ts'
 import { DEFAULT_LANGUAGE, isSheetLanguage, type SheetLanguage } from '../src/canvas/language.ts'
 import type { SheetCommands } from '../src/App.tsx'
 import { wordsFor, type Words } from '../src/text/words.ts'
@@ -19,6 +20,8 @@ interface PluginData {
   formulaGroups?: readonly string[]
   /** Light or dark, as last chosen with ☰ Dark mode (section 8, Inside an Obsidian tab). */
   theme?: SheetTheme
+  /** Nine of ☰ → Preferences, as last set (section 8, Preferences). */
+  preferences?: Partial<Preferences>
   /** Excalidraw's language, as last chosen with ☰ → Language (section 8, Language, 0.5.0). */
   language?: SheetLanguage
 }
@@ -69,6 +72,10 @@ export default class ExcalimathpadPlugin extends Plugin {
       theme: {
         rememberedTheme: () => this.stored.theme ?? null,
         rememberTheme: (theme) => this.remember({ theme }),
+      },
+      preferences: {
+        rememberedPreferences: () => this.stored.preferences ?? {},
+        rememberPreferences: (preferences) => this.remember({ preferences }),
       },
       language: {
         rememberedLanguage: () => this.stored.language ?? null,
@@ -122,7 +129,8 @@ export default class ExcalimathpadPlugin extends Plugin {
       next.sheetPanelWidth === this.stored.sheetPanelWidth &&
       sameList(next.formulaGroups, this.stored.formulaGroups) &&
       next.theme === this.stored.theme &&
-      next.language === this.stored.language
+      next.language === this.stored.language &&
+      sameStored(next.preferences, this.stored.preferences)
     ) {
       return
     }
@@ -157,15 +165,23 @@ export default class ExcalimathpadPlugin extends Plugin {
 /** `data.json` as read: anything that isn't ours is dropped. */
 function readData(value: unknown): PluginData {
   if (typeof value !== 'object' || value === null) return {}
-  const { sheetPanel, sheetPanelWidth, formulaGroups, theme, language } = value as Record<string, unknown>
+  const { sheetPanel, sheetPanelWidth, formulaGroups, theme, language, preferences } = value as Record<string, unknown>
   const groups = formulaGroupsOf(formulaGroups)
+  const kept = cleanPreferences(preferences)
   return {
     ...(typeof sheetPanel === 'boolean' && { sheetPanel }),
     ...(typeof sheetPanelWidth === 'number' && Number.isFinite(sheetPanelWidth) && { sheetPanelWidth }),
     ...(groups && { formulaGroups: groups }),
     ...(isSheetTheme(theme) && { theme }),
+    ...(Object.keys(kept).length > 0 && { preferences: kept }),
     ...(isSheetLanguage(language) && { language }),
   }
+}
+
+/** Two stored sets of preferences hold the same values; a set is complete once remembered. */
+function sameStored(a: Partial<Preferences> | undefined, b: Partial<Preferences> | undefined): boolean {
+  if (!a || !b) return a === b
+  return samePreferences(a as Preferences, b as Preferences) && Object.keys(a).length === Object.keys(b).length
 }
 
 /** Whether two remembered lists hold the same items in the same order (or are both unset). */

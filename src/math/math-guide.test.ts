@@ -38,8 +38,11 @@ import { ptBR } from '../text/ptBR.ts'
  * to a heading the guide doesn't have.
  */
 
-/** The most lines a guide may have (section 8, Math guide): 600, and 31 for the Math assistant's section. */
-const GUIDE_LINES = 631
+/**
+ * The most lines a guide may have (section 8, Math guide): 600, 31 for the Math
+ * assistant's section, and 9 for what the Excalidraw upgrade adds (0.8.0).
+ */
+const GUIDE_LINES = 640
 
 /** The 18 sections, in the order the spec lists them: from 0.7.0 the Math assistant is last. */
 const SECTIONS = [
@@ -87,8 +90,9 @@ describe('the Math guide (docs/math-guide.md)', () => {
     expect(contents).toEqual(SECTIONS.map((title, i) => ({ title, anchor: slug(`${i + 1}. ${title}`) })))
   })
 
-  // 600, raised by the 31 lines of the Math assistant's section (0.7.0, section 8, Math guide).
-  it('is about 400 to 631 lines', () => {
+  // 600, raised by the 31 lines of the Math assistant's section (0.7.0) and the 9 of the
+  // Excalidraw upgrade (0.8.0), section 8, Math guide.
+  it('is about 400 to 640 lines', () => {
     expect(LINES.length).toBeGreaterThanOrEqual(400)
     expect(LINES.length).toBeLessThanOrEqual(GUIDE_LINES)
   })
@@ -187,7 +191,7 @@ describe('the Portuguese Math guide (docs/math-guide.pt-BR.md, 0.6.0)', () => {
     pt.sections().forEach((section, i) => expect(shape(section), section.title).toEqual(shape(english[i])))
   })
 
-  it('is about 400 to 631 lines', () => {
+  it('is about 400 to 640 lines', () => {
     expect(pt.lines.length).toBeGreaterThanOrEqual(400)
     expect(pt.lines.length).toBeLessThanOrEqual(GUIDE_LINES)
   })

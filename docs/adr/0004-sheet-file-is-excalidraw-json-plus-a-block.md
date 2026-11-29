@@ -66,6 +66,20 @@ Amended on 2026-11-15 for M4e, decided by Matheus (#182). Built in #195 (`moveFo
   no migration and was the session's recommendation. Matheus chose storing from a prototype
   of both, so the line's text holds only math and a rule's condition has its own field.
 
+Amended for the Excalidraw upgrade (0.8.0), built in #270 (`raiseForTheUpgrade` in
+`src/file/sheetFormat.ts`):
+
+- **Format 3, every sheet the upgraded Excalidraw saves.** The upgraded Excalidraw writes
+  elements an older build drops with no word: a sticky note opened by 0.4.1 lost the note and
+  kept its text loose, and the next save wrote the file without it
+  ([the canary](../research/excalidraw-canary.md)). So the format rises for every sheet, not
+  only for one that holds a note, and every build before the upgrade refuses the sheet with the
+  "newer Excalimathpad" message instead. The step changes nothing in a format 2 sheet, which
+  opens as it is and is written at format 3 at its next save. Checked in Chromium: the
+  published 0.6.0 plugin refuses a format 3 sheet holding a note, a drawn shape and a fill, and
+  leaves the file byte for byte as it was (probe 13 of the canary). Accepted cost, as for
+  format 2: a vault synced between devices takes the upgrade on every device before one saves.
+
 ## Alternatives considered
 
 - **Plain `.excalidraw`.** Opens anywhere, but it has no format number or settings of

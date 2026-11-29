@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { modals, notices, type FuzzySuggestModal, type WorkspaceLeaf } from './obsidian.ts'
-import { readSheet, writeSheet, DEFAULT_SETTINGS } from '../../src/file/sheetFormat.ts'
+import { readSheet, writeSheet, DEFAULT_SETTINGS, FORMAT } from '../../src/file/sheetFormat.ts'
 import { MESSAGES } from '../../src/file/sheetSession.ts'
 import { doubleClickLine } from '../../src/test/gestures.ts'
 import { linesOf } from '../../src/test/sheetView.ts'
@@ -398,6 +398,27 @@ describe("the tab's own writes coming back (section 7: never a conflict, 0.1.0's
   })
 })
 
+// Section 7, The file, from the Excalidraw upgrade (0.8.0, #270): a sheet saved before the
+// upgrade (format 2) opens as it is, with no write, and its next save is format 3, which every
+// device still on a build before the upgrade refuses.
+describe('a sheet saved before the Excalidraw upgrade (format 2)', () => {
+  it('opens with nothing changed and writes nothing, and its next save is format 3', async () => {
+    const before = JSON.parse(sheetOf(['a = 2 m', 'b = a * 3'])) as { excalimathpad: Record<string, unknown> }
+    const BEFORE = JSON.stringify({ ...before, excalimathpad: { ...before.excalimathpad, format: 2 } }, null, 2)
+    const { view } = await setUp({ [SHEET]: BEFORE })
+
+    expect(shownLines()).toEqual(['a = 2 m', 'b = a * 3'])
+    await act(() => view.save())
+    expect(writes()).toEqual([])
+    expect(fileText()).toBe(BEFORE)
+
+    commitLine(2, 'b = a * 4')
+    await act(() => view.save())
+    expect(writes()).toHaveLength(1)
+    expect((JSON.parse(fileText()) as { excalimathpad: { format: number } }).excalimathpad.format).toBe(3)
+  })
+})
+
 // Section 7, The file (M4e, #195): format 2 keeps a line's format beside it. A
 // sheet saved by 0.2.x is migrated in memory, in a vault as on the web.
 describe('a sheet saved by 0.2.x (format 1)', () => {
@@ -413,7 +434,7 @@ describe('a sheet saved by 0.2.x (format 1)', () => {
     return { format: data.excalimathpad.format, customData: data.elements[0].customData }
   }
 
-  it('opens with every line looking as it did, writes nothing for the open, and its next save is format 2', async () => {
+  it('opens with every line looking as it did, writes nothing for the open, and its next save is the current format', async () => {
     const { view } = await setUp({ [SHEET]: OLD })
 
     expect(shownLines()).toEqual(['a = 2 m # two', '# Results', 'b = a * 3'])
@@ -430,7 +451,7 @@ describe('a sheet saved by 0.2.x (format 1)', () => {
     await act(() => view.save())
     expect(writes()).toHaveLength(1)
     expect(dataIn(fileText())).toEqual({
-      format: 2,
+      format: FORMAT,
       customData: {
         kind: 'math',
         source: 'a = 2 m # two\n# Results\nb = a * 4',
@@ -460,7 +481,7 @@ describe('a sheet saved by 0.2.x (format 1)', () => {
 
     await act(() => view.save())
     expect(dataIn(fileText())).toEqual({
-      format: 2,
+      format: FORMAT,
       customData: { kind: 'math', source: 'a = 2 m\nb = a * 3', formats: '@bold @green\n' },
     })
   })
@@ -510,10 +531,15 @@ describe('the vault image picker (section 12a, Reach: one image the user picks)'
     'Assets/logo.SVG': new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"/>').buffer,
   }
 
-  const pressImageTool = () =>
+  // Since the canary the image tool is "Insert image", an item of More tools.
+  const pressImageTool = () => {
     act(() => {
-      fireEvent.click(document.querySelector('[data-testid="toolbar-image"]')!.closest('label')!)
+      document.querySelector<HTMLElement>('.App-toolbar__extra-tools-trigger')!.click()
     })
+    act(() => {
+      fireEvent.click(document.querySelector('[data-testid="toolbar-image"]')!)
+    })
+  }
   const picker = () => modals.at(-1) as FuzzySuggestModal<unknown>
 
   beforeEach(() => {

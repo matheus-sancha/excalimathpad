@@ -73,6 +73,7 @@ export const ptBR: Words = {
       settings: 'Configurações',
       assistant: 'Assistente de cálculo',
     },
+    viewMode: 'O modo de visualização está ativo: a folha não pode ser alterada.',
     region: 'Configurações de cálculo',
     tabList: 'Abas de Configurações de cálculo',
     close: 'Fechar',

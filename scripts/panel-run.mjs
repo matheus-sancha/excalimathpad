@@ -1547,7 +1547,7 @@ try {
   await run('web language', 1280, async ({ tab, row }) => {
     const requests = []
     tab.on('request', (request) => requests.push(request.url()))
-    const rectangle = () => tab.evaluate(() => document.querySelector('[data-testid="toolbar-rectangle"]')?.closest('label')?.title ?? null)
+    const rectangle = () => tab.evaluate(() => document.querySelector('[data-testid="toolbar-rectangle"]')?.title ?? null)
     const open = async () => {
       await tab.goto(`${origin}/web/`)
       await tab.waitForSelector('[data-testid="toolbar-rectangle"]', { timeout: 30_000 })
@@ -1558,7 +1558,7 @@ try {
     const before = requests.length
     await tab.click('[data-testid="main-menu-trigger"]')
     await tab.selectOption('[data-testid="language-select"]', 'pt-BR')
-    await tab.waitForFunction(() => document.querySelector('[data-testid="toolbar-rectangle"]')?.closest('label')?.title.startsWith('Retângulo'), null, { timeout: 10_000 }).catch(() => null)
+    await tab.waitForFunction(() => document.querySelector('[data-testid="toolbar-rectangle"]')?.title.startsWith('Retângulo'), null, { timeout: 10_000 }).catch(() => null)
     const fetched = requests.slice(before).filter((url) => /pt-BR/.test(url))
     const stored = await tab.evaluate(() => localStorage.getItem('excalimathpad.language'))
     row('Português shows at once, the menu still open', /^Retângulo/.test(await rectangle()) && !!(await tab.$('[data-testid="language-select"]')), await rectangle())
@@ -1572,7 +1572,7 @@ try {
     const value = await tab.locator('[data-testid="language-select"]').inputValue()
     row('☰’s row shows Português (Brasil) after it', value === 'pt-BR', value)
     await tab.selectOption('[data-testid="language-select"]', 'en')
-    await tab.waitForFunction(() => document.querySelector('[data-testid="toolbar-rectangle"]')?.closest('label')?.title.startsWith('Rectangle'), null, { timeout: 10_000 }).catch(() => null)
+    await tab.waitForFunction(() => document.querySelector('[data-testid="toolbar-rectangle"]')?.title.startsWith('Rectangle'), null, { timeout: 10_000 }).catch(() => null)
     row('English, chosen again, shows and is remembered', /^Rectangle/.test(await rectangle()) && (await tab.evaluate(() => localStorage.getItem('excalimathpad.language'))) === 'en', await rectangle())
   }, { url: '/web/' })
 } finally {

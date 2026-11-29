@@ -102,6 +102,7 @@ describe('the Math assistant in a sheet tab', () => {
       panel: { rememberedOpen: () => null, rememberOpen: () => {}, rememberedWidth: () => null, rememberWidth: () => {}, rememberedFormulaGroups: () => null, rememberFormulaGroups: () => {} },
       theme: { rememberedTheme: () => null, rememberTheme: () => {} },
       language: { rememberedLanguage: () => null, rememberLanguage: () => {} },
+      preferences: { rememberedPreferences: () => ({}), rememberPreferences: () => {} },
     }
     if (assistant !== undefined) {
       vault.app.views.set(VIEW_TYPE, (leaf) => new SheetView(leaf as never, memory, { assistant }) as never)

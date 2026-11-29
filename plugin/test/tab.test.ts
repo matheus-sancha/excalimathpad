@@ -238,7 +238,8 @@ describe('the theme (section 8: Excalimathpad’s own light or dark, remembered)
 
 describe('the language (section 8, Language, 0.5.0: per device, in data.json, never in the file)', () => {
   const rectangleTitle = (leaf: WorkspaceLeaf) =>
-    leaf.containerEl.querySelector('[data-testid="toolbar-rectangle"]')!.closest('label')!.title
+    // From the canary a tool is a button with its own title.
+    leaf.containerEl.querySelector<HTMLElement>('[data-testid="toolbar-rectangle"]')!.title
   const shownIn = (leaf: WorkspaceLeaf, rectangle: RegExp) => waitFor(() => expect(rectangleTitle(leaf)).toMatch(rectangle))
   const hintIn = (leaf: WorkspaceLeaf) =>
     leaf.containerEl.querySelector<HTMLElement>(`.${VAULT_CLASS}`)?.style.getPropertyValue('--math-hint')

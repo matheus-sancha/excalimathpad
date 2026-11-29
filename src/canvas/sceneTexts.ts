@@ -25,8 +25,7 @@ export function sceneTexts(elements: readonly ExcalidrawElement[]): SceneText[] 
   return elements.flatMap((element) => {
     if (element.isDeleted || element.type !== 'text') return []
     const { id, x, y, width, height, originalText, text } = element
-    // Excalidraw types the angle as its `Radians` brand, from a module its published typings
-    // don't ship, so it reads as `any`: it is a number in radians (as `toMathAnchor` says).
-    return [{ id, text: originalText ?? text, x, y, width, height, angle: element.angle as number }]
+    // The angle is Excalidraw's `Radians` brand, a number in radians.
+    return [{ id, text: originalText ?? text, x, y, width, height, angle: element.angle }]
   })
 }

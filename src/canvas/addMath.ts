@@ -18,7 +18,7 @@ export const NEW_ANCHOR_SIZE = { width: 305, height: 48 }
 
 type AddMathApi = Pick<
   ExcalidrawImperativeAPI,
-  'getSceneElementsIncludingDeleted' | 'setActiveTool' | 'setCursor' | 'updateScene'
+  'getAppState' | 'getSceneElementsIncludingDeleted' | 'setActiveTool' | 'setCursor' | 'updateScene'
 >
 
 // What follows Add math's click in each editor: the overlay opens the first line.

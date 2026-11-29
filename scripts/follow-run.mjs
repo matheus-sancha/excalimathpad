@@ -35,7 +35,20 @@
 // its suggestions and its live state, and Enter saves it, the line still open
 // with its text and its caret; a press back in the line continues the edit,
 // with the field's own Ctrl+Z; and after Esc one Ctrl+Z takes the condition
-// back. It fails on any check that doesn't hold, and on any page error.
+// back.
+//
+// The Excalidraw upgrade's new tools with a math element (section 8, With a
+// math element; section 14, the probes become checks): Tab twice on a math
+// element, alone and with a drawing, opens no shape switch (with only a drawing
+// selected it does, the control); the bucket (B) inside a math element and on a
+// line of the pump sheet adds nothing, and inside a drawing fills it, the one on
+// top of a math element included; a lasso round a math element and a locked
+// one selects the first and shows its hint, Enter and a double-click edit under
+// it, and a drag begun inside one moves nothing; and a sticky note placed on a
+// math element lies under the math and takes the double-click there; and in a
+// contained box away from the window's corner, as an Obsidian tab is, the
+// laser's trail is drawn at the pointer. It fails on any check that doesn't
+// hold, and on any page error.
 //
 // The same paste in the built web app (`dist/`): an element placed with M and a
 // click, its first line open, takes the lines, and one Ctrl+Z after Esc takes them back.
@@ -82,10 +95,13 @@ const page = `<!doctype html>
 </script>
 <script src="/main.js"></script>
 <script>
-  window.__start = async (sheet, manifest) => {
+  // \`data\`: a data.json from an earlier start, as Obsidian gives a plugin after a restart.
+  window.__start = async (sheet, manifest, data = null) => {
     const app = new FakeObsidian.App()
     app.vault.add(${JSON.stringify(FILE)}, sheet)
     const plugin = new module.exports.default(app, manifest)
+    plugin.dataJson = data
+    window.__plugin = plugin
     await plugin.onload()
     const leaf = app.workspace.getLeaf()
     await leaf.openFile(new FakeObsidian.TFile(${JSON.stringify(FILE)}))
@@ -804,6 +820,262 @@ try {
     await tab.waitForTimeout(400)
     s = await read()
     row('a press on the canvas leaves the line', s.line === null)
+  })
+  // The Excalidraw upgrade's new tools with math (section 8, With a math element;
+  // section 14: the probes become checks): Tab twice, the bucket, the lasso and
+  // a sticky note, with real keys and mouse, beside each control.
+  const pumpLines = [...(await readFile(join(root, 'docs/acceptance/pump-sizing.md'), 'utf8')).matchAll(/^\| (c|\d+[a-z]?) \| `(.+?)` \|/gm)].map(([, , line]) => line)
+  const drawing = (id, x, y, width, height) => ({ id, type: 'rectangle', x, y, width, height, strokeColor: '#1e1e1e', backgroundColor: 'transparent', strokeWidth: 2 })
+  const toolsSheet = JSON.stringify({
+    type: 'excalidraw',
+    version: 2,
+    elements: [
+      { id: 'calc', type: 'rectangle', x: 40, y: 120, width: 160, height: 60, customData: { kind: 'math', source: 'a = 2 m\nb = a * 3\nc = b / 4 s' } },
+      drawing('onTop', 150, 140, 40, 40),
+      drawing('beside', 300, 120, 160, 100),
+      { id: 'lone', type: 'rectangle', x: 40, y: 330, width: 160, height: 60, customData: { kind: 'math', source: 'k = 5 N\nm = k * 2' } },
+      { id: 'locked', type: 'rectangle', x: 260, y: 330, width: 160, height: 60, locked: true, customData: { kind: 'math', source: 'q = 1' } },
+      { id: 'pump', type: 'rectangle', x: 700, y: 120, width: 160, height: 60, customData: { kind: 'math', source: pumpLines.join('\n') } },
+    ],
+    appState: {},
+    files: {},
+    excalimathpad: { format: 3 },
+  })
+  await run('new tools', { width: 1366, height: 768 }, toolsSheet, async ({ tab, row, px }) => {
+    // The sheet as the view holds it, and where a scene point is on the page (from calc's box).
+    const scene = () => tab.evaluate(() => JSON.parse(window.__leaf.view.getViewData()).elements.filter((e) => !e.isDeleted))
+    // The view's text is the file's until the sheet changes, so sizes come from the page:
+    // a body's offsetWidth is in scene units, and calc's top-left never moves.
+    const sceneAt = async () => {
+      const box = await tab.locator('[data-anchor-id="calc"] .math-element__body').boundingBox()
+      const width = await tab.evaluate(() => document.querySelector('[data-anchor-id="calc"] .math-element__body').offsetWidth)
+      const zoom = box.width / width
+      return (x, y) => ({ x: box.x + (x - 40) * zoom, y: box.y + (y - 120) * zoom })
+    }
+    const at = await sceneAt()
+    const lineOf = async (id, line) => {
+      const box = await tab.locator(`[data-anchor-id="${id}"] [data-line="${line}"]`).boundingBox()
+      return { x: box.x + Math.min(60, box.width / 2), y: box.y + box.height / 2 }
+    }
+    const click = async ({ x, y }) => {
+      await tab.mouse.click(x, y)
+      await tab.waitForTimeout(250)
+    }
+    const press = async (key) => {
+      await tab.keyboard.press(key)
+      await tab.waitForTimeout(250)
+    }
+    const shapeSwitch = () => tab.locator('.ConvertElementTypePopup').count()
+    const typeOf = async (id) => (await scene()).find((e) => e.id === id)?.type
+    const field = () => tab.evaluate(() => document.querySelector('.math-element__field')?.value ?? null)
+    const lassoHint = () =>
+      tab.evaluate(() => {
+        const toolbar = document.querySelector('.App-toolbar')
+        return toolbar && !toolbar.querySelector(':scope > .HintViewer') ? getComputedStyle(toolbar, '::before').content : null
+      })
+    const moreTools = async (name) => {
+      await tab.locator('.App-toolbar__extra-tools-trigger').click()
+      await tab.locator('.dropdown-menu-item', { hasText: name }).click()
+      await tab.waitForTimeout(250)
+    }
+
+    // Tab: math in the selection opens no switch; drawings alone keep it (the control).
+    await click(await lineOf('calc', 1))
+    await press('Tab')
+    const firstTab = await shapeSwitch()
+    await press('Tab')
+    row('Tab twice on a selected math element opens no shape switch and leaves it a rectangle', firstTab === 0 && (await shapeSwitch()) === 0 && (await typeOf('calc')) === 'rectangle', `switch ${firstTab}; type ${await typeOf('calc')}`)
+    await tab.keyboard.down('Shift')
+    await click(at(300, 170))
+    await tab.keyboard.up('Shift')
+    await press('Tab')
+    row('with a drawing too, Tab opens none', (await shapeSwitch()) === 0 && (await typeOf('beside')) === 'rectangle')
+    await press('Escape')
+    await press('Escape')
+    await click(at(300, 170))
+    await press('Tab')
+    const drawingSwitch = await shapeSwitch()
+    await press('Tab')
+    row('control: with only a drawing selected, Tab is Excalidraw’s switch', drawingSwitch === 1 && (await typeOf('beside')) === 'diamond', `switch ${drawingSwitch}; type ${await typeOf('beside')}`)
+    await press('Escape')
+    await press('ControlOrMeta+z')
+    await press('Escape')
+
+    // The bucket: B, then clicks inside math fill nothing; inside a drawing they do.
+    const count = async () => (await scene()).length
+    const before = await count()
+    await click(at(400, 500))
+    await press('b')
+    await click(await lineOf('calc', 2))
+    await click(await lineOf('pump', 5))
+    row('the bucket inside a math element, and on a line of the pump sheet, adds no element', (await count()) === before, `${before} → ${await count()}`)
+    await click(at(170, 160))
+    await click(at(400, 200))
+    const fills = (await scene()).filter((e) => e.type === 'line' && e.polygon)
+    row(
+      'a click inside a drawing fills it, the one on top of a math element included, and the bucket stays',
+      fills.length === 2 && fills.every((f) => f.width < 170),
+      fills.map((f) => `${px(f.width)} × ${px(f.height)}`).join(', '),
+    )
+    await press('Escape')
+
+    // The lasso: a loop round lone and locked selects lone alone; Enter and a double-click edit under it.
+    await moreTools('Lasso selection')
+    const lasso = async () => {
+      const loop = [at(20, 310), at(440, 310), at(440, 420), at(20, 420), at(20, 315)]
+      await tab.mouse.move(loop[0].x, loop[0].y)
+      await tab.mouse.down()
+      for (const point of loop.slice(1)) await tab.mouse.move(point.x, point.y, { steps: 8 })
+      await tab.mouse.up()
+      await tab.waitForTimeout(400)
+    }
+    await lasso()
+    const hint = await lassoHint()
+    row('a lasso round a math element and a locked one selects the first, and its hint shows', hint === JSON.stringify('Double-click a line or press Enter to edit'), String(hint))
+    await press('Enter')
+    row('Enter under the lasso opens its last line', (await field()) === 'm = k * 2', String(await field()))
+    await press('Escape')
+    await press('Escape')
+    // Esc under the lasso goes back to the selection tool, as Excalidraw's own Esc does.
+    await moreTools('Lasso selection')
+    const lone = (await scene()).find((e) => e.id === 'lone')
+    await tab.mouse.move(...Object.values(await lineOf('lone', 0)))
+    await tab.mouse.down()
+    await tab.mouse.move((await lineOf('lone', 0)).x + 80, (await lineOf('lone', 0)).y + 60, { steps: 8 })
+    await tab.mouse.up()
+    await tab.waitForTimeout(300)
+    const moved = (await scene()).find((e) => e.id === 'lone')
+    row('a lasso drag begun inside a math element moves nothing', moved.x === lone.x && moved.y === lone.y, `${px(moved.x)}, ${px(moved.y)}`)
+    await lasso()
+    const first = await lineOf('lone', 0)
+    await tab.mouse.dblclick(first.x, first.y)
+    await tab.waitForTimeout(400)
+    row('a double-click under the lasso opens the line clicked', (await field()) === 'k = 5 N', String(await field()))
+    await press('Escape')
+    await press('Escape')
+
+    // A sticky note placed on a math element: under the math, and its double-click is the note's.
+    await press('n')
+    await click(await lineOf('calc', 1))
+    await press('Escape')
+    await press('Escape')
+    const note = (await scene()).find((e) => e.type === 'stickynote')
+    const order = (await scene()).map((e) => e.id)
+    row('a sticky note is placed on the math element, above it in the scene', note !== undefined && order.indexOf(note.id) > order.indexOf('calc'))
+    const drawnOver = await tab.evaluate(() => {
+      const canvas = document.querySelector('canvas.interactive')
+      const math = document.querySelector('[data-anchor-id="calc"]')
+      return Boolean(canvas.compareDocumentPosition(math) & Node.DOCUMENT_POSITION_FOLLOWING)
+    })
+    row('the math is drawn over the note', drawnOver)
+    const under = await lineOf('calc', 1)
+    await tab.mouse.dblclick(under.x, under.y)
+    await tab.waitForTimeout(400)
+    const editing = await tab.locator('textarea.excalidraw-wysiwyg').count()
+    row('a double-click on the note over math is the note’s', editing === 1 && (await field()) === null)
+    await press('Escape')
+    await press('Escape')
+
+    // The trails (laser pointer, lasso, draw to shape) at the pointer, with the view inside a
+    // contained box away from the window's corner, as an Obsidian tab is (svgLayer.ts).
+    await tab.evaluate(() => {
+      Object.assign(document.querySelector('.workspace').style, { position: 'absolute', left: '300px', top: '80px', right: '0', bottom: '0', height: 'auto', contain: 'strict' })
+      window.dispatchEvent(new Event('resize'))
+    })
+    await tab.waitForTimeout(500)
+    await click({ x: 1000, y: 600 })
+    await press('k')
+    await tab.mouse.move(900, 500)
+    await tab.mouse.down()
+    await tab.mouse.move(1000, 560, { steps: 12 })
+    const trail = await tab.evaluate(() => {
+      const path = [...document.querySelectorAll('.SVGLayer path')].find((p) => p.getAttribute('d'))
+      if (!path) return null
+      const { right, bottom } = path.getBoundingClientRect()
+      return { right, bottom }
+    })
+    await tab.mouse.up()
+    row(
+      'in a contained box away from the window’s corner, the laser’s trail ends at the pointer',
+      trail !== null && Math.abs(trail.right - 1000) < 30 && Math.abs(trail.bottom - 560) < 30,
+      trail ? `trail ends at ${px(trail.right)}, ${px(trail.bottom)}; pointer at 1000, 560` : 'no trail',
+    )
+  })
+  // ☰ → Preferences (section 8, Preferences; section 14, the probes become checks): the
+  // twelve entries, a change kept in data.json and back after a restart, View mode
+  // read-only for M, and the grid not remembered per device.
+  await run('preferences', { width: 1366, height: 768 }, sheetAt(300, 200, 'a = 2 m\nb = a * 3'), async ({ tab, row }) => {
+    const press = async (key) => {
+      await tab.keyboard.press(key)
+      await tab.waitForTimeout(300)
+    }
+    const openPreferences = async () => {
+      await tab.locator('.main-menu-trigger').click()
+      await tab.locator('.dropdown-menu-item', { hasText: 'Preferences' }).first().click()
+      await tab.waitForSelector('.excalidraw-main-menu-preferences-submenu')
+    }
+    const entries = () =>
+      tab.evaluate(() =>
+        [...document.querySelectorAll('.excalidraw-main-menu-preferences-submenu .dropdown-menu-item, .excalidraw-main-menu-preferences-submenu .dropdown-menu-item-base')]
+          .filter((item) => !item.parentElement.closest('.dropdown-menu-item, .dropdown-menu-item-base'))
+          .map((item) => (item.querySelector('.dropdown-menu-item__text') ?? item).textContent.trim()),
+      )
+    const choose = async (label) => {
+      await openPreferences()
+      await tab.locator('.excalidraw-main-menu-preferences-submenu .dropdown-menu-item', { hasText: label }).first().click()
+      await tab.waitForTimeout(300)
+      await press('Escape')
+      await press('Escape')
+    }
+    const data = () => tab.evaluate(() => window.__plugin.dataJson)
+    const anchors = () => tab.evaluate(() => document.querySelectorAll('[data-anchor-id]').length)
+
+    await openPreferences()
+    const listed = await entries()
+    row('☰ → Preferences holds Excalidraw’s twelve entries', listed.length === 12 && listed.includes('Minimap') && listed.includes('View mode'), listed.join(', '))
+    await press('Escape')
+    await press('Escape')
+
+    // The grid first: Excalidraw turns Snap to objects off when the grid goes on.
+    await choose('Toggle grid')
+    await choose('Minimap')
+    await choose('Snap to objects')
+    const kept = await data()
+    row(
+      'Minimap and Snap to objects are kept in data.json, the grid isn’t',
+      kept?.preferences?.minimapEnabled === true && kept.preferences.objectsSnapModeEnabled === true && !('gridModeEnabled' in (kept.preferences ?? {})),
+      JSON.stringify(kept),
+    )
+
+    // View mode by its key: M then a click places nothing; Alt+R again and M places.
+    await tab.mouse.click(1000, 600)
+    await press('Alt+r')
+    const before = await anchors()
+    await press('m')
+    await tab.mouse.click(900, 500)
+    await tab.waitForTimeout(400)
+    row('in View mode, M then a click places no math element', (await anchors()) === before, `${before} → ${await anchors()}`)
+    row('the Sheet panel can still be opened from ☰ while More tools is gone', await tab.evaluate(async () => {
+      document.querySelector('.main-menu-trigger').click()
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      const item = document.querySelector('[data-testid="math-settings-item"]')
+      item?.click()
+      await new Promise((resolve) => setTimeout(resolve, 400))
+      return !!item && /View mode is on/.test(document.querySelector('.sheet-panel__notice')?.textContent ?? '')
+    }))
+    await tab.mouse.click(1000, 600)
+    await press('Alt+r')
+    await press('m')
+    await tab.mouse.click(900, 500)
+    await tab.waitForTimeout(600)
+    row('Alt+R turns it off, and M places again', (await anchors()) === before + 1, `${before} → ${await anchors()}`)
+
+    // A restart: the same data.json, a fresh page.
+    await tab.goto(`${origin}/`)
+    await tab.evaluate(([sheet, m, d]) => window.__start(sheet, m, d), [sheetAt(300, 200, 'a = 2 m'), manifest, kept])
+    await tab.waitForSelector('[data-anchor-id="calc"] .katex', { timeout: 30_000 })
+    await tab.waitForTimeout(800)
+    row('after a restart the minimap is back, and View mode is off', await tab.evaluate(() => !!document.querySelector('.excalidraw .minimap') && !document.querySelector('.sheet-panel__notice')))
   })
 } finally {
   await browser.close()

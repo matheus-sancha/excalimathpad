@@ -113,6 +113,10 @@ the runs below.
   edit of a math line, the file in the vault holds `rectangle`, `rectangle`, `text`: the note is
   no longer in it [O]. So a sheet with a sticky note, opened and edited once on a device still on
   0.4.1 (or on 0.5.0, if the upgrade ships after it), loses the note for every device.
+- **Format 3 stops it** (#270): probe 13 (`13-format-3.mjs.txt`) saves a sheet with a note, a
+  draw-to-shape rectangle and a bucket fill in the upgraded plugin, at format 3, reopens it with
+  all of them, and gives it to the published 0.6.0 plugin, which refuses it with the newer-file
+  message and leaves it byte for byte as it was, with no write [O].
 
 ### Draw to shape
 

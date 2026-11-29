@@ -98,4 +98,26 @@ describe('restoreAnchorStyles', () => {
     expect(restoreAnchorStyles(api)).toBe(false)
     expect(updateScene).not.toHaveBeenCalled()
   })
+
+  // Section 8, With a math element: an anchor is always a rectangle.
+  it.each(['diamond', 'ellipse'])('puts an anchor found as a %s back to a rectangle, keeping its box and source', (type) => {
+    const converted = restyled({ type, x: 10, y: 20 } as Partial<ExcalidrawElement>)
+    const { api, element } = fakeApi([converted])
+
+    expect(hasAnchorStyle(converted)).toBe(false)
+    expect(anchorStylesChanged(api)).toBe(true)
+    expect(restoreAnchorStyles(api)).toBe(true)
+
+    expect(element('m1').type).toBe('rectangle')
+    expect(hasAnchorStyle(element('m1'))).toBe(true)
+    expect([element('m1').x, element('m1').y, element('m1').width]).toEqual([10, 20, 100])
+    expect(element('m1').customData).toEqual(anchor.customData)
+  })
+
+  it('leaves a drawn diamond alone', () => {
+    const { api, updateScene } = fakeApi([anchor, { ...drawing, type: 'diamond' } as ExcalidrawElement])
+
+    expect(restoreAnchorStyles(api)).toBe(false)
+    expect(updateScene).not.toHaveBeenCalled()
+  })
 })

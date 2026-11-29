@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import {
   createMathAnchorElements,
+  isAnchorKind,
   isMathAnchor,
   sameAnchor,
   toMathAnchor,
@@ -24,6 +25,20 @@ describe('isMathAnchor', () => {
     expect(isMathAnchor(plain)).toBe(false)
     expect(isMathAnchor(ellipse)).toBe(false)
     expect(isMathAnchor(deleted)).toBe(false)
+  })
+})
+
+describe('isAnchorKind (section 2: an anchor is always a rectangle)', () => {
+  it('reads an anchor by its kind, as a rectangle, a diamond or an ellipse', () => {
+    for (const type of ['rectangle', 'diamond', 'ellipse']) {
+      expect(isAnchorKind({ ...anchor, type } as ExcalidrawElement)).toBe(true)
+    }
+  })
+
+  it('ignores drawings, shapes the switch never makes, and deleted anchors', () => {
+    expect(isAnchorKind({ ...anchor, customData: undefined })).toBe(false)
+    expect(isAnchorKind({ ...anchor, type: 'text' } as ExcalidrawElement)).toBe(false)
+    expect(isAnchorKind({ ...anchor, isDeleted: true })).toBe(false)
   })
 })
 

@@ -101,15 +101,29 @@ describe('Excalidraw’s items hidden in the plugin (section 8, Inside an Obsidi
     expect(items).toEqual(['Web Embed', 'Mermaid to Excalidraw'])
     const headings = Array.from(document.querySelectorAll(VAULT_HIDDEN.generateHeading), labelOf)
     expect(headings).toEqual(['Generate'])
-    // The rest stays: Frame tool, Laser pointer and the app's own items.
+    // The rest stays: Excalidraw's other tools, the canary's new ones among them, and the app's own items.
     const kept = Array.from(
       document.querySelectorAll('.App-toolbar__extra-tools-dropdown .dropdown-menu-item'),
     ).filter((item) => !item.matches(VAULT_HIDDEN.embedAndMermaid))
     expect(kept.map((item) => item.querySelector('.dropdown-menu-item__text')?.textContent)).toEqual([
+      'Insert image',
       'Frame tool',
+      'Draw to shape',
       'Laser pointer',
+      'Bucket fill',
+      'Lasso selection',
       'Add math',
     ])
+  })
+
+  // Section 8, The Excalidraw upgrade: the sticky note is a toolbar tool, key N,
+  // in both homes; the other three new tools are in More tools above.
+  it.each([true, false])('the sticky note in the toolbar, in a vault: %s', async (vault) => {
+    await mount(vault)
+    const note = document.querySelector<HTMLElement>('.App-toolbar [data-testid="toolbar-stickynote"]')
+    expect(note).not.toBeNull()
+    expect(hiddenByCss('[data-testid="toolbar-stickynote"]')).toBe(false)
+    expect(note!.closest('label')?.title ?? note!.title).toMatch(/N/)
   })
 
   it('has no AI items in a vault', async () => {

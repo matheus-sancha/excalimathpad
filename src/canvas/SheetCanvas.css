@@ -62,10 +62,22 @@
 
 /* The reduced panel (docs/spec-v1.md section 4, Selected math element): while
    only math is selected, the properties panel keeps Opacity, Layers, Align and
-   Actions. Opacity is the one child of `.panelColumn` with a class of its own,
-   and the style sections all come before it, so they are the children with
-   Opacity after them. `mathSelection.excalidraw.test.tsx` pins that order. */
-[data-math-selection] .App-menu__left .panelColumn > :has(~ label.control-label) {
+   Actions. Opacity is the one child of the panel's list with a class of its
+   own, and the style sections all come before it, so they are the children
+   with Opacity after them. `mathSelection.excalidraw.test.tsx` pins that order.
+   The list is `.selected-shape-actions` since the canary (`.panelColumn` on 0.18.1). */
+[data-math-selection] .App-menu__left .selected-shape-actions > :has(~ label.control-label) {
+  display: none;
+}
+
+/* The same on a tablet and a phone, where Excalidraw's panel is compact since
+   the canary: a row of buttons (`.compact-shape-actions`) whose first two are
+   the stroke and background colours, then one that opens the style sections
+   with Opacity last (`.properties-content`), then Actions. The colours go, and
+   in the opened sections everything before Opacity. The touch run holds it,
+   with a drawing as the control. */
+[data-math-selection] .compact-shape-actions .compact-action-item:has(.color-picker-container),
+[data-math-selection] .properties-content :has(~ label.control-label) {
   display: none;
 }
 
@@ -82,6 +94,33 @@
 /* After a touch press it names the taps (section 4, Touch). */
 [data-math-selection='one'][data-math-touch] .HintViewer::after {
   content: var(--math-hint-touch);
+}
+
+/* Under the lasso (section 8, With a math element) Excalidraw draws no hint
+   for a selection, so the toolbar draws the math hint where .HintViewer
+   would sit, in its style. When Excalidraw does draw one (Alt held), the
+   rules above replace its text instead. */
+[data-math-lasso] .excalidraw .App-toolbar:not(:has(> .HintViewer))::before {
+  content: var(--math-hint);
+  pointer-events: none;
+  box-sizing: border-box;
+  position: absolute;
+  left: 0;
+  top: 100%;
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 0.25rem;
+  text-align: center;
+  color: var(--color-gray-40);
+  font-size: 0.75rem;
+}
+
+[data-math-lasso][data-math-touch] .excalidraw .App-toolbar:not(:has(> .HintViewer))::before {
+  content: var(--math-hint-touch);
+}
+
+[data-math-lasso] .excalidraw.theme--dark .App-toolbar:not(:has(> .HintViewer))::before {
+  color: var(--color-gray-60);
 }
 
 /* The Sheet panel's tabs (section 8): six icons (from M4e with no label: the
@@ -309,13 +348,16 @@
    bottom of the view, above the overlay and Excalidraw's own bottom bar, just
    above the on-screen keyboard (`bottom`, set inline from visualViewport). About
    half of what the keyboard leaves visible (`--sheet-visible`); while a line is
-   open, short: the quick keys, the tab icons and a few rows, scrolling inside. */
+   open, short: the quick keys, the tab icons and a few rows, scrolling inside.
+   Since the canary Excalidraw's bottom bar has a layer of its own
+   (`--zIndex-ui-bottom`, 60), above the 5 the sheet had: the sheet sits one
+   above it, under Excalidraw's menus and dialogs (`layers.test.ts`). */
 .excalidraw .sheet-bottom {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 5;
+  z-index: calc(var(--zIndex-ui-bottom) + 1);
   display: flex;
   flex-direction: column;
   height: calc(var(--sheet-visible, 100%) * 0.5);
@@ -465,4 +507,26 @@
 
 .excalidraw .sheet-quick-keys__key:active {
   background: var(--color-surface-primary-container);
+}
+
+/* The panel's notice (section 13): View mode's line at its top, above the tabs. */
+.excalidraw .sheet-panel__notice {
+  margin: 0 0 0.5rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: var(--border-radius-md, 6px);
+  background: var(--color-surface-low, #f1f0ff);
+  color: var(--color-on-surface, #1b1b1f);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+/* Excalidraw's trail layer (laser pointer, lasso, draw to shape, eraser) is
+   fixed at the window's top-left and drawn in window coordinates; inside a
+   box with `contain` or a transform (an Obsidian tab) it would be that box's
+   distance from the pointer. Placed back by the canvas's own offsets
+   (`svgLayer.ts`). */
+[data-math-view] .excalidraw .SVGLayer {
+  position: absolute;
+  left: calc(-1 * var(--math-view-left, 0px));
+  top: calc(-1 * var(--math-view-top, 0px));
 }

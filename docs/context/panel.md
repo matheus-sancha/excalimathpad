@@ -166,7 +166,8 @@ folding, its memory and the opened row; `scripts/panel-run.mjs` the layout at
 280 and 320 px in both languages, the opened Rectangle row and a wide
 formula's sideways scroll. The frame the tabs
 are drawn in, the icon tabs, each tab's heading and the drag handle are the
-canvas's ([canvas](canvas.md)). `SettingsTab.tsx`
+canvas's ([canvas](canvas.md)). `SettingsTab.tsx` (a `<fieldset>`, disabled
+whole with `readOnly` while View mode is on, spec section 8, #272)
 edits the unit system, Custom's kind → unit table (each kind named by the
 table's `kinds.name`; its default option shows the system's unit or range
 only, from 0.6.0, the system being named in Starts from), Digits, the Result

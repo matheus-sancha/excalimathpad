@@ -16,12 +16,15 @@ const count = (n) => n.toLocaleString('en-US')
  * Decisions (0.7.0, the Math assistant's spec change), and by 500 B for the
  * assistant module's line in Modules (0.7.0, #306), and by 200 B for ADR
  * 0009's line in Decisions (the symbols release's spec change), and by 100 B
- * for nerdamer in the math module's line (#398). Every build session
+ * for nerdamer in the math module's line (#398), and by 600 B for the
+ * Excalidraw upgrade, merged by #273: View mode's writers in Load-bearing
+ * (#272), the canary's `TALLY` in the plugin's audit rule (#269) and the
+ * pinned canary in the opening (0.8.0). Every build session
  * reads the file whole, so it holds the model, the terms and where things
  * are, and nothing else. If the growth is meant, raise the budget in a commit
  * that says what was added.
  */
-export const CONTEXT_BUDGET = 39_200
+export const CONTEXT_BUDGET = 39_800
 
 /** The files a build session is routed through, and the history beside the spec. */
 const modules = readdirSync(join(root, 'docs/context')).map((name) => `docs/context/${name}`)

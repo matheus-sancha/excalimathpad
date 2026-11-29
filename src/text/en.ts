@@ -104,6 +104,8 @@ export const en = {
       settings: 'Settings',
       assistant: 'Math assistant',
     },
+    /** The panel's top while View mode is on (section 8, Preferences; section 13). */
+    viewMode: "View mode is on: the sheet can't be changed.",
     /** The bottom sheet's region and its tab row (section 8, On a phone). */
     region: 'Math settings',
     tabList: 'Math settings tabs',

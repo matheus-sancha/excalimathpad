@@ -6,7 +6,7 @@ a Vite + React + TypeScript app that builds to static files; there is no
 server. v1 target: for anyone, built around Matheus's own engineering work;
 free and best effort. M4d adds an Obsidian community plugin built from this
 source (`docs/spec-v1.md` section 12a, ADR 0006): **one source, two builds**.
-M1 to M5 are out, with beta 0.7.1 and the Math assistant; then a beta per feature to 1.0.0 (spec 16).
+M1 to M5 are out, with beta 0.7.1 and the Math assistant; 0.8.0 moves to Excalidraw's pinned canary; then a beta per feature to 1.0.0 (spec 16).
 
 This file holds the model, the terms, the load-bearing rules and where things
 are. It is read by every build session, so it has a budget
@@ -108,7 +108,7 @@ an issue touches that module ([`CLAUDE.md`](CLAUDE.md) has the reading route).
 - **overlay** (`src/overlay/`) — draws math elements over the canvas as typeset grids, and
   holds the line edit, a rename's offer, the unit slot, tables and plots. Depends on: canvas, math, print, text, `katex`
   (lazily). [`docs/context/overlay.md`](docs/context/overlay.md)
-- **file** (`src/file/`) — the sheet file (ADR 0004): format 2 and its migration from 1, the
+- **file** (`src/file/`) — the sheet file (ADR 0004): format 3 and its migrations from 1 and 2, the
   session (save, open, the clean mark, the recovery copy) over ports, and the vault's
   sheet. Depends on: canvas (file routes, layers), text.
   [`docs/context/file.md`](docs/context/file.md)
@@ -206,8 +206,8 @@ and everything downstream recalculates. Engine: math.js, client-side.
   anchor's visual bounds, then its left, then its id (ADR 0003). Derived from
   positions every time, never stored. The sheet, not the element, is the unit
   of evaluation: one scope, lines top to bottom.
-- Invariants: after every scene change, every anchor has the fixed style, and
-  restoring it adds no undo step and never makes a clean sheet dirty. After
+- Invariants: after every scene change, every anchor is a rectangle in the
+  fixed style, and restoring it adds no undo step and never makes a clean sheet dirty. After
   every evaluation and pointer release, an anchor's size
   equals its content size (within 0.5 px), and a size write adds no undo step
   and never makes a clean sheet dirty. A line commit's source change is one undo step, and keystrokes are
@@ -242,7 +242,7 @@ and everything downstream recalculates. Engine: math.js, client-side.
 
 ## Load-bearing
 
-- **Excalidraw is wrapped, never forked or patched** ([ADR 0001](docs/adr/0001-wrap-excalidraw-unforked.md)).
+- **Excalidraw is wrapped, never forked or patched** ([ADR 0001](docs/adr/0001-wrap-excalidraw-unforked.md)). Pinned: `0.18.0-9fbeaed`.
   Math lives outside it, in the overlay and side panel. Reaching into
   Excalidraw internals or patching `node_modules` breaks upgrades.
 - **Every ancestor of the canvas has a definite height** (`src/index.css`,
@@ -270,14 +270,14 @@ and everything downstream recalculates. Engine: math.js, client-side.
   the browser page.
 - **Gestures run in the capture phase, before Excalidraw's React handlers**
   (`src/canvas/canvasEvents.ts`, per ADR 0001), and stop an event only when math
-  acts on it. A press leaves the open line before Excalidraw sees it, so a drag
+  acts on it (Tab, a bucket press, #271). A press leaves the open line before Excalidraw sees it, so a drag
   starts on the committed scene and the line stays one undo step. Keys from
   outside the canvas, such as the app's own dialogs, are left alone: the second
   Esc once stole Esc from the open-file question. `canvasEvents.excalidraw.test.tsx`
   holds the phase contracts and `gestures.excalidraw.test.tsx` the gestures,
   against the installed package, each with the control of what Excalidraw does
   without the app; jsdom runs Excalidraw's hit-testing. **Two taps reach the
-  app first** (M4d, #147): Excalidraw 0.18.1's double tap is a native
+  app first** (M4d, #147): Excalidraw's double tap is a native
   `touchstart` listener on its interactive canvas that calls its double-click
   handler itself (on iOS it also cancels every touch, so no `click` follows a
   tap). A `dblclick` listener never sees it, so the app's capture
@@ -306,14 +306,13 @@ and everything downstream recalculates. Engine: math.js, client-side.
   adds no undo step (`anchorStyle.excalidraw.test.tsx`, with the control).
   Moved later, it would leave an entry that undoes nothing visible.
 - **The reduced panel and the hint are CSS on Excalidraw's DOM**
-  (`SheetCanvas.css`): the panel's children that have Opacity
-  (`label.control-label`) after them are hidden, and `.HintViewer`'s span is
-  replaced through `::after`, by a second rule under `data-math-touch` on
-  touch. Neither is public API;
-  `mathSelection.excalidraw.test.tsx` pins the order, the class and the span,
-  with a desktop-sized container, since jsdom's 0-wide one gets the phone
-  layout. jsdom applies no stylesheet, so the touch run reads the hint's
-  computed `::after` after a tap and after a click, on all four devices.
+  (`SheetCanvas.css`): what comes before Opacity (`label.control-label`) is
+  hidden in the full panel and in the compact one's opened sections, with the
+  compact one's two colours; `.HintViewer`'s span is replaced through
+  `::after`, by a second rule under `data-math-touch`. A phone has no hint.
+  None is public API: `mathSelection.excalidraw.test.tsx` pins the full panel
+  and the span (a desktop-sized container; jsdom applies no stylesheet), the
+  touch run the compact panel and the hint's computed `::after`.
 - **Size writes go through `writeAnchorSizes`, wrapped in `keepClean`.** A
   `NEVER` write also updates Excalidraw's captured copy of the anchor, which is
   why a line commit after size writes is still one step
@@ -338,14 +337,13 @@ and everything downstream recalculates. Engine: math.js, client-side.
 - **Source writes go through `writeAnchorSource`,** which takes the lines'
   `formats` in the same write: whatever changes the number of lines must keep
   the two in step (ADR 0002). A rename's several anchors go in one
-  `writeAnchorSources`, one undo step (0.5.0). A plain spread isn't recorded
-  by undo, and `EVENTUALLY` or the default capture drops later updates to that
-  anchor off the stack. Excalidraw's own nudge and Link leave the anchor in that
-  same state, so the write first records their change as its own step (spec
-  section 14). That relies on how `updateScene` compares versions, which isn't
+  `writeAnchorSources`, one undo step (0.5.0). A change made with no capture, as Excalidraw's
+  own nudge and Link make, stays pending, and the next captured write of that
+  anchor would carry it into its step. So the write first captures the anchor
+  with only `version` raised: a step only when something was pending (spec
+  section 14). That relies on the store comparing `versionNonce`, which isn't
   public; `mathAnchor.excalidraw.test.tsx` holds the contract against the
-  installed package. Upstream has dropped that comparison, so this has to change
-  at the next Excalidraw upgrade.
+  installed package, with its control.
 - **`focusCanvas` queries `.excalidraw`,** the element that hears Excalidraw's
   keys. It lives in `src/canvas/`, and `SheetCanvas.test.tsx` pins it.
 - **The header is in the body, above the grid.** So the measured size
@@ -369,8 +367,8 @@ and everything downstream recalculates. Engine: math.js, client-side.
   #198): `docksAbove(width)` (`src/canvas/panelWidth.ts`), 640 px plus the
   panel's width. `SheetCanvas` passes it to Excalidraw
   (`UIOptions.dockedSidebarBreakpoint`) and answers `panelDocks()` from it;
-  App asks only that. A second copy docks the panel where the app thinks it
-  floats; the panel run holds it.
+  App asks only that. Excalidraw reads it again only on a `resize`, which
+  `SheetCanvas` sends when a width crosses it. The panel run holds it.
 - **A field inside Excalidraw's container is `type="text"`.** Excalidraw
   runs its letter shortcuts on a key from any input that isn't text, number
   or password, so a `type="search"` filter in the Sheet panel lost the
@@ -431,15 +429,16 @@ and everything downstream recalculates. Engine: math.js, client-side.
   `localStorage` stay out of `main.js`; importing one into App at run time
   fails the audit. `esbuild.plugin.mjs`'s trims and rewrites
   ([`docs/context/plugin.md`](docs/context/plugin.md)) each depend on the
-  text of Excalidraw 0.18.1, math.js or KaTeX; the build or the audit fails an
-  upgrade that moves one. The audit's allowlist (`scripts/plugin-allowlist.json`)
-  says why each host and each library `<style>`/`<link>` site is harmless; its
-  `reached` list (0.7.0) is exactly the four built-in providers' hosts, each named
-  once in `main.js`, or the audit fails; the assistant run proves only a press sends.
+  text of the pinned Excalidraw, math.js or KaTeX; the build (a zero in
+  `TALLY`) or the audit fails an upgrade that moves one. The audit's allowlist
+  (`scripts/plugin-allowlist.json`) says why each host, allowed name and
+  library `<style>`/`<link>` site is harmless; its `reached` list (0.7.0) is
+  exactly the four built-in providers' hosts, each named once in `main.js`, or
+  the audit fails; the assistant run proves only a press sends.
 - **Excalidraw's typings give some of its API as `any`** (its `.d.ts` imports
   types the package doesn't ship; `setCursor` indexes a private member).
-  `setCanvasCursor` (`placing.ts`), `clearHistory` (`sceneFile.ts`) and
-  `toMathAnchor`'s `angle` state their shapes, so the type-aware lint passes.
+  `setCanvasCursor` (`placing.ts`) and `clearHistory` (`sceneFile.ts`) state
+  their shapes, so the type-aware lint passes.
 - **Obsidian's lint runs over shipping code only**, as the community scanner
   does: tests and Node scripts are left out. Its exceptions are named in
   `eslint.config.mjs`: the web-only modules, `execCommand('insertText')` (the
@@ -464,12 +463,17 @@ and everything downstream recalculates. Engine: math.js, client-side.
   dialog box from the main body into the pop-out whose sheet had the last
   press or key (each view notes that on its own container), and gives the main
   body a `removeChild` that finds a moved box. Every one of these is
-  Excalidraw 0.18.1's text; the pop-out run fails an upgrade that moves it.
+  Excalidraw's text; the pop-out run fails an upgrade that moves it.
 - **Excalidraw keeps one language per window** (0.5.0): `langCode` loads its
   texts for every editor there, and a tab given the new prop before they load
   keeps its toolbar in the old one. So each canvas also follows `useI18n`'s
   `langCode` (`LanguageShown`, `SheetCanvas.tsx`; `plugin/test/tab.test.ts`), and tells
   the reader (`src/text/words.ts`, 0.6.0), the one answer the app's own words read.
+- **Every writer asks View mode first** (`src/canvas/viewMode.ts`, spec section 14, #272):
+  a line or unit field opens only through the overlay's two doors, anything placed only
+  through `startPlacing`, and both refuse in View mode; a new way to write the scene or the
+  settings must ask too. A key from a focused entry of Excalidraw's menus is stopped
+  before its shortcuts (`menuKeys.ts`).
 - **Callbacks handed around unbound are function properties**, not methods
   (`SheetSession`, `DialogHost`, the scene store): the type-aware lint's
   `unbound-method` holds them to it.
@@ -494,12 +498,12 @@ and everything downstream recalculates. Engine: math.js, client-side.
   names the file.
 - Where the Sheet panel floats (an editor at or below its docking width), it
   covers Excalidraw's More tools; its ✕ closes it.
-- The plugin's `main.js` is about 3.70 MB and `styles.css` 0.57 MB; the audit
-  fails either over its budget (`BUDGET`, about 5% above, #203) or above
+- The plugin's `main.js` is about 4.2 MB and `styles.css` 0.62 MB; the audit
+  fails either over its budget (`BUDGET`, about 5% above, #203, #269, #273) or above
   5,000,000 bytes, Obsidian Sync Standard's cap.
-- Excalidraw 0.18.1 listens on the global `document` (copy, cut, paste, `keyup`,
+- Excalidraw listens on the global `document` (copy, cut, paste, `keyup`,
   pointer moves and ups, scroll and others) and `window` (resize, blur, focus,
-  message, unload) by itself. The plugin's own code adds none
+  message, unload) itself. The plugin's own code adds none
   (`plugin/test/SheetView.test.ts`, against Excalidraw alone). In a pop-out
   window the bridge carries them across (#137).
 - KaTeX shares the lazy `katex-*.js` chunk with Mermaid (about 77 kB gzip) and

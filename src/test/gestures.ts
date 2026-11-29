@@ -163,3 +163,26 @@ export function tapOnCanvas(point: ClientPoint): boolean {
 
 /** Excalidraw counts two touches within 300 ms as a double tap: a wait longer than that starts its count afresh. */
 export const afterTapCount = () => act(() => new Promise((resolve) => setTimeout(resolve, 350)))
+
+/**
+ * A drag through several points on the real Excalidraw, as `dragOnCanvas` is
+ * through two: a lasso's loop (spec section 8).
+ */
+export async function dragAlong(points: readonly ClientPoint[]) {
+  const canvas = interactiveCanvas()
+  const [from, ...rest] = points
+  await act(async () => {
+    fireEvent.pointerDown(canvas, pointer(from))
+  })
+  for (const at of rest) {
+    await act(async () => {
+      fireEvent.pointerMove(canvas, pointer(at))
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    })
+  }
+  const to = rest[rest.length - 1] ?? from
+  await act(async () => {
+    fireEvent.pointerUp(canvas, pointer(to))
+    fireEvent.click(canvas, to)
+  })
+}

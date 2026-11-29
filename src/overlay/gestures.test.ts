@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { NO_TITLE_FORMAT, type MathAnchor } from '../canvas/mathAnchor.ts'
+import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import {
+  bucketOwner,
   clickTarget,
   keyAction,
   ownerAt,
+  selects,
   type CanvasState,
   type KeyFacts,
   type Press,
@@ -109,6 +112,51 @@ describe('ownerAt (double-click, and the click that moves an edit)', () => {
   })
 })
 
+describe('the lasso counts as selecting (section 8)', () => {
+  it('is a tool the gestures hold under, as the selection tool is', () => {
+    expect(selects('selection')).toBe(true)
+    expect(selects('lasso')).toBe(true)
+    expect(selects('bucketfill')).toBe(false)
+    expect(selects('hand')).toBe(false)
+  })
+
+  it('owns a double-click on the selected anchor under the lasso', () => {
+    const m1 = anchor()
+    expect(ownerAt(state({ tool: 'lasso', selected: { m1: true } }), [m1], inside, onCanvas)).toBe(m1)
+  })
+})
+
+describe('bucketOwner (section 8: the bucket fills nothing inside math)', () => {
+  const rect = (id: string, x: number, y: number, width: number, height: number) =>
+    ({ id, type: 'rectangle', x, y, width, height, angle: 0, isDeleted: false }) as unknown as ExcalidrawElement
+  const bucket = (zIndex: Record<string, number> = { m1: 0 }) => ({ tool: 'bucketfill' as const, zIndex })
+
+  it('is the anchor under the point, locked or not', () => {
+    const m1 = anchor()
+    expect(bucketOwner(bucket(), [m1], [], inside, onCanvas)).toBe(m1)
+    const locked = anchor({ locked: true })
+    expect(bucketOwner(bucket(), [locked], [], inside, onCanvas)).toBe(locked)
+  })
+
+  it('is nothing beside math, with another tool, or from a control', () => {
+    expect(bucketOwner(bucket(), [anchor()], [], { x: 300, y: 50 }, onCanvas)).toBeNull()
+    expect(bucketOwner({ ...bucket(), tool: 'selection' }, [anchor()], [], inside, onCanvas)).toBeNull()
+    expect(bucketOwner(bucket(), [anchor()], [], inside, { targetOwnsEvent: true })).toBeNull()
+  })
+
+  it('is nothing inside a drawing on top, which Excalidraw fills', () => {
+    const onTop = rect('d1', 40, 40, 20, 20)
+    expect(bucketOwner(bucket({ m1: 0, d1: 1 }), [anchor()], [onTop], inside, onCanvas)).toBeNull()
+  })
+
+  it('stays the anchor’s for a drawing under it, or one on top that misses the point', () => {
+    const m1 = anchor()
+    const under = rect('d1', 0, 0, 300, 300)
+    const beside = rect('d2', 150, 0, 20, 20)
+    expect(bucketOwner(bucket({ d1: 0, m1: 1, d2: 2 }), [m1], [under, beside], inside, onCanvas)).toBe(m1)
+  })
+})
+
 describe('clickTarget', () => {
   const press: Press = { anchorId: 'm1', lineIndex: 1, x: 0, y: 0 }
   const selected = { m1: true } as const
@@ -184,6 +232,45 @@ describe('keyAction', () => {
     })
   })
 
+  describe('Tab (section 8: no shape switch on math)', () => {
+    const tab = { key: 'Tab' }
+
+    it('is taken with a math element in the selection, alone or mixed, under any tool', () => {
+      expect(act(['m1'], tab)).toEqual({ kind: 'swallow' })
+      expect(act(['r1', 'm1'], tab)).toEqual({ kind: 'swallow' })
+      expect(act(['m1'], { ...tab, modifier: true })).toEqual({ kind: 'swallow' })
+      expect(act(['m1'], tab, state({ tool: 'lasso' }))).toEqual({ kind: 'swallow' })
+      expect(act(['m1'], tab, state({ busy: true }))).toEqual({ kind: 'swallow' })
+    })
+
+    it('stays Excalidraw’s for drawings only, nothing selected, or a field’s Tab', () => {
+      expect(act(['r1'], tab)).toBeNull()
+      expect(act([], tab)).toBeNull()
+      expect(act(['m1'], { ...tab, targetOwnsEvent: true })).toBeNull()
+    })
+  })
+
+  describe('View mode (section 8, Preferences: read-only for the math too)', () => {
+    const viewMode = state({ viewMode: true })
+
+    it('leaves M to Excalidraw, which places nothing there', () => {
+      expect(act([], { key: 'm' }, viewMode)).toBeNull()
+      expect(act([], { key: 'm' })).toEqual({ kind: 'add-math' })
+    })
+
+    it('gives no element a double-click, a locked one included', () => {
+      const locked = anchor({ locked: true })
+      expect(ownerAt(state({ viewMode: true }), [locked], inside, onCanvas)).toBeNull()
+      expect(ownerAt(state(), [locked], inside, onCanvas)).toBe(locked)
+    })
+  })
+
+  describe('Enter under the lasso', () => {
+    it('edits the last line, as under the selection tool', () => {
+      expect(act(['m1'], {}, state({ tool: 'lasso' }))).toEqual({ kind: 'open-last', anchorId: 'm1' })
+    })
+  })
+
   describe('Esc', () => {
     const esc = { key: 'Escape' }
 
@@ -198,10 +285,12 @@ describe('keyAction', () => {
       expect(act([], esc)).toBeNull()
     })
 
-    // Its line editor, a shape being drawn, or a menu takes Esc first.
+    // Its line editor, a shape being drawn, or a menu takes Esc first. Under the
+    // lasso, Excalidraw's Esc clears and goes back to the selection tool.
     it('stays Excalidraw’s while it is busy, with another tool, or from a control', () => {
       expect(act(['m1'], esc, state({ busy: true }))).toBeNull()
       expect(act(['m1'], esc, state({ tool: 'hand' }))).toBeNull()
+      expect(act(['m1'], esc, state({ tool: 'lasso' }))).toBeNull()
       expect(act(['m1'], { ...esc, targetOwnsEvent: true })).toBeNull()
     })
   })

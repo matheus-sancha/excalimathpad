@@ -1,4 +1,5 @@
 import type { AppState, ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
+import { inViewMode } from './viewMode.ts'
 
 /**
  * Placing (docs/spec-v1.md section 8, Add math; section 8a, Placing an entry): the
@@ -64,9 +65,15 @@ export function setCanvasCursor(api: Pick<ExcalidrawImperativeAPI, 'setCursor'>,
 /**
  * Starts placing `payload`. Started while placing, it replaces the payload
  * under way, so only the last one started is placed (the same payload again
- * keeps placing).
+ * keeps placing). Every way to place comes here (M, the More tools item, the
+ * Obsidian command, and later Place on sheet), so this is where View mode stops it
+ * (section 8, Preferences): placing would write the scene.
  */
-export function startPlacing(api: Pick<PlacingApi, 'setActiveTool' | 'setCursor'>, payload: PlacingPayload) {
+export function startPlacing(
+  api: Pick<PlacingApi, 'getAppState' | 'setActiveTool' | 'setCursor'>,
+  payload: PlacingPayload,
+) {
+  if (inViewMode(api)) return
   // Set before the tool, so the change Excalidraw reports reads the new payload.
   payloads.set(api, payload)
   api.setActiveTool({ type: 'custom', customType: PLACING_TOOL })

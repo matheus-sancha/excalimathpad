@@ -710,6 +710,54 @@ The items with a recorded result. Those still open are in
   on the built plugin and the built web app: 37.6 s for its four passes (each 8 to 11 s), the
   plugin's network-blocked run's new step a fraction of a second more.
 
+**The Excalidraw upgrade**
+
+- Whether CodeMirror and Mermaid to Excalidraw 3.6.0 can be trimmed from the plugin, and the two
+  sizes afterwards. **Passed (2026-11-21, #269, read from esbuild's own account of the bundle
+  and run in headless Chromium against the fake `obsidian`):** Mermaid to Excalidraw 3.6.0 was
+  already stubbed whole, as 2.2.2 was, and adds no byte. CodeMirror (295,879 bytes with its
+  Lezer and style modules) is imported by one file of Excalidraw's, the code editor of the
+  Mermaid dialog's tab, which the plugin can't open; stubbed, it takes with it the one
+  `<style>` made at run time. `main.js` is 3,904,270 bytes (4,207,228 before, 3,404,028 on
+  0.18.1) and `styles.css` 605,789 (555,370 on 0.18.1). The rest of the growth is Excalidraw's
+  own code: 964,776 bytes in one package on 0.18.1, 1,457,888 in four on the canary
+  (`excalidraw`, `element`, `common`, `math`). The
+  fonts are the same 21 inlined and 209 `local:` paths. **Found:** the canary's storage code
+  sits in `@excalidraw/common`, outside the path the build rewrote, which is why three uses of
+  `localStorage` came through; and a pasted Mermaid text still lands as text, with
+  Excalidraw's own warning in the console.
+- Why the 15 undo tests fail, beyond their messages, and whether a nudge and the next line can
+  still be two steps. **Found (#267):** 0.18.1's `updateScene` swapped an anchor whose `version`
+  was ahead of its last captured copy for that copy, and the write parked `version` at 0 to use
+  that; the canary's store compares `versionNonce` instead, so that route left an extra undo entry
+  on every plain line commit. The write now captures the anchor first with only `version` raised,
+  a step only when something was pending, and a chosen width is written with no capture of its
+  own. A nudge and the next line are still two steps. With real keys in Chromium the same sequence
+  gave the same states step by step on 0.4.1 and on the canary; Ctrl+Y redoes on every system
+  there ([section 14](spec-v1.md#14-engineering-constraints), Scene writes).
+- Every way the app writes the scene or the sheet's settings, each tried in View mode.
+  **Built (2026-11-29, #272):** the list is in section 14 (The Excalidraw upgrade, View
+  mode). Beyond the spec's Add math, rename and Settings it found a double-click on a locked
+  element, the Format tab's Edit, an insert with no line open, a unit slot, a plot's ⚙ and
+  the vault's image key 9; each is stopped and in section 8 now. In Chromium, M and a click
+  placed nothing in View mode and placed after Alt+R; in jsdom the Settings tab's controls
+  are disabled and the panel shows its notice.
+- Where Tool lock and Canvas & Shape properties keep their state, and whether each of the
+  nine preferences can be given to Excalidraw at start. **Read (2026-11-29, #272, from the
+  pinned package and run in jsdom):** Tool lock is `activeTool.locked` and Canvas & Shape
+  properties `stats.open`; all nine given as initial app state are what the canvas starts
+  with. In Chromium, Minimap and Snap to objects set from the menu were in `data.json` and
+  the minimap was back after a restart.
+- Whether the canary converts a shape by a route other than Tab (a menu item, a command, a
+  paste of a converted element). **Read (2026-11-29, #271, from the pinned package's code):**
+  the shape switch is one action, `toggleShapeSwitch`, reached by Tab or Shift+Tab with the
+  canvas focused and from the command palette's Switch shape; its buttons convert only once
+  it is open. Excalidraw renders the command palette only when the host does, and the app
+  doesn't, so in the app Tab and Shift+Tab are the only routes, and the app takes both with
+  math in the selection. A rectangle converts only to a diamond or an ellipse. A file or a
+  paste can still bring one in: the restore puts it back, tested for both shapes in jsdom
+  and Tab twice in Chromium, in the follow run.
+
 ## 18. Decision index
 
 | Ticket | Fed sections |

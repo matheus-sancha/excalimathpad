@@ -172,6 +172,19 @@
 }
 
 /* The Settings tab (section 8). */
+/* The tab is a <fieldset> so View mode can disable it whole (section 8,
+   Preferences): no box of its own, and its controls dimmed while disabled. */
+fieldset.sheet-settings {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+fieldset.sheet-settings:disabled {
+  opacity: 0.5;
+}
+
 .sheet-settings__field {
   display: grid;
   grid-template-columns: 7.5rem minmax(0, 1fr);

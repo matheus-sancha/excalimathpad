@@ -20,36 +20,28 @@ export const FILES = ['main.js', 'manifest.json', 'styles.css']
 export const MAX_BYTES = 5_000_000
 
 /**
- * Each file's budget, from 1.0.0 (#203): the size of the build that becomes
- * 1.0.0 plus 5%, rounded up to the next 1,000 bytes (main.js 3,403,718,
- * styles.css 555,370). Raise one only on purpose, in a commit that says what
- * was added. main.js was raised on 2026-11-22 by the Math assistant's Send
- * (#310): 3,580,181 bytes plus 5% of the first slice's growth so far (87,169),
- * rounded up; and again by the answer's form (#311): 3,589,407 bytes plus 5% of
- * the growth so far (96,395), rounded up. The issue that turns the assistant on
- * (#312) measured 3,589,415 bytes (the slice's whole growth, 96,403 of its
- * 120,000); the same rule gives 3,595,000, so it stands. Interim, until the
- * formula library release measures its one raise (docs/spec-v1.md section 8a,
- * The release): the Formulas tab (#373) took main.js from 3,591,620 to
- * 3,596,714 bytes, so it is the next 5,000 above, 3,600,000. Then the
- * Portuguese Math guide (0.6.0, #296), which both builds carry beside the
- * English one (docs/spec-v1.md section 8, Math guide): main.js from 3,595,390
- * to 3,689,813 bytes, 94,423 more, so the next 5,000 above, 3,695,000. Then
- * 0.7.0's release (#314): the Math assistant on in a release build (its switch
- * removed) and the guide's Math assistant section in both languages, with the
- * paste of several lines (#313): main.js from 3,691,258 to 3,704,606 bytes, so
- * the next 5,000 above, 3,705,000.
+ * Each file's budget: the measured size plus 5%, rounded up to the next 1,000
+ * bytes. Set at 1.0.0 (#203: main.js 3,403,718, styles.css 555,370), and
+ * raised on `main` by the Math assistant, the Formulas tab, the Portuguese
+ * Math guide and 0.7.0's release (#310 to #314, #373, #296: main.js
+ * 3,705,000). Set again by the Excalidraw upgrade (#269), from its build on
+ * the canary 0.18.0-9fbeaed with CodeMirror trimmed, before `main` was merged
+ * in: main.js 3,904,270, styles.css 605,789. Set again by the merge (#273),
+ * from the canary's build with `main` merged in at 0.7.1: main.js 4,224,654,
+ * styles.css 619,068.
+ * Raise one only on purpose, in a commit that says what was added.
  */
 export const BUDGET = {
-  'main.js': 3_705_000,
-  'styles.css': 584_000,
+  'main.js': 4_436_000,
+  'styles.css': 651_000,
 }
 
 /**
  * Text that must not appear in any delivered file, and why. `localStorage` is
  * matched in any letter case (0.7.0), so Obsidian's `saveLocalStorage` and
  * `loadLocalStorage` are caught too: the Math assistant's setup is kept in the
- * secret storage and nowhere else.
+ * secret storage and nowhere else. A name in the allowlist's `text` is taken
+ * out before the count: it holds one of these words and is no use of it.
  */
 export const FORBIDDEN = [
   ['./fonts/', 'a font path Excalidraw would fetch: every font is a data: URL or local:'],
@@ -114,17 +106,19 @@ export function auditBundle({ files, sizes, packageVersion, allowlist, providerH
     problems.push(`manifest.json's version ${version} isn't package.json's ${packageVersion}`)
   }
 
+  const allowedText = Object.keys(allowlist.text ?? {}).filter((key) => !key.startsWith('$'))
   for (const [name, text] of Object.entries(files)) {
     if (name === 'manifest.json') continue
+    const counted = allowedText.reduce((rest, allowed) => rest.replaceAll(allowed, ''), text)
     for (const [needle, why] of FORBIDDEN) {
       if (typeof needle === 'string') {
-        const count = text.split(needle).length - 1
+        const count = counted.split(needle).length - 1
         if (count > 0) problems.push(`${name}: ${count} × "${needle}" (${why})`)
         continue
       }
       // Each spelling found, as the file writes it.
       const found = new Map()
-      for (const [spelling] of text.matchAll(needle)) found.set(spelling, (found.get(spelling) ?? 0) + 1)
+      for (const [spelling] of counted.matchAll(needle)) found.set(spelling, (found.get(spelling) ?? 0) + 1)
       for (const [spelling, count] of found) problems.push(`${name}: ${count} × "${spelling}" (${why})`)
     }
     for (const match of text.matchAll(CREATE_ELEMENT)) {

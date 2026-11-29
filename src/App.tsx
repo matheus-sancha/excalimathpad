@@ -9,6 +9,7 @@ import {
 } from './canvas/SheetCanvas.tsx'
 import { isMathAnchor, toMathAnchor, writeAnchorSources } from './canvas/mathAnchor.ts'
 import { mathSelection } from './canvas/mathSelection.ts'
+import { inViewMode, watchViewMode } from './canvas/viewMode.ts'
 import { sceneFileFor } from './canvas/sceneFile.ts'
 import { FOLLOW_MARGIN, jumpToAnchor, scrollIntoArea, visibleArea } from './canvas/selection.ts'
 import { caretRow } from './overlay/caretRow.ts'
@@ -43,6 +44,7 @@ import { createVaultSheet, type VaultSheet, type VaultSheetData } from './file/v
 import { ignoreSceneDrops } from './canvas/fileRoutes.ts'
 import type { PickedImage } from './canvas/imageTool.ts'
 import type { ThemeMemory } from './canvas/theme.ts'
+import type { PreferencesMemory } from './canvas/preferences.ts'
 import type { LanguageMemory } from './canvas/language.ts'
 import { confineKeys } from './canvas/vaultKeys.ts'
 import { bridgeWindow } from './canvas/popoutBridge.ts'
@@ -105,6 +107,8 @@ export interface VaultHome {
   pickImage: () => Promise<PickedImage | null>
   /** Light or dark, kept in the plugin's `data.json` (section 8, Inside an Obsidian tab). */
   theme: ThemeMemory
+  /** Nine of ☰ → Preferences, kept in the plugin's `data.json` (section 8, Preferences). */
+  preferences?: PreferencesMemory
   /** Hands the view what its commands do, once the canvas is up, and null as the app goes. */
   commands: (commands: SheetCommands | null) => void
   /**
@@ -119,6 +123,12 @@ export interface VaultHome {
   phone?: boolean
   /** What Obsidian runs on, for Copy details (section 4, Unexpected failures). */
   device?: 'desktop' | 'phone' | 'tablet'
+  /**
+   * Set on a phone, where the pinned Excalidraw draws no toast: the app's toasts
+   * (a rename's, the image tool's) show as Obsidian's notice instead (section 8,
+   * On a phone). Unset, they are Excalidraw's.
+   */
+  notify?: (message: string) => void
   /**
    * Print… in a vault (docs/spec-v1.md section 11, Changed on 2026-11-15):
    * the view's route, a hidden frame and the system's dialog, given the sheet
@@ -138,6 +148,11 @@ export interface AppProps {
   recovery?: RecoveryStore
   /** Where the Sheet panel's open state is kept. Unset: for this page only. */
   panelMemory?: PanelMemory
+  /**
+   * Where nine of ☰ → Preferences are kept on the web (section 8,
+   * Preferences); a vault's are `vault.preferences`. Unset: none is.
+   */
+  preferences?: PreferencesMemory
   /**
    * Where ☰ → Language is kept (section 8, Language, 0.5.0): browser storage
    * on the web, `data.json` in a vault. Unset: English, and a choice lasts as
@@ -232,6 +247,7 @@ function Sheet({
   files,
   recovery,
   panelMemory,
+  preferences,
   language,
   assistant,
   vault,
@@ -327,7 +343,7 @@ function Sheet({
   }, [canvasRoot, vaultContainer])
 
   const imageTool = useMemo(
-    () => vault && { keys: vault.container, pick: vault.pickImage },
+    () => vault && { keys: vault.container, pick: vault.pickImage, notify: vault.notify },
     [vault],
   )
 
@@ -544,6 +560,10 @@ function Sheet({
     return canvas.api.onChange(read)
   }, [canvas])
 
+  // Excalidraw's View mode (section 8, Preferences): the sheet reads, and nothing the app offers changes it.
+  const [viewMode, setViewMode] = useState(false)
+  useEffect(() => (canvas ? watchViewMode(canvas.api, setViewMode) : undefined), [canvas])
+
   // The Format tab's presses act on the open line or title (section 4, Format tab).
   const formatActions = useMemo(
     (): FormatActions => ({
@@ -596,15 +616,13 @@ function Sheet({
       )
       canvas.focusCanvas()
       if (written.length === 0) return
-      canvas.api.setToast({
-        // Worded as it shows, in the language shown (section 13, Rename and Language).
-        message: words().offer.renamed(target.name, newName, plan.lines.length, touch),
-        closable: true,
-        duration: 6000,
-      })
+      // Worded as it shows, in the language shown (section 13, Rename and Language).
+      const message = words().offer.renamed(target.name, newName, plan.lines.length, touch)
+      if (vault?.notify) vault.notify(message)
+      else canvas.api.setToast({ message, closable: true, duration: 6000 })
       setFlash({ lines: plan.lines.map(({ id, line: index }) => ({ anchorId: id, line: index })), key: Date.now() })
     },
-    [canvas, line, touch],
+    [canvas, line, touch, vault],
   )
 
   // On a phone a rename's offer is a row at the top of the bottom sheet, the
@@ -718,6 +736,7 @@ function Sheet({
           embeds={!vault}
           vault={!!vault}
           theme={vault?.theme}
+          preferences={vault ? vault.preferences : preferences}
           language={language}
           phone={phone}
           touch={touch}
@@ -752,7 +771,18 @@ function Sheet({
               />,
             ),
             problemsTab: tab(<ProblemsTab sheet={sheet ?? []} onJump={jump} />),
-            settings: file && tab(<SettingsTab settings={settings} onChange={file.sheet.setSettings} />),
+            settings:
+              file &&
+              tab(
+                <SettingsTab
+                  settings={settings}
+                  readOnly={viewMode}
+                  onChange={(next) => {
+                    if (!canvas || !inViewMode(canvas.api)) file.sheet.setSettings(next)
+                  }}
+                />,
+              ),
+            viewMode,
             constants: tab(<ConstantsTab settings={settings} canInsert={canInsert} onInsert={insert} />),
             // The formula library (section 8a); its open groups are remembered per device. Off in a
             // release build until the library ships (featureSwitches.ts, #413).

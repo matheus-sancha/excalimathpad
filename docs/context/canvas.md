@@ -5,7 +5,9 @@ model, the terms and the load-bearing rules, and names every module; the behavio
 [the spec](../spec-v1.md), by the section numbers cited here. Read this file when an issue
 touches this module, and keep it true in the pull request that changes the module.
 
-**canvas** (`src/canvas/`) — everything that knows Excalidraw. `SheetCanvas`
+**canvas** (`src/canvas/`) — everything that knows Excalidraw, which from `0.8.0` is the
+pinned canary `0.18.0-9fbeaed` (spec section 8, The Excalidraw upgrade; ADR 0001). A sentence
+below that names 0.18.1 says what Excalidraw did there before the upgrade. `SheetCanvas`
 is the official, unforked component; its `onReady` hands out a
 `SheetCanvasHandle`: Excalidraw's imperative API plus `forwardWheel`,
 `focusCanvas`, and `addMath` and `toggleSheetPanel`, what the two More tools
@@ -16,7 +18,7 @@ bottom sheet is, and gives the canvas the keyboard back when it closes. With `va
 in `vaultItems.ts`), under which `SheetCanvas.css` hides the items
 `VAULT_HIDDEN` names (Web Embed and Mermaid, one test id; the Generate
 heading; Browse libraries; Copy to clipboard as SVG), and turns off
-Excalidraw's AI items. Excalidraw 0.18.1 doesn't render its command palette
+Excalidraw's AI items. Excalidraw (0.18.1 and the canary) doesn't render its command palette
 unless the host does, so Ctrl+/ and Ctrl+Shift+P open nothing even before a
 vault view swallows them; its own Ctrl+P only shows a toast naming the palette,
 and on the web the app takes Ctrl+P first (Print…). After an Open, Excalidraw's
@@ -45,7 +47,25 @@ toast. The canvas's own chrome reads its words with `useWords()`: ☰'s items,
 the Language row's label, the build stamp's tooltip, More tools' heading,
 items and badge, and the welcome screen.
 Excalidraw also writes the language into the window's `<html lang>` and
-`dir`. `vaultKeys.ts` is the keys of a vault tab:
+`dir`. **Preferences** (spec section 8, Preferences, #272): ☰ holds
+Excalidraw's `MainMenu.DefaultItems.Preferences` below Language.
+`preferences.ts` names the nine the app remembers (`Preferences`; Tool
+lock is `activeTool.locked`, Canvas & Shape properties `stats.open`),
+`readPreferences`, `preferencesAppState` (merged into the initial state over
+`restoreAppState(null, null)`'s defaults), `cleanPreferences` for a stored
+value, the `PreferencesMemory` port and `storagePreferencesMemory`, the web's;
+with `preferences` the canvas starts with them and tells the memory each
+change. `viewMode.ts` reads View mode (`inViewMode`, `watchViewMode`):
+`startPlacing` (`placing.ts`, for every payload) and the vault's image tool
+ask it, and while it is on ☰ shows **Math settings** above Math guide (it opens
+the panel; More tools is gone), and the slot's `viewMode` line (the text
+table's `panel.viewMode`) is drawn at the panel's top (`sheet-panel__notice`, the
+sidebar's and the bottom sheet's). `menuKeys.ts`
+(`keepMenuKeys`) stops, in capture, a key from a focused entry of ☰, its
+Preferences or More tools before Excalidraw's shortcuts, except the keys a menu
+answers to. `loadScene` restores a file's saved app state over Excalidraw's
+defaults only, never the previous sheet's, so the grid is the file's alone.
+`vaultKeys.ts` is the keys of a vault tab:
 `PASS_THROUGH_KEYS` and `SWALLOWED_KEYS` (tested constants), `vaultKeyRoute`,
 and `confineKeys`, a capture listener on the view's container that stops a
 core key Obsidian took (`defaultPrevented`) and every swallowed key.
@@ -68,17 +88,33 @@ is recorded as its own step; it returns the ids it wrote, and writes nothing
 when none changes. `selection.ts`
 holds `deselectAll`, the second Esc's write (`NEVER`, no undo step).
 `anchorStyle.ts` keeps anchors in the fixed style (`ANCHOR_STYLE`, in
-`mathAnchor.ts`): `restoreAnchorStyles` writes it back with `NEVER`.
+`mathAnchor.ts`) and a rectangle (spec section 2, Invariants; section 8,
+With a math element, #271): `restoreAnchorStyles` finds them by their kind
+(`isAnchorKind`: a rectangle, a diamond or an ellipse with the math kind;
+`isMathAnchor` is only the rectangle the overlay draws) and writes the style
+and `type: 'rectangle'` back with `NEVER`, so a diamond from Excalidraw's
+shape switch, a file or a paste is the same box again.
 `mathSelection.ts` marks the box Excalidraw fills with
 `data-math-selection` (`one`, `several`) while only math is selected, and
 with `data-math-touch` (`markTouch`) while the `touch` App passes
 `SheetCanvas` is set; `SheetCanvas.css` uses the marks for the reduced panel
 and the hint (the text table's `hint.selected`, or `hint.selectedTouch` under
 the touch mark, set again on each change of language through `onLanguage`).
+Under the lasso Excalidraw draws no `.HintViewer` for a selection, so
+`data-math-lasso` (`lassoHint`: one math element, the lasso, Toolbar hints
+on, not a phone) has `.App-toolbar::before` draw the hint in its place, in
+its style; jsdom applies no stylesheet, so the follow run reads it.
+`svgLayer.ts` (`placeSvgLayer`) puts Excalidraw's trail layer (`.SVGLayer`:
+the laser pointer, the lasso, draw to shape, the eraser) back at the pointer:
+Excalidraw fixes it at the window's top-left and draws in window
+coordinates, so inside a box with `contain` or a transform, as an Obsidian tab
+is, every trail sat that box's distance away. `data-math-view` makes it
+`absolute` in `.excalidraw`, moved back by the canvas's `offsetLeft` and
+`offsetTop` (`--math-view-left`, `--math-view-top`); the follow run holds it.
 `SheetCanvas` starts new text in the Normal font (Nunito).
 `canvasEvents.ts` (`listenToCanvas`) hands the canvas's double-clicks, presses,
 clicks, pointer moves and keys to the gestures before Excalidraw hears them,
-and stops the ones they take. On touch (M4d, #147) it follows Excalidraw's
+and stops the ones they take: a press only for the bucket on math (#271). On touch (M4d, #147) it follows Excalidraw's
 own double tap (`TAP_TWICE_MS`, a second one-finger `touchstart` on the
 canvas) and offers the second touch as a double-click (`PointAt`), stopping
 and cancelling one the app takes; a touch's click is its `pointerup`, a task
@@ -90,7 +126,13 @@ Excalidraw's canvas by node name, so it holds in a pop-out window. `sceneFile.ts
 the Excalidraw half of the sheet file: `serializeScene`, `loadScene` (no undo
 step, clears history; `keepView` keeps scroll and zoom, for a vault's
 outside change), `saveKey`, the key dirty is measured by, and `emptyScene`,
-a New sheet's scene.
+a New sheet's scene. `loadScene` restores a file through Excalidraw's `restoreElements`
+and `restoreAppState` and then centres the view with `setViewport` on
+`contentToShow(elements, appState)`: the whole sheet where it fits the view, else the
+element nearest the point Excalidraw 0.18.1's `scrollToContent` measured from, since
+`setViewport` centres whatever it is given (`contentToShow.test.ts`). The saved app
+state (`SAVED_APP_STATE`) is the background, the grid's three keys and, since the canary,
+`lockedMultiSelections`.
 `SheetCanvas`'s `embeds={false}` passes Excalidraw `validateEmbeddable={false}`,
 so no embed loads an iframe (the plugin's no-network rule).
 `SheetCanvas` also turns off Excalidraw's own open, save and export and draws
@@ -206,7 +248,7 @@ snaps back. It also says when a size write waits (`sizeWritesWait`).
 `printScene.ts` is the scene's half of the print view (spec section 11, M5, #81;
 [print](print.md)): `drawingBoxes` (each drawing's box from `getCommonBounds`,
 Excalidraw text included, never an anchor), `anchorPlaces`, and `drawingsSvg(api,
-top, bottom)`, the drawings that cross a page as one SVG from `exportToSvg` (no
+top, bottom)`, the drawings that cross a page as one SVG from `exportScene` (no
 anchors, light, no background, the scene's images; `inlineFonts` for a frame), with
 its scene top-left. It writes nothing. The only module that imports
 Excalidraw at runtime; tests may too, and other modules may import its

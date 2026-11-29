@@ -366,18 +366,46 @@ try {
       await tab.mouse.click(first.x, first.y)
       await pause()
       const byMouse = await canvasHint()
+      // Since the Excalidraw upgrade a phone has no canvas hint: Excalidraw's hint is in its
+      // toolbar, which its phone layout doesn't draw (section 4, Touch). The Format tab's hint,
+      // checked above, says the same there.
+      if (device.phone) {
+        row('a phone shows no canvas hint, after a tap or a click', byTouch === null && byMouse === null, `tap: ${byTouch}, click: ${byMouse}`)
+      } else {
+        row(
+          'the canvas hint names the taps after a tap, and the keys after a click',
+          byTouch === JSON.stringify('Double-tap a line, or tap Edit in Math settings') &&
+            byMouse === JSON.stringify('Double-click a line or press Enter to edit'),
+          `tap: ${byTouch}, click: ${byMouse}`,
+        )
+      }
+
+      // The reduced panel (section 4, Selected math element) where Excalidraw's panel is compact, as on
+      // a tablet and a phone since the canary: its two colours are there and hidden, and the button
+      // that opens the style sections shows Opacity alone. That each is found in the DOM is the
+      // control: a move of Excalidraw's markup leaves nothing to hide, and fails here.
+      const shown = `(e) => e.getClientRects().length > 0`
+      const colours = await tab.evaluate(
+        `(() => { const all = [...document.querySelectorAll('.compact-shape-actions .compact-action-item .color-picker-container')]; return { found: all.length, shown: all.filter(${shown}).length } })()`,
+      )
+      await tap(await pointOf('.compact-shape-actions .compact-action-button.properties-trigger', 1000))
+      await pause()
+      const sections = await tab.evaluate(
+        `(() => { const box = document.querySelector('.properties-content'); if (!box) return null; const styles = [...box.querySelectorAll('legend')]; const opacity = [...box.querySelectorAll('label.control-label')]; return { styles: styles.length, stylesShown: styles.filter(${shown}).length, opacityShown: opacity.filter(${shown}).length } })()`,
+      )
+      await tab.keyboard.press('Escape')
+      await pause()
       row(
-        'the canvas hint names the taps after a tap, and the keys after a click',
-        byTouch === JSON.stringify('Double-tap a line, or tap Edit in Math settings') &&
-          byMouse === JSON.stringify('Double-click a line or press Enter to edit'),
-        `tap: ${byTouch}, click: ${byMouse}`,
+        'the compact panel of one math element has no colours, and its style sections are Opacity alone',
+        colours.found === 2 && colours.shown === 0 && !!sections && sections.styles >= 5 && sections.stylesShown === 0 && sections.opacityShown === 1,
+        `colours ${colours.shown} of ${colours.found} shown; sections ${sections ? `${sections.stylesShown} of ${sections.styles} shown, Opacity ${sections.opacityShown}` : 'not opened'}`,
       )
       // The same hint in Português (section 13, App, 0.6.0), then back to English for the checks after.
       const language = async (code, rectangle) => {
         await tab.click('[data-testid="main-menu-trigger"]')
         await tab.selectOption('[data-testid="language-select"]', code)
         await tab
-          .waitForFunction((start) => document.querySelector('[data-testid="toolbar-rectangle"]')?.closest('label')?.title.startsWith(start), rectangle, { timeout: 10_000 })
+          .waitForFunction((start) => document.querySelector('[data-testid="toolbar-rectangle"]')?.title.startsWith(start), rectangle, { timeout: 10_000 })
           .catch(() => null)
         await tab.click('[data-testid="main-menu-trigger"]')
         await pause()
@@ -389,12 +417,17 @@ try {
       await tab.mouse.click(first.x, first.y)
       await pause()
       const ptMouse = await canvasHint()
-      row(
-        'in Português the canvas hint names the taps after a tap, and the keys after a click',
-        ptTouch === JSON.stringify('Toque duas vezes em uma linha, ou toque em Editar em Configurações de cálculo') &&
-          ptMouse === JSON.stringify('Clique duas vezes em uma linha ou pressione Enter para editar'),
-        `tap: ${ptTouch}, click: ${ptMouse}`,
-      )
+      // A phone has no canvas hint in either language since the Excalidraw upgrade (above).
+      if (device.phone) {
+        row('in Português a phone shows no canvas hint either', ptTouch === null && ptMouse === null, `tap: ${ptTouch}, click: ${ptMouse}`)
+      } else {
+        row(
+          'in Português the canvas hint names the taps after a tap, and the keys after a click',
+          ptTouch === JSON.stringify('Toque duas vezes em uma linha, ou toque em Editar em Configurações de cálculo') &&
+            ptMouse === JSON.stringify('Clique duas vezes em uma linha ou pressione Enter para editar'),
+          `tap: ${ptTouch}, click: ${ptMouse}`,
+        )
+      }
       await language('en', 'Rectangle')
 
       // A tap on a gutter mark shows its message at once; the next tap anywhere closes it.
@@ -635,10 +668,15 @@ try {
       )
       await tap(await pointOf('.sheet-rename__button.is-primary', 1000))
       await pause()
-      const toast = await tab.evaluate(() => document.querySelector('.Toast')?.textContent ?? null)
+      // On a phone the pinned Excalidraw draws no toast, so the message is Obsidian's notice
+      // (section 8, On a phone); elsewhere it is Excalidraw's toast.
+      const toast = await tab.evaluate(
+        (phone) => (phone ? (FakeObsidian.notices.at(-1) ?? null) : (document.querySelector('.Toast')?.textContent ?? null)),
+        device.phone,
+      )
       const renamedRows = await tab.locator(`.sheet-sidebar [aria-label="Rename ${old}_t"]`).count()
       row(
-        'Rename by touch writes it, closes the form, and the toast names Undo',
+        `Rename by touch writes it, closes the form, and the ${device.phone ? 'notice' : 'toast'} names Undo`,
         new RegExp(`^Renamed ${old} to ${old}_t in \\d+ lines?\\. Undo takes it back\\.$`).test(toast ?? '') && renamedRows === 1 && (await tab.locator('.sheet-rename').count()) === 0,
         `toast: ${toast}`,
       )

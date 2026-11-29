@@ -19,7 +19,9 @@ import { useWords } from '../text/words.ts'
  * isn't part of undo. Its words, the systems' and the kinds' names included,
  * are the text table's, in the language shown (0.6.0). From 0.6.0 a kind's
  * default option in Custom's table shows its unit or range only: the system
- * is named once, in Starts from (section 5, Unit systems).
+ * is named once, in Starts from (section 5, Unit systems). In View mode
+ * (`readOnly`, section 8, Preferences) every control is dimmed and takes no
+ * change: one disabled `<fieldset>` around them.
  */
 
 /** What the tab edits. */
@@ -37,9 +39,12 @@ const SYSTEMS: UnitSystemName[] = ['si-prefixed', 'si-base', 'uscs']
 export function SettingsTab<T extends SettingsValue>({
   settings,
   onChange,
+  readOnly = false,
 }: {
   settings: T
   onChange: (next: T) => void
+  /** View mode is on: the controls show the settings and change nothing. */
+  readOnly?: boolean
 }) {
   // Custom with nothing chosen yet still shows its table.
   const [customOpen, setCustomOpen] = useState(false)
@@ -52,7 +57,7 @@ export function SettingsTab<T extends SettingsValue>({
   const base = { ...settings.units, custom: {} }
 
   return (
-    <div className="sheet-panel sheet-settings">
+    <fieldset className="sheet-panel sheet-settings" disabled={readOnly}>
       <label className="sheet-settings__field">
         <span>{words.unitSystem}</span>
         <select
@@ -171,7 +176,7 @@ export function SettingsTab<T extends SettingsValue>({
           </select>
         </span>
       </div>
-    </div>
+    </fieldset>
   )
 }
 

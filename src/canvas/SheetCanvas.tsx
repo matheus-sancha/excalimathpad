@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Excalidraw, FONT_FAMILY, MainMenu, Sidebar, WelcomeScreen, useI18n } from '@excalidraw/excalidraw'
+import { Excalidraw, FONT_FAMILY, MainMenu, Sidebar, WelcomeScreen, restoreAppState, useI18n } from '@excalidraw/excalidraw'
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import type { ExcalidrawImperativeAPI, UIOptions } from '@excalidraw/excalidraw/types'
 import '@excalidraw/excalidraw/index.css'
@@ -8,12 +8,21 @@ import { startAddMath } from './addMath.ts'
 import { isPlacing } from './placing.ts'
 import { IMAGE_TOO_BIG_SIZE, insertImage, measureIn, takeOverImageTool, type PickedImage } from './imageTool.ts'
 import { markMathSelection, markTouch } from './mathSelection.ts'
+import { inViewMode, watchViewMode } from './viewMode.ts'
+import { keepMenuKeys } from './menuKeys.ts'
+import { placeSvgLayer } from './svgLayer.ts'
 import { SHEET_PANEL_TABS, SHEET_SIDEBAR_CLASS, type SheetPanelTab } from './panelPresses.ts'
 import { BottomSheet } from './BottomSheet.tsx'
 import { PanelResizeHandle } from './PanelResizeHandle.tsx'
 import { PANEL_WIDTH, clampPanelWidth, docksAbove, type PanelWidthMemory } from './panelWidth.ts'
 import { closeMoreTools, markMoreTools, useMoreToolsSlot } from './moreTools.ts'
 import type { SheetTheme, ThemeMemory } from './theme.ts'
+import {
+  preferencesAppState,
+  readPreferences,
+  samePreferences,
+  type PreferencesMemory,
+} from './preferences.ts'
 import { DEFAULT_LANGUAGE, LANGUAGES, isSheetLanguage, type LanguageMemory, type SheetLanguage } from './language.ts'
 import { VAULT_CLASS } from './vaultItems.ts'
 import { MathGuide } from '../guide/MathGuide.tsx'
@@ -106,6 +115,12 @@ export interface SheetPanelSlot {
    */
   quickKeys?: ReactNode
   /**
+   * Set while View mode is on: its line at the panel's top, above everything
+   * else, in both its forms (section 8, Preferences; section 13), worded in the
+   * language shown. Unset, there is none.
+   */
+  viewMode?: boolean
+  /**
    * On a phone, the rename's offer as a row at the top of the bottom sheet,
    * above the quick keys (section 8, On a phone, 0.5.0); unset, there is none.
    */
@@ -160,6 +175,12 @@ export interface SheetCanvasProps {
    */
   theme?: ThemeMemory
   /**
+   * Where nine of ☰ → Preferences are remembered (section 8, Preferences):
+   * the canvas starts with them, and tells the memory each change. Unset, it
+   * starts with Excalidraw's own and remembers nothing.
+   */
+  preferences?: PreferencesMemory
+  /**
    * Where ☰ → Language is remembered (section 8, Language, 0.5.0): the canvas
    * opens in the language last chosen, English until one is, and tells the
    * memory each choice. Unset, a choice lasts as long as the canvas.
@@ -184,6 +205,8 @@ export interface ImageToolSlot {
   keys: HTMLElement
   /** Lists the vault's images and reads the one picked; null when nothing is. */
   pick: () => Promise<PickedImage | null>
+  /** On a phone, where Excalidraw draws no toast: how a refusal is shown (`VaultHome.notify`). */
+  notify?: (message: string) => void
 }
 
 /**
@@ -215,6 +238,7 @@ export function SheetCanvas({
   imageTool,
   vault = false,
   theme,
+  preferences,
   language: languageMemory,
   phone = false,
   touch = false,
@@ -296,10 +320,15 @@ export function SheetCanvas({
     [languageMemory],
   )
 
-  // The mode the canvas opens in: the one last chosen, else light. Read once.
+  // The mode the canvas opens in: the one last chosen, else light; and the
+  // remembered preferences, over Excalidraw's own defaults. Read once.
   const [initialData] = useState(() => ({
     elements: initialElements ?? [],
-    appState: { ...INITIAL_APP_STATE, theme: theme?.rememberedTheme() ?? 'light' },
+    appState: {
+      ...INITIAL_APP_STATE,
+      ...preferencesAppState(preferences?.rememberedPreferences() ?? {}, restoreAppState(null, null)),
+      theme: theme?.rememberedTheme() ?? 'light',
+    },
   }))
 
   // Excalidraw hands out its API from its own constructor, which can run before
@@ -355,15 +384,26 @@ export function SheetCanvas({
     [api, root],
   )
 
-  // Excalidraw reads a new docking width after its render (`componentDidUpdate`)
-  // and draws nothing again by itself, so the panel would dock or float one
-  // render late: its public `refresh` draws it again. No scene change, no undo step.
+  // Excalidraw decides whether its sidebar fits (docks) from the docking width
+  // only when its window or its box is resized: since the canary a new
+  // `UIOptions.dockedSidebarBreakpoint` alone changes nothing (0.18.1 read it
+  // again in `componentDidUpdate`). So when a new width takes the panel across
+  // the docking width, Excalidraw is told with the `resize` it listens for, on
+  // the view's window and, for a tab moved to a pop-out, the code's own. One
+  // event for each crossing, none for a drag that stays on one side. Its public
+  // `refresh` then draws it. No scene change, no undo step (the panel run).
   const drawnWidth = useRef(panelWidth)
   useEffect(() => {
     if (!api || drawnWidth.current === panelWidth) return
+    const docked = (width: number) => !!root && root.clientWidth > docksAbove(width)
+    const crossed = docked(drawnWidth.current) !== docked(panelWidth)
     drawnWidth.current = panelWidth
+    if (crossed && root) {
+      const view = root.ownerDocument.defaultView
+      for (const target of new Set([view, window])) target?.dispatchEvent(new Event('resize'))
+    }
     api.refresh()
-  }, [api, panelWidth])
+  }, [api, panelWidth, root])
 
   // A change of light or dark (☰ Dark mode, Alt+Shift+D) is remembered.
   useEffect(() => {
@@ -375,6 +415,18 @@ export function SheetCanvas({
       theme.rememberTheme(last)
     })
   }, [api, theme])
+
+  // Each change of the nine is remembered for the next sheet (section 8, Preferences).
+  useEffect(() => {
+    if (!api || !preferences) return
+    let last = readPreferences(api.getAppState())
+    return api.onChange((_elements, appState) => {
+      const now = readPreferences(appState)
+      if (samePreferences(now, last)) return
+      last = now
+      preferences.rememberPreferences(now)
+    })
+  }, [api, preferences])
 
   // More tools' button shows placing and the error count while it is closed.
   const errors = sheetPanel?.errors ?? 0
@@ -389,13 +441,29 @@ export function SheetCanvas({
   useEffect(() => {
     if (!api || !root || !imageTool) return
     return takeOverImageTool(root, imageTool.keys, () => {
+      // Its key 9 is still heard in View mode, where an image would change the sheet.
+      if (inViewMode(api)) return
       void imageTool.pick().then((image) => {
         if (!image) return
         const tooBig = excalidrawText.current?.('errors.fileTooBig', IMAGE_TOO_BIG_SIZE) ?? ''
-        return insertImage(api, image, measureIn(root.ownerDocument), tooBig)
+        return insertImage(api, image, measureIn(root.ownerDocument), tooBig, imageTool.notify)
       })
     })
   }, [api, root, imageTool])
+
+  // View mode takes Excalidraw's toolbar, and More tools with it: ☰ then offers
+  // Math settings, so the Sheet panel can still be opened to read (section 8, Preferences).
+  const [viewMode, setViewMode] = useState(false)
+  useEffect(() => (api ? watchViewMode(api, setViewMode) : undefined), [api])
+  // It opens the panel, or leaves it open: never closes it.
+  const openSheetPanelNow = useCallback(() => {
+    if (!api) return
+    if (phone) showBottom({ open: true, tab: lastTab.current })
+    else api.toggleSidebar({ name: SHEET_PANEL, tab: lastTab.current, force: true })
+  }, [api, phone, showBottom])
+
+  // A key on a focused entry of Excalidraw's menus never reaches its shortcuts.
+  useEffect(() => (root ? keepMenuKeys(root) : undefined), [root])
 
   // The reduced panel and the hint, while only math is selected.
   useEffect(() => {
@@ -406,6 +474,12 @@ export function SheetCanvas({
     const root = containerRef.current
     if (root) return markTouch(root, touch)
   }, [touch])
+
+  // Excalidraw's trails drawn at the pointer, whatever box the view is in.
+  useEffect(() => {
+    const root = containerRef.current
+    if (api && root) return placeSvgLayer(api, root)
+  }, [api])
 
   // The tabs the panel has, in their order, each with what fills it.
   const panelTabs = sheetPanel
@@ -425,6 +499,18 @@ export function SheetCanvas({
       })
     : []
 
+  // The panel's notice, then the quick keys: the panel's top in both its forms.
+  const panelTop = sheetPanel?.viewMode ? (
+    <>
+      <p className="sheet-panel__notice" role="status">
+        {words.panel.viewMode}
+      </p>
+      {sheetPanel.quickKeys}
+    </>
+  ) : (
+    sheetPanel?.quickKeys
+  )
+
   return (
     <div
       ref={(node) => {
@@ -435,7 +521,7 @@ export function SheetCanvas({
       style={{ width: '100%', height: '100%', ['--sheet-panel-width' as string]: `${panelWidth}px` }}
     >
       <Excalidraw
-        excalidrawAPI={setApi}
+        onExcalidrawAPI={setApi}
         initialData={initialData}
         UIOptions={uiOptions}
         langCode={langCode}
@@ -520,6 +606,7 @@ export function SheetCanvas({
           fileMenu={fileMenu}
           print={print}
           onMathGuide={openMathGuide}
+          onMathSettings={viewMode && sheetPanel ? openSheetPanelNow : undefined}
           language={langCode}
           onLanguage={chooseLanguage}
         />
@@ -548,7 +635,7 @@ export function SheetCanvas({
               onSettle={(width) => widthMemory?.rememberWidth(width)}
             />
             <Sidebar.Tabs>
-              {sheetPanel.quickKeys}
+              {panelTop}
               <Sidebar.Header>
                 <Sidebar.TabTriggers>
                   {panelTabs.map(([tab]) => (
@@ -600,7 +687,7 @@ export function SheetCanvas({
             }))}
             active={bottom.tab}
             compact={sheetPanel.compact ?? false}
-            quickKeys={sheetPanel.quickKeys}
+            quickKeys={panelTop}
             offer={sheetPanel.offer}
             onTab={(tab) => showBottom({ open: true, tab })}
             onClose={() => showBottom({ open: false, tab: bottom.tab })}
@@ -749,16 +836,19 @@ function SheetMenu({
   fileMenu,
   print,
   onMathGuide,
+  onMathSettings,
   language,
   onLanguage,
 }: {
   fileMenu?: FileMenu
   print?: () => void
   onMathGuide: () => void
+  /** Set while View mode is on: More tools is gone, so ☰ opens the Sheet panel. */
+  onMathSettings?: () => void
   language: SheetLanguage
   onLanguage: (language: SheetLanguage) => void
 }) {
-  const { menu } = useWords()
+  const { menu, tools } = useWords()
   return (
     <MainMenu>
       {!fileMenu && print && (
@@ -787,16 +877,23 @@ function SheetMenu({
         </>
       )}
       <MainMenu.DefaultItems.SearchMenu />
+      {onMathSettings && (
+        <MainMenu.Item onSelect={onMathSettings} data-testid="math-settings-item">
+          {tools.mathSettings}
+        </MainMenu.Item>
+      )}
       <MainMenu.Item onSelect={onMathGuide} icon={<GuideIcon />} data-testid="math-guide-item">
         {menu.mathGuide}
       </MainMenu.Item>
       <MainMenu.DefaultItems.Help />
       <MainMenu.DefaultItems.ClearCanvas />
       <MainMenu.Separator />
-      <MainMenu.DefaultItems.ToggleTheme />
+      <MainMenu.DefaultItems.ToggleTheme allowSystemTheme={false} />
       <MainMenu.ItemCustom className="language-row" data-testid="language-row">
         <LanguageRow language={language} onLanguage={onLanguage} />
       </MainMenu.ItemCustom>
+      {/* Excalidraw's twelve, below Language (section 8, Preferences). */}
+      <MainMenu.DefaultItems.Preferences />
       <MainMenu.DefaultItems.ChangeCanvasBackground />
       {/* Text, not an item: it takes no focus and no click (section 12, Hosted build). */}
       <div className="build-stamp" data-testid="build-stamp" title={menu.buildStamp}>

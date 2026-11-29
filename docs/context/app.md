@@ -32,13 +32,18 @@ chrome, no file keys and no ☰ file items, loads the sheet through
 `createVaultSheet` (`src/file/vaultSheet.ts`) and hands it to the view
 (`vault.connect`), which writes it back; it ignores a dropped sheet file
 (`ignoreSceneDrops`), routes Excalidraw's image tool to the vault's picker
-(`vault.pickImage`), binds the gestures' keys and the flash's click to the
+(`vault.pickImage`), shows a rename's toast and the image tool's refusal through
+`vault.notify` where it is set (a phone, where the canary draws no toast; spec section 8,
+On a phone), binds the gestures' keys and the flash's click to the
 view's container, and turns Excalidraw's embeds off. It also confines the
 keys to the view (`confineKeys`), bridges the view when it is in a pop-out
 window (`bridgeWindow`, again after `vault.onWindowMigrated`), hands the
 view its `SheetCommands` (Add math, Toggle Math settings, Open Math guide, and
 Print… where `vault.print` is set) through `vault.commands`, and passes the canvas `vault` and `vault.theme` (where
-light or dark is remembered). `panelMemory` is where the panel's open state and its width live
+light or dark is remembered) and `preferences` (nine of ☰ → Preferences: `vault.preferences`, the
+plugin's `data.json`, or the web's `preferences` prop, browser storage, #272). App watches View mode
+(`watchViewMode`): the Settings tab is `readOnly` and takes no change, and the slot's `viewMode`
+draws the panel's line (the text table's `panel.viewMode`). `panelMemory` is where the panel's open state and its width live
 (a port: `storagePanelMemory` on the web, `data.json` in the plugin, this
 page only if unset); App hands it to the canvas as the slot's `width`, and
 holds no width itself. `language` (a `LanguageMemory`, spec section 8,

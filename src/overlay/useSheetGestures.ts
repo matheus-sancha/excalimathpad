@@ -7,7 +7,7 @@ import { isCanvasElement, listenToCanvas, type PointAt } from '../canvas/canvasE
 import { isMathAnchor, type MathAnchor } from '../canvas/mathAnchor.ts'
 import { deselectAll } from '../canvas/selection.ts'
 import { splitLines } from '../math/evaluate.ts'
-import { clickTarget, keyAction, ownerAt, type CanvasState, type Press } from './gestures.ts'
+import { bucketOwner, clickTarget, keyAction, ownerAt, selects, type CanvasState, type Press } from './gestures.ts'
 import { anchorAt, containsPoint, lineAt, onHeader, type RowBox } from './lineHit.ts'
 import { TITLE_LINE, type LineEdit } from './lineEdit.ts'
 import type { TipTarget } from './HoverTip.tsx'
@@ -104,6 +104,24 @@ export function useSheetGestures(gestures: SheetGestures) {
 
     const facts = (event: { target: EventTarget | null }) => ({ targetOwnsEvent: isTypingTarget(event.target) })
 
+    // A bucket click on a point math owns fills nothing (section 8): only a
+    // press on Excalidraw's canvas, where its bucket hears it.
+    const bucketTakes = (event: PointerEvent) => {
+      if (!isCanvasElement(event.target)) return false
+      const app = api.getAppState()
+      if (app.activeTool.type !== 'bucketfill') return false
+      const elements = api.getSceneElements()
+      return (
+        bucketOwner(
+          canvasState(app, elements),
+          g().anchors(),
+          elements.filter((element) => !isMathAnchor(element)),
+          toScene(event),
+          facts(event),
+        ) !== null
+      )
+    }
+
     // A press on the edited element, kept until its click.
     let press: Press | null = null
     // A press on a unit slot, kept until its click (section 14: the slot lets
@@ -127,10 +145,12 @@ export function useSheetGestures(gestures: SheetGestures) {
         // committed scene: the line is one undo step and the move is its own.
         pointerDown(event) {
           press = null
-          // A press is never taken: Excalidraw still selects and drags from a
-          // mark. Its message goes, as a native tooltip's does.
+          // A press is taken only for the bucket on math (section 8): otherwise
+          // Excalidraw still selects and drags from a mark. Its message goes, as
+          // a native tooltip's does.
           g().hoverTip?.(null)
-          const slot = g().slotAt?.(event.clientX, event.clientY) ?? null
+          const taken = bucketTakes(event)
+          const slot = taken ? null : (g().slotAt?.(event.clientX, event.clientY) ?? null)
           // On touch a slot shows only while its element is selected (section 4,
           // Touch): a tap on an unselected one selects the element, as a tap does.
           const slotAnchor =
@@ -141,15 +161,16 @@ export function useSheetGestures(gestures: SheetGestures) {
             ? { anchorId: slotAnchor.id, lineIndex: slot.line, x: slotAnchor.x, y: slotAnchor.y }
             : null
           const edit = g().edit()
-          if (!edit) return
+          if (!edit) return taken
           const anchor = anchorById(edit.anchorId)
           const point = toScene(event)
-          if (anchor && containsPoint(anchor, point)) {
+          if (!taken && anchor && containsPoint(anchor, point)) {
             const lineIndex = lineUnder(anchor, point)
             press = { anchorId: anchor.id, lineIndex, x: anchor.x, y: anchor.y }
           }
           g().leaveLine()
           g().focusCanvas()
+          return taken
         },
 
         click(event) {
@@ -204,9 +225,9 @@ export function useSheetGestures(gestures: SheetGestures) {
           }
           const point = toScene(event)
           // Hover reads geometry alone: the topmost element under the pointer,
-          // selected or not, while the selection tool is idle.
+          // selected or not, while a tool that selects is idle.
           const state = canvasState(api.getAppState(), api.getSceneElements())
-          const owner = state.tool === 'selection' && !state.busy ? anchorAt(g().anchors(), point) : null
+          const owner = selects(state.tool) && !state.busy ? anchorAt(g().anchors(), point) : null
           const line = owner ? lineUnder(owner, point) : TITLE_LINE
           g().hoverRow?.(owner && line !== TITLE_LINE ? { anchorId: owner.id, line } : null)
           // A problem's message (section 4, Problems): from the mark's box, in any
@@ -266,6 +287,7 @@ export function useSheetGestures(gestures: SheetGestures) {
             ...facts(event),
           })
           if (!action) return false
+          if (action.kind === 'swallow') return true
           if (action.kind === 'deselect') {
             deselectAll(api)
             return true
@@ -299,9 +321,10 @@ function canvasState(app: AppState, elements: readonly ExcalidrawElement[]): Can
   return {
     tool: app.activeTool.type,
     placing: isPlacing(app),
+    viewMode: app.viewModeEnabled === true,
     busy: Boolean(
       app.editingTextElement ||
-        app.editingLinearElement ||
+        app.selectedLinearElement?.isEditing ||
         app.newElement ||
         app.multiElement ||
         app.openMenu ||

@@ -12,6 +12,7 @@ import {
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 import { ABOVE_DRAWING_BELOW_UI_Z_INDEX, DARK_THEME_FILTER } from '../canvas/layers.ts'
 import { placingPayload, type PlacingSize } from '../canvas/placing.ts'
+import { inViewMode, watchViewMode } from '../canvas/viewMode.ts'
 import {
   isMathAnchor,
   NO_TITLE_FORMAT,
@@ -637,8 +638,11 @@ export function MathOverlay({
   const setCommentFormat = (format: CommentFormat) =>
     pressLine((text, stored) => pressCommentFormat(text, stored, format))
 
+  // Every line opens here: a double-click, Enter, the panel's Edit and moves,
+  // an insert with no line open. In View mode none opens (section 8, Preferences).
   const openLine = (anchorId: string, lineIndex: number) => {
     moveEdit({ kind: 'leave' })
+    if (inViewMode(api)) return
     const anchor = findAnchor(anchorId)
     if (anchor) changeEdit(startLineEdit(anchor.source, anchorId, lineIndex, anchor.title))
   }
@@ -755,9 +759,19 @@ export function MathOverlay({
     showTip,
     openUnit: (target) => {
       moveEdit({ kind: 'leave' })
-      setUnitEdit(target)
+      // A unit field and a plot's settings write the line: not in View mode.
+      if (!inViewMode(api)) setUnitEdit(target)
     },
   })
+
+  // View mode turned on with a line or a unit field open (Alt+R from the
+  // canvas): what was typed is committed, as any leave does, and nothing stays open.
+  const leaveForViewMode = useRef(() => {})
+  leaveForViewMode.current = () => {
+    if (editRef.current) moveEdit({ kind: 'leave' })
+    setUnitEdit(null)
+  }
+  useEffect(() => watchViewMode(api, (on) => on && leaveForViewMode.current()), [api])
 
   useAnchorSizes({
     api,

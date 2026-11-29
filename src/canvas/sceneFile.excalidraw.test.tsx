@@ -110,7 +110,7 @@ describe('serializeScene and loadScene on real Excalidraw', () => {
     const { api } = await mount()
     act(() => {
       api.updateScene({
-        elements: api.getSceneElements().map((e) => newElementWith(e, { isDeleted: true })),
+        elements: api.getSceneElementsIncludingDeleted().map((e) => newElementWith(e, { isDeleted: true })),
         captureUpdate: CaptureUpdateAction.IMMEDIATELY,
       })
     })
@@ -135,6 +135,20 @@ describe('serializeScene and loadScene on real Excalidraw', () => {
     undo()
     await waitFor(() => expect(canUndo()).toBe(false))
     expect(sourceNow()).toBe('c = 3')
+  })
+
+  // Section 8, Preferences: the grid is the file's, so it comes back with its sheet and with no other.
+  it('takes the grid from the sheet opened, a file that names none included', async () => {
+    const { api } = await mount()
+    act(() => {
+      api.updateScene({ appState: { gridModeEnabled: true }, captureUpdate: CaptureUpdateAction.NEVER })
+    })
+
+    act(() => loadScene(api, { type: 'excalidraw', version: 2, elements: [], appState: {}, files: {} }))
+    expect(api.getAppState().gridModeEnabled).toBe(false)
+
+    act(() => loadScene(api, { type: 'excalidraw', version: 2, elements: [], appState: { gridModeEnabled: true }, files: {} }))
+    expect(api.getAppState().gridModeEnabled).toBe(true)
   })
 
   it('clears the selection of the previous sheet', async () => {
@@ -178,7 +192,7 @@ describe('saveKey on real Excalidraw', () => {
 
     act(() => {
       api.updateScene({
-        elements: api.getSceneElements().map((e) => newElementWith(e, { isDeleted: true })),
+        elements: api.getSceneElementsIncludingDeleted().map((e) => newElementWith(e, { isDeleted: true })),
         captureUpdate: CaptureUpdateAction.IMMEDIATELY,
       })
     })

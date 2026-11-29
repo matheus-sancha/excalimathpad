@@ -8,6 +8,7 @@ import { createMathAnchorElements } from './canvas/mathAnchor.ts'
 import { sampleSheet } from './test/sheets.ts'
 import { linesOf, resultsOf } from './test/sheetView.ts'
 import { undoControls } from './test/excalidraw.ts'
+import { FORMAT } from './file/sheetFormat.ts'
 
 const renderApp = (props: Parameters<typeof App>[0] = {}) => {
   const files = fakeFileAccess()
@@ -68,8 +69,8 @@ describe('App', () => {
     await waitFor(() => {
       expect(container.querySelector('.excalidraw')).toBeInTheDocument()
     })
-    // The editor's own UI is up, not just an empty wrapper.
-    expect(await screen.findAllByRole('radio')).not.toHaveLength(0)
+    // The editor's own UI is up, not just an empty wrapper: its toolbar's tools (buttons since the canary).
+    await waitFor(() => expect(container.querySelectorAll('.App-toolbar button.ToolIcon')).not.toHaveLength(0))
   })
 
   it('evaluates a sheet across its elements', async () => {
@@ -281,6 +282,27 @@ describe('App', () => {
       const saved = files.disk.get('Untitled.excalimathpad')!
       expect(saved).not.toContain('#e03131')
       expect(saved).toContain('#ffffff01')
+    })
+
+    // Section 8, With a math element: a file or a paste holding one Excalidraw's
+    // shape switch converted.
+    it.each(['diamond', 'ellipse'])('puts an anchor loaded as a %s back to a rectangle, its math drawn, and the sheet stays clean', async (type) => {
+      const [converted, other] = sampleSheet()
+      const { files } = renderApp({ initialElements: [{ ...converted, type } as typeof converted, other] })
+      await ready()
+      await screen.findAllByRole('list', { name: 'Lines' })
+      expect(document.querySelectorAll('[data-anchor-id]')).toHaveLength(2)
+      expect(document.title).toBe('Untitled')
+
+      act(() => {
+        document
+          .querySelector('.excalidraw')!
+          .dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true }))
+      })
+      await waitFor(() => expect(files.saveAs).toHaveBeenCalledOnce())
+
+      const saved = files.disk.get('Untitled.excalimathpad')!
+      expect(saved).not.toContain(`"type": "${type}"`)
     })
   })
 
@@ -1101,7 +1123,7 @@ describe('App', () => {
       })
       await waitFor(() => expect(files.saveAs).toHaveBeenCalledOnce())
       const saved = JSON.parse(files.disk.get('Untitled.excalimathpad')!)
-      expect(saved.excalimathpad.format).toBe(2)
+      expect(saved.excalimathpad.format).toBe(FORMAT)
       expect(saved.excalimathpad.settings.page).toEqual({ size: 'Letter', orientation: 'landscape' })
     })
 

@@ -3,6 +3,7 @@ import { createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import App, { type SheetCommands } from '../src/App.tsx'
 import type { ThemeMemory } from '../src/canvas/theme.ts'
+import type { PreferencesMemory } from '../src/canvas/preferences.ts'
 import { DEFAULT_LANGUAGE, type LanguageMemory } from '../src/canvas/language.ts'
 import { readSheet, SHEET_EXTENSION } from '../src/file/sheetFormat.ts'
 import { MESSAGES } from '../src/file/sheetSession.ts'
@@ -47,6 +48,8 @@ export function hasLookbehind(make: (source: string) => unknown = (source) => ne
 export interface SheetMemory {
   panel: PanelMemory
   theme: ThemeMemory
+  /** Nine of ☰ → Preferences (section 8, Preferences). */
+  preferences: PreferencesMemory
   /** ☰ → Language (section 8, Language, 0.5.0). */
   language: LanguageMemory
 }
@@ -299,6 +302,7 @@ export class SheetView extends TextFileView {
           onUnwritten: () => this.requestSave(),
           pickImage: () => pickVaultImage(this.app, this.words().vault.pickImage),
           theme: this.memory.theme,
+          preferences: this.memory.preferences,
           commands: (commands) => {
             this.commands = commands
           },
@@ -306,6 +310,9 @@ export class SheetView extends TextFileView {
           // On a phone the Sheet panel is a bottom sheet (section 8, On a phone).
           phone: Platform.isPhone,
           device: Platform.isPhone ? 'phone' : Platform.isTablet ? 'tablet' : 'desktop',
+          // On a phone the pinned Excalidraw draws no toast, so the app's show as Obsidian's
+          // notice (section 8, On a phone), for as long as Excalidraw's would.
+          notify: Platform.isPhone ? (message) => new Notice(message, 6000) : undefined,
           // Print… on a computer only (section 11, Changed on 2026-11-15), in
           // the window the view is in now: a pop-out prints its own sheet.
           print: Platform.isMobile

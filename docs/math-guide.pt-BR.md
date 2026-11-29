@@ -480,6 +480,7 @@ A aba Símbolos do painel de cálculo é um conjunto de botões que digitam, no 
 - Um desenho `.excalidraw` comum também abre; seu primeiro salvamento pede um novo arquivo `.excalimathpad`, para que o desenho mantenha o seu próprio formato.
 - **A cópia de recuperação:** enquanto houver alterações não salvas, o navegador guarda uma cópia da folha inteira. Se a aba fechar antes de você salvar, a próxima abertura pergunta "Restaurar as alterações não salvas de …?", com Restaurar e Descartar.
 - Um arquivo de um Excalimathpad mais novo é recusado em vez de sobrescrito: atualize o app.
+- Uma folha salva pelo Excalimathpad 0.8.0 ou mais novo é recusada por um mais antigo, então atualize todos os dispositivos, navegador ou cofre, antes que um deles salve.
 - **Ctrl+P**, ou **Imprimir…** no menu ☰, imprime a folha inteira em páginas do tamanho definido em Configurações → Página, com o nome do arquivo, a data e o número da página no rodapé de cada uma. A caixa de diálogo do navegador mostra as páginas; escolha Salvar como PDF ali para ter um PDF. Para mover uma quebra, feche a caixa de diálogo, mova algo na folha e imprima de novo.
 
 **Num cofre do Obsidian,** uma folha é um arquivo `.excalimathpad` no cofre e se salva sozinha, como as notas.
@@ -537,6 +538,14 @@ As teclas do próprio Excalidraw para desenhar estão na sua **Ajuda** (pression
 | **Ctrl+D** | Duplica o bloco selecionado |
 | **Ctrl+S** / **Ctrl+Shift+S** / **Ctrl+O** | Salvar / Salvar como / Abrir, no navegador |
 | **Ctrl+P** | Imprimir…, no navegador |
+
+**Com as ferramentas do Excalidraw** (veja as teclas delas na sua Ajuda):
+
+- Uma **nota adesiva** (Sticky note), um traço de **desenhar para forma** (Draw to shape) e a **grade** são desenhos: ficam sob o cálculo, e o cálculo não se alinha à grade.
+- **Tab** não troca a forma de um bloco de cálculo, e o **balde** (Bucket fill) não preenche nada dentro de um: dê cor ao cálculo na aba Formato.
+- A **Seleção de laço** seleciona o cálculo como a ferramenta de seleção: com um bloco no laço, **Enter** ou um clique duplo o edita.
+- O **Modo de visualização** (☰ → Preferências, ou **Alt+R**) é só leitura para o cálculo também: nenhuma linha abre, **M** não coloca nada, renomear e Configurações ficam esmaecidos. Ler, um salto, mover, zoom e Imprimir… ainda funcionam, e ☰ → Configurações de cálculo abre o painel para lê-lo.
+- **☰ → Preferências** são lembradas neste dispositivo para toda folha, exceto o Modo de visualização e o Modo Zen, que começam desligados, e a grade, que é salva com a folha.
 
 **Por toque,** no Obsidian num celular ou tablet:
 

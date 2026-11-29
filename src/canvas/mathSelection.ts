@@ -12,7 +12,10 @@ import { onLanguage, words } from '../text/words.ts'
  */
 export type MathSelection = 'one' | 'several' | null
 
-type SelectionApi = Pick<ExcalidrawImperativeAPI, 'getSceneElements' | 'getAppState' | 'onChange'>
+type SelectionApi = Pick<
+  ExcalidrawImperativeAPI,
+  'getSceneElements' | 'getAppState' | 'onChange' | 'getEditorInterface'
+>
 
 /** `one` or `several` when the selection is only math; null when empty or mixed. */
 export function mathSelection(api: Pick<SelectionApi, 'getSceneElements' | 'getAppState'>): MathSelection {
@@ -23,8 +26,28 @@ export function mathSelection(api: Pick<SelectionApi, 'getSceneElements' | 'getA
 }
 
 /**
- * Keeps `data-math-selection` on `root` in step with the selection, and the
- * hint's texts (spec section 13, App; section 4, Touch) in `--math-hint` and
+ * Whether Excalidraw draws no hint of its own where the selection tool would
+ * show the math hint: under the lasso, its hints for a selection are left out
+ * (spec section 8, With a math element: the lasso counts as selecting). Only
+ * while Toolbar hints is on, and never on a phone, which has no hint.
+ */
+export function lassoHint(
+  api: Pick<SelectionApi, 'getAppState' | 'getEditorInterface'>,
+  selection: MathSelection,
+): boolean {
+  const { activeTool, showHints } = api.getAppState()
+  return (
+    selection === 'one' &&
+    activeTool.type === 'lasso' &&
+    showHints !== false &&
+    api.getEditorInterface().formFactor !== 'phone'
+  )
+}
+
+/**
+ * Keeps `data-math-selection` on `root` in step with the selection, and
+ * `data-math-lasso` while the lasso hint shows (`lassoHint`); the hint's
+ * texts (spec section 13, App; section 4, Touch) are in `--math-hint` and
  * `--math-hint-touch`, in the language shown (0.6.0). Returns the function
  * that stops.
  */
@@ -40,6 +63,8 @@ export function markMathSelection(api: SelectionApi, root: HTMLElement): () => v
     const selection = mathSelection(api)
     if (selection) root.dataset.mathSelection = selection
     else delete root.dataset.mathSelection
+    if (lassoHint(api, selection)) root.dataset.mathLasso = ''
+    else delete root.dataset.mathLasso
   }
   mark()
   const stop = api.onChange(mark)
@@ -47,6 +72,7 @@ export function markMathSelection(api: SelectionApi, root: HTMLElement): () => v
     stop()
     stopWords()
     delete root.dataset.mathSelection
+    delete root.dataset.mathLasso
   }
 }
 

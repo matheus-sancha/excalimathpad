@@ -9,8 +9,9 @@ touches this module, and keep it true in the pull request that changes the modul
 only code that imports `obsidian`. `main.ts` (the `Plugin`) registers the
 view for `.excalimathpad` only and keeps the panel's open state, its width
 (`sheetPanelWidth`, M4e, #198), the Formulas tab's open groups (`formulaGroups`, a list
-of group ids, spec section 8a, #373; `formulaGroupsOf` reads it), light or dark and, from 0.5.0, the language
-(`language`: `en` or `pt-BR`) in `data.json` (`loadData`/`saveData`; `SheetMemory`, anything else
+of group ids, spec section 8a, #373; `formulaGroupsOf` reads it), light or dark, from 0.5.0 the language
+(`language`: `en` or `pt-BR`) and, from the Excalidraw upgrade (#272), nine of ☰ → Preferences
+(`preferences`, kept by `cleanPreferences`) in `data.json` (`loadData`/`saveData`; `SheetMemory`, anything else
 read there dropped). The view hands App the language memory as `language`, beside `panelMemory`. It registers New sheet and `SHEET_COMMANDS` (Add math,
 Toggle Math settings, Open Math guide, and Print…, marked `computer` and skipped where
 `Platform.isMobile`), whose `checkCallback` offers each only while
@@ -32,7 +33,8 @@ The view's newer and unreadable messages are still `MESSAGES` (`src/file/sheetSe
 "Excalimathpad needs iOS 16.4 or later."), then `readSheet`; a newer or
 unreadable file shows section 13's message in the view and nothing mounts;
 otherwise it mounts `<App vault=…>` on `contentEl` with React's `createRoot`
-and unmounts on close, with `phone: Platform.isPhone` (the bottom sheet) and
+and unmounts on close, with `phone: Platform.isPhone` (the bottom sheet), `notify` on a phone only (an Obsidian
+`Notice` of 6 s, where the canary draws no toast, #273) and
 `device` (desktop, phone or tablet, for Copy details). `vault.sheet` is a
 getter that reads the view's `data` at each mount, so a sheet reloaded after
 a failure that kept nothing opens the file as last written, not as first
@@ -83,22 +85,40 @@ blocked run bundles the same file for the browser.
 CJK text. Depends on: App, file (`readSheet`, the messages), panel memory.
 
 **The build** (`esbuild.plugin.mjs`, section 12a, One source, two builds and
-Data protection). It stubs Mermaid to Excalidraw, every Excalidraw locale but
-English and, from 0.5.0, Brazilian Portuguese (`KEPT_LOCALES`; the build fails
-if it meets no `pt-BR` to keep: about 24 kB of `main.js`),
-font subsetting and math.js's help texts (`embeddedDocs.js` resolves to
-`src/math/noHelpTexts.ts`, as `vite.config.ts`'s alias does for the web; the
-build fails if it stubbed nothing; section 14, M4e, Lighter plugin);
+Data protection). It stubs Mermaid to Excalidraw, the code editor of its
+dialog (`components/TTDDialog/CodeMirrorEditor-*.js`, the one importer of
+CodeMirror: the stub throws as it loads, the case Excalidraw answers with a
+plain text box), every Excalidraw locale but English and, from 0.5.0,
+Brazilian Portuguese (`KEPT_LOCALES`; the build fails if it meets no `pt-BR`
+to keep: about 24 kB of `main.js`), font subsetting and math.js's help
+texts (`embeddedDocs.js` resolves to `src/math/noHelpTexts.ts`, as
+`vite.config.ts`'s alias does for the web; section 14, M4e, Lighter plugin);
 rewrites Excalidraw's `./fonts/…` strings to `data:` URLs (Xiaolai to
-`local:`); and in Excalidraw's own files turns `localStorage` into no
-storage, the `esm.sh` fallback into `about:blank#` and every `VITE_APP_*`
-value (service URLs, the Firebase key) into `""`. KaTeX's CSS keeps woff2
+`local:`); and in the files of every `@excalidraw/*` package
+(`inExcalidraw`: the canary keeps storage and environment values in
+`common` and `element` too) runs `neutralise` (`scripts/neutralise.mjs`,
+pure, with its test on the canary's own text): a `localStorage.getItem(…)`
+becomes `null`, a `setItem` or `removeItem` a call that does nothing, with
+or without `window.`; the `esm.sh` fallback becomes `about:blank#` and every
+`VITE_APP_*` value (service URLs, the Firebase key) `""`. Any other use of
+`localStorage` is left in the text for the audit to fail on. **`TALLY`**
+counts what each of the nine trims and rewrites found, the build prints it,
+and a zero fails the build by name, as do no fonts inlined or no path made
+`local:`. The minimap's worker is never started: it is found by
+`import.meta.url`, which one CommonJS file doesn't have. KaTeX's CSS keeps woff2
 only and loses the `@font-face` of the four families in
 `src/overlay/katexFonts.ts` (`trimKatexCss`, which throws if one has no face to
 drop); the font test (`src/overlay/katexFonts.test.tsx`) reads the same list
 and KaTeX's CSS, and the network-blocked run fails on a KaTeX class drawn in a
-family with no font. Each rewrite depends on Excalidraw 0.18.1's text; the
-audit fails an upgrade that moves it.
+family with no font. Each rewrite depends on the pinned Excalidraw's text; the
+build, by `TALLY`, or the audit fails an upgrade that moves it. **The audit**
+(`scripts/audit-plugin.mjs`) reads `scripts/plugin-allowlist.json`: `hosts`,
+`reached` (0.7.0: the Math assistant's four built-in providers, the only hosts
+reached), `elementCreation` (the marks of library code that may create a
+`<style>` or `<link>`), and `text`, the names taken out before the forbidden
+words are counted (one: `localStorageQuotaExceeded`, a message's name), each
+entry with why. `BUDGET` is set from the upgrade's build with `main` merged in
+(#269, #273).
 
 **The Math assistant's ports** (`assistant.ts`, section 12a, One source, two builds, and
 Data protection; section 14, 0.7.0, #306 and #307; [assistant](assistant.md)): the one file

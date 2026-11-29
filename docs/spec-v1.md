@@ -1533,7 +1533,10 @@ that hovers keeps hover.
   `)` is its own key.
 - **The canvas hint** for one selected math element reads "Double-tap a line, or tap Edit in
   Math settings" after a touch press, and the desktop wording again after a mouse or pen press
-  ([Selected math element](#selected-math-element)).
+  ([Selected math element](#selected-math-element)). From the Excalidraw upgrade a phone has no
+  canvas hint, for math or for anything else: Excalidraw's hint is part of its toolbar, which
+  its phone layout doesn't draw. The Format tab's own hint says the same there ("Double-tap a
+  line, or tap Edit"). A tablet and a computer keep the canvas hint.
 
 ### Selected math element
 
@@ -1545,6 +1548,12 @@ that hovers keeps hover.
 
 Actions stays whole, including Link. The panel can still cover math at the left of the
 view; that's accepted.
+
+**Where Excalidraw's panel is compact** (a tablet and a phone, from the Excalidraw upgrade):
+it is a row of buttons, and for math alone the row has no stroke or background colour; its
+style button opens Opacity alone; Duplicate and Delete stay, and Actions opens Layers and
+Actions (with Align for several). On a phone Duplicate and Delete are inside Actions, as
+Excalidraw puts them.
 
 **Anchor style is fixed, except opacity:** stroke `#868e96`, dashed, thin; background
 `#ffffff01`, solid; roughness 0; sharp corners. If paste styles, a mixed selection or a
@@ -1937,10 +1946,12 @@ app and a vault unchanged.
 - **The number is the next free one when the upgrade is released.** Formats are a plain
   sequence, and each build opens every lower format and refuses every higher one. The
   Math assistant doesn't change the file: a conversation is never saved
-  ([Math assistant](#math-assistant)).
+  ([Math assistant](#math-assistant)). **It is format 3** (#270, set against `main` by
+  #273): nothing released before it took the number.
 - A bucket fill is not a reason: it is a `line` element, which an older build keeps.
-- The example below shows format 2. In format 1 the block says `"format": 1`, there is no
-  `formats` key, and the first line's text is `D = 102.3 mm @bold`.
+- The example below shows format 3; a format 2 file is the same with `"format": 2`. In format 1
+  the block says `"format": 1`, there is no `formats` key, and the first line's text is
+  `D = 102.3 mm @bold`.
 
 ```json
 {
@@ -1950,7 +1961,7 @@ app and a vault unchanged.
   "appState": { },
   "files": { },
   "excalimathpad": {
-    "format": 2,
+    "format": 3,
     "settings": {
       "units": { "system": "si-prefixed", "custom": { "pressure": "bar" } },
       "digits": 4,
@@ -2089,7 +2100,8 @@ command and first ☰ item. There is no app bar: the chrome lives inside Excalid
   menu's last line is the [build stamp](#hosted-build), which is text, not an item. From M4d
   **Math guide** sits just above Excalidraw's Help ([Math guide](#math-guide)). From 0.5.0 a
   **Language** row sits just below Dark mode ([Language](#language)). From the Excalidraw
-  upgrade **Preferences** sits below Language ([The Excalidraw upgrade](#the-excalidraw-upgrade)).
+  upgrade **Preferences** sits below Language, and **Math settings** shows above Math guide
+  while View mode is on ([The Excalidraw upgrade](#the-excalidraw-upgrade)).
 - **File name** beside the ☰ button, with `●` while dirty.
 - **Window title:** the name without its extension, with `●` while dirty: `● pump-sizing`.
   An unsaved sheet reads `● Untitled`. While printing, the title drops the mark, so the PDF is
@@ -2256,8 +2268,12 @@ Excalidraw's Help). It is the same on the web, offline and in a vault, and makes
   Math assistant** comes last (#314), and the 600-line limit is raised by the 31 lines it adds, to
   631; it says what the assistant does and doesn't, its setup by provider and by a typed address,
   what goes with a message and "Sent with this", the whole sheet and a confidential one, the cost,
-  Stop, the chips, that the conversation isn't saved and that it isn't on a phone or a tablet. The
-  symbols release then adds **Formulas with symbols** after solve, and the 600-line limit is raised by what that
+  Stop, the chips, that the conversation isn't saved and that it isn't on a phone or a tablet.
+  **The Excalidraw upgrade** (`0.8.0`, #273) raises it by the 9 lines it adds, to 640, with no
+  section of its own: in Files and recovery, that a sheet it saves is refused by an older
+  build; in Keys and gestures, Excalidraw's new tools beside the math, Tab and the bucket doing
+  nothing on it, the lasso selecting it, View mode read-only, and which Preferences are
+  remembered. The symbols release then adds **Formulas with symbols** after solve, and the 600-line limit is raised by what that
   section adds ([section 9a](#everywhere-else)). The formula library release adds one more, **The
   Formulas tab**, after the Symbols tab, and raises the limit by what it adds
   ([section 8a](#the-math-guide-and-the-math-assistant)). Whichever of the two ships second
@@ -2278,7 +2294,7 @@ Excalidraw's Help). It is the same on the web, offline and in a vault, and makes
   test runs each against the engine in its own language: an error from math.js that isn't in
   the [known list](#13-messages) reads the same English in both guides. A CI test fails if the
   two files differ in sections, rows or Write cells, so a form added to one is added to the
-  other in the same pull request. Each stays within the 631 lines, a limit the symbols release
+  other in the same pull request. Each stays within the 640 lines, a limit the symbols release
   raises by what its section adds.
 
 ### Language
@@ -2368,8 +2384,9 @@ refused?](https://github.com/matheus-sancha/excalimathpad/issues/234) (0.5.0), a
 The app moves from Excalidraw 0.18.1 to a pinned canary build, `0.18.0-9fbeaed`, because no
 release holds the five items the testers asked for. It was `0.5.0`'s last piece and slid
 alone: it wasn't green on the day, so it ships as a beta of its own, `0.8.0`
-([The test period](#the-test-period)). Until it is merged, everything below is not built,
-and the rest of this spec describes the app on 0.18.1. What the canary was seen to do is in
+([The test period](#the-test-period)). It is built (#266 to #273, merged to `main` by #273),
+and where another section still names 0.18.1 it says what the app did before it. What the
+canary was seen to do is in
 [`docs/research/excalidraw-canary.md`](research/excalidraw-canary.md).
 
 **What it adds, in both homes.** All five show:
@@ -2421,21 +2438,34 @@ and the rest of this spec describes the app on 0.18.1. What the canary was seen 
   sheet dirty, and its math is drawn as before
   ([Selected math element](#selected-math-element)).
 - **One selected math element still shows Opacity, Layers and Actions only,** and its hint,
-  as [Selected math element](#selected-math-element) says. The canary shows the whole
-  panel until the upgrade puts this back.
+  as [Selected math element](#selected-math-element) says. The canary showed the whole
+  panel; #268 put this back.
 
 **Preferences.** ☰ → Preferences is Excalidraw's submenu, with all twelve entries: Select on
 (Wrap or Overlap), Input (Trackpad or Mouse), Tool lock, Snap to objects, Toggle grid, Zen
 mode, View mode, Minimap, Canvas & Shape properties, Arrow binding, Snap to midpoints and
 Toolbar hints. Opening ☰ leaves an open line, as any press outside it does, and what was
-typed is committed.
+typed is committed. A key on a focused entry of ☰, its Preferences or More tools reaches no
+shortcut of the canvas: only the keys a menu is worked with (Esc, Enter, Tab, Space, the
+arrows, Home, End) do anything there.
+
+- **Minimap is offered only where Excalidraw draws it:** not on a phone, whose layout has no
+  footer for the map, and not in an editor under 500 px tall. There the submenu has eleven
+  entries. Excalidraw's own rule, read while building #272.
 
 - **View mode is read-only for the math too.** Excalidraw's View mode already opens no
   line: nothing selects, and a double-click and Enter do nothing. While it is on, the
-  app's own ways to change the sheet do nothing either: Add math (M, and the Obsidian
-  command), renaming a name (the ✎ is dimmed), and the Settings tab, whose controls are
-  dimmed. The Sheet panel says so at its top ([section 13](#13-messages)). Reading is
+  app's own ways to change the sheet do nothing either: Add math (M, the More tools item
+  and the Obsidian command), renaming a name (the ✎ is dimmed), and the Settings tab, whose
+  controls are dimmed. So do the ways that open a line or write one without Excalidraw's
+  selection: a double-click on a locked math element, the Format tab's Edit, an insert from
+  the Symbols or Constants tab, a unit slot and a plot's ⚙, and, in a vault, the image
+  tool's key 9. A line or unit field open when View mode turns on is left, what was typed
+  committed. The Sheet panel says so at its top ([section 13](#13-messages)). Reading is
   whole: Variables, Problems, the Math guide, a jump, pan and zoom, and Print….
+- **☰ → Math settings** shows while View mode is on, just above Math guide: Excalidraw
+  takes away its toolbar there, More tools with it, so this is how the Sheet panel opens to
+  be read. It opens the panel, or leaves it open; it never closes it. (Chosen by Matheus.)
 - **Zen mode** changes nothing of the math: lines open, M places, and the Sheet panel and
   More tools stay.
 - **The minimap** draws a math element as a box, with no math in it. It sits over the
@@ -3178,7 +3208,8 @@ From M4d, in the plugin. The web app's chrome above is unchanged.
 From M4d, in the plugin on a phone (`Platform.isPhone`). A tablet follows the docking rule
 above, by the editor's width (1229 px until M4e).
 
-- **The Sheet panel is a bottom sheet** across the view instead of the right sidebar. While a
+- **The Sheet panel is a bottom sheet** across the view instead of the right sidebar, over
+  Excalidraw's own bottom bar. While a
   line is open it sits just above the on-screen keyboard and is short: the quick keys, the
   tab icons and a few rows of the tab, which scroll inside it. With no line open it is
   taller, about half the view. Its ✕ closes it, as Math settings does. The tab contents are
@@ -3190,6 +3221,11 @@ above, by the editor's width (1229 px until M4e).
   `_ ^ = ( ) * / , ..` then the quotes.
 - **A rename's offer** (0.5.0) is a row at the top of the bottom sheet, above the quick keys,
   and opens the sheet if it was closed ([Renaming a name](#renaming-a-name)).
+- **The app's toasts are Obsidian's notice** (from the Excalidraw upgrade, #273): the canary's
+  phone layout draws no toast, so the two the app shows on a phone, a rename's and the image
+  tool's refusal of a file over 4 MB, show as an Obsidian notice for the same 6 seconds, with
+  the same words. A tablet and a computer keep Excalidraw's toast. (Chosen by Matheus over
+  showing none, as the hint shows none, and over the app drawing its own.)
 - **No Math assistant** on a phone or a tablet through 1.0.0: the bottom sheet keeps
   six tabs ([Math assistant](#math-assistant)). From the formula library release it has seven,
   with Formulas: seven 40 px icons and ✕ fill 320 px ([section 8a](#the-formulas-tab)).
@@ -4528,13 +4564,21 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   (`legalComments: 'eof'`). No `<style>` or `<link>` is created at run time.
 - **Trims, plugin only:** Mermaid to Excalidraw, the non-English locales and font subsetting are
   stubbed; Xiaolai's paths become `local:`, so CJK text uses system fonts. Measured: 3.46 MB.
-  The web build is untrimmed. From 0.5.0 the plugin keeps one more locale, Excalidraw's
+  The web build is untrimmed. From the Excalidraw upgrade one more is stubbed: the code
+  editor of the Mermaid dialog (CodeMirror, about 300 kB), which Excalidraw loads only when
+  that dialog opens, and the plugin never opens it. The larger Mermaid to Excalidraw
+  (3.6.0) costs nothing, since all of it is stubbed. A pasted Mermaid text lands as text, as
+  before. From 0.5.0 the plugin keeps one more locale, Excalidraw's
   Brazilian Portuguese (`pt-BR`, about 22 kB on 0.18.1), for [Language](#language); every
   other locale stays stubbed. It fits `main.js`'s budget as it stands: 3,447,773 bytes with it,
   23,822 more, against 3,574,000, so the budget isn't raised (#263).
   From 0.6.0 `main.js` also carries the app's Portuguese text table and the Portuguese
   guide (about 8,200 words; an estimated 60 to 90 kB, not measured); the build prints its size against the
   budget, and a raise is made on purpose in the commit that needs it, saying by how much.
+- **A trim or a rewrite that finds nothing fails the build.** Each one names text of
+  Excalidraw's or math.js's, so the build counts what each found and stops on a zero, naming
+  it: an upgrade that moves the text is seen there, before the audit. A kept locale that
+  isn't found fails it too.
 - **The Math assistant's ports** (0.7.0): `plugin/assistant.ts` is the one file of `plugin/`
   that names a request API or Obsidian's secret storage, and `src/main.tsx` the one file of
   `src/` that names a request API ([section 14](#14-engineering-constraints)). The first
@@ -4627,7 +4671,8 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   memory (the panel's open or closed state, light or dark, from 0.5.0 the language and, from
   the Excalidraw upgrade, nine preferences) in `data.json` through `loadData`/`saveData`.
   The canary's own two uses of `localStorage` (a setting of its properties panel, and its
-  feature flags) are taken out of the plugin's bundle, as its other storage is.
+  feature flags) are taken out of the plugin's bundle, as its other storage is: in every
+  package of Excalidraw's, a read finds nothing stored and a write does nothing.
   - **`minAppVersion` stays 1.7.2.** The secret storage is used behind
     `requireApiVersion('1.11.4')`; on an older Obsidian the Math assistant's tab says it
     needs 1.11.4, and nothing is stored.
@@ -4707,7 +4752,9 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     `esm.sh`, `AIza`, `indexedDB`, `localStorage`, `new Function`, `<style>`/`<link>` creation
     outside React DOM's and Radix's own library code, or `http(s)://` host missing from a committed
     allowlist (XML namespaces, licence comments, Excalidraw's Help links and its embed patterns, each
-    with why it can't load). **From 1.0.0, a budget per file** beside that cap: the measured
+    with why it can't load). A name that holds one of those words and is no use of it passes
+    only if the allowlist gives it, with why: one does, `localStorageQuotaExceeded`, the name
+    of a message of Excalidraw's. **From 1.0.0, a budget per file** beside that cap: the measured
     size of the 1.0.0 build of `main.js` and of `styles.css`, plus about 5%, rounded up to the
     next 1,000 bytes. The two numbers are `BUDGET` in `scripts/audit-plugin.mjs`, set from the
     build that becomes 1.0.0 (#203): 3,574,000 for `main.js` (3,403,718 measured) and 584,000
@@ -4716,10 +4763,14 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     `npm run check` with, for example, `main.js is 3,512,004 bytes, over its budget of
     3,500,000. If the growth is meant, raise BUDGET and say why.` Raising a budget is allowed,
     as a deliberate line in a commit that says what was added. The Excalidraw upgrade is
-    such a commit: with only the package changed, `main.js` was 4,206,778 bytes and
+    such a commit (#269): with only the package changed, `main.js` was 4,206,778 bytes and
     `styles.css` 605,569. Both budgets are set again from the upgraded build by this
     rule, after what the plugin doesn't use is trimmed, and the 5,000,000 cap holds. The
-    allowlist gains the canary's two new embed hosts, with why neither can load.
+    allowlist gains the canary's two new embed hosts (`drive.google.com`,
+    `www.instagram.com`), with why neither can load. Set by #269 before `main` was merged
+    in (4,100,000 for `main.js`, 3,904,270 measured, and 637,000 for `styles.css`,
+    605,789), and set again by #273 from the build with `main` merged in at `0.7.1`:
+    4,436,000 for `main.js` (4,224,654 measured) and 651,000 for `styles.css` (619,068).
     **From 0.7.0** the allowlist (`scripts/plugin-allowlist.json`) has a second list,
     `reached`: exactly the four built-in providers' hosts (`api.anthropic.com`,
     `api.openai.com`, `generativelanguage.googleapis.com`, `openrouter.ai`), each saying by
@@ -4835,6 +4886,13 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     Obsidian, once with the sheet's tab in a pop-out window." Google is in it because its
     PDF goes in a shape Google's reference doesn't name.
   - "Write in the release notes which providers were tried, and which were not."
+  - From `0.8.0` (#273), two lines for the Excalidraw upgrade's hand checks
+    ([The test period](#the-test-period), Green), each kept for the next release of its
+    kind: for a release that changes Excalidraw's version, the five items, Tab, View mode,
+    the new keys against Obsidian's own and copy and paste in a pop-out, in Obsidian on the
+    work laptop; for a release that raises the file's format, the sheet refused by the
+    release before it on a second device, and the testers told to update every device
+    first. The device checklist gains the five items by touch.
   - From the formula library release, for that release and any that changes an entry or a
     figure: "The book check: every changed entry and its figure checked against the cited
     edition, its formula, form and locator" ([section 8a](#the-book-check)).
@@ -5147,7 +5205,7 @@ types math.js writes (`number or Complex`) keeps its names, with `or` as `ou`.
 | Opening with unsaved changes | `Save changes to pump-sizing.excalimathpad?` Save, Don't save, Cancel | `Salvar as alterações em pump-sizing.excalimathpad?` Salvar, Não salvar, Cancelar | M1 |
 | A save that fails | `Couldn't save pump-sizing.excalimathpad: <reason>` | `Não foi possível salvar pump-sizing.excalimathpad: <reason>` | M1 |
 | The picker or the file read fails | `Couldn't open the file: <reason>` | `Não foi possível abrir o arquivo: <reason>` | M1 |
-| Hint, one math element selected | `Double-click a line or press Enter to edit` (on touch: `Double-tap a line, or tap Edit in Math settings`, M4d) | `Clique duas vezes em uma linha ou pressione Enter para editar` (no toque: `Toque duas vezes em uma linha, ou toque em Editar em Configurações de cálculo`) | M1 |
+| Hint, one math element selected | `Double-click a line or press Enter to edit` (on touch: `Double-tap a line, or tap Edit in Math settings`, M4d; none on a phone from the Excalidraw upgrade) | `Clique duas vezes em uma linha ou pressione Enter para editar` (no toque: `Toque duas vezes em uma linha, ou toque em Editar em Configurações de cálculo`; nenhuma num celular) | M1 |
 | Browser's Print, on the web | `Use Print… from the app's menu` | `Use Imprimir… no menu do app` | M5 |
 | The pages couldn't be built (notice) | `The pages couldn't be built, so nothing was printed.` | `Não foi possível montar as páginas, então nada foi impresso.` | M5 |
 
@@ -5501,20 +5559,24 @@ Engineer's design gate. Tested on Excalidraw 0.18.1, math.js 15.2 and Chromium.
   `newElementWith(el, { customData: { ...el.customData, source } })`. A plain `{ ...el, customData }` is
   silently not recorded. Never `EVENTUALLY` or the default: afterwards later updates to that anchor drop
   off the undo stack. ([undo research](https://github.com/matheus-sancha/excalimathpad/issues/10))
-- **A change Excalidraw didn't capture comes first:** its arrow-key nudge and Link editor leave
-  the anchor's `version` ahead of its last captured copy. `updateScene` then swaps the anchor for
-  that copy before capturing, so a source write lands but adds no step, and undo can't reach it.
-  `writeAnchorSource` first parks `version` at 0 in an uncaptured update, then captures with
-  `version` one above where it was. So each write adds 2 to `version`, and it adds no step when
-  nothing was pending. This relies on how `updateScene` compares versions, which isn't public, so
-  a contract test pins it. Matheus accepted this for now on 2026-11-04.
+- **A change Excalidraw didn't capture comes first:** its arrow-key nudge and Link editor change
+  the anchor with no capture. Excalidraw's store keeps a snapshot of what undo has recorded, and the
+  next captured write of that anchor would carry the pending change along: the nudge and the line
+  as one step. `writeAnchorSource` first captures the anchor as it is, with only `version` one
+  higher, then captures the write. The store reads the higher `version` as a change and then
+  compares `versionNonce` with its snapshot's; Excalidraw gives a new nonce with every change it
+  makes, so there is a first step only when something was pending. Each write still adds 2 to
+  `version`. None of this is public, so contract tests pin it, with the control of one captured
+  write taking a nudge with it. Matheus accepted the two entries on 2026-11-04.
   ([#41](https://github.com/matheus-sancha/excalimathpad/issues/41))
-- **That comparison has to go at the next Excalidraw upgrade:** upstream's `App.tsx` no longer calls
-  `filterUncomittedElements` (checked on `master` at `7ded689ca`, 2026-11-04). In the review of
-  [PR 47](https://github.com/matheus-sancha/excalimathpad/pull/47), on the `next` build
-  `0.18.0-3c916c5`, this workaround left an extra undo entry on plain line commits, and the contract
-  tests failed. Removing it then likely means a nudge and the next line share one undo step, unless
-  upstream's new store offers something better.
+- **Until the Excalidraw upgrade** the same result came from another route: 0.18.1's `updateScene`
+  swapped an anchor whose `version` was ahead of its last captured copy for that copy, so the write
+  parked `version` at 0 first. The canary's store doesn't compare versions that way, and that route
+  left an extra undo entry on every plain line commit there (15 contract tests, #267).
+- **A chosen width is written with no capture of its own** (the upgrade, #267), while Excalidraw is
+  still finishing the resize: the resize's own capture then holds the width, so it is one step. On
+  0.18.1 that write was `NEVER`; on the canary a `NEVER` write puts the new width into the store's
+  snapshot first, and the resize leaves no step at all.
 - **Size:** `newElementWith` + `CaptureUpdateAction.NEVER`, only for anchors whose size changed by more
   than half a pixel. Snap-back must also restore `x` and `y`: the top-right handle moved `y` by 45 px.
   ([auto-size](https://github.com/matheus-sancha/excalimathpad/issues/29))
@@ -6063,41 +6125,97 @@ the six Playwright runs and the bundle audit fail. Each group below is one issue
   which draws the drawings of a printed page; `appState.editingLinearElement` is
   `selectedLinearElement?.isEditing`. The scene's saved state gains a key,
   `lockedMultiSelections`.
-- **Undo:** [Scene writes](#14-engineering-constraints) already says the version
-  comparison goes at this upgrade. 15 contract tests on undo steps fail on the canary. Every
-  rule of [section 6](#6-undo) is to hold as written; one that can't is brought back to
-  Matheus before a test is changed.
+- **Undo:** [Scene writes](#14-engineering-constraints) said the version comparison goes at
+  this upgrade, and it has (#267): 15 contract tests on undo steps failed on the canary, and
+  every rule of [section 6](#6-undo) holds again as written, by the route Scene writes now
+  describes. With real keys in Chromium, one sequence of line edits, a nudge and then a
+  line, two lines, and a chosen width gives the same states step by step on 0.4.1 and on
+  the upgrade. Ctrl+Y redoes on every system on the canary; 0.18.1 bound it on Windows only.
 - **Excalidraw's DOM,** each a contract in `src/canvas/` with its test against the installed
-  package: tools are `<button>`s with no radio, and the image tool is "Insert image" in More
-  tools, which the vault's picker takes over; More tools' own items are more, in another
-  order; the reduced panel's CSS no longer matches, so the whole panel shows; the hint's
-  markup changed, though the app's hint still shows; the docking width's four checks
-  fail; the pop-out bridge's copy and paste fail (with real keys in one window they work);
-  the view adds one listener on `document` beyond Excalidraw's; the touch run stops on a
-  phone. The z-indexes are unchanged.
-- **The plugin's bundle:** the canary's two `localStorage` uses are removed by the build;
-  CodeMirror, a new dependency that makes a `<style>` at run time, and the larger Mermaid to
-  Excalidraw are trimmed if the plugin never mounts them; the two new embed hosts go on the
-  allowlist with why they can't load; then the budgets are set from the build.
+  package, redone for the canary (#268):
+  - **The image tool** is a menu item of More tools, still `[data-testid="toolbar-image"]`;
+    the vault's takeover stops its click there and closes More tools, since Excalidraw's menu
+    no longer hears the click that would.
+  - **More tools' own items** are eight, in a new order; Web Embed and Mermaid to Excalidraw
+    still share one test id, so the plugin hides them as before.
+  - **The reduced panel:** the panel's list is `.selected-shape-actions` (it was
+    `.panelColumn`), with the same order around Opacity. The compact panel of a tablet and a
+    phone is new: its two colours are hidden, and in its opened style sections everything
+    before Opacity. jsdom applies no stylesheet, so the touch run holds the compact one.
+  - **The hint** keeps its one span, with Excalidraw's keys now in `<kbd>`; a phone has none.
+  - **The docking width** is read by Excalidraw only on a `resize` now, not when the prop
+    changes: `SheetCanvas` sends one, on the view's window and the code's, each time a new
+    width crosses the docking width, and at no other time.
+  - **Copy** is written into the clipboard event itself and the event stopped (0.18.1 wrote
+    with the Clipboard API); **paste** reads the event's `items`. The pop-out bridge needs no
+    change: its copy of the event carries the same data and passes the stop back. With the
+    bridge off, a drag, a placing click and a paste still fail in a pop-out, so it stays.
+  - **A menu of Excalidraw's adds a `keydown` on the document** each time it mounts and takes
+    it off when it goes; the no-global-listener contract counts the listeners left standing,
+    not every add, so a remount isn't one.
+  - **The phone's bottom bar** has a layer of its own (`--zIndex-ui-bottom`, 60), above where
+    the bottom sheet was: the sheet sits one above that variable, under Excalidraw's menus and
+    dialogs.
+  - **Excalidraw's own behaviour that the contracts state:** a click on a locked element
+    selects nothing, what lies under it included (0.18.1 selected what lay under it), and
+    Esc deselects by itself. A locked math element still edits on a double-click, and the
+    second Esc is still the app's own write, which is no undo step.
+  - The z-indexes of the canvas, the overlay and the UI are unchanged.
+  - **The trails** of the laser pointer, the lasso, draw to shape and the eraser are drawn on
+    a layer Excalidraw fixes at the window's corner, in window coordinates. Inside an Obsidian
+    tab, whose box makes that layer's corner its own, each trail was drawn the tab's distance
+    from the pointer (found in #271's check by hand). The app places the layer by the
+    canvas's own position, so a trail is drawn at the pointer in both homes.
+- **The plugin's bundle** (#269): the audit failed on six counts and passes again.
+  - **Storage:** the canary keeps its storage code in a package of its own
+    (`@excalidraw/common`), which the build's rewrite didn't reach. The rewrite now covers
+    every package of Excalidraw's. The fourth count was a message's name, which the
+    allowlist gives.
+  - **CodeMirror,** a new dependency that makes a `<style>` at run time, is only the editor
+    of the Mermaid dialog, so it is stubbed, and no `<style>` site is left. Mermaid to
+    Excalidraw was stubbed whole already.
+  - **The size:** of the 803 kB `main.js` gained, 296 kB was CodeMirror and the rest is
+    Excalidraw's own editor, now in four packages; the fonts are the same 21. Budgets:
+    [section 12a](#data-protection).
+  - **No worker:** the canary's minimap can draw in a worker, found by the address of its
+    own file. One bundled file has none, so the minimap draws on the main thread. In
+    Chromium, with the minimap on and an arrow drawn from a rectangle, the built plugin
+    called no browser storage, started no worker and added no `<style>`.
 - **The format rise** is one constant and one migration step that changes no data, so the
   number can be set on the day the branch merges.
 - **Gestures taken before Excalidraw,** in the capture phase, as the others are: Tab's
-  `keydown` while a math element is selected; a press with the bucket tool on a point a
-  math element owns, by the same ownership rule a double-click uses. The lasso is one more
-  tool for which the selection's gestures and the hint hold. Each has the control of what
-  Excalidraw does without the app.
+  `keydown` while a math element is selected (Shift+Tab too, which switches the other way);
+  a press with the bucket tool on a point a math element owns, by the same ownership rule a
+  double-click uses. Excalidraw's hit test isn't public and reads a transparent shape by its
+  stroke, where the bucket fills its inside, so a drawing on top keeps the press when the
+  point is inside it: a box, a diamond, an ellipse or a closed line, read from its shape.
+  The lasso is one more tool for which the selection's gestures and the hint hold, except
+  Esc, which Excalidraw's own lasso already answers by going back to the selection tool.
+  Under the lasso Excalidraw draws no hint for a selection, so the app draws the hint for
+  one math element in its place. Each has the control of what Excalidraw does without the
+  app.
 - **An anchor's type is restored with its style:** in the same write, from `onChange`, with
   `NEVER` and `keepClean`, so it adds no undo step and leaves a clean sheet clean. The app
   reads an element as an anchor by its kind, so a converted one is found and put back.
 - **View mode** is read from Excalidraw's own state (`viewModeEnabled`). Every way the app
   writes the scene or the sheet's settings checks it; the list is made before it is built,
-  and a writer found beyond the spec's is stopped and added to the spec.
+  and a writer found beyond the spec's is stopped and added to the spec. The list (#272):
+  a line commit, a title and its format, a removal of an emptied element, the panel's
+  formats and Rules, an insert, a unit field and a plot's settings all start by opening a
+  line or a unit field, so the overlay opens none in View mode; Add math is stopped where
+  every route to it starts placing; the vault's image picker and the Settings tab check it
+  themselves. Size and style writes still run: they change nothing a user wrote, and keep
+  the sheet clean. Renaming isn't on the upgrade's branch yet; the merge (#273) stops it.
+- **A sheet's saved app state comes from its own file only.** Opening a sheet whose file
+  names no grid leaves the grid off, whatever the sheet before had: a key the file lacks is
+  Excalidraw's default, not the previous sheet's.
 - **The preferences' memory** is a port beside the theme's and the language's, so the
   plugin's bundle names no browser storage. The nine values are given to Excalidraw at
-  start, and read back from its state as they change. Seven were read from the canary's
-  state (`boxSelectionMode`, `inputDevice`, `objectsSnapModeEnabled`, `minimapEnabled`,
-  `bindingPreference`, `isMidpointSnappingEnabled`, `showHints`); where Tool lock and Canvas
-  & Shape properties are held was not.
+  start, and read back from its state as they change: `boxSelectionMode`, `inputDevice`,
+  `objectsSnapModeEnabled`, `minimapEnabled`, `bindingPreference`,
+  `isMidpointSnappingEnabled`, `showHints`, and Tool lock in `activeTool.locked` and Canvas &
+  Shape properties in `stats.open`, where the canary's own entries read them. Excalidraw
+  turns Snap to objects off when the grid goes on; the memory keeps what it was left at.
 - **The probes become checks.** What the run saw by hand is in the Playwright runs
   afterwards: a sticky note saved and reopened, Tab twice on a math element, the bucket
   inside one, the lasso and Enter, M in View mode, and the preferences after a restart. So
@@ -6541,7 +6659,7 @@ by Matheus, and each answered with the next. From `0.8.0` the plan is the map
 | `0.6.x` | Fixes to `0.6.0`; nothing slid from it, as #292 and the Portuguese Math guide were merged on the day | During week 3 | Counted in the week it ships |
 | `0.7.0` | The [Math assistant](#math-assistant)'s first slice, in both homes on a computer: the base (provider, key, the network rule and its checks) and the chat that reads the sheet and answers, on the map [Spec for 0.7.0: the Math assistant](https://github.com/matheus-sancha/excalimathpad/issues/238) ([its issue order](#the-test-period) below, #306 to #314), built on the text tables from its first issue, so its text is in both languages. Its last issue (#314) removes the switch that kept it out of `0.6.0` | 2026-11-29, the day `0.6.0` was, as `0.7.1` (changed on 2026-11-29; it was due by Sunday 2026-12-06) | Week 3, 2026-11-30 to 2026-12-06, shared with `0.6.0`'s Portuguese; then week 4, 2026-12-07 to 2026-12-13, its own |
 | `0.7.x` | What slid from `0.7.0`, and fixes | From week 4 | Counted in the week it ships |
-| `0.8.0` | [The Excalidraw upgrade](#the-excalidraw-upgrade), #270 to #273 left ([its issue order](#the-test-period) below) | Due by Sunday 2026-12-13 | 2026-12-14 to 2026-12-20 |
+| `0.8.0` | [The Excalidraw upgrade](#the-excalidraw-upgrade), #266 to #273 ([its issue order](#the-test-period) below): its branch, with `main` merged in at `0.7.1`, is merged to `main` by #273 and released as `0.8.0` | Due by Sunday 2026-12-13 | 2026-12-14 to 2026-12-20 |
 | `0.9.0` | The Math assistant's second slice, **proposals** the user accepts ([Proposals](#math-assistant), [their issue order](#the-test-period) below, #317 to #322) | Due by Sunday 2026-12-20 | 2026-12-21 to 2026-12-27 |
 | `0.10.0` | The third slice, **attachments**, an image or a PDF with a message ([Attachments](#math-assistant), [their issue order](#the-test-period) below, #326 to #330) | Due by Sunday 2026-12-27 | 2026-12-28 to 2027-01-10 |
 | `0.11.0` | [Formulas with symbols](#9a-formulas-with-symbols), #399 to #409 | Due by Sunday 2027-01-10 | 2027-01-11 to 2027-01-24 |
@@ -6674,7 +6792,13 @@ The file's format rises in whichever release that is ([section 7](#the-file)). I
 2026-12-13, the first after the Math assistant: the formula library's placing, Export and M6 build
 on the canary, and every week it waits adds to the eighth issue's merge, which on 2026-11-28 is 114
 commits behind `main` and carries the assistant, the Formulas tab and the symbols bridge across. Its
-green is unchanged.
+green is unchanged. **Merged** (#273, 2026-11-29): `main` came in at `0.7.1`, 141 commits (rename,
+Language, 0.6.0's Portuguese, the Math assistant, the Formulas tab and the symbols bridge), onto
+the canary. The format stayed 3: nothing on `main` had taken a number since 2. What `main` built on
+0.18.1 needed only its tests' reading of Excalidraw's DOM changed (a tool is a button, the image tool
+is in More tools); View mode's line and ☰'s Math settings joined the text tables, and Add math's
+refusal in View mode moved to the one door every payload goes through (`startPlacing`), so the
+formula library's Place on sheet will be refused there too. The budgets are set from the merged build ([section 12a](#data-protection)).
 
 
 **0.6.0's issue order** (added on 2026-11-21, on the map
@@ -7026,18 +7150,7 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
 
 **The Excalidraw upgrade**
 
-- Whether the canary converts a shape by a route other than Tab (a menu item, a command, a
-  paste of a converted element): the restore of an anchor's type covers them, but which
-  exist wasn't read.
-- Every way the app writes the scene or the sheet's settings, each tried in View mode. The
-  run saw M place a math element there; a Settings change was tried and not established.
-- Where Tool lock and Canvas & Shape properties keep their state, and whether each of the
-  nine preferences can be given to Excalidraw at start.
 - What Zen mode hides, with a line open and with the Sheet panel docked.
-- Whether CodeMirror and Mermaid to Excalidraw 3.6.0 can be trimmed from the plugin, and the
-  two sizes afterwards.
-- Why the 15 undo tests fail, beyond their messages, and whether a nudge and the next line
-  can still be two steps.
 - A sticky note and a fill on a printed page.
 - Under Português, that an empty text shows in English on screen: read from the package only.
 - In Obsidian, by hand: the new keys against Obsidian's own; copy and paste in a real
@@ -7376,7 +7489,8 @@ Each section above ends with its own tickets.
 - 2026-11-21, [sections 8](#the-excalidraw-upgrade), [7](#the-file), [4](#gestures) and
   [12a](#12a-obsidian-plugin) (the Excalidraw upgrade, from the map
   [Spec for 0.5.0, from the first test week's feedback](https://github.com/matheus-sancha/excalimathpad/issues/230)).
-  Not built until its branch is merged. Agreed rules that change, each chosen by Matheus:
+  Built on its branch and merged to `main` by #273, for `0.8.0`. Agreed rules that change,
+  each chosen by Matheus:
   - **Excalidraw is a pinned canary, not a release.** `^0.18.1` becomes the exact
     `0.18.0-9fbeaed`, so an upgrade is no longer `npm update` (ADR 0001).
   - **The file's format rises for every sheet,** to the next free number. Until now a format
@@ -7390,6 +7504,12 @@ Each section above ends with its own tickets.
   - **The plugin's memory gains nine preferences,** and both budgets are set again from the
     upgraded build.
   - **The image tool is in More tools,** not the toolbar: Excalidraw's own change.
+  - **A phone has no canvas hint** for a selected math element (#268): Excalidraw's phone
+    layout no longer draws a hint. Chosen by Matheus over the app drawing its own; the Format
+    tab's hint says the same there.
+  - **On a phone the app's toasts are Obsidian's notice** (#273, found merging `main`):
+    Excalidraw's phone layout draws no toast either, so a rename's toast and the image tool's
+    refusal show as a notice. Chosen by Matheus over showing none and over the app's own toast.
 
   Read by the session where the tickets were silent, **for Matheus to confirm on the pull
   request:**
@@ -7406,6 +7526,8 @@ Each section above ends with its own tickets.
   - Sticky note, Draw to shape and Bucket fill show in English under Português.
   - Preferences sits below Language in ☰; the grid is not aligned with math; a change of
     preference is no undo step and, the grid apart, never makes a sheet dirty.
+  - On a phone, and in an editor under 500 px tall, Preferences has eleven entries, not
+    twelve: Excalidraw offers no Minimap where it draws none (found building #272).
   - The upgrade's branch is `excalidraw-upgrade`, it starts beside 0.5.0's issues and not
     after them, and "green" is `npm run check` on its pull request plus the hand checks of
     section 16.
