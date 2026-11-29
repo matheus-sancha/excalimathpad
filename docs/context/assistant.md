@@ -76,18 +76,10 @@ text, comments included: so **a comment in `src/` can't spell the browser's requ
 function's name** either, outside `src/main.tsx`. `plugin/test/` is left out of the check.
 The plugin passes no ports when `Platform.isMobile` is true.
 
-**The switch** (section 14, Off until it is proved; section 12a, Releases). It is the
-`assistant` entry of `featureSwitches.ts`, at the repository root, which both builds read
-(`vite.config.ts`, `esbuild.plugin.mjs`) to define the constant `__ASSISTANT__` (typed in
-`src/buildStamp.d.ts`): **off in a release build** (`vite build`, the plugin's build, so CI and
-the Release button) **until 0.7.0's last issue (#314) removes it,** on in dev and the tests,
-and `EXCALIMATHPAD_ASSISTANT=on` or `off` decides in any build (#420; #312 had it on in every
-build). Each home passes the ports only when it is true, and the plugin only on a computer.
-CI's build is the release form, so the panel and blocked runs check there is no tab and no
-item, and the assistant run builds both homes again with the switch on, into `dist-assistant/`,
-audits that plugin and walks its passes there. **App never reads the constant:** it shows the
-assistant where it is handed ports (a fake `assistant` prop in the tests; `SheetView`'s
-`assistant` option, `false` for a build with the switch off, in
+**On in every build** since 0.7.0 (#314, which removed the switch #420 had added). The web
+home always passes the ports, and the plugin passes them on a computer only. **App never reads a
+switch:** it shows the assistant where it is handed ports (a fake `assistant` prop in the tests;
+`SheetView`'s `assistant` option, `false` to see a tab without it, in
 `plugin/test/assistant.test.ts`).
 
 **The tab** (`AssistantTab.tsx`). App fills the Sheet panel's `assistant` slot with it,
@@ -242,16 +234,16 @@ list's number or a fence's first backticks waits, and so does a tail that may ye
 a link, a `*` run, a `\` or a `!`; an unclosed bold or inline code runs to the end.
 `markdown.test.ts` cuts an answer at every character and holds that each block drawn is the
 whole answer's, character by character as drawn. **`AnswerText.tsx`** draws the parts as text
-in the chat's own elements, a code block with its mark and a Copy on each line with text
-(the button's own window's clipboard; "Copied" for 1.5 s); `AnswerText.test.tsx` is the
+in the chat's own elements, a code block with its mark and one Copy for its lines (#313: a
+paste of several lines becomes lines; none for a block of blank lines; the button's own
+window's clipboard; "Copied" for 1.5 s); `AnswerText.test.tsx` is the
 hostile answers. **The chips** (`chips.ts`): `chipOf(map, label, now, words)` gives `{ state,
 name, to }` or `null` for plain text (no map, or a label in none); a line in the panel's words
 (`panel.line`), an element by its name now or, gone, as sent; a text by `firstWords` (four
 words, 32 characters). `Chat.tsx`'s `ChipView` draws it: a button that calls `sheet.jump`, or
 `<s>` when gone. An answer reads its labels against the `SentWith` of the message before it.
 **Sent with this** (`SentWithView`) opens the sent listing in a `<pre>`, with its heading and
-last line; an empty sheet's is a plain line. When the paste of several lines (#313) is in
-`main`, a code block has one Copy.
+last line; an empty sheet's is a plain line.
 
 **What goes with every Send.** `instructions.ts` holds the instructions, the spec's text word
 for word, which `instructions.test.ts` reads from the spec. The Math guide goes as a **second

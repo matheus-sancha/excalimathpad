@@ -1,6 +1,6 @@
 # Excalimathpad
 
-Open and edit .excalimathpad calc sheets: an Excalidraw whiteboard with live, unit-aware math that recalculates as you edit. Works fully offline; makes no network requests.
+Open and edit .excalimathpad calc sheets: an Excalidraw whiteboard with live, unit-aware math that recalculates as you edit. Works offline. An optional Math assistant uses your own AI key and sends only when you press Send.
 
 <p align="center">
   <img src=".github/assets/obsidian.png" alt="A calc sheet in an Obsidian tab: math elements with typeset lines, results and units beside a pump curve plot, and the Sheet panel listing every variable with its value" width="900">
@@ -34,8 +34,6 @@ Every line form, unit, setting, key and message is in the **[Math guide](docs/ma
 Two complete worked examples are the [pump-sizing sheet](docs/acceptance/pump-sizing.md), with a table, a plot and a solve, and the [true-position sheet](docs/acceptance/true-position.md), a hole's position tolerance with a pass or fail and its point drawn in the tolerance circle.
 
 ## Privacy
-
-The Math assistant comes with `0.7.0`. Until then a release has none: the plugin makes no network requests, and the web app sends your sheets nowhere. What follows about the assistant is what it does from `0.7.0`.
 
 **In Obsidian:**
 

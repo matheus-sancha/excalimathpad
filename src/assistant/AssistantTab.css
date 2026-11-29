@@ -300,8 +300,8 @@
   cursor: default;
 }
 
-/* Suggested lines: the mark, then each line as source with its Copy. A long line scrolls
-   sideways inside its own row; the Copy stays beside it. */
+/* Suggested lines: the mark and the block's one Copy, then the lines as source. A long
+   line scrolls the block's source sideways; the Copy stays above it. */
 .assistant-code {
   display: grid;
   gap: 2px;
@@ -312,20 +312,21 @@
   background: var(--color-surface-low, #f1f3f5);
 }
 
+.assistant-code__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+}
+
 .assistant-code__mark {
   font-size: 11px;
   color: var(--color-gray-50, #868e96);
 }
 
-.assistant-code__line {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-}
-
 .assistant-code__source {
-  flex: 1 1 auto;
+  display: block;
   min-width: 0;
   overflow-x: auto;
   font-family: var(--ui-font-mono, ui-monospace, monospace);

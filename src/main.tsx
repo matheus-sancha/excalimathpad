@@ -29,9 +29,10 @@ const storage = () => {
 }
 const panelMemory = storagePanelMemory(storage)
 const language = storageLanguageMemory(storage)
-const assistant: AssistantPorts | undefined = __ASSISTANT__
-  ? { request: (address, init) => window.fetch(address, init), store: storageSetupStore(() => window.localStorage) }
-  : undefined
+const assistant: AssistantPorts = {
+  request: (address, init) => window.fetch(address, init),
+  store: storageSetupStore(() => window.localStorage),
+}
 
 createRoot(window.document.getElementById('root')!).render(
   <StrictMode>

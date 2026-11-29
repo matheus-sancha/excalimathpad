@@ -938,7 +938,7 @@ function's definition show none. Hover is screen-only.
   scrolls sideways by the follow rule (0.2.1,
   [#191](https://github.com/matheus-sancha/excalimathpad/issues/191)). ↑ and ↓ move between
   the field's rows and leave the line only from its first or last row. Enter still splits the
-  line; a pasted newline becomes a space (until 0.7.0's paste of several lines, below). Typing
+  line; a paste of several lines becomes lines (0.7.0, below). Typing
   in a Format tab field doesn't move the view.
   - **The field shares the wrap width with the rest of its row:** the gutter, the padding and
     the result and note columns, as wide as they are when the line opens. So the element, not
@@ -959,17 +959,24 @@ function's definition show none. Hover is screen-only.
     whole field.
   - **The title's field never wraps** ([Title format](#title-format)). A newline dropped into
     the field, like a pasted one, becomes a space.
-- **A paste of several lines becomes lines** (0.7.0, its own issue, so that a block of
-  [suggested lines](#math-assistant) is one Copy and one paste; it needs no assistant). Text
-  pasted into a line's field with a newline in it never joins the open line's text:
+- **A paste of several lines becomes lines** (0.7.0, [#313](https://github.com/matheus-sancha/excalimathpad/issues/313),
+  so that a block of [suggested lines](#math-assistant) is one Copy and one paste; it needs no
+  assistant). Text pasted into a line's field with a newline in it never joins the open line's
+  text:
   - **Whole lines only.** If the open line is blank (no text, or spaces), the pasted lines
-    take its place: the first goes on it, the rest below. If it has text, that text is left
-    whole and the pasted lines are inserted below it, wherever the caret is.
-  - The edit ends on the last pasted line, with the caret at its end.
-  - The whole paste is one line commit and one undo step.
-  - A final newline in the clipboard adds no line. Blank lines inside are kept. A clause
-    typed in a pasted line is read as typed, and the new lines start with no stored format.
-  - A paste with no newline is as before, at the caret.
+    take its place: the first goes on it, the rest below, and a stored format the blank line
+    had goes with it. If it has text, that text is left whole and the pasted lines are
+    inserted below it, wherever the caret is or whatever is selected.
+  - The edit ends on the last pasted line, with the caret at its end, and the view follows it
+    by the follow rule above.
+  - The whole paste is one line commit and one undo step: the open line, committed as typed,
+    and the pasted lines in one write. A nudge or a Link edit before it is still its own step
+    (section 6). It makes no [offer to rename](#renaming-a-name): it isn't one
+    line's edit.
+  - A final newline in the clipboard adds no line. Blank lines inside are kept. `\r\n` is one
+    newline. A clause typed in a pasted line is read as typed and moves into that line's stored
+    format at the commit, as a typed line's does; the new lines start with no stored format.
+  - A paste with no newline is as before, at the caret, and the field's own Ctrl+Z takes it back.
   - The title, a rule's condition field and the panel's fields keep "becomes a space".
 - A **single click on another line** of the element moves the edit there.
 - **Formatting** is done in the [Format tab](#format-tab), which opens when an edit starts
@@ -1448,8 +1455,8 @@ As built (#261):
 - **Which commits make it.** The ones that leave a line as one line's edit: ↑ / ↓, a click
   on another line or outside, Esc, starting a drag, and Enter at the end of the line. No
   offer comes from a commit that can't change a name or isn't one line's edit: the unit
-  slot, a Format tab press, the plot popover, an Enter inside the text (a split in two) and
-  a join (Backspace at the start).
+  slot, a Format tab press, the plot popover, an Enter inside the text (a split in two), a
+  join (Backspace at the start) and a paste of several lines (0.7.0).
 - **The card's Rename leaves the open line first.** It ends the open edit as a click on the
   canvas does: that line is committed as its own undo step, then the rename is written as
   its own step, and no line is open afterwards.
@@ -2245,8 +2252,12 @@ Excalidraw's Help). It is the same on the web, offline and in a vault, and makes
   order: a first sheet; lines and names; units; numbers and constants; functions; checks
   and conditions; solve; ranges and lists; tables; plots; comments and notes; formatting;
   the Symbols tab; the Sheet panel; files and recovery; keys and gestures (saying that
-  Excalidraw's Help lists the drawing keys); common messages. From the symbols release it has
-  18: **Formulas with symbols** comes after solve, and the 600-line limit is raised by what that
+  Excalidraw's Help lists the drawing keys); common messages. **From `0.7.0` it has 18:** **The
+  Math assistant** comes last (#314), and the 600-line limit is raised by the 31 lines it adds, to
+  631; it says what the assistant does and doesn't, its setup by provider and by a typed address,
+  what goes with a message and "Sent with this", the whole sheet and a confidential one, the cost,
+  Stop, the chips, that the conversation isn't saved and that it isn't on a phone or a tablet. The
+  symbols release then adds **Formulas with symbols** after solve, and the 600-line limit is raised by what that
   section adds ([section 9a](#everywhere-else)). The formula library release adds one more, **The
   Formulas tab**, after the Symbols tab, and raises the limit by what it adds
   ([section 8a](#the-math-guide-and-the-math-assistant)). Whichever of the two ships second
@@ -2260,14 +2271,14 @@ Excalidraw's Help). It is the same on the web, offline and in a vault, and makes
 - The dialog closes on Esc, ✕ or a click outside, and is as wide as the view allows up to
   about 760 px.
 - **Two files, one shape** (0.6.0): `docs/math-guide.pt-BR.md` is the guide in Português, with
-  the same sections (17; 18 from the symbols release) in the same order and the same Write cells, row for row and character
+  the same sections (18 from `0.7.0`) in the same order and the same Write cells, row for row and character
   for character: only the titles, the prose, the Notes and the Shows cells that hold the app's
   words are translated. ☰ → Math guide (Guia de cálculo) opens the one for the language shown,
   and a language chosen while it is open changes it at once. Both builds carry both, and the
   test runs each against the engine in its own language: an error from math.js that isn't in
   the [known list](#13-messages) reads the same English in both guides. A CI test fails if the
   two files differ in sections, rows or Write cells, so a form added to one is added to the
-  other in the same pull request. Each stays within the 600 lines, a limit the symbols release
+  other in the same pull request. Each stays within the 631 lines, a limit the symbols release
   raises by what its section adds.
 
 ### Language
@@ -2741,10 +2752,10 @@ for that release ([section 8a](#the-math-guide-and-the-math-assistant)).
   element with no flash, and the chip says "changed". The element is gone: the chip is
   struck through and does nothing. A label that is in no map (the model made it up) shows as
   plain text.
-- **Suggested lines** show as source in a code block marked "not run by the app". Until
-  [the paste of several lines](#while-editing-a-line) ships, each line of the block has its
-  own **Copy**; in the release that brings the paste, the block has one Copy. A Copy says
-  "Copied" for a moment; where the clipboard refuses, the line stays there to select.
+- **Suggested lines** show as source in a code block marked "not run by the app", with one
+  **Copy** for the block, since [a paste of several lines](#while-editing-a-line) becomes lines
+  (#313). It copies the lines as written, blank lines too; a block of blank lines has none. A
+  Copy says "Copied" for a moment; where the clipboard refuses, the block stays there to select.
 - **An answer draws as it arrives,** and nothing in it turns into something else as the
   rest comes: a label, a link or a list's number waits until it is whole, and a bold or
   inline code not yet closed shows as such.
@@ -4797,9 +4808,9 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   `main` shows testers nothing half-built. The switch is on in dev and in the tests, and an
   environment variable turns it on in any build. The Playwright runs check the form the build was
   made in: in CI that is the release form, so a switch left on fails the run. The switches are
-  listed in `featureSwitches.ts`: the Math assistant ([section 8](#math-assistant), until #314
-  ships it in `0.7.0`; #420) and the formula library ([section 8a](#8a-formula-library)) now,
-  and each later feature as its first ticket merges.
+  listed in `featureSwitches.ts`: the formula library ([section 8a](#8a-formula-library)) now,
+  and each later feature as its first ticket merges. The Math assistant had one from #420 until
+  #314 shipped it in `0.7.0`.
 - **Before Publish,** Matheus ticks the draft's checklist, kept also in `CONTRIBUTING.md`: install
   the three files in a test vault (by hand or with BRAT), open a sheet, type a line and see its
   result, close and reopen, repeat on one phone or tablet, and (M4e) run the odd-values probe
@@ -5643,7 +5654,7 @@ Evidence: [`excalidraw-gestures.md`](research/excalidraw-gestures.md).
 | Two taps reach the app first | Two touches within 300 ms that the app takes never reach Excalidraw: no editor, no label (control: left, Excalidraw opens its editor); a tap's click is its release; and, by touch in Chromium at a phone and a tablet, as Android and as iOS, a double tap on a selected element's line opens it while a drawing on top keeps Excalidraw's | #147, `canvasEvents.excalidraw.test.tsx` and `scripts/touch-run.mjs` (`npm run test:touch`, in CI) |
 | Hidden items in the plugin | Web Embed, Mermaid, Browse libraries and Copy as SVG aren't in their menus, and Ctrl+/ and Ctrl+Shift+P open no palette | #137, `vaultItems.excalidraw.test.tsx` (the selectors pick exactly those items, and `SheetCanvas.css` hides them; jsdom applies no CSS) |
 | Excalidraw answers Ctrl+P and Ctrl+Shift+E | Confined, Ctrl+P that Obsidian took shows no toast and Ctrl+Shift+E opens no export (controls: unconfined, both do) | #137, `vaultItems.excalidraw.test.tsx` |
-| Excalidraw listens on the code's window in a pop-out | In a pop-out tab, and one moved there, a drag moves, M and a click place, `?` opens Help there and Esc removes it, a paste adds text and a copy writes the element (control: the main window's tab) | #137, `scripts/popout-run.mjs` (`npm run test:popout`, in CI) |
+| Excalidraw listens on the code's window in a pop-out | In a pop-out tab, and one moved there, a drag moves, M and a click place, `?` opens Help there and Esc removes it, a paste adds text, a paste of several lines into a placed element's line becomes lines (0.7.0), and a copy writes the element (control: the main window's tab) | #137, `scripts/popout-run.mjs` (`npm run test:popout`, in CI) |
 
 **File:** serialize with `serializeAsJSON(…, "local")`, then add the block. Excalidraw's own Ctrl+S and Ctrl+O
 must be taken over, because its save drops the block. `UIOptions.canvasActions` turns off `loadScene`,
@@ -5816,7 +5827,14 @@ Evidence: [`obsidian-plugin.md`](research/obsidian-plugin.md).
   a field has no box for its caret. The field stays uncontrolled: its value is set from code
   only when a newline got in by a drop. jsdom lays nothing out, so the follow run holds this
   in Chromium at 1280 px and 880 px: the rows, the wrap width, ↑ and ↓, the suggestion list,
-  a pasted newline and the field's own Ctrl+Z.
+  a paste of one line and the field's own Ctrl+Z.
+- **A paste of several lines is a line move** (0.7.0, #313): the line's field reads the
+  clipboard's text (`pastedLines`, `src/overlay/lineEdit.ts`) and, when it holds a newline,
+  hands the edit a `paste` move instead of letting the browser type it, so `applyLineMove`
+  writes the open line and the pasted lines in the one write every line commit makes (ADR
+  0002). The title's field keeps typing a space. The follow run pastes with real keys and the
+  real clipboard (copied by a real Ctrl+C from a field of the page) in the built plugin and the
+  built web app, and the pop-out run in a pop-out window.
 - **A rule's condition field keeps the line open** (M4e, #197,
   `src/panel/ConditionField.tsx`, `RulesList.tsx`). Three things hold it:
   - The line's field and each condition field carry one mark (`data-line-field`, `LINE_FIELD`
@@ -6124,9 +6142,9 @@ working key while this was specified.
   build from 2026-11-28 (#420),** so `0.6.0`, cut from `main`, ships without 0.7.0's chat: the
   switch is one of the unfinished features' switches ([section 12a](#releases)), off in a release
   build and on in dev and the tests, and `EXCALIMATHPAD_ASSISTANT=on` turns it on in any build.
-  The assistant run builds that form itself when the build it finds has it off. `0.7.0`'s last
-  issue (#314) removes the switch, with the README's Privacy section and the description of
-  [Listing](#listing).
+  **Removed by `0.7.0`'s last issue (#314):** the assistant is on in every build, the web home
+  always passes the ports and the plugin passes them on a computer, with the README's Privacy
+  section and the description of [Listing](#listing) put back.
 - **A source test** (beside `plugin/test/boundary.test.ts`, which already reads every file
   in `src/`) fails when `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource` or
   `sendBeacon` is named in `src/` anywhere but `src/main.tsx`, or when `fetch` or
@@ -6521,7 +6539,7 @@ by Matheus, and each answered with the next. From `0.8.0` the plan is the map
 | `0.5.0` | Week 1's ideas: [renaming a name](#renaming-a-name), the form and the offer (#260 to #262), and [Language](#language) for Excalidraw's own text (#263), on Excalidraw 0.18.1. [The Excalidraw upgrade](#the-excalidraw-upgrade) wasn't green on the day (#270 to #273 open) and slid | 2026-11-21 | Week 2, 2026-11-23 to 2026-11-29 |
 | `0.6.0` | The app's own text in Português (Brasil), in both homes, on the map [Spec for 0.6.0: Excalimathpad's own text in Português (Brasil)](https://github.com/matheus-sancha/excalimathpad/issues/284): [Language](#language) for the app's text, the messages in both languages and the Portuguese Math guide ([its issue order](#the-test-period) below), #290 to #296. The Math assistant is off in its build ([#420](https://github.com/matheus-sancha/excalimathpad/issues/420)) | 2026-11-29 | Week 3, 2026-11-30 to 2026-12-06: the testers judge the Portuguese |
 | `0.6.x` | Fixes to `0.6.0`; nothing slid from it, as #292 and the Portuguese Math guide were merged on the day | During week 3 | Counted in the week it ships |
-| `0.7.0` | The [Math assistant](#math-assistant)'s first slice, in both homes on a computer: the base (provider, key, the network rule and its checks) and the chat that reads the sheet and answers, on the map [Spec for 0.7.0: the Math assistant](https://github.com/matheus-sancha/excalimathpad/issues/238) ([its issue order](#the-test-period) below, #306 to #314), built on the text tables from its first issue, so its text is in both languages. Its last issue (#314) removes the switch that kept it out of `0.6.0` | Due by Sunday 2026-12-06 | Week 4, 2026-12-07 to 2026-12-13 |
+| `0.7.0` | The [Math assistant](#math-assistant)'s first slice, in both homes on a computer: the base (provider, key, the network rule and its checks) and the chat that reads the sheet and answers, on the map [Spec for 0.7.0: the Math assistant](https://github.com/matheus-sancha/excalimathpad/issues/238) ([its issue order](#the-test-period) below, #306 to #314), built on the text tables from its first issue, so its text is in both languages. Its last issue (#314) removes the switch that kept it out of `0.6.0` | 2026-11-29, the day `0.6.0` was (changed on 2026-11-29; it was due by Sunday 2026-12-06) | Week 3, 2026-11-30 to 2026-12-06, shared with `0.6.0`'s Portuguese; then week 4, 2026-12-07 to 2026-12-13, its own |
 | `0.7.x` | What slid from `0.7.0`, and fixes | From week 4 | Counted in the week it ships |
 | `0.8.0` | [The Excalidraw upgrade](#the-excalidraw-upgrade), #270 to #273 left ([its issue order](#the-test-period) below) | Due by Sunday 2026-12-13 | 2026-12-14 to 2026-12-20 |
 | `0.9.0` | The Math assistant's second slice, **proposals** the user accepts ([Proposals](#math-assistant), [their issue order](#the-test-period) below, #317 to #322) | Due by Sunday 2026-12-20 | 2026-12-21 to 2026-12-27 |
@@ -6739,7 +6757,8 @@ and until it ships a block of suggested lines has a Copy on each line. The nine 
 about nine build sessions, four of them at once after the first, and 0.6.0's last two issues
 and the Excalidraw upgrade's last four are open on the same days, so the likeliest Sunday is
 the chat without the paste, and the honest risk is the assistant a few days into week 4.
-The second and third slices are not in this count.
+The second and third slices are not in this count. **As it went:** all nine issues were merged
+by 2026-11-29, and Matheus released `0.7.0` that day, beside `0.6.0` (changed on 2026-11-29).
 
 **0.9.0's issue order, proposals, the second slice** (added on 2026-11-22, on the same map, from
 [whether a model writes sheets the engine runs](https://github.com/matheus-sancha/excalimathpad/issues/247),
@@ -7122,6 +7141,12 @@ The table of the tickets this spec came from, and the sections each fed, is in [
 Each section above ends with its own tickets.
 
 ## Changes since agreed
+
+- 2026-11-29, [section 16](#the-test-period), `0.7.0`'s row (Matheus, on #314): **`0.7.0` is
+  released on 2026-11-29, the day `0.6.0` was,** not by Sunday 2026-12-06. All nine of its issues
+  were merged that day. So week 3 tests two betas, `0.6.0`'s Portuguese and the Math assistant,
+  against "one feature per beta, each with its own test week": a finding that week names which of
+  the two it is about. Week 4 stays the assistant's own, and nothing after it moves.
 
 - 2026-11-28, [sections 12a](#releases) and [14](#14-engineering-constraints), Off until it is
   proved ([#420](https://github.com/matheus-sancha/excalimathpad/issues/420), decided on

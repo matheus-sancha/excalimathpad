@@ -21,6 +21,7 @@ Excalimathpad puts live, unit-aware math on an Excalidraw sheet. You place **mat
 15. [Files and recovery](#15-files-and-recovery)
 16. [Keys and gestures](#16-keys-and-gestures)
 17. [Common messages](#17-common-messages)
+18. [The Math assistant](#18-the-math-assistant)
 
 **How to read the examples:**
 
@@ -444,7 +445,7 @@ The Sheet panel's Symbols tab is a set of buttons that type, at the caret of the
 
 ## 14. The Sheet panel
 
-**Math settings**, under More tools, opens and closes the Sheet panel. A red badge on it counts the sheet's errors. The panel has six tabs, each an icon with a tooltip; the shown tab's name is the heading over its content:
+**Math settings**, under More tools, opens and closes the Sheet panel. A red badge on it counts the sheet's errors. The panel has six tabs, and on a computer a seventh, each an icon with a tooltip; the shown tab's name is the heading over its content:
 
 | Tab | Holds |
 |---|---|
@@ -454,12 +455,13 @@ The Sheet panel's Symbols tab is a set of buttons that type, at the caret of the
 | **Problems** | Every error `●` and warning `⚠`, with its element and line. A click jumps to it. The badge counts errors only |
 | **Constants** | Every built-in constant with its value, what it is and the names it is read by. A click inserts its name |
 | **Settings** | The unit system (and for Custom, a unit per kind), Digits from 2 to 15, and the Result colour |
+| **Math assistant** | On a computer, a chat about the sheet: see [The Math assistant](#18-the-math-assistant) |
 
 - A jump scrolls the element into view, selects it and flashes the line.
 - An element with a title is named by its title in Variables and Problems; otherwise by its position on the sheet.
 - A press in the panel never leaves the line you are editing; only a press in a filter box does.
 - Settings are saved in the sheet's file and are not part of undo.
-- **☰ → Language**, below Dark mode, shows Excalidraw's own tools, menus and Help in English or Português (Brasil). The math, this panel, the messages and this guide stay in English. The choice is kept on this device, not in the sheet.
+- **☰ → Language**, below Dark mode, shows the app in English or Português (Brasil): Excalidraw's tools, menus and Help, this panel, the messages and this guide. The math reads the same in both. The choice is kept on this device, not in the sheet.
 - The panel is 320 px wide. Drag its left edge to make it anything from 280 to 480 px; a double-click on the edge puts 320 px back. With the edge focused, **←** and **→** move it 16 px and **Home** puts it back. The width is remembered on this device, not in the sheet.
 - The panel docks beside the sheet when the window, or the Obsidian tab, is wider than 640 px plus the panel's width (960 px at 320 px). On a narrower one it floats over the sheet, closes on a press outside it, and an edit doesn't open it: select the element, open Math settings, and press **Edit** in the Format tab. On a phone, in Obsidian, it is a sheet along the bottom, above the keyboard.
 
@@ -505,6 +507,7 @@ Excalidraw's own keys for drawing are listed in its **Help** (press `?`, or ☰ 
 | **Enter**, on one selected element | Edits its last line |
 | **Enter** | Splits the line at the caret. At the end of a line, starts a new one |
 | **Backspace**, at the start of a line | Joins it to the line above |
+| **Ctrl+V** of several lines | Pastes them as lines: on an empty line they take its place, on a line with text they go below it, whole. The edit ends on the last one, and one **Ctrl+Z** after you leave takes them all back |
 | **↑** / **↓** | Moves to the line above or below. **↑** on the first line edits the title |
 | A click on another line | Moves the edit there |
 | **Esc** | Leaves the line. A second **Esc** deselects |
@@ -596,3 +599,32 @@ Messages say what is wrong in plain words, in the result cell and in the Problem
 | This sheet hit an unexpected error in Excalimathpad. | The whole view stopped. Your sheet is kept up to the last finished line, and the line you were typing, if one was open, is shown with **Copy**. **Reload the sheet** opens the kept sheet again. The failed view never writes the file |
 
 **To report one,** press **Copy details**, then **Report this error**, which opens the project's page for a new issue in your browser, with nothing filled in; paste the details there with the steps that led to it. The details hold the version, where it ran and the error itself, never your sheet's lines, names or values. The app sends nothing by itself. Both buttons are on the failure screen, on a failed element and on a failed line's row in the Problems tab.
+
+## 18. The Math assistant
+
+On a computer, the panel's last tab, **Math assistant**, is a chat beside the sheet. Ask it whether a formula, a unit or an input looks right, what a line does, or how to write something in this app. It answers in the language you write in. **It writes nothing to the sheet:** you type or paste what it suggests. It isn't on a phone or a tablet yet.
+
+**Setting it up.** It uses your own AI key, and until you save one the app sends nothing. Open the tab (or More tools → **Math assistant**), choose a provider, paste the key and press **Save**. **Check key** asks the provider whether it takes the key.
+
+| Provider | Key | About a message |
+|---|---|---|
+| Anthropic | console.anthropic.com, with prepaid credits | 1 to 5 US cents with Sonnet 5.5 |
+| OpenAI | platform.openai.com/api-keys, with prepaid credits | 3 to 4 US cents with gpt-6.2-sol |
+| Google Gemini | aistudio.google.com/apikey | 2 to 3 US cents with gemini-4-hydrogen, on a paid key |
+| OpenRouter | openrouter.ai/settings/keys, with bought credits (it charges 5.5%) | 4 to 5 US cents with Sonnet 5.5 |
+
+- **Other (type an address)** takes any provider with an OpenAI-style API, or a model on this computer: its base URL exactly as its documentation gives it, a key (none for a local model) and a model's name. **Show models** lists the provider's models.
+- The setup is kept on this device only, never in the sheet: in this browser on the web, in Obsidian's keychain in a vault. **Remove** forgets the key, **Forget this setup** all of it. Remove it when you leave a shared computer.
+
+**What goes with a message.** Every **Send** carries your whole sheet as it is at that moment, this guide and the conversation so far, to your provider only. The line above the field, **Goes with your message**, says how much and to whom, and the first Send to a provider asks you to confirm. Under each message, **Sent with this** opens the sheet exactly as it was sent.
+
+- There is no way to leave the sheet out. **Send only a sheet you're allowed to share with an outside AI service.** For a how-to question beside a confidential sheet, ask from a new, empty sheet.
+- A sheet over 200,000 characters isn't sent, never cut. The provider keeps what you send under its own terms.
+
+**Reading an answer:**
+
+- It arrives as it is written. **Stop**, or **Esc** in the field, ends it, and what arrived stays.
+- A line it points at is a chip, such as "Pipe flow, line 3": a click jumps to the line and flashes it, as a Problems row does.
+- Suggested lines come in a block marked "not run by the app", with one **Copy**. **Ctrl+V** in a line pastes them as lines.
+- The results are the engine's, so it doesn't redo the arithmetic. It can be wrong about a formula, a standard or a value: check those at their source.
+- **Enter** sends and **Shift+Enter** starts a new line. **New chat** empties the conversation, which is never saved: it lasts while the sheet is open.

@@ -230,9 +230,3 @@ describe('the tab’s name and the item, in both text tables (section 13, Math a
     expect([ptBR.panel.tabs.assistant, ptBR.tools.assistant]).toEqual(['Assistente de cálculo', 'Assistente de cálculo'])
   })
 })
-
-describe('the build-time switch (section 12a, Releases; #420)', () => {
-  it('is on in the tests, as in dev; a release build has it off until 0.7.0', () => {
-    expect(__ASSISTANT__).toBe(true)
-  })
-})

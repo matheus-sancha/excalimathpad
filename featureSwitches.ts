@@ -9,12 +9,6 @@
  * setting or file changes it in a built home.
  */
 export const FEATURES = {
-  /**
-   * The Math assistant (section 8, Math assistant; #420): its tab and its More tools item, which
-   * each home shows only when it passes App the assistant's ports. Off in a release build until
-   * 0.7.0's last issue (#314) removes it, so `0.6.0` ships without the chat.
-   */
-  assistant: { variable: 'EXCALIMATHPAD_ASSISTANT', define: '__ASSISTANT__' },
   /** The formula library (section 8a): the Formulas tab. */
   formulaLibrary: { variable: 'EXCALIMATHPAD_FORMULA_LIBRARY', define: '__FORMULA_LIBRARY__' },
 } as const

@@ -39,7 +39,7 @@ export const PROVIDERS: readonly Provider[] = [
     defaultModel: 'claude-sonnet-5-5',
     // "Active", retiring "Not sooner than September 28, 2027": no date announced.
     retires: null,
-    checked: '2026-11-22',
+    checked: '2026-11-29',
     deprecations: 'platform.claude.com/docs/en/about-claude/model-deprecations',
   },
   {

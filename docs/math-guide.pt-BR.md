@@ -21,6 +21,7 @@ O Excalimathpad põe cálculo vivo, com unidades, numa folha do Excalidraw. Voc�
 15. [Arquivos e recuperação](#15-arquivos-e-recuperação)
 16. [Teclas e gestos](#16-teclas-e-gestos)
 17. [Mensagens comuns](#17-mensagens-comuns)
+18. [O Assistente de cálculo](#18-o-assistente-de-cálculo)
 
 **Como ler os exemplos:**
 
@@ -444,7 +445,7 @@ A aba Símbolos do painel de cálculo é um conjunto de botões que digitam, no 
 
 ## 14. O painel de cálculo
 
-**Configurações de cálculo**, em Mais ferramentas, abre e fecha o painel de cálculo. Um selo vermelho nele conta os erros da folha. O painel tem seis abas, cada uma um ícone com uma dica; o nome da aba mostrada é o cabeçalho sobre o seu conteúdo:
+**Configurações de cálculo**, em Mais ferramentas, abre e fecha o painel de cálculo. Um selo vermelho nele conta os erros da folha. O painel tem seis abas, e num computador uma sétima, cada uma um ícone com uma dica; o nome da aba mostrada é o cabeçalho sobre o seu conteúdo:
 
 | Aba | Contém |
 |---|---|
@@ -454,6 +455,7 @@ A aba Símbolos do painel de cálculo é um conjunto de botões que digitam, no 
 | **Problemas** | Todo erro `●` e todo aviso `⚠`, com seu bloco e sua linha. Um clique salta para ele. O selo conta só os erros |
 | **Constantes** | Toda constante embutida com seu valor, o que ela é e os nomes pelos quais é lida. Um clique insere seu nome |
 | **Configurações** | O sistema de unidades (e, para Personalizado, uma unidade por grandeza), Dígitos de 2 a 15, e a Cor dos resultados |
+| **Assistente de cálculo** | Num computador, uma conversa sobre a folha: veja [O Assistente de cálculo](#18-o-assistente-de-cálculo) |
 
 - Um salto rola o bloco até a vista, seleciona-o e faz a linha piscar.
 - Um bloco com título é nomeado pelo seu título em Variáveis e Problemas; caso contrário, pela sua posição na folha.
@@ -505,6 +507,7 @@ As teclas do próprio Excalidraw para desenhar estão na sua **Ajuda** (pression
 | **Enter**, com um bloco selecionado | Edita sua última linha |
 | **Enter** | Divide a linha no cursor. No fim de uma linha, começa uma nova |
 | **Backspace**, no começo de uma linha | Junta-a à linha de cima |
+| **Ctrl+V** de várias linhas | Cola-as como linhas: numa linha vazia elas tomam o lugar dela, numa linha com texto vão abaixo dela, inteiras. A edição termina na última, e um **Ctrl+Z** depois de sair desfaz todas |
 | **↑** / **↓** | Vai para a linha de cima ou de baixo. **↑** na primeira linha edita o título |
 | Um clique em outra linha | Leva a edição para lá |
 | **Esc** | Sai da linha. Um segundo **Esc** desfaz a seleção |
@@ -596,3 +599,32 @@ As mensagens dizem o que está errado em palavras simples, na célula de resulta
 | Esta folha encontrou um erro inesperado no Excalimathpad. | A vista inteira parou. Sua folha fica guardada até a última linha terminada, e a linha que você estava digitando, se havia uma aberta, aparece com **Copiar**. **Recarregar a folha** abre de novo a folha guardada. A vista que falhou nunca grava o arquivo |
 
 **Para relatar uma,** pressione **Copiar detalhes**, depois **Relatar este erro**, que abre no seu navegador a página do projeto para um novo problema, sem nada preenchido; cole ali os detalhes com os passos que levaram a ele. Os detalhes têm a versão, onde rodou e o próprio erro, nunca as linhas, os nomes ou os valores da sua folha. O app não envia nada sozinho. Os dois botões estão na tela de falha, num bloco que falhou e na fileira de uma linha que falhou na aba Problemas.
+
+## 18. O Assistente de cálculo
+
+Num computador, a última aba do painel, **Assistente de cálculo**, é uma conversa ao lado da folha. Pergunte se uma fórmula, uma unidade ou uma entrada parece certa, o que uma linha faz, ou como escrever algo neste app. Ele responde na língua em que você escreve. **Ele não escreve nada na folha:** você digita ou cola o que ele sugere. Ainda não existe num celular ou num tablet.
+
+**Configurar.** Ele usa a sua própria chave de IA, e até você salvar uma o app não envia nada. Abra a aba (ou Mais ferramentas → **Assistente de cálculo**), escolha um provedor, cole a chave e pressione **Salvar**. **Verificar chave** pergunta ao provedor se ele aceita a chave.
+
+| Provedor | Chave | Por mensagem, cerca de |
+|---|---|---|
+| Anthropic | console.anthropic.com, com créditos pré-pagos | 1 a 5 centavos de dólar com Sonnet 5.5 |
+| OpenAI | platform.openai.com/api-keys, com créditos pré-pagos | 3 a 4 centavos de dólar com gpt-6.2-sol |
+| Google Gemini | aistudio.google.com/apikey | 2 a 3 centavos de dólar com gemini-4-hydrogen, numa chave paga |
+| OpenRouter | openrouter.ai/settings/keys, com créditos comprados (cobra 5,5%) | 4 a 5 centavos de dólar com Sonnet 5.5 |
+
+- **Outro (digite um endereço)** aceita qualquer provedor com uma API no estilo da OpenAI, ou um modelo neste computador: a URL base exatamente como a documentação dele dá, uma chave (nenhuma para um modelo local) e o nome de um modelo. **Mostrar modelos** lista os modelos do provedor.
+- A configuração fica só neste dispositivo, nunca na folha: neste navegador na web, no chaveiro do Obsidian num cofre. **Remover** esquece a chave, **Esquecer esta configuração** esquece tudo. Remova-a ao sair de um computador compartilhado.
+
+**O que vai com uma mensagem.** Cada **Enviar** leva a sua folha inteira como está naquele momento, este guia e a conversa até ali, só para o seu provedor. A linha sobre o campo, **Vai com a sua mensagem**, diz quanto e para quem, e o primeiro envio a um provedor pede que você confirme. Sob cada mensagem, **Enviado com esta mensagem** abre a folha exatamente como foi enviada.
+
+- Não há como deixar a folha de fora. **Envie só uma folha que você pode compartilhar com um serviço de IA externo.** Para uma dúvida de uso ao lado de uma folha confidencial, pergunte a partir de uma folha nova e vazia.
+- Uma folha com mais de 200.000 caracteres não é enviada, nunca é cortada. O provedor guarda o que você envia sob os termos dele.
+
+**Ler uma resposta:**
+
+- Ela chega enquanto é escrita. **Parar**, ou **Esc** no campo, a encerra, e o que chegou fica.
+- Uma linha que ela aponta é um chip, como "Vazão na tubulação, linha 3": um clique pula para a linha e a faz piscar, como uma linha de Problemas faz.
+- Linhas sugeridas vêm num bloco marcado "não executado pelo app", com um só **Copiar**. **Ctrl+V** numa linha as cola como linhas.
+- Os resultados são os do motor, então ele não refaz as contas. Ele pode errar uma fórmula, uma norma ou um valor: confira esses na fonte.
+- **Enter** envia e **Shift+Enter** começa uma nova linha. **Nova conversa** esvazia a conversa, que nunca é salva: ela dura enquanto a folha está aberta.

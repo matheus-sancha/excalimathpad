@@ -93,22 +93,30 @@ describe('AnswerText, what it draws', () => {
     expect(container.textContent).toContain('| a | b |')
   })
 
-  it('marks a code block "not run by the app", with a Copy on each line that has text', async () => {
+  it('marks a code block "not run by the app", with one Copy for its lines as written', async () => {
     const writeText = vi.fn(() => Promise.resolve())
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
     draw('```\nA = pi * D^2 / 4\n\nv = Q / A\n```')
     const block = screen.getByTestId('assistant-code')
     expect(block.textContent).toContain(en.assistant.notRun)
+    expect(block.querySelector('code')?.textContent).toBe('A = pi * D^2 / 4\n\nv = Q / A')
+    // A paste of several lines becomes lines (section 4), so the block is one Copy and one paste.
     const copies = screen.getAllByRole('button', { name: en.assistant.copy })
-    expect(copies).toHaveLength(2)
+    expect(copies).toHaveLength(1)
     // A Copy never takes the keyboard, so a line open on the sheet stays open.
     expect(copies[0].tabIndex).toBe(-1)
     expect(fireEvent.mouseDown(copies[0])).toBe(false)
     await act(async () => {
-      fireEvent.click(copies[1])
+      fireEvent.click(copies[0])
     })
-    expect(writeText).toHaveBeenCalledWith('v = Q / A')
+    expect(writeText).toHaveBeenCalledWith('A = pi * D^2 / 4\n\nv = Q / A')
     expect(screen.getByRole('button', { name: en.assistant.copied })).toBeTruthy()
     vi.unstubAllGlobals()
+  })
+
+  it('has no Copy for a block of blank lines', () => {
+    draw('```\n\n  \n```')
+    expect(screen.getByTestId('assistant-code')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: en.assistant.copy })).toBeNull()
   })
 })
