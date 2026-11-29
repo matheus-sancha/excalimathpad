@@ -55,7 +55,7 @@ describe('the chart’s layout (docs/spec-v1.md section 10, Plots, M4e)', () => 
   it('gives equal scales: a unit of x is as long as a unit of y, the data padded and centred', () => {
     const plot = view({
       x: { label: 'dx [mm]', unit: 'mm', log: false, domain: null, values: [] },
-      dots: [{ x: 0.08, y: -0.05, label: '', name: '', tex: '' }],
+      dots: [{ x: 0.08, y: -0.05, label: '', name: '', tex: '', against: null }],
       circles: [{ cx: 0, cy: 0, rx: 0.125, ry: 0.125, name: '', tex: '' }],
       equal: 1,
       width: 280,

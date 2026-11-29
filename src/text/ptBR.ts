@@ -1,5 +1,6 @@
-import { grouped, type Words } from './en.ts'
-import { enginePtBR } from './engine.ptBR.ts'
+import type { Words } from './en.ts'
+import { enginePtBR, listCountPtBR } from './engine.ptBR.ts'
+import { groupedNumber } from './grouped.ts'
 
 /**
  * The Português (Brasil) text table (docs/spec-v1.md section 14, 0.6.0): the
@@ -44,6 +45,19 @@ export const ptBR: Words = {
     browserLine: 'Use Imprimir… no menu do app',
   },
   engine: enginePtBR,
+  results: {
+    listCount: listCountPtBR,
+    details: {
+      scan: (range) => `Varredura + Brent, raízes encontradas em ${range}`,
+      points: (n) => `${n} ${n === 1 ? 'ponto' : 'pontos'}`,
+      root: (index, value, touching, residual) => `Raiz ${index}: ${value}${touching ? ' (tangente)' : ''}, resíduo ${residual}`,
+      rejected: (n) =>
+        n === 1 ? '1 cruzamento rejeitado como polo ou salto' : `${n} cruzamentos rejeitados como polos ou saltos`,
+      iterations: (method, n) => `${method}, ${n} ${n === 1 ? 'iteração' : 'iterações'}`,
+      residual: (residual) => `Resíduo: ${residual}`,
+      bracket: (bracket) => `Intervalo: ${bracket}`,
+    },
+  },
   panel: {
     tabs: {
       format: 'Formato',
@@ -560,7 +574,7 @@ export const ptBR: Words = {
       'Este dispositivo não conseguiu guardar a chave, então ela será usada até você fechar o Obsidian e depois esquecida.',
     needsObsidian: 'O Assistente de cálculo precisa do Obsidian 1.11.4 ou mais recente.',
     tooLong: (length: number, limit: number) =>
-      `Esta folha é longa demais para enviar: ${grouped(length, ' ')} caracteres, e o limite é ${grouped(limit, ' ')}. Nada foi enviado.`,
+      `Esta folha é longa demais para enviar: ${groupedNumber(Math.trunc(length), 'pt-BR')} caracteres, e o limite é ${groupedNumber(Math.trunc(limit), 'pt-BR')}. Nada foi enviado.`,
     accepted: (host: string) => `${host} aceitou esta chave.`,
     refusedThis: (host: string) => `${host} recusou esta chave.`,
     modelsFailed: (host: string) => `Não foi possível listar os modelos de ${host}. Digite o nome do modelo.`,

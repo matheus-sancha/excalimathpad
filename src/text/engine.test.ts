@@ -175,3 +175,65 @@ describe('section 13 in Português', () => {
     expect(wordMessage(ptBR.engine, { code: 'unexpectedLine' })).toBe('esta linha encontrou um erro inesperado no Excalimathpad')
   })
 })
+
+describe('the words inside a result (section 8, Language; #292)', () => {
+  const resultOf = (source: string) => sheet(source).at(-1)!.result
+
+  it('gives a list’s summary as a code, the same in both languages, and words it in each', () => {
+    const result = resultOf('Q_s = 1 L/s .. 30 L/s step 1 L/s')
+    expect(result).toEqual({
+      kind: 'list',
+      summary: { code: 'listSummary', noun: 'values', count: 30, of: 30, first: '1', last: '30 L / s' },
+      failed: null,
+    })
+    if (result.kind !== 'list') throw new Error('a list')
+    expect(wordMessage(en.engine, result.summary)).toBe('30 values, 1 … 30 L / s')
+    expect(wordMessage(ptBR.engine, result.summary)).toBe('30 valores, 1 … 30 L / s')
+    showLanguage('pt-BR')
+    expect(resultOf('Q_s = 1 L/s .. 30 L/s step 1 L/s')).toEqual(result)
+  })
+
+  it('words a count’s singular and plural, failed points and roots', () => {
+    const one = { code: 'listSummary', noun: 'values', count: 1, of: 1, first: null, last: '2 m' } as const
+    expect(wordMessage(ptBR.engine, one)).toBe('1 valor, 2 m')
+    expect(wordMessage(ptBR.engine, { ...one, count: 29, of: 30, first: '1', last: '30 m' })).toBe('29 de 30 valores, 1 … 30 m')
+    expect(wordMessage(ptBR.engine, { ...one, noun: 'roots', count: 13, of: 13, first: '0.5236', last: '38.22' })).toBe('13 raízes, 0.5236 … 38.22')
+    expect(wordMessage(ptBR.engine, { ...one, count: 0, of: 3, last: null })).toBe('0 de 3 valores')
+    expect(en.results.listCount({ noun: 'roots', count: 13, of: 13 })).toBe('13 roots')
+    expect(ptBR.results.listCount({ noun: 'values', count: 29, of: 30 })).toBe('29 de 30 valores')
+  })
+
+  it('words a list of texts, a matrix’s size and a rule’s count', () => {
+    const texts: EngineMessage = { code: 'textCounts', counts: [{ text: 'OK', count: 3 }, { text: 'NOT OK', count: 1 }], failed: 1 }
+    expect(wordMessage(en.engine, texts)).toBe('3 OK, 1 NOT OK, 1 failed')
+    expect(wordMessage(ptBR.engine, texts)).toBe('3 OK, 1 NOT OK, 1 com falha')
+    expect(wordMessage(en.engine, { code: 'matrixSize', size: [100, 100] })).toBe('100 × 100 matrix')
+    expect(wordMessage(ptBR.engine, { code: 'matrixSize', size: [2, 3] })).toBe('matriz 2 × 3')
+    expect(wordMessage(ptBR.engine, { code: 'ruleCount', rule: '@red if H_s > 20 m', count: 4, of: 30 })).toBe('@red if H_s > 20 m: 4 de 30 pontos')
+    expect(wordMessage(en.engine, { code: 'ruleCount', rule: '@red if H_s > 20 m', count: 4, of: 30 })).toBe('@red if H_s > 20 m: 4 of 30 points')
+  })
+
+  it('names a plot of two single values y against x, in its text and its TeX', () => {
+    const plot = sheet('Q_s = 2 L/s\nH_s = 10 m\nplot(Q_s, H_s)').at(-1)!.plot!
+    expect(plot.dots[0]).toMatchObject({ name: '', tex: '', against: { y: 'H_s', x: 'Q_s' } })
+    const against = plot.dots[0].against!
+    expect(wordMessage(ptBR.engine, { code: 'against', y: against.y, x: against.x })).toBe('H_s em função de Q_s')
+    expect(wordMessage(ptBR.engine, { code: 'againstTex', y: against.yTex, x: against.xTex })).toBe(`${against.yTex}\\text{ em função de }${against.xTex}`)
+    expect(wordMessage(en.engine, { code: 'against', y: against.y, x: against.x })).toBe('H_s against Q_s')
+  })
+
+  it('words a solve’s details in each language', () => {
+    expect(en.results.details.iterations('Brent', 1)).toBe('Brent, 1 iteration')
+    expect(ptBR.results.details.iterations('Brent', 7)).toBe('Brent, 7 iterações')
+    expect(en.results.details.root(1, '18.8 L / s', true, '3·10⁻¹⁵ m')).toBe('Root 1: 18.8 L / s (touching), residual 3·10⁻¹⁵ m')
+    expect(ptBR.results.details.root(1, '18.8 L / s', true, '3·10⁻¹⁵ m')).toBe('Raiz 1: 18.8 L / s (tangente), resíduo 3·10⁻¹⁵ m')
+    expect(ptBR.results.details.scan('1 .. 30 L / s')).toBe('Varredura + Brent, raízes encontradas em 1 .. 30 L / s')
+    expect(ptBR.results.details.rejected(1)).toBe('1 cruzamento rejeitado como polo ou salto')
+    expect(ptBR.results.details.rejected(2)).toBe('2 cruzamentos rejeitados como polos ou saltos')
+  })
+
+  it('groups a limit’s number with a narrow no-break space in Português', () => {
+    expect(wordMessage(ptBR.engine, { code: 'tooManyValues', what: 'zeros(1e8)', limit: 10_000 })).toBe('zeros(1e8) tem mais de 10 000 valores')
+    expect(wordMessage(en.engine, { code: 'tooManyValues', what: 'zeros(1e8)', limit: 10_000 })).toBe('zeros(1e8) has more than 10,000 values')
+  })
+})

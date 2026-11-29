@@ -138,6 +138,24 @@ export type EngineMessage =
   | { code: 'equalRanges' }
   /** A list's hover row for a failed point: `3: failed: …`, its index from 1. */
   | { code: 'previewFailed'; index: number; inner: EngineMessage }
+  // The words inside a result (section 8, Language; section 14, 0.6.0, #292): worded where they show
+  /**
+   * A list's one-row summary (section 10): `30 values, 12.04 … 33.18 m`, or with failed points
+   * `29 of 30 values, …`; a solved value's roots, `13 roots, …` (section 9, Roots). `count` is the
+   * points that hold a value, `of` all of them; `first` and `last` as the sheet shows them, `first`
+   * null with one value, both null with none.
+   */
+  | { code: 'listSummary'; noun: 'values' | 'roots'; count: number; of: number; first: string | null; last: string | null }
+  /** A list of texts (M4d): each text counted, most frequent first, `3 OK, 1 NOT OK`, then `1 failed`. */
+  | { code: 'textCounts'; counts: readonly TextCount[]; failed: number }
+  /** A matrix too large to show whole (M4e), by its size: `100 × 100 matrix`. */
+  | { code: 'matrixSize'; size: readonly number[] }
+  /** A rule's count on a list (M4c): `@red if H_s > 20 m: 4 of 30 points`, the rule as typed. */
+  | { code: 'ruleCount'; rule: string; count: number; of: number }
+  /** A plot of two single values' legend row (M4e): `H_s against Q_s`, each as typed. */
+  | { code: 'against'; y: string; x: string }
+  /** The same row's TeX: each side's TeX, with the words between them as `\\text{…}`. */
+  | { code: 'againstTex'; y: string; x: string }
   // The app's own failure (section 4, Unexpected failures)
   | { code: 'unexpectedLine' }
   // A rename's refusals (section 4, Renaming a name)
@@ -146,6 +164,12 @@ export type EngineMessage =
   | { code: 'renameTaken'; name: string }
   /** math.js's own error, as math.js wrote it. */
   | { code: 'mathjs'; text: string }
+
+/** One text of a list of texts and how many of its points hold it (`textCounts`). */
+export interface TextCount {
+  text: string
+  count: number
+}
 
 /** What a sheet name hides: a math.js unit or a built-in. */
 export type ShadowedKind = 'unit' | 'builtIn'

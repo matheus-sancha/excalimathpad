@@ -78,7 +78,13 @@ function Chart({ plot }: { plot: PlotView }) {
   // `labels direct`), then points with a dot, then circles with a line (section 10).
   const legend = [
     ...plot.series.map((s, i) => ({ name: s.name, tex: s.tex, color: i, dot: false })).filter(() => !plot.labelsDirect),
-    ...plot.dots.map((d, i) => ({ name: d.name, tex: d.tex, color: plot.series.length + i, dot: true })),
+    // A plot of two single values names its dot y against x, in the language's words (#292).
+    ...plot.dots.map((d, i) => ({
+      name: d.against ? wordMessage(engine, { code: 'against', y: d.against.y, x: d.against.x }) : d.name,
+      tex: d.against ? wordMessage(engine, { code: 'againstTex', y: d.against.yTex, x: d.against.xTex }) : d.tex,
+      color: plot.series.length + i,
+      dot: true,
+    })),
     ...plot.circles.map((c, i) => ({ name: c.name, tex: c.tex, color: plot.series.length + plot.dots.length + i, dot: false })),
   ]
 

@@ -3,6 +3,7 @@ import { APP_UNITS } from '../math/appUnits.ts'
 import { FORMAT_COLORS, readFormatWord, TEXT_COLORS } from '../math/lineForm.ts'
 import { symbolHint, SYMBOLS } from '../math/symbols.ts'
 import { KINDS, NAMED_SI_UNITS, SI_PREFIXED, SLOT_UNITS, USCS } from '../math/unitSystems.ts'
+import { wordMessage } from '../text/engine.ts'
 import { words, type Words } from '../text/words.ts'
 
 /**
@@ -222,7 +223,7 @@ export function sheetNames(
           names.push({
             name: variable.name,
             kind: 'variable',
-            detail: variable.kind === 'error' ? w.suggest.error : variable.text,
+            detail: variable.kind === 'error' ? w.suggest.error : variable.kind === 'list' ? wordMessage(w.engine, variable.summary) : variable.text,
             insert: variable.name,
           })
         }

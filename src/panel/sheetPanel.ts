@@ -2,6 +2,7 @@ import type { SheetLine } from '../math/evaluate.ts'
 import type { EngineMessage } from '../math/messages.ts'
 import { leadingNumber } from '../math/numbers.ts'
 import { nameTex } from '../math/typeset.ts'
+import { wordMessage } from '../text/engine.ts'
 import { words, type Words } from '../text/words.ts'
 
 /**
@@ -94,7 +95,7 @@ export function variableGroups(sheet: readonly PanelElement[], filter = '', w: W
               case 'error':
                 return { ...base, tex: nameTex(variable.name), value: w.panel.variables.error, unit: '', kind: 'error' }
               case 'list':
-                return { ...base, tex: nameTex(variable.name), value: variable.text, unit: '', kind: 'value' }
+                return { ...base, tex: nameTex(variable.name), value: wordMessage(w.engine, variable.summary), unit: '', kind: 'value' }
               case 'value': {
                 const split = leadingNumber(variable.text)
                 const number = split && (split.rest === '' || split.rest.startsWith(' '))

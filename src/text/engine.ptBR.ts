@@ -12,8 +12,14 @@ import { mathjsInPortuguese } from './mathjs.ptBR.ts'
  * typed; a count has its singular and plural, and a kind its article.
  */
 
-/** `10 000` (section 5, Separators): the language's grouped numbers. */
+/** `10 000`, with a narrow no-break space (section 5, Separators): the language's grouped numbers. */
 const grouped = (n: number) => groupedNumber(n, 'pt-BR')
+
+/** A list's count, the start of its summary: `30 valores`, `29 de 30 valores`, `13 raízes` (section 10). */
+export const listCountPtBR = ({ noun, count, of }: { noun: 'values' | 'roots'; count: number; of: number }) => {
+  const word = noun === 'values' ? (of === 1 ? 'valor' : 'valores') : of === 1 ? 'raiz' : 'raízes'
+  return count === of ? `${of} ${word}` : `${count} de ${of} ${word}`
+}
 
 const what = (kind: ShadowedKind) => (kind === 'unit' ? 'a unidade' : 'o nome interno')
 
@@ -157,6 +163,17 @@ export const enginePtBR: EngineWords = {
   equalKinds: () => 'escalas iguais precisam de x e y da mesma grandeza',
   equalRanges: () => 'equal com os intervalos de x e de y digitados: deixe um de fora',
   previewFailed: ({ index, inner }) => `${index}: falhou: ${inner}`,
+
+  listSummary: ({ noun, count, of, first, last }) => {
+    const counted = listCountPtBR({ noun, count, of })
+    return last === null ? counted : first === null ? `${counted}, ${last}` : `${counted}, ${first} … ${last}`
+  },
+  textCounts: ({ counts, failed }) =>
+    [...counts.map(({ text, count }) => `${count} ${text}`), ...(failed > 0 ? [`${failed} com falha`] : [])].join(', '),
+  matrixSize: ({ size }) => `matriz ${size.join(' × ')}`,
+  ruleCount: ({ rule, count, of }) => `${rule}: ${count} de ${of} ${of === 1 ? 'ponto' : 'pontos'}`,
+  against: ({ y, x }) => `${y} em função de ${x}`,
+  againstTex: ({ y, x }) => `${y}\\text{ em função de }${x}`,
 
   unexpectedLine: () => 'esta linha encontrou um erro inesperado no Excalimathpad',
 

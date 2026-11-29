@@ -34,7 +34,7 @@ import {
 import { leadingNumber } from '../math/numbers.ts'
 import type { EngineMessage } from '../math/messages.ts'
 import { wordMessage, wordPreview } from '../text/engine.ts'
-import { useWords } from '../text/words.ts'
+import { useWords, type Words } from '../text/words.ts'
 import { texToHtml, useKatexReady } from './katex.ts'
 import { UnitField } from './UnitField.tsx'
 import { PlotChart } from './PlotChart.tsx'
@@ -806,7 +806,8 @@ function ResultCell({
   preview?: SheetLine['listPreview']
 }) {
   const slots = useContext(SlotsContext)
-  const { engine } = useWords()
+  const words = useWords()
+  const { engine } = words
   let content: ReactNode = null
   let text: string | undefined
   if (result.kind === 'value') {
@@ -815,7 +816,7 @@ function ResultCell({
     // Section 4, Solve details: a dotted underline, and the details on hover.
     if (details !== null && !plain) {
       content = (
-        <span className="math-element__detailed" data-tip={detailsText(details)} data-tip-when="details">
+        <span className="math-element__detailed" data-tip={detailsText(details, words)} data-tip-when="details">
           {content}
         </span>
       )
@@ -825,31 +826,31 @@ function ResultCell({
     content = text
   } else if (result.kind === 'roots') {
     // Section 9, Roots: written out in one row, the unit once in its slot, or a summary; details on hover.
-    text = result.text
-    if (plain) content = result.text
+    text = result.written ? result.text : wordMessage(engine, result.summary)
+    if (plain) content = text
     else {
       const inner = result.written ? (
         <RootsContent text={result.text} slot={slot} index={index} />
       ) : (
-        <SummaryContent text={result.text} />
+        <SummaryContent summary={result.summary} />
       )
       content =
         details === null ? (
           inner
         ) : (
-          <span className="math-element__detailed" data-tip={detailsText(details)} data-tip-when="details">
+          <span className="math-element__detailed" data-tip={detailsText(details, words)} data-tip-when="details">
             {inner}
           </span>
         )
     }
   } else if (result.kind === 'list') {
     // Section 10: one row high, as a summary, its points on hover; no unit slot.
-    text = result.text
+    text = wordMessage(engine, result.summary)
     content = plain ? (
-      result.text
+      text
     ) : (
       <span className="math-element__summary" data-tip={preview === null ? undefined : wordPreview(engine, preview)} data-tip-when="details">
-        <SummaryContent text={result.text} />
+        <SummaryContent summary={result.summary} />
       </span>
     )
   } else if (slot && isHovered(slots, index) && !plain) {
@@ -878,40 +879,36 @@ function ResultCell({
   )
 }
 
-/** How a solve went, for the hover (section 4, Solve details). */
-function detailsText(details: SolveDetails): string {
+/** How a solve went, for the hover (section 4, Solve details), in the words of the language shown. */
+function detailsText(details: SolveDetails, w: Words): string {
+  const say = w.results.details
   if (details.method === 'scan') {
     const { range, points, roots, rejected } = details
     return [
-      `Scan + Brent, roots found in ${range}`,
-      `${points} points`,
-      ...roots.map(
-        (root, i) => `Root ${i + 1}: ${root.value}${root.touching ? ' (touching)' : ''}, residual ${root.residual}`,
-      ),
-      ...(rejected === 0 ? [] : [`${rejected} ${rejected === 1 ? 'crossing' : 'crossings'} rejected as poles or jumps`]),
+      say.scan(range),
+      say.points(points),
+      ...roots.map((root, i) => say.root(i + 1, root.value, root.touching, root.residual)),
+      ...(rejected === 0 ? [] : [say.rejected(rejected)]),
     ].join('\n')
   }
   const { method, iterations, residual, bracket } = details
-  return [
-    `${method}, ${iterations} ${iterations === 1 ? 'iteration' : 'iterations'}`,
-    `Residual: ${residual}`,
-    `Bracket: ${bracket}`,
-  ].join('\n')
+  return [say.iterations(method, iterations), say.residual(residual), say.bracket(bracket)].join('\n')
 }
 
 /**
- * A list's summary (section 10): the count as text, then the first and last
- * values typeset, `30 values, 12.04 … 33.18 m`.
+ * A list's summary (section 10): the count in the language's words, then the first and last
+ * values typeset, `30 values, 12.04 … 33.18 m`. A list of texts and a matrix's size show as words.
  */
-function SummaryContent({ text }: { text: string }) {
-  const comma = text.indexOf(', ')
-  if (comma === -1) return <>{text}</>
-  const values = text.slice(comma + 2).split(' … ')
+function SummaryContent({ summary }: { summary: EngineMessage }) {
+  const { engine, results } = useWords()
+  const text = wordMessage(engine, summary)
+  if (summary.code !== 'listSummary' || summary.last === null) return <>{text}</>
+  const values = summary.first === null ? [summary.last] : [summary.first, summary.last]
   const typeset = values.map((value) => texToHtml(typesetResult(value)))
   if (typeset.some((html) => html === null)) return <>{text}</>
   return (
     <>
-      <span className="math-element__count">{text.slice(0, comma + 1)} </span>
+      <span className="math-element__count">{`${results.listCount(summary)}, `}</span>
       {typeset.map((html, i) => (
         <span key={i}>
           {i > 0 && ' … '}

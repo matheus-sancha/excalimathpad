@@ -294,7 +294,7 @@ describe('the listing', () => {
     })
     const portuguese = listSheet({ ...long(412_300), words: pt })
     expect(portuguese.kind === 'tooLong' && portuguese.message).toBe(
-      `Esta folha é longa demais para enviar: ${String(portuguese.kind === 'tooLong' && portuguese.length).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} caracteres, e o limite é 200 000. Nada foi enviado.`,
+      `Esta folha é longa demais para enviar: ${String(portuguese.kind === 'tooLong' && portuguese.length).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202F')} caracteres, e o limite é 200\u202F000. Nada foi enviado.`,
     )
   })
 })

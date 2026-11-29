@@ -11,6 +11,10 @@ import { groupedNumber } from './grouped.ts'
 /** `10,000` (section 5, Separators): the language's grouped numbers. */
 const grouped = (n: number) => groupedNumber(n, 'en')
 
+/** A list's count, the start of its summary: `30 values`, `29 of 30 values`, `13 roots` (section 10). */
+export const listCountEn = ({ noun, count, of }: { noun: 'values' | 'roots'; count: number; of: number }) =>
+  count === of ? `${of} ${noun}` : `${count} of ${of} ${noun}`
+
 const what = (kind: ShadowedKind) => (kind === 'unit' ? 'the unit' : 'the built-in')
 
 const at = (point: PointAt) => ('name' in point ? `At ${point.name} = ${point.value}` : `At point ${point.index}`)
@@ -125,6 +129,17 @@ export const engineEn: EngineWords = {
   equalKinds: () => 'equal scales need x and y of the same kind',
   equalRanges: () => 'equal with both x and y ranges typed: leave one out',
   previewFailed: ({ index, inner }) => `${index}: failed: ${inner}`,
+
+  listSummary: ({ noun, count, of, first, last }) => {
+    const counted = listCountEn({ noun, count, of })
+    return last === null ? counted : first === null ? `${counted}, ${last}` : `${counted}, ${first} … ${last}`
+  },
+  textCounts: ({ counts, failed }) =>
+    [...counts.map(({ text, count }) => `${count} ${text}`), ...(failed > 0 ? [`${failed} failed`] : [])].join(', '),
+  matrixSize: ({ size }) => `${size.join(' × ')} matrix`,
+  ruleCount: ({ rule, count, of }) => `${rule}: ${count} of ${of} points`,
+  against: ({ y, x }) => `${y} against ${x}`,
+  againstTex: ({ y, x }) => `${y}\\text{ against }${x}`,
 
   unexpectedLine: () => 'this line hit an unexpected error in Excalimathpad',
 
