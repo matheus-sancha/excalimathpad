@@ -76,18 +76,10 @@ text, comments included: so **a comment in `src/` can't spell the browser's requ
 function's name** either, outside `src/main.tsx`. `plugin/test/` is left out of the check.
 The plugin passes no ports when `Platform.isMobile` is true.
 
-**The switch** (section 14, Off until it is proved; section 12a, Releases). It is the
-`assistant` entry of `featureSwitches.ts`, at the repository root, which both builds read
-(`vite.config.ts`, `esbuild.plugin.mjs`) to define the constant `__ASSISTANT__` (typed in
-`src/buildStamp.d.ts`): **off in a release build** (`vite build`, the plugin's build, so CI and
-the Release button) **until 0.7.0's last issue (#314) removes it,** on in dev and the tests,
-and `EXCALIMATHPAD_ASSISTANT=on` or `off` decides in any build (#420; #312 had it on in every
-build). Each home passes the ports only when it is true, and the plugin only on a computer.
-CI's build is the release form, so the panel and blocked runs check there is no tab and no
-item, and the assistant run builds both homes again with the switch on, into `dist-assistant/`,
-audits that plugin and walks its passes there. **App never reads the constant:** it shows the
-assistant where it is handed ports (a fake `assistant` prop in the tests; `SheetView`'s
-`assistant` option, `false` for a build with the switch off, in
+**On in every build** since 0.7.0 (#314, which removed the switch #420 had added). The web
+home always passes the ports, and the plugin passes them on a computer only. **App never reads a
+switch:** it shows the assistant where it is handed ports (a fake `assistant` prop in the tests;
+`SheetView`'s `assistant` option, `false` to see a tab without it, in
 `plugin/test/assistant.test.ts`).
 
 **The tab** (`AssistantTab.tsx`). App fills the Sheet panel's `assistant` slot with it,

@@ -114,8 +114,7 @@ describe('the Math assistant in a sheet tab', () => {
     return Array.from(document.querySelectorAll('.math-tools .dropdown-menu-item__text'), (item) => item.textContent)
   }
 
-  it('is on in the tests (#420; off in a release build until 0.7.0): its More tools item on a computer', async () => {
-    expect(__ASSISTANT__).toBe(true)
+  it('is on in every build since 0.7.0 (#314): its More tools item on a computer', async () => {
     expect(await openPump(undefined)).toEqual(['Add math', 'Math settings', 'Math assistant'])
   })
 

@@ -56,7 +56,7 @@ export interface SheetViewOptions {
   lookbehind?: () => boolean
   /** The clock a conflict copy is named by. */
   now?: () => Date
-  /** Tests set the Math assistant's build-time switch, on or off (section 14, 0.7.0). */
+  /** Tests turn the Math assistant off, to see a tab without it; on in every build since 0.7.0. */
   assistant?: boolean
 }
 
@@ -110,7 +110,7 @@ export class SheetView extends TextFileView {
     this.memory = memory
     this.lookbehind = options.lookbehind ?? hasLookbehind
     this.now = options.now ?? (() => new Date())
-    this.assistant = options.assistant ?? __ASSISTANT__
+    this.assistant = options.assistant ?? true
   }
 
   /** The plugin's words now: read at each notice, never kept. */
@@ -322,8 +322,8 @@ export class SheetView extends TextFileView {
         },
         panelMemory: this.memory.panel,
         language: this.memory.language,
-        // The Math assistant, on a computer only, and only in a build with its
-        // switch on (section 14, 0.7.0): unset, App shows no tab and no item.
+        // The Math assistant, on a computer only (section 8, Math assistant): unset on a
+        // phone or a tablet, App shows no tab and no item.
         assistant: assistantPorts(this.assistant, Platform.isMobile, this.app),
       }),
     )

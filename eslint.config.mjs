@@ -28,7 +28,6 @@ export default defineConfig([
     'node_modules',
     'dist',
     'dist-plugin',
-    'dist-assistant',
     'docs',
     'public',
     // Node build and check scripts, which never run in Obsidian.

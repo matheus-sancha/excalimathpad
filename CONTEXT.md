@@ -6,7 +6,7 @@ a Vite + React + TypeScript app that builds to static files; there is no
 server. v1 target: for anyone, built around Matheus's own engineering work;
 free and best effort. M4d adds an Obsidian community plugin built from this
 source (`docs/spec-v1.md` section 12a, ADR 0006): **one source, two builds**.
-M1 to M5 are out, with beta 0.6.0; next 0.7.0, then a beta per feature to 1.0.0 (spec 16).
+M1 to M5 are out, with beta 0.7.0 and the Math assistant; then a beta per feature to 1.0.0 (spec 16).
 
 This file holds the model, the terms, the load-bearing rules and where things
 are. It is read by every build session, so it has a budget
@@ -51,7 +51,7 @@ what to read for an issue and where to write.
   version `package.json` pins) for the last seven. The network-blocked run and the pop-out
   run also open ☰ → Math guide in the built plugin (M4d, #148).
 - `docs/math-guide.md` — the **Math guide** (spec section 8, M4d, #148): every
-  form, key and setting, in 17 sections; `docs/math-guide.pt-BR.md`, the same in
+  form, key and setting, in 18 sections; `docs/math-guide.pt-BR.md`, the same in
   Português (0.6.0). Both builds make each into elements (`?guide`, through
   `src/guide/markdown.ts`), and `src/math/math-guide.test.ts` runs both in CI.
 - `.github/workflows/release.yml` — the **Release button** (section 12a,
@@ -128,8 +128,8 @@ an issue touches that module ([`CLAUDE.md`](CLAUDE.md) has the reading route).
   `ptBR.ts`) and the reader (`words.ts`), which answers the language Excalidraw shows, for
   React and for code outside it (0.6.0). Depends on: math's message types. [`docs/context/text.md`](docs/context/text.md)
 - **assistant** (`src/assistant/`) — the Math assistant (0.7.0, ADR 0008), reached only through
-  the two ports a home hands App, on a computer, when `featureSwitches.ts` has it on (a
-  release build: off until 0.7.0): the setup, the listing, the adapters, the Send, the answer.
+  the two ports a home hands App, on a computer, in every build since 0.7.0: the setup, the
+  listing, the adapters, the Send, the answer.
   Depends on: text, math, overlay's reading order.
   [`docs/context/assistant.md`](docs/context/assistant.md)
 - **failure** (`src/failure/`) — unexpected failures (spec section 4): the boundary, the
@@ -494,7 +494,7 @@ and everything downstream recalculates. Engine: math.js, client-side.
   names the file.
 - Where the Sheet panel floats (an editor at or below its docking width), it
   covers Excalidraw's More tools; its ✕ closes it.
-- The plugin's `main.js` is about 3.59 MB and `styles.css` 0.57 MB; the audit
+- The plugin's `main.js` is about 3.70 MB and `styles.css` 0.57 MB; the audit
   fails either over its budget (`BUDGET`, about 5% above, #203) or above
   5,000,000 bytes, Obsidian Sync Standard's cap.
 - Excalidraw 0.18.1 listens on the global `document` (copy, cut, paste, `keyup`,

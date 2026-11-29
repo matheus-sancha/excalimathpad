@@ -45,19 +45,12 @@
 // request the built-in host with no press (in step 1), and `--probe-host` makes it request
 // another host (in step 3). Each fails the run.
 //
-// The assistant is off in a release build until 0.7.0 ships it (`featureSwitches.ts`, #420), and
-// `npm run build` is a release build, so the panel and blocked runs check it isn't there. This run
-// proves the assistant itself: when the build it finds has the switch off, it first builds both
-// homes again with `EXCALIMATHPAD_ASSISTANT=on`, into `dist-assistant/`, audits that plugin, and
-// runs its passes over that form.
-//
 // Run: `node scripts/assistant-run.mjs` (`npm run test:assistant`), after `npm run build`.
 // ASSISTANT_RUN_ONLY=<name> runs only the passes whose name starts with it (`plugin`, `web
 // typed`). ASSISTANT_RUN_SHOTS=<dir> saves a screenshot where a pass stops, and
 // ASSISTANT_RUN_STEPS=1 prints when each step began.
 
 import { build } from 'esbuild'
-import { execFileSync } from 'node:child_process'
 import { createServer } from 'node:http'
 import { mkdir, readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
@@ -67,26 +60,8 @@ import { INSTRUCTIONS } from '../src/assistant/instructions.ts'
 import { featureOn } from '../featureSwitches.ts'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-/** Whether `npm run build` made the assistant's form; a release build hasn't, until 0.7.0 (#420). */
-const BUILT_ON = featureOn('assistant', process.env, true)
-const dist = BUILT_ON ? join(root, 'dist-plugin') : join(root, 'dist-assistant/plugin')
-const web = BUILT_ON ? join(root, 'dist') : join(root, 'dist-assistant/web')
-if (!BUILT_ON) {
-  const started = Date.now()
-  const env = { ...process.env, EXCALIMATHPAD_ASSISTANT: 'on' }
-  execFileSync(process.execPath, [join(root, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', web, '--emptyOutDir', '--logLevel', 'warn'], { cwd: root, env, stdio: 'inherit' })
-  process.env.EXCALIMATHPAD_ASSISTANT = 'on'
-  const { buildPlugin } = await import('../esbuild.plugin.mjs')
-  await buildPlugin({ outDir: dist, log: () => {} })
-  const { auditPlugin } = await import('./audit-plugin.mjs')
-  const { problems } = await auditPlugin(dist)
-  if (problems.length) {
-    console.error('Assistant run failed: the bundle audit of the assistant\'s form (docs/spec-v1.md section 12a, Data protection):')
-    for (const problem of problems) console.error(`  - ${problem}`)
-    process.exit(1)
-  }
-  console.log(`Built both homes with the Math assistant on, into dist-assistant/, and audited its plugin (${((Date.now() - started) / 1000).toFixed(0)} s).`)
-}
+const dist = join(root, 'dist-plugin')
+const web = join(root, 'dist')
 const args = process.argv.slice(2)
 const probeBackground = args.includes('--probe-background')
 const probeHost = args.includes('--probe-host')

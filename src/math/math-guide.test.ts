@@ -38,7 +38,10 @@ import { ptBR } from '../text/ptBR.ts'
  * to a heading the guide doesn't have.
  */
 
-/** The 17 sections, in the order the spec lists them. */
+/** The most lines a guide may have (section 8, Math guide): 600, and 31 for the Math assistant's section. */
+const GUIDE_LINES = 631
+
+/** The 18 sections, in the order the spec lists them: from 0.7.0 the Math assistant is last. */
 const SECTIONS = [
   'A first sheet',
   'Lines and names',
@@ -57,6 +60,7 @@ const SECTIONS = [
   'Files and recovery',
   'Keys and gestures',
   'Common messages',
+  'The Math assistant',
 ]
 
 /** A shown result, as the guide writes it or as the engine does, compared without spaces, `·` and `^`. */
@@ -77,15 +81,16 @@ function shown(line: SheetLine): Shows {
 }
 
 describe('the Math guide (docs/math-guide.md)', () => {
-  it('has the 17 sections in learning order, and a contents list that names them', () => {
+  it('has the 18 sections in learning order, and a contents list that names them', () => {
     expect(sections().map(({ title }) => title)).toEqual(SECTIONS)
     const contents = [...guide.matchAll(/^\d+\. \[(.+)\]\(#(.+)\)$/gm)].map(([, title, anchor]) => ({ title, anchor }))
     expect(contents).toEqual(SECTIONS.map((title, i) => ({ title, anchor: slug(`${i + 1}. ${title}`) })))
   })
 
-  it('is about 400 to 600 lines', () => {
+  // 600, raised by the 31 lines of the Math assistant's section (0.7.0, section 8, Math guide).
+  it('is about 400 to 631 lines', () => {
     expect(LINES.length).toBeGreaterThanOrEqual(400)
-    expect(LINES.length).toBeLessThanOrEqual(600)
+    expect(LINES.length).toBeLessThanOrEqual(GUIDE_LINES)
   })
 
   it('links only to its own headings, and to no file or site', () => {
@@ -135,7 +140,7 @@ describe('the Math guide (docs/math-guide.md)', () => {
   })
 })
 
-/** The 17 sections of the Portuguese guide, in the same order (section 8, Math guide: two files, one shape). */
+/** The 18 sections of the Portuguese guide, in the same order (section 8, Math guide: two files, one shape). */
 const SECTIONS_PT_BR = [
   'Uma primeira folha',
   'Linhas e nomes',
@@ -154,6 +159,7 @@ const SECTIONS_PT_BR = [
   'Arquivos e recuperação',
   'Teclas e gestos',
   'Mensagens comuns',
+  'O Assistente de cálculo',
 ]
 
 /** What a line shows under Português, every code worded by the Portuguese table (0.6.0). */
@@ -170,7 +176,7 @@ function shownInPortuguese(line: RawLine): Shows {
 describe('the Portuguese Math guide (docs/math-guide.pt-BR.md, 0.6.0)', () => {
   const pt = guideIn(GUIDE_PT_BR)
 
-  it('has the same 17 sections in the same order, and a contents list that names them', () => {
+  it('has the same 18 sections in the same order, and a contents list that names them', () => {
     expect(pt.sections().map(({ title }) => title)).toEqual(SECTIONS_PT_BR)
     const contents = [...GUIDE_PT_BR.matchAll(/^\d+\. \[(.+)\]\(#(.+)\)$/gm)].map(([, title, anchor]) => ({ title, anchor }))
     expect(contents).toEqual(SECTIONS_PT_BR.map((title, i) => ({ title, anchor: slug(`${i + 1}. ${title}`) })))
@@ -181,9 +187,9 @@ describe('the Portuguese Math guide (docs/math-guide.pt-BR.md, 0.6.0)', () => {
     pt.sections().forEach((section, i) => expect(shape(section), section.title).toEqual(shape(english[i])))
   })
 
-  it('is about 400 to 600 lines', () => {
+  it('is about 400 to 631 lines', () => {
     expect(pt.lines.length).toBeGreaterThanOrEqual(400)
-    expect(pt.lines.length).toBeLessThanOrEqual(600)
+    expect(pt.lines.length).toBeLessThanOrEqual(GUIDE_LINES)
   })
 
   it('links only to its own headings, and to no file or site', () => {

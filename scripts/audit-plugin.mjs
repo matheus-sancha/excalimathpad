@@ -10,7 +10,6 @@ import { readdir, readFile, stat } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PROVIDERS } from '../src/assistant/providers.ts'
-import { featureOn } from '../featureSwitches.ts'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -35,10 +34,14 @@ export const MAX_BYTES = 5_000_000
  * 3,596,714 bytes, so it is the next 5,000 above, 3,600,000. Then the
  * Portuguese Math guide (0.6.0, #296), which both builds carry beside the
  * English one (docs/spec-v1.md section 8, Math guide): main.js from 3,595,390
- * to 3,689,813 bytes, 94,423 more, so the next 5,000 above, 3,695,000.
+ * to 3,689,813 bytes, 94,423 more, so the next 5,000 above, 3,695,000. Then
+ * 0.7.0's release (#314): the Math assistant on in a release build (its switch
+ * removed) and the guide's Math assistant section in both languages, with the
+ * paste of several lines (#313): main.js from 3,691,258 to 3,704,606 bytes, so
+ * the next 5,000 above, 3,705,000.
  */
 export const BUDGET = {
-  'main.js': 3_695_000,
+  'main.js': 3_705_000,
   'styles.css': 584_000,
 }
 
@@ -176,10 +179,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     for (const problem of problems) console.error(`  - ${problem}`)
     process.exit(1)
   }
-  // The reached list follows the form audited (#420): a release build has the Math assistant off
-  // until 0.7.0, so its providers' hosts are named in the bundle but nothing reaches them.
-  const reached = featureOn('assistant', process.env, true)
-    ? `The only hosts reached are ${new Intl.ListFormat('en').format(PROVIDER_HOSTS)}, the Math assistant's built-in providers, on a press; every other host is named, never reached.`
-    : "No host is reached: the Math assistant is off in this build (featureSwitches.ts), so its providers' hosts are named, never reached, as every other host is."
+  const reached = `The only hosts reached are ${new Intl.ListFormat('en').format(PROVIDER_HOSTS)}, the Math assistant's built-in providers, on a press; every other host is named, never reached.`
   console.log('Bundle audit passed: three files, each under 5,000,000 bytes and within its budget. ' + reached)
 }
