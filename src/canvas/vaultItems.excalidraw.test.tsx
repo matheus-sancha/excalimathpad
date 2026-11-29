@@ -116,6 +116,16 @@ describe('Excalidraw’s items hidden in the plugin (section 8, Inside an Obsidi
     ])
   })
 
+  // Section 8, The Excalidraw upgrade: the sticky note is a toolbar tool, key N,
+  // in both homes; the other three new tools are in More tools above.
+  it.each([true, false])('the sticky note in the toolbar, in a vault: %s', async (vault) => {
+    await mount(vault)
+    const note = document.querySelector<HTMLElement>('.App-toolbar [data-testid="toolbar-stickynote"]')
+    expect(note).not.toBeNull()
+    expect(hiddenByCss('[data-testid="toolbar-stickynote"]')).toBe(false)
+    expect(note!.closest('label')?.title ?? note!.title).toMatch(/N/)
+  })
+
   it('has no AI items in a vault', async () => {
     await mount()
     fireEvent.click(await screen.findByTitle('More tools'))

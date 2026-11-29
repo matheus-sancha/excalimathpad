@@ -3848,10 +3848,16 @@ the six Playwright runs and the bundle audit fail. Each group below is one issue
 - **The format rise** is one constant and one migration step that changes no data, so the
   number can be set on the day the branch merges.
 - **Gestures taken before Excalidraw,** in the capture phase, as the others are: Tab's
-  `keydown` while a math element is selected; a press with the bucket tool on a point a
-  math element owns, by the same ownership rule a double-click uses. The lasso is one more
-  tool for which the selection's gestures and the hint hold. Each has the control of what
-  Excalidraw does without the app.
+  `keydown` while a math element is selected (Shift+Tab too, which switches the other way);
+  a press with the bucket tool on a point a math element owns, by the same ownership rule a
+  double-click uses. Excalidraw's hit test isn't public and reads a transparent shape by its
+  stroke, where the bucket fills its inside, so a drawing on top keeps the press when the
+  point is inside it: a box, a diamond, an ellipse or a closed line, read from its shape.
+  The lasso is one more tool for which the selection's gestures and the hint hold, except
+  Esc, which Excalidraw's own lasso already answers by going back to the selection tool.
+  Under the lasso Excalidraw draws no hint for a selection, so the app draws the hint for
+  one math element in its place. Each has the control of what Excalidraw does without the
+  app.
 - **An anchor's type is restored with its style:** in the same write, from `onChange`, with
   `NEVER` and `keepClean`, so it adds no undo step and leaves a clean sheet clean. The app
   reads an element as an anchor by its kind, so a converted one is found and put back.
@@ -4266,9 +4272,6 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
 
 **The Excalidraw upgrade**
 
-- Whether the canary converts a shape by a route other than Tab (a menu item, a command, a
-  paste of a converted element): the restore of an anchor's type covers them, but which
-  exist wasn't read.
 - Every way the app writes the scene or the sheet's settings, each tried in View mode. The
   run saw M place a math element there; a Settings change was tried and not established.
 - Where Tool lock and Canvas & Shape properties keep their state, and whether each of the

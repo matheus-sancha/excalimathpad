@@ -45,16 +45,25 @@ line in its place may do (a unit slot, a plot's settings, a save with a line
 open). `selection.ts`
 holds `deselectAll`, the second Esc's write (`NEVER`, no undo step).
 `anchorStyle.ts` keeps anchors in the fixed style (`ANCHOR_STYLE`, in
-`mathAnchor.ts`): `restoreAnchorStyles` writes it back with `NEVER`.
+`mathAnchor.ts`) and a rectangle (spec section 2, Invariants; section 8,
+With a math element, #271): `restoreAnchorStyles` finds them by their kind
+(`isAnchorKind`: a rectangle, a diamond or an ellipse with the math kind;
+`isMathAnchor` is only the rectangle the overlay draws) and writes the style
+and `type: 'rectangle'` back with `NEVER`, so a diamond from Excalidraw's
+shape switch, a file or a paste is the same box again.
 `mathSelection.ts` marks the box Excalidraw fills with
 `data-math-selection` (`one`, `several`) while only math is selected, and
 with `data-math-touch` (`markTouch`) while the `touch` App passes
 `SheetCanvas` is set; `SheetCanvas.css` uses the marks for the reduced panel
 and the hint (`MATH_HINT`, or `MATH_HINT_TOUCH` under the touch mark).
+Under the lasso Excalidraw draws no `.HintViewer` for a selection, so
+`data-math-lasso` (`lassoHint`: one math element, the lasso, Toolbar hints
+on, not a phone) has `.App-toolbar::before` draw the hint in its place, in
+its style; jsdom applies no stylesheet, so the follow run reads it.
 `SheetCanvas` starts new text in the Normal font (Nunito).
 `canvasEvents.ts` (`listenToCanvas`) hands the canvas's double-clicks, presses,
 clicks, pointer moves and keys to the gestures before Excalidraw hears them,
-and stops the ones they take. On touch (M4d, #147) it follows Excalidraw's
+and stops the ones they take: a press only for the bucket on math (#271). On touch (M4d, #147) it follows Excalidraw's
 own double tap (`TAP_TWICE_MS`, a second one-finger `touchstart` on the
 canvas) and offers the second touch as a double-click (`PointAt`), stopping
 and cancelling one the app takes; a touch's click is its `pointerup`, a task

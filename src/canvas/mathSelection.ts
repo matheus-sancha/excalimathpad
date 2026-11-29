@@ -17,7 +17,10 @@ export const MATH_HINT = 'Double-click a line or press Enter to edit'
 /** The same hint after a touch press (spec section 4, Touch). */
 export const MATH_HINT_TOUCH = 'Double-tap a line, or tap Edit in Math settings'
 
-type SelectionApi = Pick<ExcalidrawImperativeAPI, 'getSceneElements' | 'getAppState' | 'onChange'>
+type SelectionApi = Pick<
+  ExcalidrawImperativeAPI,
+  'getSceneElements' | 'getAppState' | 'onChange' | 'getEditorInterface'
+>
 
 /** `one` or `several` when the selection is only math; null when empty or mixed. */
 export function mathSelection(api: Pick<SelectionApi, 'getSceneElements' | 'getAppState'>): MathSelection {
@@ -28,8 +31,28 @@ export function mathSelection(api: Pick<SelectionApi, 'getSceneElements' | 'getA
 }
 
 /**
- * Keeps `data-math-selection` on `root` in step with the selection, and the
- * hint's texts in `--math-hint` and `--math-hint-touch`. Returns the function
+ * Whether Excalidraw draws no hint of its own where the selection tool would
+ * show the math hint: under the lasso, its hints for a selection are left out
+ * (spec section 8, With a math element: the lasso counts as selecting). Only
+ * while Toolbar hints is on, and never on a phone, which has no hint.
+ */
+export function lassoHint(
+  api: Pick<SelectionApi, 'getAppState' | 'getEditorInterface'>,
+  selection: MathSelection,
+): boolean {
+  const { activeTool, showHints } = api.getAppState()
+  return (
+    selection === 'one' &&
+    activeTool.type === 'lasso' &&
+    showHints !== false &&
+    api.getEditorInterface().formFactor !== 'phone'
+  )
+}
+
+/**
+ * Keeps `data-math-selection` on `root` in step with the selection, and
+ * `data-math-lasso` while the lasso hint shows (`lassoHint`); the hint's
+ * texts are in `--math-hint` and `--math-hint-touch`. Returns the function
  * that stops.
  */
 export function markMathSelection(api: SelectionApi, root: HTMLElement): () => void {
@@ -39,12 +62,15 @@ export function markMathSelection(api: SelectionApi, root: HTMLElement): () => v
     const selection = mathSelection(api)
     if (selection) root.dataset.mathSelection = selection
     else delete root.dataset.mathSelection
+    if (lassoHint(api, selection)) root.dataset.mathLasso = ''
+    else delete root.dataset.mathLasso
   }
   mark()
   const stop = api.onChange(mark)
   return () => {
     stop()
     delete root.dataset.mathSelection
+    delete root.dataset.mathLasso
   }
 }
 

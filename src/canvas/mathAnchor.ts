@@ -141,10 +141,29 @@ function sameTitleFormat(a: TitleFormat, b: TitleFormat): boolean {
   return (Object.keys(a) as (keyof TitleFormat)[]).every((key) => a[key] === b[key])
 }
 
+/**
+ * A live math element: an anchor that is a rectangle. One found as another
+ * shape is read by its kind (`isAnchorKind`) and put back (`restoreAnchorStyles`).
+ */
 export function isMathAnchor(element: ExcalidrawElement): boolean {
+  return isAnchorKind(element) && element.type === 'rectangle'
+}
+
+/**
+ * The shapes Excalidraw's shape switch turns a rectangle into, and back
+ * (spec section 8, With a math element: Tab, a file, a paste).
+ */
+const ANCHOR_SHAPES: ReadonlySet<string> = new Set(['rectangle', 'diamond', 'ellipse'])
+
+/**
+ * An anchor by its kind, whatever shape it was given: a live element of one
+ * of `ANCHOR_SHAPES` with the math kind (spec section 2, Invariants: an anchor
+ * is always a rectangle).
+ */
+export function isAnchorKind(element: ExcalidrawElement): boolean {
   return (
     !element.isDeleted &&
-    element.type === 'rectangle' &&
+    ANCHOR_SHAPES.has(element.type) &&
     element.customData?.kind === MATH_ANCHOR_KIND
   )
 }

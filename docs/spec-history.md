@@ -603,6 +603,15 @@ The items with a recorded result. Those still open are in
   sits in `@excalidraw/common`, outside the path the build rewrote, which is why three uses of
   `localStorage` came through; and a pasted Mermaid text still lands as text, with
   Excalidraw's own warning in the console.
+- Whether the canary converts a shape by a route other than Tab (a menu item, a command, a
+  paste of a converted element). **Read (2026-11-29, #271, from the pinned package's code):**
+  the shape switch is one action, `toggleShapeSwitch`, reached by Tab or Shift+Tab with the
+  canvas focused and from the command palette's Switch shape; its buttons convert only once
+  it is open. Excalidraw renders the command palette only when the host does, and the app
+  doesn't, so in the app Tab and Shift+Tab are the only routes, and the app takes both with
+  math in the selection. A rectangle converts only to a diamond or an ellipse. A file or a
+  paste can still bring one in: the restore puts it back, tested for both shapes in jsdom
+  and Tab twice in Chromium, in the follow run.
 
 ## 18. Decision index
 
