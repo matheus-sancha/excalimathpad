@@ -2,6 +2,7 @@ import { Notice, Platform, Plugin, TFolder, type TAbstractFile } from 'obsidian'
 import { emptyScene } from '../src/canvas/sceneFile.ts'
 import { DEFAULT_SETTINGS, writeSheet } from '../src/file/sheetFormat.ts'
 import { isSheetTheme, type SheetTheme } from '../src/canvas/theme.ts'
+import { cleanPreferences, samePreferences, type Preferences } from '../src/canvas/preferences.ts'
 import type { SheetCommands } from '../src/App.tsx'
 import { freeSheetPath, NEW_SHEET_BASE } from './names.ts'
 import {
@@ -21,6 +22,8 @@ interface PluginData {
   sheetPanelWidth?: number
   /** Light or dark, as last chosen with ☰ Dark mode (section 8, Inside an Obsidian tab). */
   theme?: SheetTheme
+  /** Nine of ☰ → Preferences, as last set (section 8, Preferences). */
+  preferences?: Partial<Preferences>
 }
 
 /** The words of New sheet, in the command palette, on the ribbon and in a folder's menu. */
@@ -65,6 +68,10 @@ export default class ExcalimathpadPlugin extends Plugin {
         rememberedTheme: () => this.stored.theme ?? null,
         rememberTheme: (theme) => this.remember({ theme }),
       },
+      preferences: {
+        rememberedPreferences: () => this.stored.preferences ?? {},
+        rememberPreferences: (preferences) => this.remember({ preferences }),
+      },
     }
     this.registerView(VIEW_TYPE, (leaf) => new SheetView(leaf, memory))
     this.registerExtensions([SHEET_EXTENSION_NAME], VIEW_TYPE)
@@ -103,7 +110,8 @@ export default class ExcalimathpadPlugin extends Plugin {
     if (
       next.sheetPanel === this.stored.sheetPanel &&
       next.sheetPanelWidth === this.stored.sheetPanelWidth &&
-      next.theme === this.stored.theme
+      next.theme === this.stored.theme &&
+      sameStored(next.preferences, this.stored.preferences)
     ) {
       return
     }
@@ -135,11 +143,19 @@ export default class ExcalimathpadPlugin extends Plugin {
 /** `data.json` as read: anything that isn't ours is dropped. */
 function readData(value: unknown): PluginData {
   if (typeof value !== 'object' || value === null) return {}
-  const { sheetPanel, sheetPanelWidth, theme } = value as Record<string, unknown>
+  const { sheetPanel, sheetPanelWidth, theme, preferences } = value as Record<string, unknown>
+  const kept = cleanPreferences(preferences)
   return {
     ...(typeof sheetPanel === 'boolean' && { sheetPanel }),
     ...(typeof sheetPanelWidth === 'number' && Number.isFinite(sheetPanelWidth) && { sheetPanelWidth }),
     ...(isSheetTheme(theme) && { theme }),
+    ...(Object.keys(kept).length > 0 && { preferences: kept }),
   }
+}
+
+/** Two stored sets of preferences hold the same values; a set is complete once remembered. */
+function sameStored(a: Partial<Preferences> | undefined, b: Partial<Preferences> | undefined): boolean {
+  if (!a || !b) return a === b
+  return samePreferences(a as Preferences, b as Preferences) && Object.keys(a).length === Object.keys(b).length
 }
 

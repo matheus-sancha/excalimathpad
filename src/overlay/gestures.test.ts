@@ -250,6 +250,21 @@ describe('keyAction', () => {
     })
   })
 
+  describe('View mode (section 8, Preferences: read-only for the math too)', () => {
+    const viewMode = state({ viewMode: true })
+
+    it('leaves M to Excalidraw, which places nothing there', () => {
+      expect(act([], { key: 'm' }, viewMode)).toBeNull()
+      expect(act([], { key: 'm' })).toEqual({ kind: 'add-math' })
+    })
+
+    it('gives no element a double-click, a locked one included', () => {
+      const locked = anchor({ locked: true })
+      expect(ownerAt(state({ viewMode: true }), [locked], inside, onCanvas)).toBeNull()
+      expect(ownerAt(state(), [locked], inside, onCanvas)).toBe(locked)
+    })
+  })
+
   describe('Enter under the lasso', () => {
     it('edits the last line, as under the selection tool', () => {
       expect(act(['m1'], {}, state({ tool: 'lasso' }))).toEqual({ kind: 'open-last', anchorId: 'm1' })

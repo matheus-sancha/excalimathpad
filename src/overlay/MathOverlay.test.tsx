@@ -1309,9 +1309,9 @@ describe('MathOverlay', () => {
 
   it('unsubscribes from Excalidraw when unmounted', () => {
     const { scene, unmount } = renderOverlay([anchor])
-    // The scene and the scroll, sizes waiting on an idle change, snap-back, and
-    // the placing click.
-    expect(scene.listenerCount()).toBe(5)
+    // The scene and the scroll, sizes waiting on an idle change, snap-back, the
+    // placing click, and View mode (section 8, Preferences).
+    expect(scene.listenerCount()).toBe(6)
 
     unmount()
 

@@ -116,7 +116,10 @@ export function loadScene(
   const data = scene as ImportedDataState
   const restored = {
     elements: restoreElements(data.elements, null, { repairBindings: true }),
-    appState: restoreAppState(data.appState, api.getAppState()),
+    // Only the file's saved keys are applied, each from the file or Excalidraw's default,
+    // never the previous sheet's: the grid comes back with its sheet and with no other
+    // (section 8, Preferences).
+    appState: restoreAppState(data.appState, null),
     files: data.files ?? {},
   }
   api.updateScene({

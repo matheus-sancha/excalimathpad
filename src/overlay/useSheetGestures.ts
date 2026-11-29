@@ -317,6 +317,7 @@ function canvasState(app: AppState, elements: readonly ExcalidrawElement[]): Can
   return {
     tool: app.activeTool.type,
     placing: isPlacing(app),
+    viewMode: app.viewModeEnabled === true,
     busy: Boolean(
       app.editingTextElement ||
         app.selectedLinearElement?.isEditing ||
