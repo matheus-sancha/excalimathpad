@@ -688,8 +688,13 @@ The items with a recorded result. Those still open are in
   (☰ and Guia de cálculo, which opens in Português and changes with a choice made while it is
   open; More tools; every Sheet panel tab; a card; print), and in Obsidian the command palette,
   the ribbon's tooltip and the folder item after a language change and a restart. The draft's
-  checklist and the device checklist on the four devices passed with it. Whether reloading the
-  plugin alone is enough wasn't tried, so it stays in section 17.
+  checklist passed with it, and the device checklist passed on an iPhone (iOS 27) and an iPad
+  (iPadOS 27.2), with the work laptop on Windows 11; no Android phone or tablet was checked for
+  `0.6.0`. Whether reloading the plugin alone is enough wasn't tried, so it stays in section 17.
+- The plugin's start-up time in Obsidian, on the work laptop and one phone (an M4e item).
+  **Read (Matheus, 2026-11-29)** on `0.6.0`, in Obsidian's startup-time view: under 150 ms on
+  both, so loading the app only when the first sheet opens isn't needed yet. The exact figures
+  weren't kept; from `0.7.0` each beta's release notes carry its own.
 
 **0.7.0**
 
