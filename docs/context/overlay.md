@@ -146,7 +146,13 @@ newline is typed in as a space (`insertText`, keeping the field's Ctrl+Z), a
 line break with no key (`beforeinput`) splits the line, and a newline that
 got in by a drop is the one case the field's value is set from code. The
 title's field is the same element and never wraps. `gestures.ts`
-(pure) decides when a double-click, a click, Enter or Esc is math's, and
+(pure) decides when a double-click, a click, Enter or Esc is math's, under
+a tool that `selects` (the selection tool or the lasso; Esc under the
+selection tool only), and, from the Excalidraw upgrade (spec section 8, With
+a math element, #271), takes Tab with math in the selection (`swallow`) and a
+bucket press on a point math owns (`bucketOwner`, which `useSheetGestures`
+stops before Excalidraw arms its fill); `drawingHit.ts` (pure,
+`insideDrawing`) says when a drawing on top holds the point instead. And
 `lineHit.ts` (pure) finds the
 element and line under a point from geometry and the rows' `offsetTop` and
 `offsetHeight` (spec section 4, Gestures, section 14). Its `control` lets the

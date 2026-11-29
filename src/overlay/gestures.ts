@@ -1,5 +1,7 @@
+import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import type { AppState } from '@excalidraw/excalidraw/types'
 import type { MathAnchor } from '../canvas/mathAnchor.ts'
+import { insideDrawing } from './drawingHit.ts'
 import { anchorAt } from './lineHit.ts'
 import type { Point } from './viewport.ts'
 
@@ -12,7 +14,10 @@ import type { Point } from './viewport.ts'
 
 /** What these rules read from Excalidraw's app state and scene. */
 export interface CanvasState {
-  /** The active tool. Math gestures act only with the selection tool. */
+  /**
+   * The active tool. Math gestures act only with a tool that selects: the
+   * selection tool or the lasso (`selects`).
+   */
   tool: AppState['activeTool']['type']
   /** Placing: Add math's tool is active, and the next click creates the anchor. */
   placing: boolean
@@ -48,6 +53,8 @@ export type KeyAction =
   | { kind: 'deselect' }
   | { kind: 'add-math' }
   | { kind: 'cancel-placing' }
+  /** Taken and nothing done: Tab opens no shape switch on math (section 8). */
+  | { kind: 'swallow' }
 
 /**
  * A press on the line edit's element, before Excalidraw handles it: where the
@@ -80,12 +87,44 @@ export function ownerAt(
   point: Point,
   event: EventFacts,
 ): MathAnchor | null {
-  if (event.targetOwnsEvent || state.tool !== 'selection' || state.busy) return null
+  if (event.targetOwnsEvent || !selects(state.tool) || state.busy) return null
   const hit = anchorAt(anchors, point)
   if (!hit) return null
   if (state.selected[hit.id]) return hit
   if (hit.locked && !selectedAbove(state, hit.id)) return hit
   return null
+}
+
+/**
+ * The math element a bucket click falls on, which the app takes before
+ * Excalidraw so that nothing is filled (section 8, With a math element), or
+ * null when the click stays Excalidraw's. By the rule a double-click uses: the
+ * topmost anchor under the point owns it, locked or not, unless a drawing on
+ * top of it holds the point (`insideDrawing`): that drawing is filled, as
+ * Excalidraw fills it. A click beside math is Excalidraw's. `drawings` are the
+ * scene's live elements that aren't anchors, in any order.
+ */
+export function bucketOwner(
+  state: Pick<CanvasState, 'tool' | 'zIndex'>,
+  anchors: readonly MathAnchor[],
+  drawings: readonly ExcalidrawElement[],
+  point: Point,
+  event: EventFacts,
+): MathAnchor | null {
+  if (event.targetOwnsEvent || state.tool !== 'bucketfill') return null
+  const hit = anchorAt(anchors, point)
+  if (!hit) return null
+  const own = state.zIndex[hit.id] ?? -1
+  const onTop = drawings.some((drawing) => (state.zIndex[drawing.id] ?? -1) > own && insideDrawing(drawing, point))
+  return onTop ? null : hit
+}
+
+/**
+ * The tools a math element's gestures and hint hold under (section 8, With a
+ * math element): the selection tool, and the lasso, which selects too.
+ */
+export function selects(tool: CanvasState['tool']): boolean {
+  return tool === 'selection' || tool === 'lasso'
 }
 
 function selectedAbove(state: CanvasState, anchorId: string): boolean {
@@ -116,10 +155,16 @@ export function clickTarget(
  * What a key on the canvas does to math, or null to leave it to Excalidraw.
  * `selection` is the live selected elements' ids; `isMath` tells anchors apart.
  *
- * - Enter with one math element selected, and nothing else, edits its last line.
+ * - Tab (or Shift+Tab, or with any modifier) with a math element in the
+ *   selection, alone or mixed, under any tool, is taken and does nothing:
+ *   Excalidraw's shape switch would turn the anchor into a diamond (section 8).
+ *   A selection of drawings only keeps Excalidraw's switch.
+ * - Enter with one math element selected, and nothing else, edits its last
+ *   line, under the selection tool or the lasso.
  * - Esc with a math element in the selection, alone or mixed, deselects
- *   everything: Excalidraw keeps a selection on Esc. A selection of drawings
- *   only stays Excalidraw's.
+ *   everything, under the selection tool: Excalidraw keeps a selection on Esc.
+ *   A selection of drawings only stays Excalidraw's, and so does Esc under the
+ *   lasso, which clears and goes back to the selection tool by itself.
  * - M starts placing, from any tool, like Excalidraw's own letter shortcuts.
  *   Pressed again while placing, it keeps placing (and stays the app's).
  * - Esc while placing cancels it.
@@ -130,13 +175,16 @@ export function keyAction(
   isMath: (id: string) => boolean,
   key: KeyFacts,
 ): KeyAction | null {
-  if (key.targetOwnsEvent || key.composing || key.modifier || state.busy) return null
+  if (key.targetOwnsEvent || key.composing) return null
+  // Before the busy test: Excalidraw switches shapes on Tab whatever is open.
+  if (key.key === 'Tab' && selection.some(isMath)) return { kind: 'swallow' }
+  if (key.modifier || state.busy) return null
   if (key.key.toLowerCase() === 'm') return { kind: 'add-math' }
   if (state.placing) return key.key === 'Escape' ? { kind: 'cancel-placing' } : null
-  if (state.tool !== 'selection') return null
+  if (!selects(state.tool)) return null
   if (key.key === 'Enter' && selection.length === 1 && isMath(selection[0])) {
     return { kind: 'open-last', anchorId: selection[0] }
   }
-  if (key.key === 'Escape' && selection.some(isMath)) return { kind: 'deselect' }
+  if (key.key === 'Escape' && state.tool === 'selection' && selection.some(isMath)) return { kind: 'deselect' }
   return null
 }

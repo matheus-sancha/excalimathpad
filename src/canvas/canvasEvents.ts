@@ -9,7 +9,10 @@
  *   phase at the React root. A capture listener runs first, and stopping the
  *   event there keeps it from Excalidraw: no text editor, no label.
  * - Its pointer handling still runs after a capture `pointerdown`, so a change
- *   written there is in the scene before Excalidraw starts a drag.
+ *   written there is in the scene before Excalidraw starts a drag. Its press
+ *   is a React prop too (`onPointerDown` on its interactive canvas), so a
+ *   capture `pointerdown` stopped here never reaches it: a bucket click on math
+ *   arms no fill (section 8, With a math element).
  *
  * Pointer events are heard on `root`, the box Excalidraw fills. The overlay is
  * its sibling, so the overlay's own controls (the line field) never reach them.
@@ -59,8 +62,11 @@ export interface CanvasEventHandlers {
    * true when the app took it: it is then stopped before Excalidraw.
    */
   doubleClick: (event: PointAt) => boolean
-  /** Every press, before Excalidraw's. Never stopped. */
-  pointerDown: (event: PointerEvent) => void
+  /**
+   * Every press, before Excalidraw's. Returns true when the app took it (a
+   * bucket click on math, section 8): it is then stopped before Excalidraw.
+   */
+  pointerDown: (event: PointerEvent) => boolean | void
   /**
    * Every click, after Excalidraw has handled its press and release: a tap's
    * is its `pointerup`, a task later (section 4, Touch). Never stopped.
@@ -104,7 +110,7 @@ export function listenToCanvas(
   }
   const onPointerDown = (event: PointerEvent) => {
     handlers.anyPress?.(event)
-    if (!isAppChrome(event.target)) handlers.pointerDown(event)
+    if (!isAppChrome(event.target) && handlers.pointerDown(event) === true) take(event)
   }
   const view = root.ownerDocument.defaultView ?? window
   // A touch's click is its release, a task later; the browser's own click after it is skipped.

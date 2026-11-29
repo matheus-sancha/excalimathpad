@@ -197,8 +197,8 @@ and everything downstream recalculates. Engine: math.js, client-side.
   anchor's visual bounds, then its left, then its id (ADR 0003). Derived from
   positions every time, never stored. The sheet, not the element, is the unit
   of evaluation: one scope, lines top to bottom.
-- Invariants: after every scene change, every anchor has the fixed style, and
-  restoring it adds no undo step and never makes a clean sheet dirty. After
+- Invariants: after every scene change, every anchor is a rectangle in the
+  fixed style, and restoring it adds no undo step and never makes a clean sheet dirty. After
   every evaluation and pointer release, an anchor's size
   equals its content size (within 0.5 px), and a size write adds no undo step
   and never makes a clean sheet dirty. A line commit's source change is one undo step, and keystrokes are
@@ -261,7 +261,7 @@ and everything downstream recalculates. Engine: math.js, client-side.
   the browser page.
 - **Gestures run in the capture phase, before Excalidraw's React handlers**
   (`src/canvas/canvasEvents.ts`, per ADR 0001), and stop an event only when math
-  acts on it. A press leaves the open line before Excalidraw sees it, so a drag
+  acts on it (Tab, a bucket press, #271). A press leaves the open line before Excalidraw sees it, so a drag
   starts on the committed scene and the line stays one undo step. Keys from
   outside the canvas, such as the app's own dialogs, are left alone: the second
   Esc once stole Esc from the open-file question. `canvasEvents.excalidraw.test.tsx`
@@ -480,7 +480,7 @@ and everything downstream recalculates. Engine: math.js, client-side.
   5,000,000 bytes, Obsidian Sync Standard's cap.
 - Excalidraw listens on the global `document` (copy, cut, paste, `keyup`,
   pointer moves and ups, scroll and others) and `window` (resize, blur, focus,
-  message, unload) by itself. The plugin's own code adds none
+  message, unload) itself. The plugin's own code adds none
   (`plugin/test/SheetView.test.ts`, against Excalidraw alone). In a pop-out
   window the bridge carries them across (#137).
 - KaTeX shares the lazy `katex-*.js` chunk with Mermaid (about 77 kB gzip) and

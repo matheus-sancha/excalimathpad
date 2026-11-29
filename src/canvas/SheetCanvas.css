@@ -96,6 +96,33 @@
   content: var(--math-hint-touch);
 }
 
+/* Under the lasso (section 8, With a math element) Excalidraw draws no hint
+   for a selection, so the toolbar draws the math hint where .HintViewer
+   would sit, in its style. When Excalidraw does draw one (Alt held), the
+   rules above replace its text instead. */
+[data-math-lasso] .excalidraw .App-toolbar:not(:has(> .HintViewer))::before {
+  content: var(--math-hint);
+  pointer-events: none;
+  box-sizing: border-box;
+  position: absolute;
+  left: 0;
+  top: 100%;
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 0.25rem;
+  text-align: center;
+  color: var(--color-gray-40);
+  font-size: 0.75rem;
+}
+
+[data-math-lasso][data-math-touch] .excalidraw .App-toolbar:not(:has(> .HintViewer))::before {
+  content: var(--math-hint-touch);
+}
+
+[data-math-lasso] .excalidraw.theme--dark .App-toolbar:not(:has(> .HintViewer))::before {
+  color: var(--color-gray-60);
+}
+
 /* The Sheet panel's tabs (section 8): six icons (from M4e with no label: the
    shown tab's name is a heading over its content), in one segmented control
    like Excalidraw's own sidebar tabs. */
