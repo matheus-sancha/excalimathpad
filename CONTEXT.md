@@ -51,10 +51,9 @@ what to read for an issue and where to write.
   version `package.json` pins) for the last seven. The network-blocked run and the pop-out
   run also open ☰ → Math guide in the built plugin (M4d, #148).
 - `docs/math-guide.md` — the **Math guide** (spec section 8, M4d, #148): every
-  form, key and setting, for users, in 17 sections. Both builds turn it into
-  elements when the app imports `docs/math-guide.md?guide` (`vite.config.ts`
-  and `esbuild.plugin.mjs`, through `src/guide/markdown.ts`), and
-  `src/math/math-guide.test.ts` runs its examples in CI.
+  form, key and setting, in 17 sections; `docs/math-guide.pt-BR.md`, the same in
+  Português (0.6.0). Both builds make each into elements (`?guide`, through
+  `src/guide/markdown.ts`), and `src/math/math-guide.test.ts` runs both in CI.
 - `.github/workflows/release.yml` — the **Release button** (section 12a,
   Releases): run by hand on `main` with patch, minor or major. It runs
   `npm version`, `npm run check`, then one atomic push of the commit and tag

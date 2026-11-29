@@ -675,6 +675,11 @@ The items with a recorded result. Those still open are in
   took 6.9 s, and the touch run's three phone passes (Português at 360 and 320 px, English at 320 px) 6.1 to
   6.3 s each, about 19 s. Together about 26 s added to a check of about 25 minutes. Each run prints its passes'
   times at its end.
+- `main.js`'s size with the Portuguese table and guide, against its budget. **Measured (#296)**
+  on the built plugin: the Portuguese text table was already in it (#290 to #295); the
+  Portuguese Math guide adds 94,423 bytes, from 3,595,390 to 3,689,813, over the 3,600,000 budget.
+  `BUDGET` is raised to 3,695,000, the next 5,000 above, said so beside the number in
+  `scripts/audit-plugin.mjs`. The 5,000,000 cap holds.
 
 **0.7.0**
 

@@ -1,4 +1,5 @@
 import guide from '../../docs/math-guide.md?raw'
+import guidePtBR from '../../docs/math-guide.pt-BR.md?raw'
 
 /**
  * The Math guide's examples, read from `docs/math-guide.md`: each numbered
@@ -21,10 +22,14 @@ export interface Shows {
   warnings: readonly string[]
 }
 
+export const GUIDE_EN = guide
+export const GUIDE_PT_BR = guidePtBR
+
 export const LINES = guide.split('\n')
 
 /** Each numbered section, by title, with its lines and the doc line it starts on. */
-export function sections() {
+export function sections(lines: readonly string[] = LINES) {
+  const LINES = lines
   const starts = LINES.flatMap((line, i) => (/^## \d+\. /.test(line) ? [i] : []))
   return starts.map((start, n) => ({
     title: LINES[start].replace(/^## \d+\. /, ''),
@@ -74,7 +79,7 @@ export function examples(section: ReturnType<typeof sections>[number]): Example[
   const { lines, title, start } = section
   for (let i = 0; i < lines.length; i++) {
     const at = (j: number) => `${title}, line ${start + j + 2}`
-    if (/^\| Write \| Shows \| Note \|$/.test(lines[i])) {
+    if (/^\| (?:Write \| Shows \| Note|Escreva \| Mostra \| Nota) \|$/.test(lines[i])) {
       for (i += 2; i < lines.length && lines[i].startsWith('|'); i++) {
         const [write, shows, note, ...extra] = cells(lines[i])
         if (note === undefined || extra.length) throw new Error(`${at(i)}: a row needs three cells`)
@@ -85,6 +90,33 @@ export function examples(section: ReturnType<typeof sections>[number]): Example[
       }
     } else if (lines[i] === '```sheet') {
       for (i++; lines[i] !== '```'; i++) found.push({ where: at(i), ...readBlockLine(lines[i]) })
+    }
+  }
+  return found
+}
+
+/** A guide's text read the same way: its lines, sections and each section's examples. */
+export function guideIn(text: string) {
+  const lines = text.split('\n')
+  return { lines, sections: () => sections(lines) }
+}
+
+/**
+ * Every table row and `sheet` line of a section, math or not, as its Write cell or line: the shape
+ * two guides share (section 8, Math guide). A Write cell in italics (a row that isn't math) is
+ * `*…*`, its words left out, since each guide writes it in its own language.
+ */
+export function shape(section: ReturnType<typeof sections>[number]): string[] {
+  const found: string[] = []
+  const { lines } = section
+  for (let i = 0; i < lines.length; i++) {
+    if (/^\| (?:Write \| Shows \| Note|Escreva \| Mostra \| Nota) \|$/.test(lines[i])) {
+      for (i += 2; i < lines.length && lines[i].startsWith('|'); i++) {
+        const [write] = cells(lines[i])
+        found.push(/^\*.+\*$/.test(write) ? '*…*' : write)
+      }
+    } else if (lines[i] === '```sheet') {
+      for (i++; lines[i] !== '```'; i++) found.push(readBlockLine(lines[i]).source)
     }
   }
   return found

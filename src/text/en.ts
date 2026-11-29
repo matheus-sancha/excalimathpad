@@ -65,6 +65,11 @@ export const en = {
   },
   /** The engine's messages, by code (section 13; ADR 0007): read through `wordMessage` (`engine.ts`). */
   engine: engineEn,
+  /** The Math guide's dialog (section 8, Math guide): its ✕. The guide's own words are its file. */
+  guide: {
+    close: 'Close',
+    closeTitle: 'Close (Esc)',
+  },
   /**
    * The words the overlay writes around a result (section 8, Language; #292): a list's count, typeset
    * before its first and last values, and a solve's details on hover (section 4, Solve details).

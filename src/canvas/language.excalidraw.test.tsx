@@ -253,4 +253,25 @@ describe('☰ → Language (section 8, Language)', () => {
     await waitFor(() => expect(cells()).toEqual(['x é definido abaixo', 'As unidades não correspondem']))
     expect(tips()).toEqual(['x é definido abaixo', 'As unidades não correspondem'])
   })
+  it('opens the Guia de cálculo under Português, and a change of language changes the open guide (section 8, Math guide)', async () => {
+    await renderApp({ language: fakeLanguageMemory('pt-BR') })
+    await shownIn('pt-BR')
+    openMenu()
+    fireEvent.click(screen.getByTestId('math-guide-item'))
+    const dialog = await screen.findByRole('dialog', { name: 'Guia de cálculo' })
+    const contents = () => Array.from(dialog.querySelectorAll('.math-guide__body ol')[0].querySelectorAll('a'), (a) => a.textContent)
+    expect(contents()).toHaveLength(17)
+    expect(contents()[0]).toBe('Uma primeira folha')
+    expect(dialog.querySelector('.math-guide__close')).toHaveAttribute('title', 'Fechar (Esc)')
+    // Every link goes to a heading of the Portuguese guide, inside the dialog.
+    for (const link of dialog.querySelectorAll('.math-guide__body a')) {
+      expect(dialog.querySelector(`[id="math-guide-${link.getAttribute('href')!.slice(1)}"]`), link.textContent!).not.toBeNull()
+    }
+    // Excalidraw's language changes while the guide is open: it changes at once.
+    const { showLanguage } = await import('../text/words.ts')
+    onTestFinished(() => showLanguage('en'))
+    act(() => showLanguage('en'))
+    expect(await screen.findByRole('dialog', { name: 'Math guide' })).toBeTruthy()
+    expect(contents()[0]).toBe('A first sheet')
+  })
 })

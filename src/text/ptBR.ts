@@ -45,6 +45,10 @@ export const ptBR: Words = {
     browserLine: 'Use Imprimir… no menu do app',
   },
   engine: enginePtBR,
+  guide: {
+    close: 'Fechar',
+    closeTitle: 'Fechar (Esc)',
+  },
   results: {
     listCount: listCountPtBR,
     details: {
