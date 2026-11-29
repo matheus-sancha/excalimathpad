@@ -938,7 +938,7 @@ function's definition show none. Hover is screen-only.
   scrolls sideways by the follow rule (0.2.1,
   [#191](https://github.com/matheus-sancha/excalimathpad/issues/191)). ↑ and ↓ move between
   the field's rows and leave the line only from its first or last row. Enter still splits the
-  line; a pasted newline becomes a space (until 0.7.0's paste of several lines, below). Typing
+  line; a paste of several lines becomes lines (0.7.0, below). Typing
   in a Format tab field doesn't move the view.
   - **The field shares the wrap width with the rest of its row:** the gutter, the padding and
     the result and note columns, as wide as they are when the line opens. So the element, not
@@ -959,17 +959,24 @@ function's definition show none. Hover is screen-only.
     whole field.
   - **The title's field never wraps** ([Title format](#title-format)). A newline dropped into
     the field, like a pasted one, becomes a space.
-- **A paste of several lines becomes lines** (0.7.0, its own issue, so that a block of
-  [suggested lines](#math-assistant) is one Copy and one paste; it needs no assistant). Text
-  pasted into a line's field with a newline in it never joins the open line's text:
+- **A paste of several lines becomes lines** (0.7.0, [#313](https://github.com/matheus-sancha/excalimathpad/issues/313),
+  so that a block of [suggested lines](#math-assistant) is one Copy and one paste; it needs no
+  assistant). Text pasted into a line's field with a newline in it never joins the open line's
+  text:
   - **Whole lines only.** If the open line is blank (no text, or spaces), the pasted lines
-    take its place: the first goes on it, the rest below. If it has text, that text is left
-    whole and the pasted lines are inserted below it, wherever the caret is.
-  - The edit ends on the last pasted line, with the caret at its end.
-  - The whole paste is one line commit and one undo step.
-  - A final newline in the clipboard adds no line. Blank lines inside are kept. A clause
-    typed in a pasted line is read as typed, and the new lines start with no stored format.
-  - A paste with no newline is as before, at the caret.
+    take its place: the first goes on it, the rest below, and a stored format the blank line
+    had goes with it. If it has text, that text is left whole and the pasted lines are
+    inserted below it, wherever the caret is or whatever is selected.
+  - The edit ends on the last pasted line, with the caret at its end, and the view follows it
+    by the follow rule above.
+  - The whole paste is one line commit and one undo step: the open line, committed as typed,
+    and the pasted lines in one write. A nudge or a Link edit before it is still its own step
+    (section 6). It makes no [offer to rename](#renaming-a-name): it isn't one
+    line's edit.
+  - A final newline in the clipboard adds no line. Blank lines inside are kept. `\r\n` is one
+    newline. A clause typed in a pasted line is read as typed and moves into that line's stored
+    format at the commit, as a typed line's does; the new lines start with no stored format.
+  - A paste with no newline is as before, at the caret, and the field's own Ctrl+Z takes it back.
   - The title, a rule's condition field and the panel's fields keep "becomes a space".
 - A **single click on another line** of the element moves the edit there.
 - **Formatting** is done in the [Format tab](#format-tab), which opens when an edit starts
@@ -1448,8 +1455,8 @@ As built (#261):
 - **Which commits make it.** The ones that leave a line as one line's edit: ↑ / ↓, a click
   on another line or outside, Esc, starting a drag, and Enter at the end of the line. No
   offer comes from a commit that can't change a name or isn't one line's edit: the unit
-  slot, a Format tab press, the plot popover, an Enter inside the text (a split in two) and
-  a join (Backspace at the start).
+  slot, a Format tab press, the plot popover, an Enter inside the text (a split in two), a
+  join (Backspace at the start) and a paste of several lines (0.7.0).
 - **The card's Rename leaves the open line first.** It ends the open edit as a click on the
   canvas does: that line is committed as its own undo step, then the rename is written as
   its own step, and no line is open afterwards.
@@ -2741,10 +2748,10 @@ for that release ([section 8a](#the-math-guide-and-the-math-assistant)).
   element with no flash, and the chip says "changed". The element is gone: the chip is
   struck through and does nothing. A label that is in no map (the model made it up) shows as
   plain text.
-- **Suggested lines** show as source in a code block marked "not run by the app". Until
-  [the paste of several lines](#while-editing-a-line) ships, each line of the block has its
-  own **Copy**; in the release that brings the paste, the block has one Copy. A Copy says
-  "Copied" for a moment; where the clipboard refuses, the line stays there to select.
+- **Suggested lines** show as source in a code block marked "not run by the app", with one
+  **Copy** for the block, since [a paste of several lines](#while-editing-a-line) becomes lines
+  (#313). It copies the lines as written, blank lines too; a block of blank lines has none. A
+  Copy says "Copied" for a moment; where the clipboard refuses, the block stays there to select.
 - **An answer draws as it arrives,** and nothing in it turns into something else as the
   rest comes: a label, a link or a list's number waits until it is whole, and a bold or
   inline code not yet closed shows as such.
@@ -5643,7 +5650,7 @@ Evidence: [`excalidraw-gestures.md`](research/excalidraw-gestures.md).
 | Two taps reach the app first | Two touches within 300 ms that the app takes never reach Excalidraw: no editor, no label (control: left, Excalidraw opens its editor); a tap's click is its release; and, by touch in Chromium at a phone and a tablet, as Android and as iOS, a double tap on a selected element's line opens it while a drawing on top keeps Excalidraw's | #147, `canvasEvents.excalidraw.test.tsx` and `scripts/touch-run.mjs` (`npm run test:touch`, in CI) |
 | Hidden items in the plugin | Web Embed, Mermaid, Browse libraries and Copy as SVG aren't in their menus, and Ctrl+/ and Ctrl+Shift+P open no palette | #137, `vaultItems.excalidraw.test.tsx` (the selectors pick exactly those items, and `SheetCanvas.css` hides them; jsdom applies no CSS) |
 | Excalidraw answers Ctrl+P and Ctrl+Shift+E | Confined, Ctrl+P that Obsidian took shows no toast and Ctrl+Shift+E opens no export (controls: unconfined, both do) | #137, `vaultItems.excalidraw.test.tsx` |
-| Excalidraw listens on the code's window in a pop-out | In a pop-out tab, and one moved there, a drag moves, M and a click place, `?` opens Help there and Esc removes it, a paste adds text and a copy writes the element (control: the main window's tab) | #137, `scripts/popout-run.mjs` (`npm run test:popout`, in CI) |
+| Excalidraw listens on the code's window in a pop-out | In a pop-out tab, and one moved there, a drag moves, M and a click place, `?` opens Help there and Esc removes it, a paste adds text, a paste of several lines into a placed element's line becomes lines (0.7.0), and a copy writes the element (control: the main window's tab) | #137, `scripts/popout-run.mjs` (`npm run test:popout`, in CI) |
 
 **File:** serialize with `serializeAsJSON(…, "local")`, then add the block. Excalidraw's own Ctrl+S and Ctrl+O
 must be taken over, because its save drops the block. `UIOptions.canvasActions` turns off `loadScene`,
@@ -5816,7 +5823,14 @@ Evidence: [`obsidian-plugin.md`](research/obsidian-plugin.md).
   a field has no box for its caret. The field stays uncontrolled: its value is set from code
   only when a newline got in by a drop. jsdom lays nothing out, so the follow run holds this
   in Chromium at 1280 px and 880 px: the rows, the wrap width, ↑ and ↓, the suggestion list,
-  a pasted newline and the field's own Ctrl+Z.
+  a paste of one line and the field's own Ctrl+Z.
+- **A paste of several lines is a line move** (0.7.0, #313): the line's field reads the
+  clipboard's text (`pastedLines`, `src/overlay/lineEdit.ts`) and, when it holds a newline,
+  hands the edit a `paste` move instead of letting the browser type it, so `applyLineMove`
+  writes the open line and the pasted lines in the one write every line commit makes (ADR
+  0002). The title's field keeps typing a space. The follow run pastes with real keys and the
+  real clipboard (copied by a real Ctrl+C from a field of the page) in the built plugin and the
+  built web app, and the pop-out run in a pop-out window.
 - **A rule's condition field keeps the line open** (M4e, #197,
   `src/panel/ConditionField.tsx`, `RulesList.tsx`). Three things hold it:
   - The line's field and each condition field carry one mark (`data-line-field`, `LINE_FIELD`

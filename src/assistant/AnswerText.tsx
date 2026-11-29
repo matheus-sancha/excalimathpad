@@ -9,8 +9,8 @@ import { readAnswer, type Block, type Inline } from './markdown.ts'
  * be clicked and no frame or style is made, whatever it says (`AnswerText.test.tsx`).
  *
  * A reference is drawn by `reference`, which the chat gives: a chip, or the label as text.
- * A code block is suggested lines: "not run by the app", with a Copy on each line until the
- * paste of several lines ships (section 8, While editing a line).
+ * A code block is suggested lines: "not run by the app", with one Copy for the block, since a
+ * paste of several lines becomes lines (section 4, While editing a line, 0.7.0).
  */
 export interface AnswerTextProps {
   text: string
@@ -59,14 +59,12 @@ function BlockView({ block, reference }: { block: Block; reference: (label: stri
     case 'code':
       return (
         <div className="assistant-code" data-testid="assistant-code">
-          <p className="assistant-code__mark">{w.notRun}</p>
-          {block.lines.map((line, index) => (
-            <div key={index} className="assistant-code__line">
-              {/* A line scrolls sideways inside its block; nothing is cut. */}
-              <code className="assistant-code__source">{line || ' '}</code>
-              {line.trim() !== '' && <CopyLine line={line} />}
-            </div>
-          ))}
+          <div className="assistant-code__head">
+            <p className="assistant-code__mark">{w.notRun}</p>
+            {block.lines.some((line) => line.trim() !== '') && <CopyBlock text={block.lines.join('\n')} />}
+          </div>
+          {/* The lines scroll sideways together inside the block; nothing is cut. */}
+          <code className="assistant-code__source">{block.lines.join('\n')}</code>
         </div>
       )
   }
@@ -107,8 +105,8 @@ function Parts({ parts, reference }: { parts: readonly Inline[]; reference: (lab
 /** How long a Copy says "Copied". */
 const COPIED_MS = 1500
 
-/** One suggested line's Copy: the line as written, onto the clipboard of the button's own window. */
-function CopyLine({ line }: { line: string }) {
+/** A block's one Copy: its lines as written, onto the clipboard of the button's own window. */
+function CopyBlock({ text }: { text: string }) {
   const w = useWords().assistant
   const [copied, setCopied] = useState(false)
   useEffect(() => {
@@ -125,8 +123,8 @@ function CopyLine({ line }: { line: string }) {
       onClick={(event) => {
         // In an Obsidian pop-out the button's window isn't the code's.
         const clipboard = event.currentTarget.ownerDocument.defaultView?.navigator.clipboard
-        // Where the clipboard refuses, the line stays there to select by hand.
-        clipboard?.writeText(line).then(
+        // Where the clipboard refuses, the block stays there to select by hand.
+        clipboard?.writeText(text).then(
           () => setCopied(true),
           () => {},
         )

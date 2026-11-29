@@ -242,16 +242,16 @@ list's number or a fence's first backticks waits, and so does a tail that may ye
 a link, a `*` run, a `\` or a `!`; an unclosed bold or inline code runs to the end.
 `markdown.test.ts` cuts an answer at every character and holds that each block drawn is the
 whole answer's, character by character as drawn. **`AnswerText.tsx`** draws the parts as text
-in the chat's own elements, a code block with its mark and a Copy on each line with text
-(the button's own window's clipboard; "Copied" for 1.5 s); `AnswerText.test.tsx` is the
+in the chat's own elements, a code block with its mark and one Copy for its lines (#313: a
+paste of several lines becomes lines; none for a block of blank lines; the button's own
+window's clipboard; "Copied" for 1.5 s); `AnswerText.test.tsx` is the
 hostile answers. **The chips** (`chips.ts`): `chipOf(map, label, now, words)` gives `{ state,
 name, to }` or `null` for plain text (no map, or a label in none); a line in the panel's words
 (`panel.line`), an element by its name now or, gone, as sent; a text by `firstWords` (four
 words, 32 characters). `Chat.tsx`'s `ChipView` draws it: a button that calls `sheet.jump`, or
 `<s>` when gone. An answer reads its labels against the `SentWith` of the message before it.
 **Sent with this** (`SentWithView`) opens the sent listing in a `<pre>`, with its heading and
-last line; an empty sheet's is a plain line. When the paste of several lines (#313) is in
-`main`, a code block has one Copy.
+last line; an empty sheet's is a plain line.
 
 **What goes with every Send.** `instructions.ts` holds the instructions, the spec's text word
 for word, which `instructions.test.ts` reads from the spec. The Math guide goes as a **second

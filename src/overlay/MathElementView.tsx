@@ -41,7 +41,7 @@ import { PlotChart } from './PlotChart.tsx'
 import { PlotSettings } from './PlotSettings.tsx'
 import { GEAR } from './useSheetGestures.ts'
 import { readPlot, type PlotClause } from '../math/plotLine.ts'
-import { hasText, TITLE_LINE, type LineEdit, type LineMove } from './lineEdit.ts'
+import { hasText, pastedLines, TITLE_LINE, type LineEdit, type LineMove } from './lineEdit.ts'
 import { listGoesAbove, type Suggested, type Suggestion } from './suggest.ts'
 import { BOTTOM_SHEET_CLASS, isLineField } from '../canvas/panelPresses.ts'
 import { sceneToStage, type Viewport } from './viewport.ts'
@@ -1118,7 +1118,7 @@ const oneLine = (text: string) => text.replace(/\r\n?|\n/g, ' ')
  *
  * It is a textarea, so a line's field wraps (section 4, While editing a line,
  * M4e) where its cell ends; it still holds one line: Enter splits it, and a
- * pasted newline becomes a space. ↑ and ↓ are the browser's between its rows
+ * paste of several lines becomes lines (0.7.0) on a line and a space on the title. ↑ and ↓ are the browser's between its rows
  * and leave the line only from the first or the last (`caretPlace`). The
  * title's field is the same element on one row, which never wraps.
  */
@@ -1337,11 +1337,15 @@ function LineField({
           refresh(field)
         }}
         onPaste={(event) => {
-          // A pasted newline becomes a space (section 4, The field wraps): typed
-          // in, as a suggestion is, so the field's own Ctrl+Z takes it back.
           const pasted = event.clipboardData.getData('text/plain')
-          if (pasted === oneLine(pasted)) return
+          const lines = pastedLines(pasted)
+          // No newline: the browser pastes at the caret, with the field's own Ctrl+Z.
+          if (!lines) return
           event.preventDefault()
+          // On a line, a paste of several lines becomes lines (section 4): one line commit.
+          if (label === 'Line source') return onMove({ kind: 'paste', lines })
+          // The title's newline becomes a space: typed in, as a suggestion is, so
+          // the field's own Ctrl+Z takes it back.
           const field = event.currentTarget
           if (!field.ownerDocument.execCommand?.('insertText', false, oneLine(pasted))) {
             field.setRangeText(oneLine(pasted), field.selectionStart, field.selectionEnd, 'end')

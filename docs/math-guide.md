@@ -505,6 +505,7 @@ Excalidraw's own keys for drawing are listed in its **Help** (press `?`, or ☰ 
 | **Enter**, on one selected element | Edits its last line |
 | **Enter** | Splits the line at the caret. At the end of a line, starts a new one |
 | **Backspace**, at the start of a line | Joins it to the line above |
+| **Ctrl+V** of several lines | Pastes them as lines: on an empty line they take its place, on a line with text they go below it, whole. The edit ends on the last one, and one **Ctrl+Z** after you leave takes them all back |
 | **↑** / **↓** | Moves to the line above or below. **↑** on the first line edits the title |
 | A click on another line | Moves the edit there |
 | **Esc** | Leaves the line. A second **Esc** deselects |

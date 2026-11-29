@@ -40,6 +40,8 @@ export type LineMove =
   | { kind: 'split'; from: number; to: number }
   /** Backspace at the start of the line. */
   | { kind: 'join' }
+  /** A paste of several lines into a line's field (section 4): the clipboard's lines, from `pastedLines`. */
+  | { kind: 'paste'; lines: readonly string[] }
   /** The bar's Title button: the edit goes to the element's title. */
   | { kind: 'title' }
   /** Esc, a click outside, or anything else that ends the edit. */
@@ -119,6 +121,19 @@ export function commitTypedLine(source: string, formats: string, edit: LineEdit)
   return { source: lines.join('\n'), formats: storeFormats(entries) }
 }
 
+/**
+ * The lines of a paste into a line's field (docs/spec-v1.md section 4, A paste of several
+ * lines becomes lines), or null when the text has no newline and pastes at the caret as
+ * before. `\r\n` is one newline; a final newline adds no line; blank lines inside are kept.
+ */
+export function pastedLines(text: string): string[] | null {
+  if (!/[\r\n]/.test(text)) return null
+  const lines = text.split(/\r\n?|\n/)
+  // A newline splits the text in two at least, so a line is left after the final one goes.
+  if (lines.at(-1) === '') lines.pop()
+  return lines
+}
+
 /** Where a caret is once a clause has gone from the text around it. */
 function caretAfterCommit(before: string, after: string, caret: number): number {
   let same = 0
@@ -195,6 +210,28 @@ export function applyLineMove(
       }
     }
 
+    case 'paste': {
+      // Whole lines only: a blank open line gives its place to them, and a line with text is
+      // committed whole with the pasted lines below it, wherever the caret was. Each pasted
+      // line is committed as a typed one, so its clause moves out, and none starts with a
+      // stored format (section 4, A paste of several lines becomes lines).
+      const pasted = move.lines.map((line) => commitFormat(line, ''))
+      const blank = text.trim() === ''
+      const kept = blank ? [] : [commitFormat(text, entries[lineIndex] ?? '')]
+      const written = [...kept, ...pasted]
+      lines.splice(lineIndex, 1, ...written.map((line) => line.text))
+      entries.splice(lineIndex, 1, ...written.map((line) => line.stored))
+      const last = written.at(-1)?.text ?? ''
+      return {
+        source: lines.join('\n'),
+        formats: storeFormats(entries),
+        title,
+        // A new field each time, even on the same line: the field takes only what is typed.
+        edit: { anchorId, lineIndex: lineIndex + written.length - 1, text: last, caret: last.length, revision: (edit.revision ?? 0) + 1 },
+        remove: false,
+      }
+    }
+
     case 'join': {
       if (lineIndex === 0) return stay
       const above = lines[lineIndex - 1]
@@ -240,7 +277,9 @@ function applyTitleMove(
     case 'up':
     case 'join':
     case 'title':
-      // The edit hasn't left the title, so nothing is committed.
+    case 'paste':
+      // The edit hasn't left the title, so nothing is committed. (A paste of lines never
+      // reaches it: the title's field keeps "a pasted newline becomes a space".)
       return { source, title: sceneTitle, edit, remove: false }
   }
 }

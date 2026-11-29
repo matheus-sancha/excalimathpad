@@ -164,11 +164,17 @@ from a second copy split at the caret (`offsetTop`, so any zoom and
 rotation; null in jsdom, where a field is one row): ↑ and ↓ are left to the
 browser between rows, reporting `onCaretRow` so App follows the caret, and
 move the edit only from the first or last row; the suggestion list hangs
-under that row (`--math-suggest-below`, `--math-suggest-above`). A pasted
-newline is typed in as a space (`insertText`, keeping the field's Ctrl+Z), a
-line break with no key (`beforeinput`) splits the line, and a newline that
-got in by a drop is the one case the field's value is set from code. The
-title's field is the same element and never wraps. `gestures.ts`
+under that row (`--math-suggest-below`, `--math-suggest-above`). **The paste is
+read in `LineField`'s `onPaste`** (spec section 4, A paste of several lines becomes
+lines, 0.7.0, #313): `pastedLines` (`lineEdit.ts`, pure) gives the clipboard's lines, or
+null with no newline, when the browser pastes at the caret with the field's own Ctrl+Z.
+On a line it hands `MathOverlay`'s `moveEdit` a `paste` move, one line commit like a split:
+`applyLineMove` commits the open line whole (or drops it when blank), commits each pasted
+line as typed (its clause moves out, none stored), and ends on the last with a new
+`revision`, since the field may stay on the same line. On the title a pasted newline is
+typed in as a space (`insertText`). A line break with no key (`beforeinput`) splits the
+line, and a newline that got in by a drop is the one case the field's value is set from
+code. The title's field is the same element and never wraps. `gestures.ts`
 (pure) decides when a double-click, a click, Enter or Esc is math's, and
 `lineHit.ts` (pure) finds the
 element and line under a point from geometry and the rows' `offsetTop` and

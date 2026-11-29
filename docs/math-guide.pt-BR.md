@@ -505,6 +505,7 @@ As teclas do próprio Excalidraw para desenhar estão na sua **Ajuda** (pression
 | **Enter**, com um bloco selecionado | Edita sua última linha |
 | **Enter** | Divide a linha no cursor. No fim de uma linha, começa uma nova |
 | **Backspace**, no começo de uma linha | Junta-a à linha de cima |
+| **Ctrl+V** de várias linhas | Cola-as como linhas: numa linha vazia elas tomam o lugar dela, numa linha com texto vão abaixo dela, inteiras. A edição termina na última, e um **Ctrl+Z** depois de sair desfaz todas |
 | **↑** / **↓** | Vai para a linha de cima ou de baixo. **↑** na primeira linha edita o título |
 | Um clique em outra linha | Leva a edição para lá |
 | **Esc** | Sai da linha. Um segundo **Esc** desfaz a seleção |

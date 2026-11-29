@@ -2948,16 +2948,49 @@ describe('the field wraps (docs/spec-v1.md section 4, While editing a line, M4e)
     expect(rowOf('m1', 3)).toHaveClass('is-editing')
   })
 
-  it('a pasted newline becomes a space, typed in as one input', () => {
-    const { scene } = renderOverlay([anchorWith('a = 1')])
+  // section 4, A paste of several lines becomes lines (0.7.0).
+  const paste = (field: HTMLTextAreaElement, text: string) =>
+    fireEvent.paste(field, { clipboardData: { getData: () => text } })
+
+  it('a paste of several lines becomes lines below one with text: one write, the edit on the last', () => {
+    const { scene } = renderOverlay([anchorWith('a = 1\nc = a * 3')])
     const field = openLine(1)
+    field.setSelectionRange(2, 2)
 
-    const notPrevented = fireEvent.paste(field, { clipboardData: { getData: () => ' +\r\n2 +\n3' } })
+    expect(paste(field, 'b = a + 1\r\nb2 = b * 2\n')).toBe(false)
 
-    expect(notPrevented).toBe(false)
-    expect(field.value).toBe('a = 1 + 2 + 3')
-    expect(resultsOf('m1')).toBe('6')
-    expect(scene.sourceWrites()).toBe(0)
+    expect(scene.sourceOf('m1')).toBe('a = 1\nb = a + 1\nb2 = b * 2\nc = a * 3')
+    expect(scene.sourceWrites()).toBe(1)
+    expect(resultsOf('m1')).toBe('2 4 3')
+    expect(rowOf('m1', 3)).toHaveClass('is-editing')
+    const last = openField()!
+    expect(last.value).toBe('b2 = b * 2')
+    expect(last.selectionStart).toBe(10)
+    expect(last.selectionEnd).toBe(10)
+  })
+
+  it('on a blank line the pasted lines take its place, and the field is new on the same line', () => {
+    const { scene } = renderOverlay([anchorWith('a = 1\n')])
+    const field = openLine(2)
+
+    paste(field, 'b = 2 @bold\n')
+
+    expect(scene.sourceOf('m1')).toBe('a = 1\nb = 2')
+    // The clause moved into the line's stored format at the commit.
+    expect(scene.formatsOf('m1')).toBe('\n@bold')
+    expect(openField()).not.toBe(field)
+    expect(openField()!.value).toBe('b = 2')
+  })
+
+  it('the title keeps a pasted newline as a space, typed in as one input', () => {
+    const { scene } = renderOverlay([anchorWith('a = 1')])
+    fireEvent.keyDown(openLine(1), { key: 'ArrowUp' })
+    const title = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Title' })
+
+    expect(fireEvent.paste(title, { clipboardData: { getData: () => 'Pipe\r\nflow' } })).toBe(false)
+
+    expect(title.value).toBe('Pipe flow')
+    expect(scene.sourceOf('m1')).toBe('a = 1')
   })
 
   it('leaves a paste of one line to the browser', () => {

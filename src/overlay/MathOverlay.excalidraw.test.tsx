@@ -228,6 +228,51 @@ describe('MathOverlay on real Excalidraw', () => {
       expect(canUndo()).toBe(false)
     })
 
+    // section 4, A paste of several lines becomes lines (0.7.0).
+    const paste = (text: string) => fireEvent.paste(field(), { clipboardData: { getData: () => text } })
+
+    it('a paste of several lines is one step, and undo takes all of them back at once', async () => {
+      const { canUndo, undo, redo, sourceOf } = await mount()
+
+      openLine(2)
+      paste('V = I * R\r\nP = V * I\n')
+      expect(sourceOf()).toBe('R = 10 kohm\nI = 2 mA\nV = I * R\nP = V * I')
+      expect(field().value).toBe('P = V * I')
+      expect(resultsOf('m1')).toBe('20 V 40 mW')
+      press('Escape')
+
+      undo()
+      await waitFor(() => expect(sourceOf()).toBe('R = 10 kohm\nI = 2 mA'))
+      expect(canUndo()).toBe(false)
+      redo()
+      await waitFor(() => expect(sourceOf()).toBe('R = 10 kohm\nI = 2 mA\nV = I * R\nP = V * I'))
+    })
+
+    it('a nudge before a paste is its own step', async () => {
+      const { canUndo, undo, sourceOf } = await mount()
+      const x = () => api.getSceneElements().find((e) => e.id === 'm1')!.x
+      const before = x()
+      act(() => {
+        api.updateScene({ appState: { selectedElementIds: { m1: true } }, captureUpdate: CaptureUpdateAction.NEVER })
+      })
+      const container = document.querySelector<HTMLElement>('.excalidraw')!
+      container.focus()
+      fireEvent.keyDown(container, { key: 'ArrowRight', code: 'ArrowRight' })
+      fireEvent.keyUp(container, { key: 'ArrowRight', code: 'ArrowRight' })
+      expect(x()).toBe(before + 1)
+
+      openLine(2)
+      paste('V = I * R\nP = V * I')
+      press('Escape')
+
+      undo()
+      await waitFor(() => expect(sourceOf()).toBe('R = 10 kohm\nI = 2 mA'))
+      expect(x()).toBe(before + 1)
+      undo()
+      await waitFor(() => expect(x()).toBe(before))
+      expect(canUndo()).toBe(false)
+    })
+
     it('a join is one step', async () => {
       const { canUndo, undo, sourceOf } = await mount()
 

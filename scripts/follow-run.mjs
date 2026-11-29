@@ -21,9 +21,14 @@
 // taller and its anchor with it, the field and the hidden copy that sizes it
 // break at the same places, ↑ and ↓ move between the field's rows and leave
 // the line only from the first or the last, the suggestions open under the
-// caret's row, a pasted newline becomes a space, the field's Ctrl+Z takes
-// typing back, and a pan during the edit doesn't re-wrap. An element with a
-// chosen width wraps at that width.
+// caret's row, a paste of one line goes in at the caret, the field's Ctrl+Z takes
+// typing and the paste back, and a pan during the edit doesn't re-wrap. An element
+// with a chosen width wraps at that width.
+//
+// A paste of several lines becomes lines (0.7.0): with the real clipboard and
+// Ctrl+V on the last line, near the window's bottom, the lines go in below it,
+// the edit ends on the last of them with the caret at its end and in view, the
+// anchor grows to the content once, and after Esc one Ctrl+Z takes them all back.
 //
 // A rule's condition (M4e, #197): with a line open and half-typed, + Add rule
 // puts the keyboard in the new row's field, a condition is typed there with
@@ -32,18 +37,22 @@
 // with the field's own Ctrl+Z; and after Esc one Ctrl+Z takes the condition
 // back. It fails on any check that doesn't hold, and on any page error.
 //
+// The same paste in the built web app (`dist/`): an element placed with M and a
+// click, its first line open, takes the lines, and one Ctrl+Z after Esc takes them back.
+//
 // Run: `node scripts/follow-run.mjs` (`npm run test:follow`), after
-// `npm run build:plugin`. FOLLOW_RUN_SHOTS=<folder> keeps a screenshot of each step.
+// `npm run build` (both homes). FOLLOW_RUN_SHOTS=<folder> keeps a screenshot of each step.
 
 import { build } from 'esbuild'
 import { createServer } from 'node:http'
 import { mkdir, readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
+import { dirname, extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const dist = join(root, 'dist-plugin')
+const webDist = join(root, 'dist')
 const FILE = 'Calcs/follow.excalimathpad'
 const SHOTS = process.env.FOLLOW_RUN_SHOTS
 const MARGIN = 48
@@ -159,7 +168,7 @@ const page = `<!doctype html>
 </script>
 </body></html>`
 
-const types = { '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' }
+const types = { '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.html': 'text/html', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' }
 const server = createServer(async (request, response) => {
   const path = new URL(request.url, 'http://127.0.0.1').pathname
   try {
@@ -167,8 +176,13 @@ const server = createServer(async (request, response) => {
     if (path === '/') body = page
     else if (path === '/fake-obsidian.js') body = fake.outputFiles[0].text
     else if (['/main.js', '/styles.css', '/manifest.json'].includes(path)) body = await readFile(join(dist, path))
-    else throw new Error('not found')
-    response.writeHead(200, { 'content-type': types[path.slice(path.lastIndexOf('.'))] ?? 'text/html' })
+    else if (path.startsWith('/web/')) {
+      // The built web app, under its relative base, for the paste in the web home.
+      const file = normalize(path.slice('/web/'.length) || 'index.html')
+      if (file.startsWith('..')) throw new Error('not found')
+      body = await readFile(join(webDist, file))
+    } else throw new Error('not found')
+    response.writeHead(200, { 'content-type': types[extname(path) || '.html'] ?? 'application/octet-stream' })
     response.end(body)
   } catch {
     response.writeHead(404)
@@ -196,6 +210,9 @@ measured(a) = dy + 0 mm * a
 plot(zone_x in mm, zone(theta) in mm, measured(theta) in mm), mark dx, x -2.3 r_t .. 2.3 r_t, y -1.2 r_t .. 1.2 r_t, size L, title "True position"`
 const PLOT = SOURCE.split('\n').at(-1)
 const LAST = SOURCE.split('\n').length - 1
+// The sheet above its plot line, for the paste below its last line; with no format, so
+// what the file holds before the paste is what the view opened (format 1 keeps a clause in the text).
+const ABOVE = SOURCE.split('\n').slice(0, -1).join('\n').replace(/ @text-green.*$/m, '')
 // The same sheet with a short last line, as it is before the plot line is typed.
 const SHORT = `${SOURCE.split('\n').slice(0, -1).join('\n')}\nplot(zone_x, zone(theta))`
 const sheetAt = (x, y, source, more = {}) =>
@@ -267,7 +284,20 @@ async function run(where, viewport, sheet, act) {
       if (!box) throw new Error(`line ${line} isn't drawn`)
       return box
     }
-    await act({ tab, row, step, state, lineBox, px })
+    // Puts `text` on the real clipboard with a real Ctrl+C, from a field of its own: before a
+    // line opens, since the copy takes the keyboard (section 4, A paste of several lines).
+    const copy = async (text) => {
+      await tab.evaluate((t) => {
+        const from = document.body.appendChild(document.createElement('textarea'))
+        from.id = 'copy-from'
+        from.value = t
+        from.focus()
+        from.select()
+      }, text)
+      await tab.keyboard.press('ControlOrMeta+c')
+      await tab.evaluate(() => document.getElementById('copy-from').remove())
+    }
+    await act({ tab, row, step, state, lineBox, px, copy })
   } catch (error) {
     errors.push(`${where}: the run didn't finish: ${error.message.split('\n')[0]}`)
     if (SHOTS) await tab.screenshot({ path: join(SHOTS, `${where}-stopped.png`) }).catch(() => {})
@@ -332,7 +362,8 @@ try {
 
   // The field wraps (M4e, #196): the true-position sheet's longest line, at two window widths.
   for (const width of [1280, 880]) {
-    await run(`wrap, ${width} px`, { width, height: 800 }, sheetAt(40, 60, SHORT), async ({ tab, row, step, state, lineBox, px }) => {
+    await run(`wrap, ${width} px`, { width, height: 800 }, sheetAt(40, 60, SHORT), async ({ tab, row, step, state, lineBox, px, copy }) => {
+      await copy(' # one line here')
       // The sheet opens centred: pan it so the element starts near the window's
       // left edge, its last line clear of Excalidraw's own controls.
       await tab.mouse.move(600, 300)
@@ -421,16 +452,12 @@ try {
       s = await state()
       row('the field’s own Ctrl+Z takes the typing back', s.wrapped?.value === PLOT, `field: ${s.wrapped?.value.slice(0, 24)}…`)
 
-      // A pasted newline becomes a space; the field stays one line.
+      // A paste of one line goes in at the caret, from the real clipboard.
       await tab.keyboard.press('ControlOrMeta+End')
-      await tab.evaluate(() => {
-        const data = new DataTransfer()
-        data.setData('text/plain', ' # two\nlines\r\nhere')
-        document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))
-      })
+      await tab.keyboard.press('ControlOrMeta+v')
       await tab.waitForTimeout(200)
       s = await state()
-      row('a pasted newline becomes a space', s.wrapped?.value === `${PLOT} # two lines here`, `field ends: ${s.wrapped?.value.slice(-24)}`)
+      row('a paste of one line goes in at the caret', s.wrapped?.value === `${PLOT} # one line here` && s.wrapped.line === LAST, `field ends: ${s.wrapped?.value.slice(-24)}`)
       row('after the paste the field and its copy still break at the same places', s.wrapped.fieldText === s.wrapped.copyText)
       await tab.keyboard.press('ControlOrMeta+z')
       await tab.waitForTimeout(200)
@@ -635,6 +662,110 @@ try {
       `${JSON.stringify(saved.slice(0, 40))}… → ${JSON.stringify(file.formats)}`,
     )
   })
+
+  // A paste of several lines becomes lines (section 4, 0.7.0), near the window's bottom.
+  await run('paste', { width: 1366, height: 768 }, sheetAt(40, 300, ABOVE), async ({ tab, row, step, state, lineBox, px, copy }) => {
+    const calc = () => tab.evaluate(() => window.__calc())
+    const pasted = ['c = b + 1 m', '', '# Area', 'A = a * b @bold', 'P = 2 (a + b)', 'k = A / P', 'big = A * 100', 'w = A / 2 m', 'h = w / 2', 'q = h + w', 'r = q * 2', 'd = sqrt(A)']
+    await copy(`${pasted.join('\r\n')}\r\n`)
+    const start = await calc()
+    const last = await lineBox(LAST - 1)
+    await tab.mouse.dblclick(last.x + 30, last.y + last.height / 2)
+    const opened = await step('the line opens')
+    // The caret inside the text: the lines still go below it, whole.
+    await tab.keyboard.press('ArrowLeft')
+    await tab.keyboard.press('ControlOrMeta+v')
+    const s = await step('the lines are pasted')
+    const file = await calc()
+    row(
+      'the lines go in below the line, whole, a clause moved to its stored format',
+      file.source === `${ABOVE}\n${pasted.join('\n').replace(' @bold', '')}` && file.formats === `${'\n'.repeat(LAST + 3)}@bold${'\n'.repeat(pasted.length - 4)}`,
+      `${JSON.stringify(file.source.slice(0, 60))}…; formats ${JSON.stringify(file.formats)}`,
+    )
+    row(
+      'the edit ends on the last pasted line, the caret at its end',
+      s.wrapped?.line === LAST - 1 + pasted.length && s.wrapped.value === 'd = sqrt(A)' && s.caret.at === 'd = sqrt(A)'.length,
+      `line ${s.wrapped?.line}, ${JSON.stringify(s.wrapped?.value)}, caret ${s.caret?.at}`,
+    )
+    // The element ran past the window's bottom: the view followed the line the edit ends on.
+    row('the view followed the last pasted line up', s.body.top < opened.body.top - 100, `content from y ${px(opened.body.top)} to ${px(s.body.top)}`)
+    row('the anchor is the content’s size', Math.abs(s.anchor.height - s.content.height) < 0.5 && s.content.height > opened.content.height + 100, `anchor ${px(s.anchor.height)}, content ${px(s.content.height)}`)
+    await tab.keyboard.press('Escape')
+    await step('Esc', { open: false })
+    await tab.keyboard.press('ControlOrMeta+z')
+    await tab.waitForTimeout(400)
+    const back = await calc()
+    row('one Ctrl+Z takes every pasted line back', back.source === start.source && !back.formats && !start.formats, JSON.stringify(back.source.slice(-40)))
+    const after = await state()
+    row('the element shrinks back to its size', Math.abs(after.anchor.height - opened.anchor.height) < 0.5, `anchor ${px(after.anchor.height)}, before ${px(opened.anchor.height)}`)
+  })
+
+  // The same paste in the web home: a new element's first line takes the lines.
+  await (async () => {
+    const where = 'paste, web'
+    const row = (check, ok, detail = '') => results.push({ where, check, ok, detail })
+    const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 })
+    // Excalidraw's canvas fonts come from its CDN: nothing leaves this machine.
+    await context.route((to) => !to.href.startsWith(origin), (route) => route.abort())
+    const tab = await context.newPage()
+    tab.on('pageerror', (error) => errors.push(`${where}: ${error.message}`))
+    try {
+      await tab.goto(`${origin}/web/`)
+      await tab.waitForSelector('.excalidraw .App-toolbar', { timeout: 30_000 })
+      await tab.waitForTimeout(500)
+      const pasted = ['D = 50 mm', 'A = pi D^2 / 4 in mm^2', '', 'Q = 2 L/s', 'v = Q / A in m/s']
+      // The real clipboard, by a real Ctrl+C before the line opens.
+      await tab.evaluate((t) => {
+        const from = document.body.appendChild(document.createElement('textarea'))
+        from.id = 'copy-from'
+        from.value = t
+        from.focus()
+        from.select()
+      }, `${pasted.join('\r\n')}\r\n`)
+      await tab.keyboard.press('ControlOrMeta+c')
+      await tab.evaluate(() => document.getElementById('copy-from').remove())
+      // Add math: M, then a click places the element with its first line open.
+      await tab.mouse.click(300, 700)
+      await tab.waitForTimeout(300)
+      await tab.keyboard.press('m')
+      await tab.waitForTimeout(300)
+      await tab.mouse.move(300, 200)
+      await tab.waitForTimeout(100)
+      await tab.mouse.click(300, 200)
+      await tab.waitForSelector('.math-element__field', { timeout: 5000 })
+      await tab.keyboard.press('ControlOrMeta+v')
+      await tab.waitForTimeout(500)
+      const read = () =>
+        tab.evaluate(() => {
+          const rows = [...document.querySelectorAll('.math-element [data-line]')]
+          const field = document.querySelector('.math-element__field')
+          return {
+            rows: rows.length,
+            line: field ? Number(field.closest('[data-line]')?.dataset.line ?? -1) : null,
+            value: field?.value ?? null,
+            caret: field?.selectionStart ?? null,
+            results: [...document.querySelectorAll('.math-element [data-text]')].map((cell) => cell.dataset.text),
+          }
+        })
+      let s = await read()
+      row(
+        'a new element’s blank first line takes the pasted lines, the edit on the last',
+        s.rows === pasted.length && s.line === pasted.length - 1 && s.value === pasted.at(-1) && s.caret === pasted.at(-1).length,
+        `${s.rows} rows, line ${s.line}, ${JSON.stringify(s.value)}, caret ${s.caret}`,
+      )
+      row('the sheet ran on the pasted lines', s.results.includes('1.019 m / s'), s.results.join(' | '))
+      await tab.keyboard.press('Escape')
+      await tab.waitForTimeout(300)
+      await tab.keyboard.press('ControlOrMeta+z')
+      await tab.waitForTimeout(500)
+      s = await read()
+      row('after Esc one Ctrl+Z takes every pasted line back, the placed element left', s.rows === 1 && s.line === null, `${s.rows} rows`)
+    } catch (error) {
+      errors.push(`${where}: the run didn't finish: ${error.message.split('\n')[0]}`)
+    } finally {
+      await context.close()
+    }
+  })()
 
   // The condition's field going away, its rule removed or the tab changed, doesn't leave the line.
   await run('condition, gone', { width: 1366, height: 768 }, sheetAt(300, 200, 'v = 4 m/s\nw = v'), async ({ tab, row, lineBox }) => {

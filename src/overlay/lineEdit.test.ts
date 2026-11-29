@@ -4,6 +4,7 @@ import {
   applyLineMove,
   commitTypedLine,
   hasText,
+  pastedLines,
   startLineEdit,
   withTypedFormat,
   withTypedLine,
@@ -411,5 +412,106 @@ describe('a line’s format through the moves', () => {
     const same = commitTypedLine(SOURCE, FORMATS, editing(1))
     expect(same.source).toBe(SOURCE)
     expect(same.formats).toBe(FORMATS)
+  })
+})
+
+describe('a paste of several lines becomes lines (section 4, 0.7.0)', () => {
+  const paste = (edit: LineEdit, text: string, formats = '', source = SOURCE, title = '') =>
+    applyLineMove(source, edit, { kind: 'paste', lines: pastedLines(text) ?? [] }, title, formats)
+
+  describe('pastedLines', () => {
+    it('is null with no newline: the paste is at the caret, as before', () => {
+      expect(pastedLines('v = Q / A')).toBeNull()
+      expect(pastedLines('')).toBeNull()
+    })
+
+    it('reads \\r\\n as one newline, and a lone \\r too', () => {
+      expect(pastedLines('a = 1\r\nb = 2')).toEqual(['a = 1', 'b = 2'])
+      expect(pastedLines('a = 1\rb = 2')).toEqual(['a = 1', 'b = 2'])
+    })
+
+    it('adds no line for a final newline, and keeps the blank lines inside', () => {
+      expect(pastedLines('a = 1\n\nb = 2\n')).toEqual(['a = 1', '', 'b = 2'])
+      expect(pastedLines('a = 1\r\n')).toEqual(['a = 1'])
+      // Only the last newline: a blank line before it is kept.
+      expect(pastedLines('a = 1\n\n')).toEqual(['a = 1', ''])
+      expect(pastedLines('\n')).toEqual([''])
+    })
+  })
+
+  it('on a blank line, the pasted lines take its place, the first on it and the rest below', () => {
+    const source = 'a = 1\n\nc = 3'
+    expect(paste(editing(1, '', source), 'x = 4\ny = x * 2\n', '', source)).toEqual({
+      source: 'a = 1\nx = 4\ny = x * 2\nc = 3',
+      formats: '',
+      title: '',
+      edit: { anchorId: 'm1', lineIndex: 2, text: 'y = x * 2', caret: 9, revision: 1 },
+      remove: false,
+    })
+  })
+
+  it('a line of spaces is blank too', () => {
+    expect(paste(editing(1, '   '), 'x = 4\ny = 5').source).toBe('a = 1\nx = 4\ny = 5\nc = 3')
+  })
+
+  it.each([0, 2, 5])('on a line with text, it is left whole and the lines go below it, the caret at %i', (caret) => {
+    const result = paste({ ...editing(1, 'b = 9'), caret }, 'x = 4\ny = 5')
+    expect(result.source).toBe('a = 1\nb = 9\nx = 4\ny = 5\nc = 3')
+    expect(result.edit).toEqual({ anchorId: 'm1', lineIndex: 3, text: 'y = 5', caret: 5, revision: 1 })
+  })
+
+  it('on the last line, and with one line in the clipboard and its newline', () => {
+    expect(paste(editing(2), 'd = 4\n').source).toBe('a = 1\nb = 2\nc = 3\nd = 4')
+    // A blank line given one line: the field on it is mounted again, on the pasted text.
+    const source = 'a = 1\n'
+    expect(paste(editing(1, '', source), 'b = 2\n', '', source)).toMatchObject({
+      source: 'a = 1\nb = 2',
+      edit: { lineIndex: 1, text: 'b = 2', caret: 5, revision: 1 },
+    })
+  })
+
+  it('keeps the blank lines inside, and ends on a blank last line with the caret at 0', () => {
+    const result = paste(editing(0), 'x = 1\n\n')
+    expect(result.source).toBe('a = 1\nx = 1\n\nb = 2\nc = 3')
+    expect(result.edit).toMatchObject({ lineIndex: 2, text: '', caret: 0 })
+  })
+
+  it('commits the open line as typed, its clause moved out, in the same write', () => {
+    const result = paste(editing(1, 'b = 9 @bold'), 'x = 4\ny = 5', '\n\n@red')
+    expect(result.source).toBe('a = 1\nb = 9\nx = 4\ny = 5\nc = 3')
+    // The lines below keep theirs; the pasted lines start with none.
+    expect(result.formats).toBe('\n@bold\n\n\n@red')
+  })
+
+  it('reads a clause typed in a pasted line as typed: it moves into that line’s stored format', () => {
+    const result = paste(editing(2), '@bold # Pumps\nH = 3 m @L\nQ = 2 L/s @underline')
+    expect(result.source).toBe('a = 1\nb = 2\nc = 3\n# Pumps\nH = 3 m\nQ = 2 L/s')
+    expect(result.formats).toBe('\n\n\n@bold\n@L\n@underline')
+    // The edit ends on the last line as committed, the caret at its end.
+    expect(result.edit).toMatchObject({ lineIndex: 5, text: 'Q = 2 L/s', caret: 9 })
+  })
+
+  it('a blank line gives its place, its stored format with it', () => {
+    const source = 'a = 1\n\nc = 3'
+    const result = paste(editing(1, '', source), 'x = 4\ny = 5', '@bold\n@red\n@L', source)
+    expect(result.source).toBe('a = 1\nx = 4\ny = 5\nc = 3')
+    expect(result.formats).toBe('@bold\n\n\n@L')
+  })
+
+  it('keeps formats and source in step whatever the count (ADR 0002)', () => {
+    const result = paste(editing(0, 'a = 1 @bold'), 'p = 1\nq = 2\nr = 3', '\n@red\n@L')
+    expect(result.source.split('\n')).toHaveLength(6)
+    expect(result.formats.split('\n')).toHaveLength(6)
+  })
+
+  it('removes nothing, even on an empty element given blank lines', () => {
+    expect(paste(editing(0, '', ''), '\n\n', '', '').remove).toBe(false)
+  })
+
+  it('never reaches the title: an edit there stays as it is', () => {
+    const onTitle = { ...startLineEdit(SOURCE, 'm1', TITLE_LINE, 'Pipe'), text: 'Pipe flow' }
+    const result = paste(onTitle, 'x = 1\ny = 2', '', SOURCE, 'Pipe')
+    expect(result.source).toBe(SOURCE)
+    expect(result.edit).toBe(onTitle)
   })
 })
