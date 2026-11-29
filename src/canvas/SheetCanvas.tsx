@@ -205,6 +205,8 @@ export interface ImageToolSlot {
   keys: HTMLElement
   /** Lists the vault's images and reads the one picked; null when nothing is. */
   pick: () => Promise<PickedImage | null>
+  /** On a phone, where Excalidraw draws no toast: how a refusal is shown (`VaultHome.notify`). */
+  notify?: (message: string) => void
 }
 
 /**
@@ -444,7 +446,7 @@ export function SheetCanvas({
       void imageTool.pick().then((image) => {
         if (!image) return
         const tooBig = excalidrawText.current?.('errors.fileTooBig', IMAGE_TOO_BIG_SIZE) ?? ''
-        return insertImage(api, image, measureIn(root.ownerDocument), tooBig)
+        return insertImage(api, image, measureIn(root.ownerDocument), tooBig, imageTool.notify)
       })
     })
   }, [api, root, imageTool])

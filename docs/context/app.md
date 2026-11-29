@@ -32,7 +32,9 @@ chrome, no file keys and no ☰ file items, loads the sheet through
 `createVaultSheet` (`src/file/vaultSheet.ts`) and hands it to the view
 (`vault.connect`), which writes it back; it ignores a dropped sheet file
 (`ignoreSceneDrops`), routes Excalidraw's image tool to the vault's picker
-(`vault.pickImage`), binds the gestures' keys and the flash's click to the
+(`vault.pickImage`), shows a rename's toast and the image tool's refusal through
+`vault.notify` where it is set (a phone, where the canary draws no toast; spec section 8,
+On a phone), binds the gestures' keys and the flash's click to the
 view's container, and turns Excalidraw's embeds off. It also confines the
 keys to the view (`confineKeys`), bridges the view when it is in a pop-out
 window (`bridgeWindow`, again after `vault.onWindowMigrated`), hands the

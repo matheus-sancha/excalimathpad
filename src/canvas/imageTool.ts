@@ -95,11 +95,20 @@ export type MeasureImage = (dataURL: string) => Promise<{ width: number; height:
  * Places `image` at the centre of the view, sized as Excalidraw's own tool
  * sizes a click-placed image, and selects it: one undo step. An image over
  * Excalidraw's cap is refused with `tooBig`: Excalidraw's own words, its
- * `errors.fileTooBig` as it shows them (`SheetCanvas` words it).
+ * `errors.fileTooBig` as it shows them (`SheetCanvas` words it), in
+ * Excalidraw's toast, or through `notify` where it is given (a phone, where
+ * Excalidraw draws no toast).
  */
-export async function insertImage(api: ImageApi, image: PickedImage, measure: MeasureImage, tooBig: string): Promise<void> {
+export async function insertImage(
+  api: ImageApi,
+  image: PickedImage,
+  measure: MeasureImage,
+  tooBig: string,
+  notify?: (message: string) => void,
+): Promise<void> {
   if (image.bytes.byteLength > MAX_IMAGE_BYTES) {
-    api.setToast({ message: tooBig, closable: true, duration: 6000 })
+    if (notify) notify(tooBig)
+    else api.setToast({ message: tooBig, closable: true, duration: 6000 })
     return
   }
   const id = (await fileIdOf(image.bytes)) as FileId

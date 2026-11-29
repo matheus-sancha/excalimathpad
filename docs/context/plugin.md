@@ -33,7 +33,8 @@ The view's newer and unreadable messages are still `MESSAGES` (`src/file/sheetSe
 "Excalimathpad needs iOS 16.4 or later."), then `readSheet`; a newer or
 unreadable file shows section 13's message in the view and nothing mounts;
 otherwise it mounts `<App vault=…>` on `contentEl` with React's `createRoot`
-and unmounts on close, with `phone: Platform.isPhone` (the bottom sheet) and
+and unmounts on close, with `phone: Platform.isPhone` (the bottom sheet), `notify` on a phone only (an Obsidian
+`Notice` of 6 s, where the canary draws no toast, #273) and
 `device` (desktop, phone or tablet, for Copy details). `vault.sheet` is a
 getter that reads the view's `data` at each mount, so a sheet reloaded after
 a failure that kept nothing opens the file as last written, not as first

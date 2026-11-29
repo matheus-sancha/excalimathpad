@@ -124,6 +124,12 @@ export interface VaultHome {
   /** What Obsidian runs on, for Copy details (section 4, Unexpected failures). */
   device?: 'desktop' | 'phone' | 'tablet'
   /**
+   * Set on a phone, where the pinned Excalidraw draws no toast: the app's toasts
+   * (a rename's, the image tool's) show as Obsidian's notice instead (section 8,
+   * On a phone). Unset, they are Excalidraw's.
+   */
+  notify?: (message: string) => void
+  /**
    * Print… in a vault (docs/spec-v1.md section 11, Changed on 2026-11-15):
    * the view's route, a hidden frame and the system's dialog, given the sheet
    * as drawn and its Page. Unset on a phone or tablet, where there is no
@@ -337,7 +343,7 @@ function Sheet({
   }, [canvasRoot, vaultContainer])
 
   const imageTool = useMemo(
-    () => vault && { keys: vault.container, pick: vault.pickImage },
+    () => vault && { keys: vault.container, pick: vault.pickImage, notify: vault.notify },
     [vault],
   )
 
@@ -610,15 +616,13 @@ function Sheet({
       )
       canvas.focusCanvas()
       if (written.length === 0) return
-      canvas.api.setToast({
-        // Worded as it shows, in the language shown (section 13, Rename and Language).
-        message: words().offer.renamed(target.name, newName, plan.lines.length, touch),
-        closable: true,
-        duration: 6000,
-      })
+      // Worded as it shows, in the language shown (section 13, Rename and Language).
+      const message = words().offer.renamed(target.name, newName, plan.lines.length, touch)
+      if (vault?.notify) vault.notify(message)
+      else canvas.api.setToast({ message, closable: true, duration: 6000 })
       setFlash({ lines: plan.lines.map(({ id, line: index }) => ({ anchorId: id, line: index })), key: Date.now() })
     },
-    [canvas, line, touch],
+    [canvas, line, touch, vault],
   )
 
   // On a phone a rename's offer is a row at the top of the bottom sheet, the

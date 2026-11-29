@@ -157,4 +157,19 @@ describe('the takeover (in a vault)', () => {
     expect(await screen.findByText(words)).toBeInTheDocument()
     expect(api.getSceneElements()).toHaveLength(0)
   })
+
+  // On a phone the pinned Excalidraw draws no toast, so the vault hands a notice instead
+  // (section 8, On a phone): the refusal goes there, and Excalidraw's toast stays empty.
+  it("an image over the cap is refused through the slot's notify where it is given (a phone)", async () => {
+    const notify = vi.fn()
+    const { slot: picker } = slot({ mimeType: 'image/png', bytes: new ArrayBuffer(MAX_IMAGE_BYTES + 1) })
+    const { api } = await mount({ ...picker, notify })
+    openMoreTools()
+    act(() => {
+      fireEvent.click(tool()!)
+    })
+    await waitFor(() => expect(notify).toHaveBeenCalledWith('File is too big. Maximum allowed size is 4MB.'))
+    expect(api.getAppState().toast).toBeNull()
+    expect(api.getSceneElements()).toHaveLength(0)
+  })
 })

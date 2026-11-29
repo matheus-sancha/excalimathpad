@@ -3221,6 +3221,11 @@ above, by the editor's width (1229 px until M4e).
   `_ ^ = ( ) * / , ..` then the quotes.
 - **A rename's offer** (0.5.0) is a row at the top of the bottom sheet, above the quick keys,
   and opens the sheet if it was closed ([Renaming a name](#renaming-a-name)).
+- **The app's toasts are Obsidian's notice** (from the Excalidraw upgrade, #273): the canary's
+  phone layout draws no toast, so the two the app shows on a phone, a rename's and the image
+  tool's refusal of a file over 4 MB, show as an Obsidian notice for the same 6 seconds, with
+  the same words. A tablet and a computer keep Excalidraw's toast. (Chosen by Matheus over
+  showing none, as the hint shows none, and over the app drawing its own.)
 - **No Math assistant** on a phone or a tablet through 1.0.0: the bottom sheet keeps
   six tabs ([Math assistant](#math-assistant)). From the formula library release it has seven,
   with Formulas: seven 40 px icons and ✕ fill 320 px ([section 8a](#the-formulas-tab)).
@@ -7502,6 +7507,9 @@ Each section above ends with its own tickets.
   - **A phone has no canvas hint** for a selected math element (#268): Excalidraw's phone
     layout no longer draws a hint. Chosen by Matheus over the app drawing its own; the Format
     tab's hint says the same there.
+  - **On a phone the app's toasts are Obsidian's notice** (#273, found merging `main`):
+    Excalidraw's phone layout draws no toast either, so a rename's toast and the image tool's
+    refusal show as a notice. Chosen by Matheus over showing none and over the app's own toast.
 
   Read by the session where the tickets were silent, **for Matheus to confirm on the pull
   request:**

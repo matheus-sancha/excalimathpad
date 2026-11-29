@@ -417,12 +417,17 @@ try {
       await tab.mouse.click(first.x, first.y)
       await pause()
       const ptMouse = await canvasHint()
-      row(
-        'in Português the canvas hint names the taps after a tap, and the keys after a click',
-        ptTouch === JSON.stringify('Toque duas vezes em uma linha, ou toque em Editar em Configurações de cálculo') &&
-          ptMouse === JSON.stringify('Clique duas vezes em uma linha ou pressione Enter para editar'),
-        `tap: ${ptTouch}, click: ${ptMouse}`,
-      )
+      // A phone has no canvas hint in either language since the Excalidraw upgrade (above).
+      if (device.phone) {
+        row('in Português a phone shows no canvas hint either', ptTouch === null && ptMouse === null, `tap: ${ptTouch}, click: ${ptMouse}`)
+      } else {
+        row(
+          'in Português the canvas hint names the taps after a tap, and the keys after a click',
+          ptTouch === JSON.stringify('Toque duas vezes em uma linha, ou toque em Editar em Configurações de cálculo') &&
+            ptMouse === JSON.stringify('Clique duas vezes em uma linha ou pressione Enter para editar'),
+          `tap: ${ptTouch}, click: ${ptMouse}`,
+        )
+      }
       await language('en', 'Rectangle')
 
       // A tap on a gutter mark shows its message at once; the next tap anywhere closes it.
@@ -663,10 +668,15 @@ try {
       )
       await tap(await pointOf('.sheet-rename__button.is-primary', 1000))
       await pause()
-      const toast = await tab.evaluate(() => document.querySelector('.Toast')?.textContent ?? null)
+      // On a phone the pinned Excalidraw draws no toast, so the message is Obsidian's notice
+      // (section 8, On a phone); elsewhere it is Excalidraw's toast.
+      const toast = await tab.evaluate(
+        (phone) => (phone ? (FakeObsidian.notices.at(-1) ?? null) : (document.querySelector('.Toast')?.textContent ?? null)),
+        device.phone,
+      )
       const renamedRows = await tab.locator(`.sheet-sidebar [aria-label="Rename ${old}_t"]`).count()
       row(
-        'Rename by touch writes it, closes the form, and the toast names Undo',
+        `Rename by touch writes it, closes the form, and the ${device.phone ? 'notice' : 'toast'} names Undo`,
         new RegExp(`^Renamed ${old} to ${old}_t in \\d+ lines?\\. Undo takes it back\\.$`).test(toast ?? '') && renamedRows === 1 && (await tab.locator('.sheet-rename').count()) === 0,
         `toast: ${toast}`,
       )
