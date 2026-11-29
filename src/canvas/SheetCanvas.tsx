@@ -7,6 +7,7 @@ import '@excalidraw/excalidraw/index.css'
 import { isPlacing, startPlacing } from './addMath.ts'
 import { insertImage, measureIn, takeOverImageTool, type PickedImage } from './imageTool.ts'
 import { markMathSelection, markTouch } from './mathSelection.ts'
+import { placeSvgLayer } from './svgLayer.ts'
 import { SHEET_PANEL_TABS, SHEET_SIDEBAR_CLASS, type SheetPanelTab } from './panelPresses.ts'
 import { BottomSheet } from './BottomSheet.tsx'
 import { PanelResizeHandle } from './PanelResizeHandle.tsx'
@@ -384,6 +385,12 @@ export function SheetCanvas({
     const root = containerRef.current
     if (root) return markTouch(root, touch)
   }, [touch])
+
+  // Excalidraw's trails drawn at the pointer, whatever box the view is in.
+  useEffect(() => {
+    const root = containerRef.current
+    if (api && root) return placeSvgLayer(api, root)
+  }, [api])
 
   // The tabs the panel has, in their order, each with what fills it.
   const panelTabs = sheetPanel

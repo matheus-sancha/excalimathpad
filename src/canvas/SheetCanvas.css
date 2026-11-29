@@ -449,3 +449,14 @@
 .excalidraw .sheet-quick-keys__key:active {
   background: var(--color-surface-primary-container);
 }
+
+/* Excalidraw's trail layer (laser pointer, lasso, draw to shape, eraser) is
+   fixed at the window's top-left and drawn in window coordinates; inside a
+   box with `contain` or a transform (an Obsidian tab) it would be that box's
+   distance from the pointer. Placed back by the canvas's own offsets
+   (`svgLayer.ts`). */
+[data-math-view] .excalidraw .SVGLayer {
+  position: absolute;
+  left: calc(-1 * var(--math-view-left, 0px));
+  top: calc(-1 * var(--math-view-top, 0px));
+}
