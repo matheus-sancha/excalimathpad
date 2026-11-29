@@ -7,8 +7,11 @@
 /**
  * The format this app writes. A file with a higher one is refused. Format 2
  * (M4e) keeps a line's format beside it, in the anchor's `customData.formats`.
+ * Format 3 (the Excalidraw upgrade, 0.8.0, #270) is every sheet the upgraded
+ * Excalidraw saves: it can hold elements an older build would drop (a sticky
+ * note), so an older build refuses it instead (section 7, The file).
  */
-export const FORMAT = 2
+export const FORMAT = 3
 
 /** The file extension of a sheet, and what Save as suggests. */
 export const SHEET_EXTENSION = '.excalimathpad'
@@ -75,8 +78,19 @@ export const moveFormatsOut: Migration = (data) => ({
   excalimathpad: { ...(data.excalimathpad as Record<string, unknown>), format: 2 },
 })
 
+/**
+ * Format 2 to 3 (section 7, The file, from the Excalidraw upgrade): nothing in the
+ * sheet changes. A sheet saved before the upgrade holds only what both Excalidraws
+ * read, so it opens as it is, and the format rises so that its next save, which may
+ * hold a sticky note, is refused by every build before the upgrade.
+ */
+export const raiseForTheUpgrade: Migration = (data) => ({
+  ...data,
+  excalimathpad: { ...(data.excalimathpad as Record<string, unknown>), format: 3 },
+})
+
 /** One step per format this app has left behind. */
-export const MIGRATIONS: readonly Migration[] = [moveFormatsOut]
+export const MIGRATIONS: readonly Migration[] = [moveFormatsOut, raiseForTheUpgrade]
 
 export type ReadSheet =
   /** `scene` is Excalidraw's part, ready for its `restore`. */
