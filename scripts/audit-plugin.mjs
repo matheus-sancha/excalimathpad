@@ -32,10 +32,13 @@ export const MAX_BYTES = 5_000_000
  * 120,000); the same rule gives 3,595,000, so it stands. Interim, until the
  * formula library release measures its one raise (docs/spec-v1.md section 8a,
  * The release): the Formulas tab (#373) took main.js from 3,591,620 to
- * 3,596,714 bytes, so it is the next 5,000 above, 3,600,000.
+ * 3,596,714 bytes, so it is the next 5,000 above, 3,600,000. Then the
+ * Portuguese Math guide (0.6.0, #296), which both builds carry beside the
+ * English one (docs/spec-v1.md section 8, Math guide): main.js from 3,595,390
+ * to 3,689,813 bytes, 94,423 more, so the next 5,000 above, 3,695,000.
  */
 export const BUDGET = {
-  'main.js': 3_600_000,
+  'main.js': 3_695_000,
   'styles.css': 584_000,
 }
 

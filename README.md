@@ -29,7 +29,7 @@ Both read and write the same file, so a sheet moves between them as it is.
 
 ## Math guide
 
-Every line form, unit, setting, key and message is in the **[Math guide](docs/math-guide.md)**, with examples you can type as they are. It is also in the app, under **☰ → Math guide**, offline and in Obsidian too.
+Every line form, unit, setting, key and message is in the **[Math guide](docs/math-guide.md)**, with examples you can type as they are. It is also in the app, under **☰ → Math guide**, offline and in Obsidian too, and in Português (Brasil) under **☰ → Guia de cálculo** when Português is chosen.
 
 Two complete worked examples are the [pump-sizing sheet](docs/acceptance/pump-sizing.md), with a table, a plot and a solve, and the [true-position sheet](docs/acceptance/true-position.md), a hole's position tolerance with a pass or fail and its point drawn in the tolerance circle.
 

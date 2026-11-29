@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import guide from '../../docs/math-guide.md?raw'
 import { guideTree, slug } from '../guide/markdown.ts'
-import { examples, LINES, sections, type Shows } from '../test/guideExamples.ts'
+import { examples, GUIDE_PT_BR, guideIn, LINES, sections, shape, type Shows } from '../test/guideExamples.ts'
 import { evaluateSheet, type EnglishLine as SheetLine } from '../test/english.ts'
+import { evaluateSheet as evaluateRaw, type SheetLine as RawLine } from './evaluate.ts'
+import { wordMessage } from '../text/engine.ts'
+import { ptBR } from '../text/ptBR.ts'
 
 /**
  * The Math guide in CI (docs/spec-v1.md section 8, Math guide): every example
@@ -130,4 +133,82 @@ describe('the Math guide (docs/math-guide.md)', () => {
       'Common messages',
     ])
   })
+})
+
+/** The 17 sections of the Portuguese guide, in the same order (section 8, Math guide: two files, one shape). */
+const SECTIONS_PT_BR = [
+  'Uma primeira folha',
+  'Linhas e nomes',
+  'Unidades',
+  'Números e constantes',
+  'Funções',
+  'Verificações e condições',
+  'Solve',
+  'Intervalos e listas',
+  'Tabelas',
+  'Gráficos',
+  'Comentários e notas',
+  'Formatação',
+  'A aba Símbolos',
+  'O painel de cálculo',
+  'Arquivos e recuperação',
+  'Teclas e gestos',
+  'Mensagens comuns',
+]
+
+/** What a line shows under Português, every code worded by the Portuguese table (0.6.0). */
+function shownInPortuguese(line: RawLine): Shows {
+  const warnings = line.warnings.map((warning) => wordMessage(ptBR.engine, warning))
+  const { result } = line
+  if (result.kind === 'empty') return { kind: 'empty', text: '', warnings }
+  if (result.kind === 'error') return { kind: 'error', text: wordMessage(ptBR.engine, result.message), warnings }
+  const text =
+    result.kind === 'value' || (result.kind === 'roots' && result.written) ? result.text : wordMessage(ptBR.engine, result.summary)
+  return { kind: 'value', text, warnings }
+}
+
+describe('the Portuguese Math guide (docs/math-guide.pt-BR.md, 0.6.0)', () => {
+  const pt = guideIn(GUIDE_PT_BR)
+
+  it('has the same 17 sections in the same order, and a contents list that names them', () => {
+    expect(pt.sections().map(({ title }) => title)).toEqual(SECTIONS_PT_BR)
+    const contents = [...GUIDE_PT_BR.matchAll(/^\d+\. \[(.+)\]\(#(.+)\)$/gm)].map(([, title, anchor]) => ({ title, anchor }))
+    expect(contents).toEqual(SECTIONS_PT_BR.map((title, i) => ({ title, anchor: slug(`${i + 1}. ${title}`) })))
+  })
+
+  it('has the English guide’s rows and Write cells, section by section, character for character', () => {
+    const english = sections()
+    pt.sections().forEach((section, i) => expect(shape(section), section.title).toEqual(shape(english[i])))
+  })
+
+  it('is about 400 to 600 lines', () => {
+    expect(pt.lines.length).toBeGreaterThanOrEqual(400)
+    expect(pt.lines.length).toBeLessThanOrEqual(600)
+  })
+
+  it('links only to its own headings, and to no file or site', () => {
+    const anchors = new Set(pt.lines.flatMap((line) => (/^#{1,3} (.+)$/.test(line) ? [slug(line.replace(/^#+ /, ''))] : [])))
+    const links = [...GUIDE_PT_BR.matchAll(/\[[^\]]*\]\(([^)]*)\)/g)].map(([, href]) => href)
+    expect(links.length).toBeGreaterThan(17)
+    for (const href of links) expect(href.startsWith('#') && anchors.has(href.slice(1)), href).toBe(true)
+    expect(GUIDE_PT_BR).not.toMatch(/https?:|www\.|<a |<img/i)
+    expect(() => guideTree(GUIDE_PT_BR)).not.toThrow()
+  })
+
+  for (const section of pt.sections()) {
+    const found = examples(section)
+    if (found.length === 0) continue
+    it(`runs every example in "${section.title}", in Português`, () => {
+      const lines = evaluateRaw([{ id: 'section', source: found.map(({ source }) => source).join('\n') }]).get('section')!
+      const failures = found.flatMap(({ where, source, shows }, i) => {
+        const actual = shownInPortuguese(lines[i])
+        const ok =
+          (shows.kind === 'prose' ? actual.kind === 'empty' : actual.kind === shows.kind) &&
+          (shows.kind === 'prose' || shows.kind === 'empty' || canonical(actual.text) === canonical(shows.text)) &&
+          canonical(actual.warnings.join('|')) === canonical(shows.warnings.join('|'))
+        return ok ? [] : [`${where}: ${source}\n  guide:  ${JSON.stringify(shows)}\n  engine: ${JSON.stringify(actual)}`]
+      })
+      expect(failures.join('\n')).toBe('')
+    })
+  }
 })

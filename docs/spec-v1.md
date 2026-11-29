@@ -7026,7 +7026,6 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
 
 **0.6.0**
 
-- `main.js`'s size with the Portuguese table and guide, against its budget.
 - In Obsidian, by hand: the command palette, the ribbon's tooltip and the folder item after a
   language change and a restart, and whether reloading the plugin alone is enough.
 
