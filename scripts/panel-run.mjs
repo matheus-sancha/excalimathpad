@@ -1557,6 +1557,27 @@ try {
     row('the web app opens in English', /^Rectangle/.test(await rectangle()), await rectangle())
     const before = requests.length
     await tab.click('[data-testid="main-menu-trigger"]')
+    // The row lines up with the items around it (0.8.1): its icon and label where Dark
+    // mode's and Preferences' are, and an item's height.
+    const lined = await tab.evaluate(() => {
+      const at = (item, part) => item?.querySelector(part)?.getBoundingClientRect()
+      const items = [...document.querySelectorAll('.dropdown-menu .dropdown-menu-item')]
+      const dark = items.find((item) => /^(Dark|Light) mode/.test(item.textContent.trim()))
+      const preferences = items.find((item) => item.textContent.trim().startsWith('Preferences'))
+      const row = document.querySelector('[data-testid="language-row"]')
+      const line = (item, icon, label) => item && { icon: at(item, icon)?.left, label: at(item, label)?.left, height: item.getBoundingClientRect().height }
+      return {
+        dark: line(dark, '.dropdown-menu-item__icon', '.dropdown-menu-item__text'),
+        language: line(row, '.language-row__icon', '.language-row__label'),
+        preferences: line(preferences, '.dropdown-menu-item__icon', '.dropdown-menu-item__text'),
+      }
+    })
+    const same = (a, b) => !!a && !!b && Math.abs(a.icon - b.icon) < 0.5 && Math.abs(a.label - b.label) < 0.5 && Math.abs(a.height - b.height) < 0.5
+    row(
+      '☰’s Language row lines up with Dark mode and Preferences, at an item’s height',
+      same(lined.language, lined.dark) && same(lined.language, lined.preferences),
+      Object.entries(lined).map(([name, at]) => `${name} ${at ? `icon ${at.icon}, label ${at.label}, ${at.height} px` : 'missing'}`).join('; '),
+    )
     await tab.selectOption('[data-testid="language-select"]', 'pt-BR')
     await tab.waitForFunction(() => document.querySelector('[data-testid="toolbar-rectangle"]')?.title.startsWith('Retângulo'), null, { timeout: 10_000 }).catch(() => null)
     const fetched = requests.slice(before).filter((url) => /pt-BR/.test(url))

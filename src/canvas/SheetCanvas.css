@@ -290,10 +290,12 @@
   align-items: center;
   column-gap: 0.625rem;
   width: 100%;
-  min-height: 2.25rem;
-  /* An item's padding plus its 1 px margin and 1 px border, so the icon and
-     the label line up with Dark mode's above. */
-  padding: 0 calc(0.5rem + 2px);
+  /* An item's height. The custom item already has an item's side padding, and
+     since the canary an item has no margin or border of its own, so the field
+     adds none: the icon and the label line up with Dark mode's above and
+     Preferences' below (0.8.1). */
+  min-height: 2rem;
+  padding: 0;
   box-sizing: border-box;
 }
 
