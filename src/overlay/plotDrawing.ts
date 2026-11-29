@@ -1,6 +1,7 @@
 import type { PlotAxis, PlotView } from '../math/evaluate.ts'
 import type { EngineMessage } from '../math/messages.ts'
 import { centredShift, layoutChart, placeLabel, scaleOf, textWidth } from './plotLayout.ts'
+import type { SheetLanguage } from '../text/words.ts'
 
 /**
  * Observable Plot behind `import()`, and the chart a plot line draws with it
@@ -30,9 +31,9 @@ const FAILED_COLOR = '#e03131'
 /** A point's label is haloed in the chart's background, the sheet's white (dark is the overlay's filter). */
 const HALO = '#ffffff'
 
-/** The chart's SVG for a plot. */
-export function drawChart(Plot: PlotModule, plot: PlotView): SVGSVGElement | HTMLElement {
-  const layout = layoutChart(plot)
+/** The chart's SVG for a plot, its tick numbers in the language's form (section 5, Separators). */
+export function drawChart(Plot: PlotModule, plot: PlotView, language: SheetLanguage = 'en'): SVGSVGElement | HTMLElement {
+  const layout = layoutChart(plot, language)
   const { margin } = layout
   const frame = { left: margin.left, right: plot.width - margin.right, top: margin.top, bottom: plot.height - margin.bottom }
   const equal = plot.equal !== null

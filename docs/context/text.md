@@ -35,8 +35,17 @@ message first, and hands the code's wording its arguments. `wordPreview` words a
 rows. The Português `mathjs` wording is `mathjsInPortuguese` (`mathjs.ptBR.ts`): section 13's
 known patterns over math.js 15.2's exact text, ` (char N)` as ` (caractere N)`, anything else
 as math.js wrote it; `mathjs.ptBR.test.ts` holds each pattern against the text math.js throws,
-and `engine.test.ts` section 13's Português rows. The app's grouped numbers in these messages
-(the limit, `10,000` and `10 000`) are each table's own for now.
+and `engine.test.ts` section 13's Português rows. **The app's grouped numbers** come from one
+formatter, `grouped.ts` (`groupedNumber`, `regroup`; spec section 5, Separators): `10,000` or
+`10 000` with U+202F, for a limit's message (both tables, the assistant's too-long message) and a
+plot's ticks (`plotLayout.ts`, #292).
+
+**The words inside a result** (section 8, Language; #292) are engine codes too: `listSummary`,
+`textCounts`, `matrixSize`, `ruleCount`, `against` and `againstTex`, worded by each `engine`
+group. Each table's `results` group holds what the overlay words beside them: `listCount`
+(`30 valores`, the count it sets before the typeset first and last values) and a solve's
+`details`. `src/test/english.ts` reads a result's `summary` back as its English `text`, so the
+engine's tests keep their English.
 
 **The reader** (`words.ts`). The language is the one Excalidraw shows: the canvas's
 `LanguageShown` (`SheetCanvas.tsx`, under Excalidraw's tree) reads its public `useI18n`

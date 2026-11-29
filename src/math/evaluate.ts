@@ -331,17 +331,20 @@ export type LineResult =
    */
   | { kind: 'error'; message: EngineMessage; unexpected?: { text: string; stack: string } }
   /**
-   * A list (section 10): its one-row summary, `30 values, 12.04 … 33.18 m`.
-   * `failed` is the line's problem when points failed, `1 of 30 points
-   * failed. At Q_s = 0 L/s: …`; the other points keep their values.
+   * A list (section 10): its one-row summary, `30 values, 12.04 … 33.18 m`,
+   * as a code worded where it shows (`listSummary`, `textCounts`, or a large
+   * matrix's `matrixSize`; #292). `failed` is the line's problem when points
+   * failed, `1 of 30 points failed. At Q_s = 0 L/s: …`; the other points keep
+   * their values.
    */
-  | { kind: 'list'; text: string; failed: EngineMessage | null }
+  | { kind: 'list'; summary: EngineMessage; failed: EngineMessage | null }
   /**
    * A solved value's roots (section 9, Roots), when it found several: up to
    * five written out, `0.07996, 0.1491, 0.2369 L / mol`, else a summary with
    * the count, `13 roots, 0.5236 … 38.22`.
    */
-  | { kind: 'roots'; text: string; written: boolean }
+  | { kind: 'roots'; written: true; text: string }
+  | { kind: 'roots'; written: false; summary: EngineMessage }
 
 /**
  * A line as the grid shows it (docs/spec-v1.md section 4), with its cells' TeX.
@@ -457,7 +460,19 @@ export interface PlotView {
    * clause, in the axes' units, each with its coordinates' label and its
    * legend row.
    */
-  dots: readonly { x: number; y: number; label: string; name: string; tex: string }[]
+  dots: readonly {
+    x: number
+    y: number
+    label: string
+    name: string
+    tex: string
+    /**
+     * A plot of two single values' one dot (#292): its legend row names y against x, worded
+     * where it shows (`against`, `againstTex`): each side as typed and its TeX. Its `name` and
+     * `tex` are then empty. Null for a `point`, named by its own text.
+     */
+    against: { y: string; x: string; yTex: string; xTex: string } | null
+  }[]
   /** Circles (M4e): the centre, and the radius along each axis, in the axes' units. */
   circles: readonly { cx: number; cy: number; rx: number; ry: number; name: string; tex: string }[]
   /**
@@ -495,7 +510,7 @@ export type SheetVariable =
   | { name: string; kind: 'function'; params: readonly string[]; solve: boolean }
   | { name: string; kind: 'error' }
   /** A list, by its summary (section 8). */
-  | { name: string; kind: 'list'; text: string }
+  | { name: string; kind: 'list'; summary: EngineMessage }
 
 /** One math element's source, as the sheet sees it. */
 export interface SheetBlock {
@@ -793,7 +808,7 @@ export function evaluateSheet(
     line: ParsedLine,
     result: LineResult,
     here: number,
-  ): { format: LineFormat; warnings: EngineMessage[]; counts: string[]; truth: boolean[]; states: RuleState[] } | null {
+  ): { format: LineFormat; warnings: EngineMessage[]; counts: EngineMessage[]; truth: boolean[]; states: RuleState[] } | null {
     if (line.kind === 'blank' || line.kind === 'syntax-error' || line.rules.length === 0) return null
     const none = () => line.rules.map(() => false)
     if (result.kind === 'error') {
@@ -913,7 +928,9 @@ export function evaluateSheet(
       })
       const truth = counts.map((count, index) => count === length && !conditions[index]?.skipped)
       const shown = line.rules.flatMap((rule, index) =>
-        conditions[index] === null || conditions[index].skipped ? [] : [`${rule.text}: ${counts[index]} of ${length} points`],
+        conditions[index] === null || conditions[index].skipped
+          ? []
+          : [{ code: 'ruleCount', rule: rule.text, count: counts[index], of: length } satisfies EngineMessage],
       )
       return {
         format: resolveRules(line.format, line.rules, truth),
@@ -952,7 +969,7 @@ export function evaluateSheet(
       if (isSheetList(value)) {
         // A list whose values can't be shown (#179) is an error here, as one such value is below.
         try {
-          return { name, kind: 'list', text: summaryOf(value, null) }
+          return { name, kind: 'list', summary: summaryOf(value, null) }
         } catch {
           return { name, kind: 'error' }
         }
@@ -964,7 +981,7 @@ export function evaluateSheet(
       if (typeof value === 'function') return { name, kind: 'function', params: [], solve: false }
       try {
         const large = largeMatrix(value, null)
-        if (large !== null) return { name, kind: 'list', text: large.text }
+        if (large !== null) return { name, kind: 'list', summary: large.summary }
         return { name, kind: 'value', text: display.show(value, null, settings) }
       } catch {
         return { name, kind: 'error' }
@@ -1071,17 +1088,19 @@ export function evaluateSheet(
             const offered = display.slot(roots[roots.length - 1], settings)
             slot = offered && { ...offered, chosen: line.displayText }
           }
-          return { kind: 'roots', text: rootsSummary(value, unit), written }
+          return written
+            ? { kind: 'roots', written, text: rootsWritten(value, unit) }
+            : { kind: 'roots', written, summary: summaryOf(value, unit, 'roots') }
         }
         if (isSheetList(value)) {
           preview = previewOf(value, unit)
-          return { kind: 'list', text: summaryOf(value, unit), failed: failureOf(value) }
+          return { kind: 'list', summary: summaryOf(value, unit), failed: failureOf(value) }
         }
         // Section 10: a matrix past 20 values is a one-row summary, as a list is.
         const large = largeMatrix(value, unit)
         if (large !== null) {
           preview = large.preview
-          return { kind: 'list', text: large.text, failed: null }
+          return { kind: 'list', summary: large.summary, failed: null }
         }
         const text = display.show(value, unit, settings)
         const offered = display.slot(value, settings)
@@ -1356,8 +1375,14 @@ export function evaluateSheet(
         x: at.x,
         y: at.y,
         label: pointLabel(values[0], values[1]),
-        name: `${ys[0].arg.text} against ${xArg.text}`,
-        tex: `${tableHeaderTex(ys[0].arg.node, names)}\\text{ against }${tableHeaderTex(xArg.node, names)}`,
+        name: '',
+        tex: '',
+        against: {
+          y: ys[0].arg.text,
+          x: xArg.text,
+          yTex: tableHeaderTex(ys[0].arg.node, names),
+          xTex: tableHeaderTex(xArg.node, names),
+        },
       })
     }
     for (const { pair, text } of line.points) {
@@ -1372,6 +1397,7 @@ export function evaluateSheet(
         label: pointLabel(px.value, py.value),
         name: text,
         tex: `\\left(${tableHeaderTex(pair[0], names)},\\;${tableHeaderTex(pair[1], names)}\\right)`,
+        against: null,
       })
     }
     const circles = line.circles.map(({ centre, radius, text }) => {
@@ -1620,7 +1646,7 @@ export function evaluateSheet(
   }
 
   /** A list's summary in the sheet's number form, in `unit` if the line chose one. */
-  function summaryOf(list: SheetList, unit: ShownUnit | null, noun: 'values' | 'roots' = 'values'): string {
+  function summaryOf(list: SheetList, unit: ShownUnit | null, noun: 'values' | 'roots' = 'values'): EngineMessage {
     return listSummary(
       list,
       (value) => display.show(value, unit, settings),
@@ -1639,17 +1665,17 @@ export function evaluateSheet(
    * first and last few values or rows, with their index. Null for anything
    * shown whole.
    */
-  function largeMatrix(value: unknown, unit: ShownUnit | null): { text: string; preview: readonly PreviewRow[] } | null {
+  function largeMatrix(value: unknown, unit: ShownUnit | null): { summary: EngineMessage; preview: readonly PreviewRow[] } | null {
     const size = matrixSize(math, value)
     if (size === null || size.reduce((total, n) => total * n, 1) <= MAX_SHOWN_WHOLE) return null
     const rows = (math.isMatrix(value) ? value.toArray() : value) as unknown[]
     if (size.length === 1) {
       const list = new SheetList(rows.map((entry) => ({ ok: true, value: entry })))
-      return { text: summaryOf(list, unit), preview: previewOf(list, unit) }
+      return { summary: summaryOf(list, unit), preview: previewOf(list, unit) }
     }
     const cell = (entry: unknown): string => (Array.isArray(entry) ? `[${ends(entry, cell).join(', ')}]` : display.show(entry, unit, settings))
     const preview = ends(rows, (row, i) => `${i + 1}: ${cell(row)}`)
-    return { text: `${size.join(' × ')} matrix`, preview }
+    return { summary: { code: 'matrixSize', size }, preview }
   }
 
   /** Three from each end with `…` between, or all of up to seven. */
@@ -1660,9 +1686,9 @@ export function evaluateSheet(
   }
 
   /** A solved value's roots: written out, `1, 2, 3 m`, the unit once; or a summary with the count. */
-  function rootsSummary(list: SheetList, unit: ShownUnit | null): string {
+  /** Up to five roots written out, the unit once, after the last: `0.07996, 0.1491, 0.2369 L / mol`. */
+  function rootsWritten(list: SheetList, unit: ShownUnit | null): string {
     const values = list.values() ?? []
-    if (values.length > MAX_WRITTEN_ROOTS) return summaryOf(list, unit, 'roots')
     const last = display.show(values[values.length - 1], unit, settings)
     const lastUnit = leadingNumber(last)?.rest.trim() ?? ''
     const target = lastUnit === '' ? null : display.readTarget(lastUnit)

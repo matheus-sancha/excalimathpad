@@ -12,6 +12,7 @@ import { mathSelection } from '../canvas/mathSelection.ts'
 import { NO_COMMENT_FORMAT, NO_FORMAT } from '../math/lineForm.ts'
 import { FormatTab, type FormatActions } from '../panel/FormatTab.tsx'
 import { en } from '../text/en.ts'
+import { showLanguage } from '../text/words.ts'
 import {
   MathOverlay,
   type EditTarget,
@@ -491,6 +492,23 @@ describe('MathOverlay', () => {
       const summary = cellOf(2, 'result')!
       expect(summary).toHaveTextContent(/^13 roots,/)
       expect(summary.querySelector('.math-element__detailed')).not.toBeNull()
+    })
+
+    it('words a list’s count and a solve’s details in the language shown, the values as they are (#292)', () => {
+      showLanguage('pt-BR')
+      onTestFinished(() => showLanguage('en'))
+      renderOverlay([
+        anchorWith('Q_s = 1 L/s .. 30 L/s step 1 L/s\ny = solve sin(y) = 0.5, for y = 0 .. 40\nk = identity(100)'),
+      ])
+      const list = cellOf(1, 'result')!
+      expect(list).toHaveAttribute('data-text', '30 valores, 1 … 30 L / s')
+      expect(list.querySelector('.math-element__count')).toHaveTextContent(/^30 valores,$/)
+      const roots = cellOf(2, 'result')!
+      expect(roots).toHaveTextContent(/^13 raízes,/)
+      expect(roots.querySelector<HTMLElement>('.math-element__detailed')!.dataset.tip).toMatch(
+        /^Varredura \+ Brent, raízes encontradas em 0 \.\. 40\n200 pontos\nRaiz 1: /,
+      )
+      expect(cellOf(3, 'result')).toHaveAttribute('data-text', 'matriz 100 × 100')
     })
 
     it('lays a chosen width out as the body’s width, never below its content (M4c, #110)', () => {

@@ -11,6 +11,10 @@ import { wordMessage, wordPreview } from '../text/engine.ts'
  * through the English table). Every message in a value is worded by
  * `en.engine`, so a test reads a line's error, warnings, failed points and
  * rule states as the sheet shows them in English. New tests compare codes.
+ *
+ * The words inside a result (#292) read back as the sheet shows them too: a
+ * list's or roots' `summary` is its English `text`, and a dot's `against` is
+ * worded into its legend's `name` and `tex`.
  */
 
 /** A value with every engine message in it worded in English. */
@@ -19,7 +23,7 @@ export type English<T> = T extends EngineMessage
   : T extends readonly (infer U)[]
     ? English<U>[]
     : T extends object
-      ? { -readonly [K in keyof T]: English<T[K]> }
+      ? { -readonly [K in keyof T as K extends 'summary' ? 'text' : K extends 'against' ? never : K]: English<T[K]> }
       : T
 
 /** A sheet line in English, its list's hover one text, a row per line. */
@@ -39,7 +43,19 @@ function word(value: unknown): unknown {
   if (isEngineMessage(value)) return english(value)
   if (Array.isArray(value)) return value.map(word)
   if (value !== null && typeof value === 'object') {
-    return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, word(inner)]))
+    const entries = Object.entries(value)
+    const against = 'against' in value ? (value.against as { y: string; x: string; yTex: string; xTex: string } | null) : undefined
+    return Object.fromEntries(
+      entries.flatMap(([key, inner]): [string, unknown][] => {
+        if (key === 'summary') return [['text', word(inner)]]
+        if (against === undefined) return [[key, word(inner)]]
+        // A plot's dot: its legend row as the English table names it.
+        if (key === 'against') return []
+        if (key === 'name' && against) return [[key, english({ code: 'against', y: against.y, x: against.x })]]
+        if (key === 'tex' && against) return [[key, english({ code: 'againstTex', y: against.yTex, x: against.xTex })]]
+        return [[key, word(inner)]]
+      }),
+    )
   }
   return value
 }

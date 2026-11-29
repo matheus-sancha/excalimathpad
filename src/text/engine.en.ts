@@ -1,5 +1,6 @@
 import type { PointAt, RangePart, ShadowedKind, ValueKind } from '../math/messages.ts'
 import type { EngineWords } from './engine.ts'
+import { groupedNumber } from './grouped.ts'
 
 /**
  * The engine's messages in English (docs/spec-v1.md section 13, the Message
@@ -7,8 +8,12 @@ import type { EngineWords } from './engine.ts'
  * arguments; a message inside one arrives already worded.
  */
 
-/** `10,000`: the app's own grouped numbers in English (section 13, Grouped numbers). */
-const grouped = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+/** `10,000` (section 5, Separators): the language's grouped numbers. */
+const grouped = (n: number) => groupedNumber(n, 'en')
+
+/** A list's count, the start of its summary: `30 values`, `29 of 30 values`, `13 roots` (section 10). */
+export const listCountEn = ({ noun, count, of }: { noun: 'values' | 'roots'; count: number; of: number }) =>
+  count === of ? `${of} ${noun}` : `${count} of ${of} ${noun}`
 
 const what = (kind: ShadowedKind) => (kind === 'unit' ? 'the unit' : 'the built-in')
 
@@ -124,6 +129,17 @@ export const engineEn: EngineWords = {
   equalKinds: () => 'equal scales need x and y of the same kind',
   equalRanges: () => 'equal with both x and y ranges typed: leave one out',
   previewFailed: ({ index, inner }) => `${index}: failed: ${inner}`,
+
+  listSummary: ({ noun, count, of, first, last }) => {
+    const counted = listCountEn({ noun, count, of })
+    return last === null ? counted : first === null ? `${counted}, ${last}` : `${counted}, ${first} … ${last}`
+  },
+  textCounts: ({ counts, failed }) =>
+    [...counts.map(({ text, count }) => `${count} ${text}`), ...(failed > 0 ? [`${failed} failed`] : [])].join(', '),
+  matrixSize: ({ size }) => `${size.join(' × ')} matrix`,
+  ruleCount: ({ rule, count, of }) => `${rule}: ${count} of ${of} points`,
+  against: ({ y, x }) => `${y} against ${x}`,
+  againstTex: ({ y, x }) => `${y}\\text{ against }${x}`,
 
   unexpectedLine: () => 'this line hit an unexpected error in Excalimathpad',
 

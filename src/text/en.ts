@@ -1,9 +1,5 @@
-import { engineEn } from './engine.en.ts'
-
-/** A whole number with its thousands marked by `separator`: `412,300`, `412 300`. */
-export function grouped(n: number, separator: string): string {
-  return String(Math.trunc(n)).replace(/\B(?=(\d{3})+(?!\d))/g, separator)
-}
+import { engineEn, listCountEn } from './engine.en.ts'
+import { groupedNumber } from './grouped.ts'
 
 /**
  * The English text table (docs/spec-v1.md section 14, 0.6.0: two text tables,
@@ -69,6 +65,23 @@ export const en = {
   },
   /** The engine's messages, by code (section 13; ADR 0007): read through `wordMessage` (`engine.ts`). */
   engine: engineEn,
+  /**
+   * The words the overlay writes around a result (section 8, Language; #292): a list's count, typeset
+   * before its first and last values, and a solve's details on hover (section 4, Solve details).
+   */
+  results: {
+    listCount: listCountEn,
+    details: {
+      scan: (range: string) => `Scan + Brent, roots found in ${range}`,
+      points: (n: number) => `${n} points`,
+      root: (index: number, value: string, touching: boolean, residual: string) =>
+        `Root ${index}: ${value}${touching ? ' (touching)' : ''}, residual ${residual}`,
+      rejected: (n: number) => `${n} ${n === 1 ? 'crossing' : 'crossings'} rejected as poles or jumps`,
+      iterations: (method: string, n: number) => `${method}, ${n} ${n === 1 ? 'iteration' : 'iterations'}`,
+      residual: (residual: string) => `Residual: ${residual}`,
+      bracket: (bracket: string) => `Bracket: ${bracket}`,
+    },
+  },
   /**
    * The Sheet panel (section 8, Sheet panel; section 13, Panel, and Rename and
    * Language's form; 0.6.0, #293): its frame and the bottom sheet, every tab's
@@ -671,7 +684,7 @@ export const en = {
     needsObsidian: 'The Math assistant needs Obsidian 1.11.4 or later.',
     /** A listing over the cap (section 8, What a Send carries): both numbers, and nothing goes. */
     tooLong: (length: number, limit: number) =>
-      `This sheet is too long to send: ${grouped(length, ',')} characters, and the limit is ${grouped(limit, ',')}. Nothing was sent.`,
+      `This sheet is too long to send: ${groupedNumber(Math.trunc(length), 'en')} characters, and the limit is ${groupedNumber(Math.trunc(limit), 'en')}. Nothing was sent.`,
     /** Check key's answers, in the card. */
     accepted: (host: string) => `${host} accepted this key.`,
     refusedThis: (host: string) => `${host} refused this key.`,

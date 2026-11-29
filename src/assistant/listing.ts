@@ -162,11 +162,13 @@ function lineRows(number: number, text: string, line: SheetLine | undefined, w: 
   const { result, typeset } = line
   switch (result.kind) {
     case 'value':
-    case 'roots':
       rows.push(`    = ${oneRow(result.text)}`)
       break
+    case 'roots':
+      rows.push(`    = ${oneRow(result.written ? result.text : wordMessage(w.engine, result.summary))}`)
+      break
     case 'list':
-      rows.push(`    = ${oneRow(result.text)}`)
+      rows.push(`    = ${oneRow(wordMessage(w.engine, result.summary))}`)
       if (result.failed !== null) rows.push(`    ! error: ${word(result.failed)}`)
       break
     case 'error':

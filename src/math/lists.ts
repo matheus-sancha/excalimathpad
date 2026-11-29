@@ -120,29 +120,29 @@ function same(a: readonly number[] | null, b: readonly number[] | null): boolean
 }
 
 /**
- * A list's one-row summary (section 10): `30 values, 12.04 … 33.18 m`, the
- * count, the first and last values, then the unit once. A list with failed
- * points counts what it has: `29 of 30 values, …`. `show` writes one value in
- * the sheet's form; `showIn` writes one in the unit of another value's text.
- * A solved value's roots count as roots (section 9, Roots): `13 roots, …`.
+ * A list's one-row summary (section 10), as a code (ADR 0007; #292): its count, then the first and
+ * last values as the sheet shows them, worded `30 values, 12.04 … 33.18 m` where it shows. The
+ * unit is written once, after the last. A list with failed points counts what it has:
+ * `29 of 30 values, …`. `show` writes one value in the sheet's form; `showLike` writes one in the
+ * unit of another value's text. A solved value's roots count as roots (section 9, Roots).
  */
 export function listSummary(
   list: SheetList,
   show: (value: unknown) => string,
   showLike: (value: unknown, like: string) => string,
   noun: 'values' | 'roots' = 'values',
-): string {
+): EngineMessage {
   const ok = list.points.filter((point) => point.ok)
   if (ok.length > 0 && ok.every((point) => typeof point.value === 'string')) return textSummary(list, ok.length)
-  const count = ok.length === list.length ? `${list.length} ${noun}` : `${ok.length} of ${list.length} ${noun}`
-  if (ok.length === 0) return count
+  const summary = { code: 'listSummary', noun, count: ok.length, of: list.length } as const
+  if (ok.length === 0) return { ...summary, first: null, last: null }
   const last = show(ok[ok.length - 1].value)
-  if (ok.length === 1) return `${count}, ${last}`
+  if (ok.length === 1) return { ...summary, first: null, last }
   const lastUnit = leadingNumber(last)?.rest.trim() ?? ''
   const first = showLike(ok[0].value, lastUnit)
   const firstNumber = leadingNumber(first)
   const sameUnit = firstNumber !== null && firstNumber.rest.trim() === lastUnit
-  return `${count}, ${sameUnit ? firstNumber.number : first} … ${last}`
+  return { ...summary, first: sameUnit ? firstNumber.number : first, last }
 }
 
 /**
@@ -150,13 +150,12 @@ export function listSummary(
  * most frequent first, ties in the order first seen: `3 OK, 1 NOT OK`.
  * Failed points come last, as `1 failed`.
  */
-function textSummary(list: SheetList, ok: number): string {
+function textSummary(list: SheetList, ok: number): EngineMessage {
   const counts = new Map<string, number>()
   for (const point of list.points) {
     if (point.ok) counts.set(point.value as string, (counts.get(point.value as string) ?? 0) + 1)
   }
   // `sort` is stable, so equal counts keep the order first seen.
-  const parts = [...counts].sort((a, b) => b[1] - a[1]).map(([text, n]) => `${n} ${text}`)
-  const failed = list.length - ok
-  return [...parts, ...(failed > 0 ? [`${failed} failed`] : [])].join(', ')
+  const sorted = [...counts].sort((a, b) => b[1] - a[1]).map(([text, count]) => ({ text, count }))
+  return { code: 'textCounts', counts: sorted, failed: list.length - ok }
 }

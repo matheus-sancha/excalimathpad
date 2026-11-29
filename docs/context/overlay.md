@@ -68,7 +68,9 @@ A line's error, its warnings and a failed point or cell come from the engine as 
 render, with `wordMessage(useWords().engine, …)` (`src/text/engine.ts`), so ☰ → Language
 re-words them at once from the same results (0.6.0, #291). A chart's failed points are
 worded by `tipFailures` (`plotDrawing.ts`), from an effect of `PlotChart` apart from the
-drawing, so a language change re-words their tips without drawing the chart again.
+drawing. The chart itself is drawn again on a language change, since its tick numbers group
+thousands in the language's form (`drawChart(module, plot, language)`, #292); its legend
+names a plot of two single values' dot from its `against` (`H_s em função de Q_s`).
 A **problem's message on hover** (spec section 4, Problems): the gutter mark
 and an error's result cell carry it as `data-tip`, never a `title` (the
 overlay takes no pointer events, so a title never shows). The gestures find
@@ -85,12 +87,13 @@ details** (spec section 4) use the same tip: a value with `solveDetails`
 sits in a `math-element__detailed` span, dotted underline, whose `data-tip`
 reads `Brent, 5 iterations`, the residual and the bracket; a range solve's
 reads `Scan + Brent, roots found in 1 .. 30 L / s`, the 200 points and each
-root with its residual. A solved value with several roots is a `roots`
+root with its residual, worded from the table's `results.details` (`detailsText`). A solved value with several roots is a `roots`
 result: up to five written out (`RootsContent`, the unit once in the last
 root's slot), else a count summary (`13 roots, …`), with the details on
 hover. A solve line's range or guess and a range's step are their own TeX
-(`TypesetLine.aside`), set small and grey after the expression. A list's summary (`math-element__summary`)
-typesets its first and last values after the count, and its `data-tip` is
+(`TypesetLine.aside`), set small and grey after the expression. A list's summary (`math-element__summary`, `SummaryContent`) is a
+code (#292): its count in the language's words (`results.listCount`), then its first and last
+values typeset; a list of texts and a matrix's size show as their words. Its `data-tip` is
 the line's `listPreview`: three points from each end with their index, one row each, a failed
 point's row a code worded with the rest (`wordPreview`).
 `MathOverlay` subscribes to the scene (`onChange`, `onScrollChange`) and

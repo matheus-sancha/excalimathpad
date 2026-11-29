@@ -221,10 +221,14 @@ point, counting from 1 (a single value is a list of one). A name inside an
 index never makes a line iterate (`withoutIndexes`), and `iterate` works out
 an index on a whole list first (`foldIndexes`), so `Q_s[2] + Q_s` reads the
 list. The typesetter shows it as `x_r[2]`, brackets at the baseline. A list
-result is `{ kind: 'list', text, failed }`: its summary, and the line's
+result is `{ kind: 'list', summary, failed }`: its summary as a code (`listSummary` or
+`textCounts`, worded where it shows; #292), and the line's
 error when points failed (`pointsFailed`, its first failed point's place as `PointAt`; a series
 whose every point failed is `everyPointFailed` from the same, never read back from words). A
-solved value's summary counts roots by `listSummary`'s `noun`. A **table line** (`tableLine.ts`, `table(arg, …)`,
+solved value's summary counts roots by `listSummary`'s `noun`: a `roots` result is `{ written:
+true, text }` (up to five written out) or `{ written: false, summary }`. A rule's count on a list
+is a `ruleCount` row of the hover, and a plot of two single values names its dot by `against`
+(y and x as typed, and their TeX), not by words. A **table line** (`tableLine.ts`, `table(arg, …)`,
 each argument with its own `in <unit>`) gives `SheetLine.table`: columns
 (header TeX, unit, a header unit slot) and every row's cells in the table
 number form (`tableColumn` in `numbers.ts`: zeros kept, whole columns whole).
@@ -242,7 +246,8 @@ draws it under the line with Observable Plot, imported by name in
 `plotMarks.ts` and loaded once behind `import()` (`plotDrawing.ts`), rebuilt
 only when the view changes; `plotLayout.ts` (pure) works out the ranges, the
 equal scales, the ticks and all four margins first, restating D3's ticks and
-tick format so a margin fits the very text Plot draws; legend and title are
+tick format so a margin fits the very text Plot draws (in the language's grouping, `2 500` in
+Português, the narrow space with its own width; #292); legend and title are
 HTML, typeset; each failed point's × carries its message as `data-tip`. The
 panel run holds the charts in Chromium (jsdom lays nothing out). Its ⚙ (`data-unit-slot="line:gear"`, the slot
 target's column `GEAR`) opens `PlotSettings.tsx` on the canvas's click, as a
@@ -262,7 +267,7 @@ call by running each candidate node again, innermost first (a refused call stops
 `iterate` refuses a list line whose points would hold more than the limit
 between them. `MAX_POINTS` in `lists.ts` is the one number. `largeMatrix` in
 `evaluate.ts` shows a matrix of more than 20 values as a list result: a row
-of values through `listSummary`, a matrix by its size, with `listPreview`.
+of values through `listSummary`, a matrix by its size (`matrixSize`), with `listPreview`.
 `engineFunctionNames()` lists what a line can call, for the sweep test
 (`sweep.test.ts`, whose calls run in a child process, `src/test/sweepChild.ts`).
 **A rename** (spec section 4, Renaming a name; section 14, 0.5.0;
