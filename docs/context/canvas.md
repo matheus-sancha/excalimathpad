@@ -26,7 +26,24 @@ and on the web the app takes Ctrl+P first (Print…). After an Open, Excalidraw'
 Undo button can stay lit: `history.clear()` (`sceneFile.ts`) doesn't notify it;
 pressing it undoes nothing and puts it right. With `theme` (a `ThemeMemory`, `theme.ts`) it opens
 in the mode last chosen, light until one is, and tells the memory each
-change of `appState.theme`. `vaultKeys.ts` is the keys of a vault tab:
+change of `appState.theme`. **Preferences** (spec section 8, Preferences,
+#272): ☰ holds Excalidraw's `MainMenu.DefaultItems.Preferences` below Dark
+mode. `preferences.ts` names the nine the app remembers (`Preferences`; Tool
+lock is `activeTool.locked`, Canvas & Shape properties `stats.open`),
+`readPreferences`, `preferencesAppState` (merged into the initial state over
+`restoreAppState(null, null)`'s defaults), `cleanPreferences` for a stored
+value, the `PreferencesMemory` port and `storagePreferencesMemory`, the web's;
+with `preferences` the canvas starts with them and tells the memory each
+change. `viewMode.ts` reads View mode (`inViewMode`, `watchViewMode`) and holds
+`VIEW_MODE_NOTICE`: `startPlacing` (`addMath.ts`) and the vault's image tool
+ask it, and while it is on ☰ shows **Math settings** above Math guide (it opens
+the panel; More tools is gone), and the slot's `notice` is drawn at the panel's
+top (`sheet-panel__notice`, the sidebar's and the bottom sheet's). `menuKeys.ts`
+(`keepMenuKeys`) stops, in capture, a key from a focused entry of ☰, its
+Preferences or More tools before Excalidraw's shortcuts, except the keys a menu
+answers to. `loadScene` restores a file's saved app state over Excalidraw's
+defaults only, never the previous sheet's, so the grid is the file's alone.
+`vaultKeys.ts` is the keys of a vault tab:
 `PASS_THROUGH_KEYS` and `SWALLOWED_KEYS` (tested constants), `vaultKeyRoute`,
 and `confineKeys`, a capture listener on the view's container that stops a
 core key Obsidian took (`defaultPrevented`) and every swallowed key.

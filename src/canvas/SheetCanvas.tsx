@@ -418,10 +418,11 @@ export function SheetCanvas({
   // Math settings, so the Sheet panel can still be opened to read (section 8, Preferences).
   const [viewMode, setViewMode] = useState(false)
   useEffect(() => (api ? watchViewMode(api, setViewMode) : undefined), [api])
-  const toggleSheetPanelNow = useCallback(() => {
+  // It opens the panel, or leaves it open: never closes it.
+  const openSheetPanelNow = useCallback(() => {
     if (!api) return
-    if (phone) showBottom({ open: !bottomRef.current.open, tab: lastTab.current })
-    else api.toggleSidebar({ name: SHEET_PANEL, tab: lastTab.current })
+    if (phone) showBottom({ open: true, tab: lastTab.current })
+    else api.toggleSidebar({ name: SHEET_PANEL, tab: lastTab.current, force: true })
   }, [api, phone, showBottom])
 
   // A key on a focused entry of Excalidraw's menus never reaches its shortcuts.
@@ -539,7 +540,7 @@ export function SheetCanvas({
           fileMenu={fileMenu}
           print={print}
           onMathGuide={openMathGuide}
-          onMathSettings={viewMode && sheetPanel ? toggleSheetPanelNow : undefined}
+          onMathSettings={viewMode && sheetPanel ? openSheetPanelNow : undefined}
         />
         <SheetWelcome fileMenu={fileMenu} />
         {sheetPanel && !phone && (
