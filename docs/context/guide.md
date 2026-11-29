@@ -14,9 +14,22 @@ inline code, bold, italic and links to the guide's own headings. It refuses
 anything else, so a link to a file or a site, or a construct the dialog
 can't draw, fails the build. `guideModule` is the module both builds hand
 the app for `?guide` (typed in `mathGuide.d.ts`): the tree as JSON, so the
-bundle holds no Markdown code and nothing sets `innerHTML`. `MathGuide.tsx`
+bundle holds no Markdown code and nothing sets `innerHTML`. `?text` (`guideTextModule`,
+typed in `src/assistant/guideText.d.ts`, 0.7.0, #310) is the file's own text, unchanged,
+for the Math assistant's model: a second copy in the bundle, read nowhere else. `MathGuide.tsx`
 is the dialog: React draws the tree in a box that scrolls and starts at
 the top (the contents list) with the keyboard; it closes on Esc, ✕ or a
 click outside that also started outside; its links scroll within it; its
 keys stop at its box. `guideBox.ts` holds `MATH_GUIDE_CLASS` and
-`isInMathGuide`, which `listenToCanvas` reads. Depends on: nothing.
+`isInMathGuide`, which `listenToCanvas` reads. Depends on: text's reader (`useWords`,
+`shownLanguage`), for which guide to draw and the ✕'s words.
+
+**Two files, one shape** (spec section 8, Math guide; 0.6.0, #296). `docs/math-guide.pt-BR.md`
+is the guide in Português; both builds carry both trees, and `MathGuide` draws the one for the
+language shown (`GUIDES`), so a choice made while it is open changes it at once. Its name is its
+first heading's id (`titleId`). `src/test/guideExamples.ts` reads either file (`guideIn`; the
+Portuguese tables are headed `Escreva | Mostra | Nota`), and `math-guide.test.ts` runs each
+guide's examples against the engine in its own language and checks, section by section, that
+the two have the same rows and the same Write cells (`shape`; an italic Write cell, a row that
+isn't math, is written in each guide's language). The Math assistant reads the English guide
+only (`?text`).

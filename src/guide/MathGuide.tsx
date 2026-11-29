@@ -1,15 +1,25 @@
 import { createElement, useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react'
 import guide from '../../docs/math-guide.md?guide'
+import guidePtBR from '../../docs/math-guide.pt-BR.md?guide'
+import { shownLanguage, useWords } from '../text/words.ts'
 import { MATH_GUIDE_CLASS } from './guideBox.ts'
 import { HEADING_ID_PREFIX, type GuideNode } from './markdown.ts'
 import './MathGuide.css'
 
-/** The guide's own title, the dialog's name. */
-const TITLE_ID = `${HEADING_ID_PREFIX}math-guide`
+/** Each language's guide (section 8, Math guide: two files, one shape; 0.6.0). */
+const GUIDES = { en: guide, 'pt-BR': guidePtBR } as const
+
+/** The guide's own title, its first heading: the dialog's name. */
+function titleId(nodes: readonly GuideNode[]): string | undefined {
+  const title = nodes.find((node) => typeof node !== 'string' && node.tag === 'h1')
+  return typeof title === 'string' ? undefined : title?.attrs?.id
+}
 
 /**
  * The Math guide's dialog (docs/spec-v1.md section 8, Math guide): the guide's
- * elements, made from `docs/math-guide.md` at build time, in a box that
+ * elements, made from `docs/math-guide.md` or, under Português,
+ * `docs/math-guide.pt-BR.md` at build time, the one for the language shown (a
+ * choice made while it is open changes it at once), in a box that
  * scrolls and starts at the top, where the contents list is. It closes on Esc,
  * ✕ or a click outside, and is as wide as the view allows up to about 760 px.
  * It makes no request: everything it shows is in the bundle.
@@ -19,7 +29,9 @@ const TITLE_ID = `${HEADING_ID_PREFIX}math-guide`
  * window's too (section 12a, The view is confined to itself). Its keys stop
  * here, so none reaches Excalidraw or the sheet's gestures.
  */
-export function MathGuide({ onClose, nodes = guide }: { onClose: () => void; nodes?: readonly GuideNode[] }) {
+export function MathGuide({ onClose, nodes }: { onClose: () => void; nodes?: readonly GuideNode[] }) {
+  const w = useWords()
+  const shown = nodes ?? GUIDES[shownLanguage()]
   const body = useRef<HTMLDivElement>(null)
   // A click outside closes it only when its press started outside too, so a
   // text selection dragged out of the dialog doesn't.
@@ -59,14 +71,14 @@ export function MathGuide({ onClose, nodes = guide }: { onClose: () => void; nod
         }
       }}
     >
-      <div role="dialog" aria-modal="true" aria-labelledby={TITLE_ID} className="math-guide__dialog">
+      <div role="dialog" aria-modal="true" aria-labelledby={titleId(shown)} className="math-guide__dialog">
         <div className="math-guide__bar">
-          <button type="button" className="math-guide__close" aria-label="Close" title="Close (Esc)" onClick={onClose}>
+          <button type="button" className="math-guide__close" aria-label={w.guide.close} title={w.guide.closeTitle} onClick={onClose}>
             ✕
           </button>
         </div>
         <div ref={body} className="math-guide__body" tabIndex={-1} onClick={followLink}>
-          {nodes.map(draw)}
+          {shown.map(draw)}
         </div>
       </div>
     </div>

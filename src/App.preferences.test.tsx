@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import App from './App.tsx'
 import { createMathAnchorElements } from './canvas/mathAnchor.ts'
 import { storagePreferencesMemory, type Preferences, type PreferencesMemory } from './canvas/preferences.ts'
-import { VIEW_MODE_NOTICE } from './canvas/viewMode.ts'
+import { en } from './text/en.ts'
 import { fakeFileAccess, fakeRecovery } from './test/files.ts'
 import { doubleClickLine } from './test/gestures.ts'
 import { undoControls } from './test/excalidraw.ts'
@@ -122,12 +122,14 @@ async function choose(label: string) {
 }
 
 describe('☰ → Preferences (section 8)', () => {
-  it('sits just below Dark mode and holds Excalidraw’s twelve entries', async () => {
+  it('sits just below Language and holds Excalidraw’s twelve entries', async () => {
     await mount()
     const submenu = await openPreferences()
 
     const menu = [...document.querySelectorAll('.dropdown-menu-container > .dropdown-menu-item, .dropdown-menu-container > .dropdown-menu-item-base, .dropdown-menu-container > [role="menuitem"]')].map(labelOf)
-    expect(menu[menu.indexOf('Dark mode') + 1]).toBe('Preferences')
+    // Dark mode, then the Language row, then Preferences (section 8, Preferences).
+    expect(menu[menu.indexOf('Dark mode') + 1]).toMatch(/^Language/)
+    expect(menu[menu.indexOf('Dark mode') + 2]).toBe('Preferences')
     // Minimap is offered only where Excalidraw draws its footer and the editor is tall
     // enough for the map; jsdom's has no height. The follow run sees all twelve in Chromium.
     expect(entries(submenu)).toEqual([
@@ -150,7 +152,7 @@ describe('the memory (section 8, Preferences: nine per device, never in the file
   it('starts with the remembered nine, and with Zen mode and View mode off', async () => {
     const { memory, told } = fakeMemory({ minimapEnabled: true, showHints: false, toolLocked: true, boxSelectionMode: 'overlap' })
     await mount(memory)
-    expect(screen.queryByText(VIEW_MODE_NOTICE)).toBeNull()
+    expect(screen.queryByText(en.panel.viewMode)).toBeNull()
     expect(document.querySelector('.App-toolbar.zen-mode')).toBeNull()
 
     // One change reports all nine as Excalidraw holds them: the four given at start among them.
@@ -210,7 +212,7 @@ describe('View mode (section 8: read-only for the math too)', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Math settings/ }))
     await viewModeKey()
 
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(VIEW_MODE_NOTICE))
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(en.panel.viewMode))
     fireEvent.mouseDown(screen.getByRole('tab', { name: 'Settings' }))
     await waitFor(() => expect(document.querySelector('fieldset.sheet-settings')).toBeDisabled())
     // Every control in it is disabled with it: a change reaches nothing.
@@ -234,7 +236,7 @@ describe('View mode (section 8: read-only for the math too)', () => {
     fireEvent.click(document.querySelector('.main-menu-trigger')!)
     fireEvent.click(await waitFor(() => mathSettingsItem() as HTMLElement))
 
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(VIEW_MODE_NOTICE))
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(en.panel.viewMode))
   })
 
   it('Alt+R again turns it off, and everything works again', async () => {
@@ -242,7 +244,7 @@ describe('View mode (section 8: read-only for the math too)', () => {
     await viewModeKey()
     await viewModeKey()
 
-    expect(screen.queryByText(VIEW_MODE_NOTICE)).toBeNull()
+    expect(screen.queryByText(en.panel.viewMode)).toBeNull()
     doubleClickLine('locked', 1)
     expect(field()?.value).toBe('U = I * R')
     fireEvent.keyDown(field()!, { key: 'Escape' })

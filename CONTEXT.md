@@ -6,7 +6,7 @@ a Vite + React + TypeScript app that builds to static files; there is no
 server. v1 target: for anyone, built around Matheus's own engineering work;
 free and best effort. M4d adds an Obsidian community plugin built from this
 source (`docs/spec-v1.md` section 12a, ADR 0006): **one source, two builds**.
-M1 to M5 are built; the betas 0.5.0 and 0.6.0 come before 1.0.0 (spec section 16).
+M1 to M5 are out, with beta 0.7.1 and the Math assistant; then a beta per feature to 1.0.0 (spec 16).
 
 This file holds the model, the terms, the load-bearing rules and where things
 are. It is read by every build session, so it has a budget
@@ -18,28 +18,28 @@ what to read for an issue and where to write.
 
 - `index.html` → `src/main.tsx` — the web app's entry; mounts `App` with the
   browser's ports: the file pickers, the IndexedDB recovery copy and the
-  per-browser panel memory (`localStorage`: open or closed, and its width).
+  per-browser memory (`localStorage`: the panel open or closed, its width,
+  from 0.5.0 the language, and the Math assistant's setup, 0.7.0).
 - `plugin/main.ts` — the plugin's entry (section 12a), built by
   `esbuild.plugin.mjs` into `dist-plugin/` (`main.js`, `styles.css`, a copy of
   the root `manifest.json`). `tsconfig.plugin.json` type-checks `plugin/`.
-- `npm run dev | build | build:web | build:plugin | preview | test | lint |
-  audit:plugin | test:blocked | test:print | check` — see `package.json`. `build` runs
+- `npm run dev | build | test | lint | audit:plugin | test:* | check` — see
+  `package.json`. `build` runs
   `tsc -b` and both builds; `lint` is oxlint, then Obsidian's ESLint rules
   (`eslint.config.mjs`) at `--max-warnings 0`; `check` is lint, the tests, the
   build, the **bundle audit** (`scripts/audit-plugin.mjs`) and the
   **network-blocked run** (`scripts/blocked-run.mjs`) and the **pop-out run**
   (`scripts/popout-run.mjs`: the built plugin with sheet tabs in a second,
   same-origin window, as an Obsidian pop-out), and the **touch run**
-  (`scripts/touch-run.mjs`, M4d, #147: the built plugin by touch, Playwright's
-  `hasTouch`, at a phone and a tablet viewport, each as Android and as iOS;
-  the phone with `Platform.isPhone`), and the **follow run** (`scripts/follow-run.mjs`,
-  0.2.1, #191: the built plugin with real keys, the math on its box and the
-  caret in view as a line is typed; its header lists the checks), and the
+  (`scripts/touch-run.mjs`, M4d, #147: the built plugin by touch at a phone
+  and a tablet viewport, each as Android and as iOS), and the **follow run** (`scripts/follow-run.mjs`,
+  #191: the math on its box and the caret in view as a line is typed), and the
   **panel run** (`scripts/panel-run.mjs`,
   M4e, #198: the Sheet panel's widths, docking, drag handle and 280 px, in
   the built plugin and web app; the sample, #199; the charts, #200; the Page
-  row and the page breaks, M5, #80), and the **print run** (`scripts/print-run.mjs`, M5, #81:
-  the built web app's and plugin's Print… in Chromium PDFs, read by `scripts/pdf-read.mjs`). `npm test` holds the **typing test**
+  row and the page breaks, M5, #80; a rename, #261, and its offer, #262), and the **print run** (`scripts/print-run.mjs`, M5, #81:
+  the built web app's and plugin's Print… in Chromium PDFs, read by `scripts/pdf-read.mjs`), and the **assistant
+  run** (`scripts/assistant-run.mjs`, #312: both homes against a stand-in provider, a canary key). `npm test` holds the **typing test**
   (`src/typing.test.tsx`, M4e, #193: the guide's examples and the acceptance
   sheets, a character at a time); `npm run test:probe` is the **odd-values
   probe** (`src/oddValues.probe.tsx`), by hand before a release. `npm test`
@@ -48,13 +48,12 @@ what to read for an issue and where to write.
   child process that Node runs from the TypeScript as it is) and the **font
   test** (`src/overlay/katexFonts.test.tsx`, #201: no KaTeX class the guide
   or a sheet draws is in a family the plugin drops). CI installs Playwright's Chromium (the
-  version `package.json` pins) for the last six. The network-blocked run and the pop-out
+  version `package.json` pins) for the last seven. The network-blocked run and the pop-out
   run also open ☰ → Math guide in the built plugin (M4d, #148).
 - `docs/math-guide.md` — the **Math guide** (spec section 8, M4d, #148): every
-  form, key and setting, for users, in 17 sections. Both builds turn it into
-  elements when the app imports `docs/math-guide.md?guide` (`vite.config.ts`
-  and `esbuild.plugin.mjs`, through `src/guide/markdown.ts`), and
-  `src/math/math-guide.test.ts` runs its examples in CI.
+  form, key and setting, in 18 sections; `docs/math-guide.pt-BR.md`, the same in
+  Português (0.6.0). Both builds make each into elements (`?guide`, through
+  `src/guide/markdown.ts`), and `src/math/math-guide.test.ts` runs both in CI.
 - `.github/workflows/release.yml` — the **Release button** (section 12a,
   Releases): run by hand on `main` with patch, minor or major. It runs
   `npm version`, `npm run check`, then one atomic push of the commit and tag
@@ -85,6 +84,7 @@ what to read for an issue and where to write.
 - `buildStamp.ts` (repo root, pure) — the build stamp's text, short commit and
   date or `dev`. `vite.config.ts` runs it at build time from `GITHUB_SHA` and
   defines `__BUILD_STAMP__` (typed in `src/buildStamp.d.ts`).
+- `featureSwitches.ts` — unfinished features' switches, off in a release.
 
 ## Modules
 
@@ -103,13 +103,14 @@ an issue touches that module ([`CLAUDE.md`](CLAUDE.md) has the reading route).
 - **math** (`src/math/`) — the engine: `evaluateSheet(blocks)` gives each line its result
   and its typeset form, and never throws; `limits.ts` refuses a call that would build more
   than 10,000 values or freeze, before math.js runs it. Reads the app's line forms before math.js
-  (ADR 0005). Depends on: `mathjs`. [`docs/context/math.md`](docs/context/math.md)
+  (ADR 0005). `planRename` (`rename.ts`, 0.5.0) plans a rename from that same reading.
+  Entries: `formulas.ts`. Depends on: `mathjs`, `nerdamer` (`bridge.ts`, 9a). [`docs/context/math.md`](docs/context/math.md)
 - **overlay** (`src/overlay/`) — draws math elements over the canvas as typeset grids, and
-  holds the line edit, the unit slot, tables and plots. Depends on: canvas, math, print, `katex`
+  holds the line edit, a rename's offer, the unit slot, tables and plots. Depends on: canvas, math, print, text, `katex`
   (lazily). [`docs/context/overlay.md`](docs/context/overlay.md)
 - **file** (`src/file/`) — the sheet file (ADR 0004): format 3 and its migrations from 1 and 2, the
   session (save, open, the clean mark, the recovery copy) over ports, and the vault's
-  sheet. Depends on: canvas (file routes, layers).
+  sheet. Depends on: canvas (file routes, layers), text.
   [`docs/context/file.md`](docs/context/file.md)
 - **plugin** (`plugin/`) — the Obsidian plugin (ADR 0006), the only code that imports
   `obsidian`: the `Plugin`, the `TextFileView`, and their tests against a fake `obsidian`.
@@ -117,15 +118,23 @@ an issue touches that module ([`CLAUDE.md`](CLAUDE.md) has the reading route).
 - **guide** (`src/guide/`) — the Math guide in the app: `docs/math-guide.md` turned into
   elements at build time, and its dialog. Depends on: nothing.
   [`docs/context/guide.md`](docs/context/guide.md)
-- **panel** (`src/panel/`) — the Sheet panel's tabs, drawn inside Excalidraw's sidebar:
-  Variables, Problems, Format with its Rules list, Symbols, Constants and Settings.
+- **panel** (`src/panel/`) — the Sheet panel's tabs, in Excalidraw's sidebar:
+  Variables and its rename form, Problems, Format and its Rules list, Symbols, Constants, Formulas, Settings.
   Depends on: math, overlay (KaTeX), print. [`docs/context/panel.md`](docs/context/panel.md)
 - **print** (`src/print/`) — the print pages (spec section 11): `printPages`, one pure function
   from the scene's boxes, the overlay's measured rows (`printRows`) and the Page to the pages and
-  their breaks; the print view, drawn in any document; and Print… (`printSheet`). Depends on: nothing. [`docs/context/print.md`](docs/context/print.md)
+  their breaks; the print view, drawn in any document; and Print… (`printSheet`). Depends on: text. [`docs/context/print.md`](docs/context/print.md)
+- **text** (`src/text/`) — the app's own words: two text tables of one shape (`en.ts`,
+  `ptBR.ts`) and the reader (`words.ts`), which answers the language Excalidraw shows, for
+  React and for code outside it (0.6.0). Depends on: math's message types. [`docs/context/text.md`](docs/context/text.md)
+- **assistant** (`src/assistant/`) — the Math assistant (0.7.0, ADR 0008), reached only through
+  the two ports a home hands App, on a computer, in every build since 0.7.0: the setup, the
+  listing, the adapters, the Send, the answer.
+  Depends on: text, math, overlay's reading order.
+  [`docs/context/assistant.md`](docs/context/assistant.md)
 - **failure** (`src/failure/`) — unexpected failures (spec section 4): the boundary, the
   failure screen, Copy details and Report this error. `App` wraps the sheet in the view's
-  boundary. Depends on: nothing. [`docs/context/failure.md`](docs/context/failure.md)
+  boundary. Depends on: text. [`docs/context/failure.md`](docs/context/failure.md)
 - **shell** (`src/shell/`) — full-viewport layout with three slots: `canvas`,
   `overlay` (stacked exactly over the canvas, pointer-transparent by default)
   and `sidePanel` (docked right). Empty (falsy) slots render nothing. The
@@ -160,9 +169,9 @@ and everything downstream recalculates. Engine: math.js, client-side.
 - **Anchor** — the Excalidraw rectangle that carries a math element's
   position, size, rotation and source. Excalidraw owns it (move, select, delete,
   undo); the app writes only `customData.source` and `formats`, the only stored copy.
-- **Placing** — the UI mode between Add math (M or the More tools item) and the click
-  that creates the anchor. It is Excalidraw's active tool, never in the scene,
-  and no undo step. Esc cancels it.
+- **Placing** — the mode between a start (Add math: M, More tools) and the click
+  that puts its **payload** down (a ghost size, a creator). One custom tool,
+  never in the scene, no undo step. Esc cancels it.
 - **Title** — a math element's optional name: plain text on one line, in
   `customData.title`, shown in a header above the lines. Never evaluated. Its
   **title format** (bold, italic, underline, alignment, size, text colour,
@@ -327,7 +336,8 @@ and everything downstream recalculates. Engine: math.js, client-side.
   take two steps when something was selected (`addMath.excalidraw.test.tsx`).
 - **Source writes go through `writeAnchorSource`,** which takes the lines'
   `formats` in the same write: whatever changes the number of lines must keep
-  the two in step (ADR 0002). A change made with no capture, as Excalidraw's
+  the two in step (ADR 0002). A rename's several anchors go in one
+  `writeAnchorSources`, one undo step (0.5.0). A change made with no capture, as Excalidraw's
   own nudge and Link make, stays pending, and the next captured write of that
   anchor would carry it into its step. So the write first captures the anchor
   with only `version` raised: a step only when something was pending (spec
@@ -340,8 +350,8 @@ and everything downstream recalculates. Engine: math.js, client-side.
   includes it, and each row's `offsetTop` already counts it: the line hit
   needs no offset. The gestures read its box from `[data-title]`.
 - **A control that acts on the open line never takes focus** (spec section
-  14, M4d): every Sheet panel control, the Format tab's, the quick keys and
-  the bottom sheet's included, prevents
+  14, M4d): every Sheet panel control, the Format tab's, the quick keys,
+  the bottom sheet's and a rename offer's card included, prevents
   `mousedown` and are out of the tab order (`tabIndex={-1}`), since a blur
   leaves the line. For the panel, `keepPanelPresses` (`panelPresses.ts`)
   prevents every press that isn't on a field, in the bubble phase above
@@ -413,7 +423,8 @@ and everything downstream recalculates. Engine: math.js, client-side.
 - **`src/` never imports `obsidian` or `plugin/`** (section 12a): oxlint's
   `no-restricted-imports` under `src/**` and `plugin/test/boundary.test.ts`,
   which reads every file in `src/`. `plugin/` imports `src/`, never the reverse.
-- **The plugin's bundle names no browser storage and reaches no host.** App
+- **The plugin's bundle names no browser storage, and reaches no host but the assistant's
+  provider, on a press.** App
   takes the web's ports as props, so `recovery.ts`, `fileAccess.ts` and
   `localStorage` stay out of `main.js`; importing one into App at run time
   fails the audit. `esbuild.plugin.mjs`'s trims and rewrites
@@ -421,10 +432,12 @@ and everything downstream recalculates. Engine: math.js, client-side.
   text of the pinned Excalidraw, math.js or KaTeX; the build (a zero in
   `TALLY`) or the audit fails an upgrade that moves one. The audit's allowlist
   (`scripts/plugin-allowlist.json`) says why each host, allowed name and
-  library `<style>`/`<link>` site is harmless.
+  library `<style>`/`<link>` site is harmless; its `reached` list (0.7.0) is
+  exactly the four built-in providers' hosts, each named once in `main.js`, or
+  the audit fails; the assistant run proves only a press sends.
 - **Excalidraw's typings give some of its API as `any`** (its `.d.ts` imports
   types the package doesn't ship; `setCursor` indexes a private member).
-  `setCanvasCursor` (`addMath.ts`) and `clearHistory` (`sceneFile.ts`) state
+  `setCanvasCursor` (`placing.ts`) and `clearHistory` (`sceneFile.ts`) state
   their shapes, so the type-aware lint passes.
 - **Obsidian's lint runs over shipping code only**, as the community scanner
   does: tests and Node scripts are left out. Its exceptions are named in
@@ -451,9 +464,14 @@ and everything downstream recalculates. Engine: math.js, client-side.
   press or key (each view notes that on its own container), and gives the main
   body a `removeChild` that finds a moved box. Every one of these is
   Excalidraw's text; the pop-out run fails an upgrade that moves it.
+- **Excalidraw keeps one language per window** (0.5.0): `langCode` loads its
+  texts for every editor there, and a tab given the new prop before they load
+  keeps its toolbar in the old one. So each canvas also follows `useI18n`'s
+  `langCode` (`LanguageShown`, `SheetCanvas.tsx`; `plugin/test/tab.test.ts`), and tells
+  the reader (`src/text/words.ts`, 0.6.0), the one answer the app's own words read.
 - **Every writer asks View mode first** (`src/canvas/viewMode.ts`, spec section 14, #272):
-  a line or unit field opens only through the overlay's two doors, Add math only through
-  `startPlacing`, and both refuse in View mode; a new way to write the scene or the
+  a line or unit field opens only through the overlay's two doors, anything placed only
+  through `startPlacing`, and both refuse in View mode; a new way to write the scene or the
   settings must ask too. A key from a focused entry of Excalidraw's menus is stopped
   before its shortcuts (`menuKeys.ts`).
 - **Callbacks handed around unbound are function properties**, not methods
@@ -480,8 +498,8 @@ and everything downstream recalculates. Engine: math.js, client-side.
   names the file.
 - Where the Sheet panel floats (an editor at or below its docking width), it
   covers Excalidraw's More tools; its ✕ closes it.
-- The plugin's `main.js` is about 3.90 MB and `styles.css` 0.61 MB; the audit
-  fails either over its budget (`BUDGET`, about 5% above, #203, #269) or above
+- The plugin's `main.js` is about 4.2 MB and `styles.css` 0.62 MB; the audit
+  fails either over its budget (`BUDGET`, about 5% above, #203, #269, #273) or above
   5,000,000 bytes, Obsidian Sync Standard's cap.
 - Excalidraw listens on the global `document` (copy, cut, paste, `keyup`,
   pointer moves and ups, scroll and others) and `window` (resize, blur, focus,
@@ -531,3 +549,10 @@ marked with a milestone aren't built yet.
   only code that imports `obsidian`, built by esbuild into one `main.js`, with
   no network and nothing stored outside the vault (M4d; the bundle and the
   view are built, #135, and the tab's chrome, #137).
+- [ADR 0007](docs/adr/0007-engine-returns-message-codes.md) — the engine
+  returns message codes (0.6.0).
+- [ADR 0008](docs/adr/0008-math-assistant-calls-the-users-provider-directly.md) — the
+  Math assistant calls the user's provider directly, with the user's key, only on a press
+  (0.7.0, on since #312).
+- [ADR 0009](docs/adr/0009-formula-results-come-from-nerdamers-plain-parse.md) — formula
+  results come from nerdamer's plain parse through the app's own bridge (0.11.0, not built).

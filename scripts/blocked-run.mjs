@@ -15,6 +15,21 @@
 // failing cases). `--screenshot
 // <file>` saves what the run saw.
 //
+// It then chooses ☰ → Language → Português (section 8, Language, 0.5.0) and
+// checks, in Portuguese, that the texts came from the bundle with no request,
+// that the choice is in `data.json`, and that what the app finds in
+// Excalidraw's DOM (More tools' Math items, the image tool, the plugin's
+// hidden items, the reduced properties panel and the canvas hint) it still
+// finds: none of it goes by Excalidraw's English text (section 14, 0.5.0).
+// From 0.6.0 the app's own ☰ items, More tools' Cálculo items and the canvas
+// hint read in Portuguese too, from the text tables in `main.js`.
+//
+// From 0.7.0 it also opens the Math assistant's tab from More tools, types in
+// the setup card (a built-in's key and model, then another provider's, then a
+// typed address), saves nothing, and still sees no request: it stays the proof
+// of "not set up, no request" (section 12a, Checked on every pull request).
+// The secret storage is read and never written.
+//
 // The page also carries a stand-in for Obsidian's global rules for buttons,
 // inputs and selects (plugin/test/obsidian-globals.css), on a dark-theme body:
 // the run fails if a Sheet panel row takes any of them (the view's guard in
@@ -82,6 +97,7 @@ const page = `<!doctype html>
     const leaf = app.workspace.getLeaf()
     await leaf.openFile(new FakeObsidian.TFile(${JSON.stringify(SHEET)}))
     window.__app = app
+    window.__plugin = plugin
     return leaf.view.getViewType()
   }
 </script>
@@ -203,7 +219,7 @@ try {
     .catch(() => null)
   if (stamp?.trim() !== manifest.version) failures.push(`the ☰ stamp reads ${JSON.stringify(stamp)}, not the version ${manifest.version}`)
   // ☰ → Math guide (section 8, Math guide): the guide opens from the bundle,
-  // inside the view, with its 17 sections listed, and asks for nothing.
+  // inside the view, with its 18 sections listed, and asks for nothing.
   await tab.click('[data-testid="math-guide-item"]')
   const guide = await tab
     .waitForSelector('.view-content .math-guide [role="dialog"]', { timeout: 10_000 })
@@ -213,9 +229,11 @@ try {
     })))
     .catch(() => null)
   if (!guide) failures.push("☰ → Math guide didn't open the guide inside the view")
-  else if (guide.contents !== 17 || guide.sections < 17) failures.push(`the Math guide shows ${JSON.stringify(guide)}, not its 17 sections`)
+  else if (guide.contents !== 18 || guide.sections < 18) failures.push(`the Math guide shows ${JSON.stringify(guide)}, not its 18 sections`)
   await tab.keyboard.press('Escape')
   if (await tab.$('.math-guide')) failures.push("Esc didn't close the Math guide")
+  await notSetUp(tab)
+  await portuguese(tab, manifest)
   // Let late work (fonts, the plot's chunk, image decoding) try anything it would.
   await tab.waitForTimeout(1500)
   if (screenshot) await tab.screenshot({ path: screenshot })
@@ -235,9 +253,155 @@ try {
   server.close()
 }
 
+/**
+ * Not set up, no request (section 12a, Data protection, 0.7.0): the Math
+ * assistant's tab opens from More tools and the setup card is typed in, with
+ * nothing saved. Each check that fails is added to `failures`; any request is
+ * in the run's own log.
+ */
+async function notSetUp(tab) {
+  await tab.click('.App-toolbar__extra-tools-trigger')
+  const item = tab.locator('.App-toolbar__extra-tools-dropdown .dropdown-menu-item', { hasText: 'Math assistant' })
+  if (!(await item.count())) {
+    failures.push('More tools has no Math assistant item in the built plugin')
+    await tab.keyboard.press('Escape')
+    return
+  }
+  await item.click()
+  const card = await tab.waitForSelector('[data-testid="assistant-tab"] .assistant-card', { timeout: 10_000 }).catch(() => null)
+  if (!card) {
+    failures.push("the Math assistant's tab didn't show its setup card")
+    return
+  }
+  const provider = tab.locator('.assistant-card select').first()
+  const key = tab.locator('.assistant-card input[type="password"]')
+  const model = tab.locator('.assistant-card__row.is-wrapping input')
+  // A built-in: a key and a model typed, a character at a time.
+  await key.pressSequentially('sk-blocked-run-0000', { delay: 5 })
+  await model.fill('')
+  await model.pressSequentially('a-model', { delay: 5 })
+  // Another built-in, then a typed address: nothing is saved, so no confirm asks.
+  await provider.selectOption('google')
+  await key.pressSequentially('AQ.blocked', { delay: 5 })
+  await provider.selectOption('other')
+  await tab.locator('.assistant-card__field input[type="text"]').first().pressSequentially('https://llm.example.com/v1', { delay: 5 })
+  await tab.waitForTimeout(500)
+  const state = await tab.evaluate(() => ({
+    writes: window.__app.secretStorage.calls.filter((call) => call.startsWith('setSecret')),
+    secrets: [...window.__app.secretStorage.secrets.keys()],
+    saved: !!document.querySelector('[data-testid="assistant-saved-key"]'),
+  }))
+  if (state.writes.length || state.secrets.length || state.saved) {
+    failures.push(`typing in the setup card saved something: ${JSON.stringify(state)}`)
+  }
+  // Back to the Variables tab for the rest of the run.
+  await tab.locator('.sheet-sidebar .sheet-tab').first().click().catch(() => {})
+}
+
+/**
+ * ☰ → Language → Português, in the built plugin (section 8, Language). Each
+ * check that fails is added to `failures`; the requests are the run's own log.
+ */
+async function portuguese(tab, manifest) {
+  const choose = async () => {
+    await tab.click('[data-testid="main-menu-trigger"]')
+    await tab.selectOption('[data-testid="language-select"]', 'pt-BR')
+  }
+  await choose()
+  const translated = await tab
+    .waitForFunction(
+      () => document.querySelector('[data-testid="toolbar-rectangle"]')?.closest('label')?.title.startsWith('Retângulo'),
+      null,
+      { timeout: 10_000 },
+    )
+    .then(() => true)
+    .catch(() => false)
+  if (!translated) failures.push("☰ → Language → Português didn't put Excalidraw's toolbar in Portuguese")
+  const menu = await tab.evaluate(() => ({
+    entries: [...document.querySelectorAll('.dropdown-menu .dropdown-menu-item__text')].map((item) => item.textContent.trim()),
+    label: document.querySelector('.language-row__label')?.textContent,
+    stamp: document.querySelector('[data-testid="build-stamp"]')?.textContent.trim(),
+  }))
+  // Excalidraw's own ☰ items in Portuguese, and the app's with them (0.6.0), from the bundle.
+  if (!menu.entries.includes('Modo escuro')) failures.push(`☰ isn't in Portuguese under Português: ${JSON.stringify(menu.entries)}`)
+  if (!menu.entries.includes('Guia de cálculo') || !menu.entries.includes('Imprimir…') || menu.label !== 'Idioma' || menu.stamp !== manifest.version) {
+    failures.push(`the app's own ☰ text isn't in Portuguese under Português: ${JSON.stringify(menu)}`)
+  }
+  const data = await tab.evaluate(() => window.__plugin.dataJson)
+  if (data?.language !== 'pt-BR') failures.push(`data.json holds ${JSON.stringify(data)}, not the language chosen`)
+  await tab.keyboard.press('Escape')
+
+  // More tools: the app's Cálculo heading and two items, and the plugin's hidden items still hidden.
+  await tab.click('.App-toolbar__extra-tools-trigger')
+  await tab.waitForSelector('.math-tools__heading', { timeout: 10_000 }).catch(() => null)
+  const tools = await tab.evaluate(() => {
+    const shown = (element) => !!element && getComputedStyle(element).display !== 'none'
+    const dropdown = document.querySelector('.App-toolbar__extra-tools-dropdown')
+    return {
+      heading: dropdown?.querySelector('.math-tools__heading')?.textContent,
+      items: [...(dropdown?.querySelectorAll('.math-tools__heading ~ * .dropdown-menu-item__text, .math-tools__heading ~ .dropdown-menu-item .dropdown-menu-item__text') ?? [])].map(
+        (item) => item.childNodes[0]?.textContent.trim(),
+      ),
+      embed: shown(dropdown?.querySelector('[data-testid="toolbar-embeddable"]')),
+      generate: shown(dropdown?.querySelector('.dropdown-menu-container > div:not([class])')),
+    }
+  })
+  const expected = ['Adicionar cálculo', 'Configurações de cálculo', 'Assistente de cálculo']
+  if (tools.heading !== 'Cálculo' || tools.items.join() !== expected.join()) {
+    failures.push(`More tools' Math items under Português: ${JSON.stringify(tools)}`)
+  }
+  if (tools.embed || tools.generate) failures.push(`a hidden More tools item shows under Português: ${JSON.stringify(tools)}`)
+  await tab.click('.App-toolbar__extra-tools-trigger')
+
+  // The image tool opens the vault's picker, never the system's.
+  let chooser = false
+  tab.once('filechooser', () => (chooser = true))
+  await tab.click('label.ToolIcon:has([data-testid="toolbar-image"])')
+  await tab.waitForTimeout(300)
+  const picker = await tab.evaluate(() => FakeObsidian.modals.filter((modal) => modal.isOpen).length)
+  if (chooser || picker !== 1) failures.push(`the image tool under Português: ${picker} vault picker(s), system chooser ${chooser}`)
+  await tab.evaluate(() => FakeObsidian.modals.forEach((modal) => modal.close()))
+
+  // One math element selected: the reduced properties panel and the app's hint, in Portuguese.
+  const box = await tab.locator('.math-element').first().boundingBox()
+  await tab.mouse.click(box.x + 6, box.y + 6)
+  await tab.waitForSelector('[data-math-selection="one"]', { timeout: 10_000 }).catch(() => null)
+  const selected = await tab.evaluate(() => {
+    const column = document.querySelector('.App-menu__left .panelColumn')
+    const children = column ? [...column.children] : []
+    const opacity = children.findIndex((child) => child.matches('label.control-label'))
+    const hint = document.querySelector('.HintViewer')
+    return {
+      before: children.slice(0, Math.max(opacity, 0)).filter((child) => getComputedStyle(child).display !== 'none').length,
+      opacity: opacity >= 0 ? children[opacity].textContent.trim() : null,
+      hint: hint ? getComputedStyle(hint, '::after').content : null,
+    }
+  })
+  if (selected.opacity === null || selected.before !== 0) failures.push(`the reduced properties panel under Português: ${JSON.stringify(selected)}`)
+  if (selected.hint !== JSON.stringify('Clique duas vezes em uma linha ou pressione Enter para editar')) {
+    failures.push(`the canvas hint under Português reads ${selected.hint}`)
+  }
+
+  // Copy to clipboard as SVG stays hidden in Excalidraw's right-click menu.
+  await tab.mouse.click(box.x + 6, box.y + 6, { button: 'right' })
+  const copyAsSvg = await tab
+    .waitForSelector('.context-menu', { timeout: 10_000 })
+    .then(() =>
+      tab.evaluate(() => {
+        const item = document.querySelector('.context-menu [data-testid="copyAsSvg"]')
+        return item ? getComputedStyle(item).display : 'missing'
+      }),
+    )
+    .catch(() => 'no menu')
+  if (copyAsSvg !== 'none') failures.push(`Copy to clipboard as SVG under Português: ${copyAsSvg}`)
+  await tab.keyboard.press('Escape')
+}
+
 if (failures.length) {
   console.error('Network-blocked run failed (docs/spec-v1.md section 12a, Data protection):')
   for (const failure of [...new Set(failures)]) console.error(`  - ${failure}`)
   process.exit(1)
 }
-console.log('Network-blocked run passed: math, a table, a plot, an image, CJK text and the Math guide, and no request.')
+console.log(
+  `Network-blocked run passed: math, a table, a plot, an image, CJK text, the Math guide, the Math assistant's setup card typed in and nothing saved, and Português, and no request.`,
+)

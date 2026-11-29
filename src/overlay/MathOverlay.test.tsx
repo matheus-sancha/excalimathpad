@@ -11,12 +11,13 @@ import { linesOf, resultsOf as sheetResults } from '../test/sheetView.ts'
 import { mathSelection } from '../canvas/mathSelection.ts'
 import { NO_COMMENT_FORMAT, NO_FORMAT } from '../math/lineForm.ts'
 import { FormatTab, type FormatActions } from '../panel/FormatTab.tsx'
-import { FORMAT_HINTS } from '../panel/formatTab.ts'
+import { en } from '../text/en.ts'
+import { showLanguage } from '../text/words.ts'
 import {
   MathOverlay,
   type EditTarget,
   type EvaluatedElement,
-  type FlashLine,
+  type FlashLines,
   type LineEditControl,
   type MathOverlayProps,
   type SceneApi,
@@ -218,7 +219,7 @@ function renderOverlay(
   onTestFinished(() => canvasRoot.remove())
   const forwardWheel = vi.fn()
   const focusCanvas = vi.fn()
-  const overlay = (flash: FlashLine | null) => {
+  const overlay = (flash: FlashLines | null) => {
     const props: MathOverlayProps = {
       api: scene.api,
       canvasRoot,
@@ -230,8 +231,8 @@ function renderOverlay(
     return formatTab ? <WithFormatTab props={props} phone={phone} /> : <MathOverlay {...props} />
   }
   const view = render(overlay(null))
-  /** A jump from the Sheet panel flashes a line, as App passes it; null clears it. */
-  const setFlash = (flash: FlashLine | null) => view.rerender(overlay(flash))
+  /** A jump from the Sheet panel flashes a line, and a rename its lines, as App passes them; null clears them. */
+  const setFlash = (flash: FlashLines | null) => view.rerender(overlay(flash))
   return { scene, forwardWheel, focusCanvas, setFlash, unmount: view.unmount }
 }
 
@@ -491,6 +492,23 @@ describe('MathOverlay', () => {
       const summary = cellOf(2, 'result')!
       expect(summary).toHaveTextContent(/^13 roots,/)
       expect(summary.querySelector('.math-element__detailed')).not.toBeNull()
+    })
+
+    it('words a list’s count and a solve’s details in the language shown, the values as they are (#292)', () => {
+      showLanguage('pt-BR')
+      onTestFinished(() => showLanguage('en'))
+      renderOverlay([
+        anchorWith('Q_s = 1 L/s .. 30 L/s step 1 L/s\ny = solve sin(y) = 0.5, for y = 0 .. 40\nk = identity(100)'),
+      ])
+      const list = cellOf(1, 'result')!
+      expect(list).toHaveAttribute('data-text', '30 valores, 1 … 30 L / s')
+      expect(list.querySelector('.math-element__count')).toHaveTextContent(/^30 valores,$/)
+      const roots = cellOf(2, 'result')!
+      expect(roots).toHaveTextContent(/^13 raízes,/)
+      expect(roots.querySelector<HTMLElement>('.math-element__detailed')!.dataset.tip).toMatch(
+        /^Varredura \+ Brent, raízes encontradas em 0 \.\. 40\n200 pontos\nRaiz 1: /,
+      )
+      expect(cellOf(3, 'result')).toHaveAttribute('data-text', 'matriz 100 × 100')
     })
 
     it('lays a chosen width out as the body’s width, never below its content (M4c, #110)', () => {
@@ -1602,7 +1620,7 @@ describe('the Format tab (docs/spec-v1.md section 4, Format tab, M4d)', () => {
   it('with nothing open, shows the hint, and Edit only while one math element is selected', () => {
     const { scene } = withTab('x = 2\ny = 3')
 
-    expect(tab()).toHaveTextContent(FORMAT_HINTS.nothingOpen)
+    expect(tab()).toHaveTextContent(en.panel.format.nothingOpen)
     expect(within(tab()).queryByRole('button', { name: /^Edit/ })).toBeNull()
 
     scene.select('m1')
@@ -1651,7 +1669,7 @@ describe('the Format tab (docs/spec-v1.md section 4, Format tab, M4d)', () => {
   // (`scripts/panel-run.mjs`, `scripts/touch-run.mjs`); here, what it holds.
   describe('from M4e, a line’s sample is its own smaller drawing', () => {
     const drawing = () => sample()!.querySelector('.sheet-format__drawing')!
-    const chartNote = () => within(tab()).queryByText(FORMAT_HINTS.chartOnSheet)
+    const chartNote = () => within(tab()).queryByText(en.panel.format.chartOnSheet)
 
     it('draws a line in the wrapping layout, and the title as before', () => {
       titledWithTab('Pipe flow', 'v = 4 m/s')
@@ -1681,7 +1699,7 @@ describe('the Format tab (docs/spec-v1.md section 4, Format tab, M4d)', () => {
       expect(sample()!.querySelector('.math-element__note')).toHaveTextContent('curve')
       expect(sample()!.querySelector('.math-element__plot-cell, .math-element__plot, .math-element__plot-chart')).toBeNull()
       expect(chartNote()).not.toBeNull()
-      expect(FORMAT_HINTS.chartOnSheet).toBe('Its chart is drawn on the sheet.')
+      expect(en.panel.format.chartOnSheet).toBe('Its chart is drawn on the sheet.')
 
       // Another line has no chart to speak of.
       fireEvent.keyDown(openField()!, { key: 'ArrowUp' })
@@ -1909,7 +1927,7 @@ describe('the Format tab (docs/spec-v1.md section 4, Format tab, M4d)', () => {
     for (const n of [2, 3]) {
       openLine(n)
       expect(sample()).not.toBeNull()
-      expect(tab()).toHaveTextContent(FORMAT_HINTS.noFormat)
+      expect(tab()).toHaveTextContent(en.panel.format.noFormat)
       expect(rowNames()).toEqual([])
     }
   })
@@ -1948,7 +1966,7 @@ describe('the Format tab (docs/spec-v1.md section 4, Format tab, M4d)', () => {
     expect(openField()).toBeNull()
     expect(scene.sourceOf('m1')).toBe('x = 2\ny = 4')
     expect(focusCanvas).toHaveBeenCalled()
-    expect(tab()).toHaveTextContent(FORMAT_HINTS.nothingOpen)
+    expect(tab()).toHaveTextContent(en.panel.format.nothingOpen)
   })
 
   it('the title has Style (B pressed by default), Size, Align, Text and Highlight; each press is one write beside it', () => {
@@ -2533,7 +2551,7 @@ describe('a warning at rest (docs/spec-v1.md section 4, Problems, M4d)', () => {
     hidden(gutterOf('m2', 1))
     hidden(gutterOf('m2', 2))
     // The warning the edit caused is there: a jump to it shows it.
-    setFlash({ anchorId: 'm2', line: 1, key: 1 })
+    setFlash({ lines: [{ anchorId: 'm2', line: 1 }], key: 1 })
     shown(gutterOf('m2', 2), 'V reads as the unit V here: the variable is defined below')
     hidden(gutterOf('m2', 1))
   })
@@ -2541,7 +2559,7 @@ describe('a warning at rest (docs/spec-v1.md section 4, Problems, M4d)', () => {
   it('a jump’s flash shows that line’s ⚠ while it lasts, and opens nothing', () => {
     const { setFlash } = renderOverlay([anchorWith('K = 2 * 2.7\nm = 3\nx = 4')])
 
-    setFlash({ anchorId: 'm1', line: 1, key: 1 })
+    setFlash({ lines: [{ anchorId: 'm1', line: 1 }], key: 1 })
 
     expect(rowOf('m1', 2)).toHaveClass('is-flash')
     shown(gutterOf('m1', 2), 'm shadows the unit m')
@@ -2550,6 +2568,26 @@ describe('a warning at rest (docs/spec-v1.md section 4, Problems, M4d)', () => {
 
     setFlash(null)
     hidden(gutterOf('m1', 2))
+  })
+
+  it('a rename’s flash is on every changed line at once, in every element, and on no other (0.5.0)', () => {
+    const { setFlash } = renderOverlay(
+      createMathAnchorElements([
+        { id: 'm1', ...box, source: 'a = 1\nb = 2\nc = a' },
+        { id: 'm2', ...box, y: 300, source: 'd = a + b' },
+      ]),
+    )
+
+    setFlash({ lines: [{ anchorId: 'm1', line: 0 }, { anchorId: 'm1', line: 2 }, { anchorId: 'm2', line: 0 }], key: 1 })
+
+    expect(rowOf('m1', 1)).toHaveClass('is-flash')
+    expect(rowOf('m1', 2)).not.toHaveClass('is-flash')
+    expect(rowOf('m1', 3)).toHaveClass('is-flash')
+    expect(rowOf('m2', 1)).toHaveClass('is-flash')
+    expect(openField()).toBeNull()
+
+    setFlash(null)
+    expect(document.querySelector('.is-flash')).toBeNull()
   })
 
   it('an error’s ● always shows, at rest and selected', () => {
@@ -2910,16 +2948,49 @@ describe('the field wraps (docs/spec-v1.md section 4, While editing a line, M4e)
     expect(rowOf('m1', 3)).toHaveClass('is-editing')
   })
 
-  it('a pasted newline becomes a space, typed in as one input', () => {
-    const { scene } = renderOverlay([anchorWith('a = 1')])
+  // section 4, A paste of several lines becomes lines (0.7.0).
+  const paste = (field: HTMLTextAreaElement, text: string) =>
+    fireEvent.paste(field, { clipboardData: { getData: () => text } })
+
+  it('a paste of several lines becomes lines below one with text: one write, the edit on the last', () => {
+    const { scene } = renderOverlay([anchorWith('a = 1\nc = a * 3')])
     const field = openLine(1)
+    field.setSelectionRange(2, 2)
 
-    const notPrevented = fireEvent.paste(field, { clipboardData: { getData: () => ' +\r\n2 +\n3' } })
+    expect(paste(field, 'b = a + 1\r\nb2 = b * 2\n')).toBe(false)
 
-    expect(notPrevented).toBe(false)
-    expect(field.value).toBe('a = 1 + 2 + 3')
-    expect(resultsOf('m1')).toBe('6')
-    expect(scene.sourceWrites()).toBe(0)
+    expect(scene.sourceOf('m1')).toBe('a = 1\nb = a + 1\nb2 = b * 2\nc = a * 3')
+    expect(scene.sourceWrites()).toBe(1)
+    expect(resultsOf('m1')).toBe('2 4 3')
+    expect(rowOf('m1', 3)).toHaveClass('is-editing')
+    const last = openField()!
+    expect(last.value).toBe('b2 = b * 2')
+    expect(last.selectionStart).toBe(10)
+    expect(last.selectionEnd).toBe(10)
+  })
+
+  it('on a blank line the pasted lines take its place, and the field is new on the same line', () => {
+    const { scene } = renderOverlay([anchorWith('a = 1\n')])
+    const field = openLine(2)
+
+    paste(field, 'b = 2 @bold\n')
+
+    expect(scene.sourceOf('m1')).toBe('a = 1\nb = 2')
+    // The clause moved into the line's stored format at the commit.
+    expect(scene.formatsOf('m1')).toBe('\n@bold')
+    expect(openField()).not.toBe(field)
+    expect(openField()!.value).toBe('b = 2')
+  })
+
+  it('the title keeps a pasted newline as a space, typed in as one input', () => {
+    const { scene } = renderOverlay([anchorWith('a = 1')])
+    fireEvent.keyDown(openLine(1), { key: 'ArrowUp' })
+    const title = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Title' })
+
+    expect(fireEvent.paste(title, { clipboardData: { getData: () => 'Pipe\r\nflow' } })).toBe(false)
+
+    expect(title.value).toBe('Pipe flow')
+    expect(scene.sourceOf('m1')).toBe('a = 1')
   })
 
   it('leaves a paste of one line to the browser', () => {

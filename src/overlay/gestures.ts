@@ -19,7 +19,7 @@ export interface CanvasState {
    * selection tool or the lasso (`selects`).
    */
   tool: AppState['activeTool']['type']
-  /** Placing: Add math's tool is active, and the next click creates the anchor. */
+  /** Placing: the placing tool is active, and the next click puts its payload down. */
   placing: boolean
   /**
    * Excalidraw's View mode (section 8, Preferences): read-only, so M places
@@ -170,10 +170,11 @@ export function clickTarget(
  *   everything, under the selection tool: Excalidraw keeps a selection on Esc.
  *   A selection of drawings only stays Excalidraw's, and so does Esc under the
  *   lasso, which clears and goes back to the selection tool by itself.
- * - M starts placing, from any tool, like Excalidraw's own letter shortcuts.
- *   Pressed again while placing, it keeps placing (and stays the app's). Not
+ * - M starts Add math's placing, from any tool, like Excalidraw's own letter
+ *   shortcuts. Pressed again while placing, it keeps placing (and stays the
+ *   app's); while another payload is being placed, Add math replaces it. Not
  *   in View mode (section 8, Preferences), where it is Excalidraw's.
- * - Esc while placing cancels it.
+ * - Esc while placing cancels it, whatever the payload.
  */
 export function keyAction(
   state: CanvasState,

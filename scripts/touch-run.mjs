@@ -9,22 +9,44 @@
 //
 // It covers what the device checklist can't leave to chance: a double tap
 // opens a line (and a drawing on top keeps Excalidraw's own), the Format tab's
-// Done, ↑ ↓ and Edit, the canvas hint by tap and by click, a tap's tips and the slots and ⚙ a touch selection
+// Done, ↑ ↓ and Edit, the canvas hint by tap and by click (in English, then Português, 0.6.0), a tap's tips and the slots and ⚙ a touch selection
 // shows, the quick keys and their undo, the panel's open and restore, the
 // suggestions opening above the field, and a rule's condition typed in the
 // Rules list with the line still open (M4e, #197), and the Format tab's sample
 // (M4e, #199: on the phone's bottom sheet 72 px at most, scrolling inside, and
 // never a chart or a table); on the tablet, a mouse keeps hover. On both
-// there is no Print…: no command and no ☰ item (section 11, M5, #81).
+// there is no Print…: no command and no ☰ item (section 11, M5, #81). A
+// rename from a Variables row (0.5.0, #261): the ✎ and the form's buttons are
+// 40 px or more, the form fits the panel (the bottom sheet on the phone), and
+// its toast names Undo. The offer on a committed line (0.5.0, #262): on the
+// phone a row at the top of the bottom sheet, above the quick keys, which
+// opens the sheet for it and counts "1 of 2"; on the tablet the card; Rename
+// and Keep 40 px or more.
 // The tablet lies on its side (1180 px), where the panel docks; held upright
 // (820 px) it is too narrow to dock, so an edit opens no panel and Math
 // settings opens it floating, with the quick keys (M4e, #198). It
 // runs in Chromium, so it covers neither WebKit nor a real on-screen keyboard:
-// those are the device checklist's (CONTRIBUTING.md). It fails on any check
+// those are the device checklist's (CONTRIBUTING.md). From 0.7.0 it also sees
+// no Math assistant tab or item on every device (six tabs, or seven in a build with
+// the formula library on, section 8a, #413): the plugin passes the
+// assistant's ports only on a computer. It fails on any check
 // that doesn't hold, and on any page error.
 //
+// Then the Português pass (0.6.0, #293; section 8, Sheet panel, and section
+// 14, 0.6.0): the phone as Android, its language Português in data.json, at
+// 412, 360 and 320 px, and in English at 320 px, where every name once ran out of
+// its pill. With a line open, each of the bottom sheet's tabs is shown in
+// turn: every tab stays a 40 px target inside the row, clear of Close, and the
+// active one's name shows only whole, else its icon alone (the name shows at
+// 412 px where it fits; with seven tabs none fits at 360 px, and at 320 px the
+// bar drops its frame so seven 40 px tabs and Close fit, section 8a). The Format tab's link keeps its arrow on its last
+// word's line, a rule's note keeps its condition on one line, and Settings →
+// Custom's options are whole in their selects. It presses by class, role and
+// position, never by English text, and prints the time it adds.
+//
 // Run: `node scripts/touch-run.mjs` (`npm run test:touch`), after
-// `npm run build:plugin`.
+// `npm run build:plugin`. TOUCH_RUN_ONLY=<name> runs only the passes whose
+// name starts with it (`phone/android`, `phone pt-BR`).
 
 import { build } from 'esbuild'
 import { createServer } from 'node:http'
@@ -32,6 +54,19 @@ import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { featureOn } from '../featureSwitches.ts'
+
+/**
+ * Whether the build holds the Formulas tab (section 8a): off in a release build until the library
+ * ships (`featureSwitches.ts`, #413). On a phone or a tablet that is six tabs, or seven with it.
+ */
+const LIBRARY = featureOn('formulaLibrary', process.env, true)
+const TAB_COUNT = LIBRARY ? 7 : 6
+const COUNT = LIBRARY ? 'seven' : 'six'
+/** Where the bottom sheet shows a name that fits: 360 px with six tabs, 412 px with seven. */
+const NAMED_AT = LIBRARY ? 412 : 360
+/** The bar drops its frame below this width: the tabs at 40 px and Close, inside the frame. */
+const TIGHT = TAB_COUNT * 40 + 66
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const dist = join(root, 'dist-plugin')
@@ -63,13 +98,14 @@ const page = `<!doctype html>
 </script>
 <script src="/main.js"></script>
 <script>
-  window.__start = async (sheet, manifest, phone) => {
+  window.__start = async (sheet, manifest, phone, data = null) => {
     FakeObsidian.Platform.isPhone = phone
     FakeObsidian.Platform.isTablet = !phone
     FakeObsidian.Platform.isMobile = true
     const app = new FakeObsidian.App()
     app.vault.add(${JSON.stringify(FILE)}, sheet)
     const plugin = new module.exports.default(app, manifest)
+    plugin.dataJson = data
     await plugin.onload()
     const leaf = app.workspace.getLeaf()
     await leaf.openFile(new FakeObsidian.TFile(${JSON.stringify(FILE)}))
@@ -142,9 +178,12 @@ const browser = await chromium.launch()
 const manifest = JSON.parse(await readFile(join(dist, 'manifest.json'), 'utf8'))
 const results = []
 const errors = []
+const timings = []
+const ONLY = process.env.TOUCH_RUN_ONLY
 try {
   for (const device of DEVICES) {
     const where = `${device.name}/${device.os}`
+    if (ONLY && !where.startsWith(ONLY)) continue
     const row = (check, ok, detail = '') => results.push({ where, check, ok, detail })
     const context = await browser.newContext({ viewport: device.viewport, hasTouch: true, isMobile: true })
     if (device.platform) {
@@ -214,9 +253,12 @@ try {
       // settings isn't reachable while it is open.
       const closePanel = async () =>
         tap(await pointOf(device.phone ? '.sheet-bottom__close' : '.sheet-sidebar [data-testid="sidebar-close"]', 1000))
+      /** Every More tools item seen while Math settings was pressed. */
+      const moreTools = []
       const mathSettings = async () => {
         await tap(await pointOf('[data-testid="toolbar-more-tools"], .App-toolbar__extra-tools-trigger', 1000))
         await pause(200)
+        moreTools.push(...(await tab.evaluate(() => [...document.querySelectorAll('.dropdown-menu-item__text')].map((item) => item.childNodes[0]?.textContent.trim()))))
         await tap(await pointOf('.dropdown-menu-item:has-text("Math settings")', 1000))
         await pause(200)
       }
@@ -238,6 +280,12 @@ try {
         const line = await field().boundingBox()
         row('the open line sits above the bottom sheet', line.y + line.height <= sheetTop, `line bottom ${Math.round(line.y + line.height)}, sheet top ${Math.round(sheetTop)}`)
       }
+
+      // No Math assistant on a phone or a tablet (section 14, 0.7.0: the plugin passes its ports
+      // only on a computer): six tabs, Formulas a seventh with the library on (section 8a), and no item in More tools.
+      const count = await tab.evaluate(() => document.querySelectorAll('.sheet-sidebar .sheet-tab, .sheet-bottom .sheet-tab').length)
+      const assistant = await tab.evaluate(() => !!document.querySelector('.assistant-tab, [data-testid="assistant-tab"]'))
+      row(`the panel has ${COUNT} tabs and no Math assistant`, count === TAB_COUNT && !assistant, `${count} tabs`)
 
       // The quick keys: above the tab icons, typing at the caret and keeping the line, each one Ctrl+Z step.
       const keys = await tab.locator('.sheet-quick-keys').boundingBox()
@@ -279,6 +327,7 @@ try {
       // The panel open on Variables: an edit switches it to Format, and an end on the canvas puts it back.
       await tap(await pointOf(lineOf('calc', 1)))
       await mathSettings()
+      row('More tools has Math settings and no Math assistant', moreTools.includes('Math settings') && !moreTools.includes('Math assistant'), moreTools.join(', '))
       await tabTo('Variables')
       const opened = await activeTab()
       await doubleTap(await pointOf(lineOf('calc', 2)))
@@ -351,6 +400,30 @@ try {
         colours.found === 2 && colours.shown === 0 && !!sections && sections.styles >= 5 && sections.stylesShown === 0 && sections.opacityShown === 1,
         `colours ${colours.shown} of ${colours.found} shown; sections ${sections ? `${sections.stylesShown} of ${sections.styles} shown, Opacity ${sections.opacityShown}` : 'not opened'}`,
       )
+      // The same hint in Português (section 13, App, 0.6.0), then back to English for the checks after.
+      const language = async (code, rectangle) => {
+        await tab.click('[data-testid="main-menu-trigger"]')
+        await tab.selectOption('[data-testid="language-select"]', code)
+        await tab
+          .waitForFunction((start) => document.querySelector('[data-testid="toolbar-rectangle"]')?.closest('label')?.title.startsWith(start), rectangle, { timeout: 10_000 })
+          .catch(() => null)
+        await tab.click('[data-testid="main-menu-trigger"]')
+        await pause()
+      }
+      await language('pt-BR', 'Retângulo')
+      await tap(empty)
+      await tap(await pointOf(lineOf('calc', 1)))
+      const ptTouch = await canvasHint()
+      await tab.mouse.click(first.x, first.y)
+      await pause()
+      const ptMouse = await canvasHint()
+      row(
+        'in Português the canvas hint names the taps after a tap, and the keys after a click',
+        ptTouch === JSON.stringify('Toque duas vezes em uma linha, ou toque em Editar em Configurações de cálculo') &&
+          ptMouse === JSON.stringify('Clique duas vezes em uma linha ou pressione Enter para editar'),
+        `tap: ${ptTouch}, click: ${ptMouse}`,
+      )
+      await language('en', 'Rectangle')
 
       // A tap on a gutter mark shows its message at once; the next tap anywhere closes it.
       await tap(empty)
@@ -548,6 +621,155 @@ try {
       await pressPanel('Done (Esc)')
       await pause()
 
+      // A rename by touch (section 4, Renaming a name, 0.5.0, #261): the ✎ on a Variables row, and
+      // its form in the panel, the bottom sheet on a phone, with buttons of 40 px or more.
+      await tabTo('Variables')
+      const pencil = tab.locator('.sheet-sidebar .sheet-panel__rename').first()
+      const old = (await pencil.getAttribute('aria-label')).replace(/^Rename /, '')
+      const linesBefore = await tab.evaluate(() => [...document.querySelectorAll('[data-anchor-id] [data-line]')].map((r) => r.getAttribute('aria-label')))
+      await pencil.scrollIntoViewIfNeeded()
+      const pencilBox = await pencil.boundingBox()
+      await tap(await pointOf('.sheet-sidebar .sheet-panel__rename', 1000))
+      await pause()
+      await tab.keyboard.press('ControlOrMeta+a')
+      await tab.keyboard.type(`${old}_t`)
+      await pause()
+      await tab.locator('.sheet-rename__button').first().scrollIntoViewIfNeeded()
+      const formed = await tab.evaluate((phone) => {
+        const box = (e) => {
+          const { left, right, width, height } = e.getBoundingClientRect()
+          return { left, right, width, height }
+        }
+        const form = document.querySelector('.sheet-sidebar .sheet-rename')
+        if (!form) return null
+        const field = form.querySelector('.sheet-rename__field')
+        return {
+          form: box(form),
+          panel: box(document.querySelector(phone ? '.sheet-bottom' : '.sheet-sidebar')),
+          field: { value: field.value, focused: document.activeElement === field, ...box(field) },
+          buttons: [...form.querySelectorAll('.sheet-rename__button')].map((b) => ({ name: b.textContent, disabled: b.disabled, ...box(b) })),
+          listed: form.querySelectorAll('.sheet-rename__lines li').length,
+        }
+      }, device.phone)
+      row(
+        'a Variables row’s ✎ is 40 px or more, and a tap opens the form with the keyboard in its field',
+        !!formed && pencilBox.width >= 40 && pencilBox.height >= 40 && formed.field.focused && formed.field.value === `${old}_t` && formed.listed >= 1,
+        formed ? `✎ ${Math.round(pencilBox.width)} × ${Math.round(pencilBox.height)} px, field: ${formed.field.value}` : 'no form',
+      )
+      row(
+        `the form fits the ${device.phone ? 'bottom sheet' : 'panel'}, its Rename and Cancel 40 px or more`,
+        !!formed && formed.form.left >= formed.panel.left - 0.5 && formed.form.right <= formed.panel.right + 0.5 && formed.buttons.length === 2 && formed.buttons.every((b) => b.width >= 40 && b.height >= 40 && b.left >= formed.form.left && b.right <= formed.form.right) && !formed.buttons[0].disabled,
+        formed ? `form ${Math.round(formed.form.width)} of ${Math.round(formed.panel.width)} px; ${formed.buttons.map((b) => `${b.name} ${Math.round(b.width)} × ${Math.round(b.height)}`).join(', ')}` : 'no form',
+      )
+      await tap(await pointOf('.sheet-rename__button.is-primary', 1000))
+      await pause()
+      const toast = await tab.evaluate(() => document.querySelector('.Toast')?.textContent ?? null)
+      const renamedRows = await tab.locator(`.sheet-sidebar [aria-label="Rename ${old}_t"]`).count()
+      row(
+        'Rename by touch writes it, closes the form, and the toast names Undo',
+        new RegExp(`^Renamed ${old} to ${old}_t in \\d+ lines?\\. Undo takes it back\\.$`).test(toast ?? '') && renamedRows === 1 && (await tab.locator('.sheet-rename').count()) === 0,
+        `toast: ${toast}`,
+      )
+      // One undo puts every line back (the keyboard is the canvas's again). As iOS, Excalidraw's undo is ⌘Z.
+      await tab.keyboard.press(device.platform ? 'Meta+z' : 'Control+z')
+      await pause()
+      const linesAfter = await tab.evaluate(() => [...document.querySelectorAll('[data-anchor-id] [data-line]')].map((r) => r.getAttribute('aria-label')))
+      row('one undo takes the rename back', JSON.stringify(linesAfter) === JSON.stringify(linesBefore), linesAfter.filter((l, i) => l !== linesBefore[i]).join(' | '))
+
+      // The offer on a committed line (section 4, Renaming a name, 0.5.0, #262): on a phone a
+      // row at the top of the bottom sheet, above the quick keys, which opens the sheet for it;
+      // on a tablet whose panel docks, the card beside the line. Buttons of 40 px or more.
+      const offers = () =>
+        tab.evaluate(() => {
+          const box = (e) => {
+            if (!e) return null
+            const { left, top, right, bottom, width, height } = e.getBoundingClientRect()
+            return { left, top, right, bottom, width, height }
+          }
+          const sheet = document.querySelector('.sheet-bottom')
+          return {
+            cards: [...document.querySelectorAll('.math-offer')].map((card) => ({
+              row: card.classList.contains('is-row'),
+              inSheet: !!sheet && sheet.contains(card),
+              text: card.querySelector('.math-offer__ask').textContent,
+              box: box(card),
+              buttons: [...card.querySelectorAll('button')].map((b) => ({ name: b.textContent, ...box(b) })),
+            })),
+            keys: box(document.querySelector('.sheet-quick-keys')),
+          }
+        })
+      // Earlier steps may have panned the view: the wheel brings a line back near the top.
+      const bringIntoView = async (selector) => {
+        const box = await tab.locator(selector).first().boundingBox()
+        if (!box || (box.y > 90 && box.y < 300)) return
+        await tab.mouse.move(empty.x, empty.y)
+        await tab.mouse.wheel(0, box.y - 150)
+        await pause()
+      }
+      if (await panelOpen()) await closePanel()
+      await tap(empty)
+      await bringIntoView(lineOf('calc', 1))
+      await doubleTap(await pointOf(lineOf('calc', 1)))
+      await tab.keyboard.press('ControlOrMeta+a')
+      await tab.keyboard.type('a_t = 2 m')
+      await tab.locator('.sheet-sidebar [aria-label="Down (↓)"]').scrollIntoViewIfNeeded()
+      await pressPanel('Down (↓)')
+      await pause()
+      let o = await offers()
+      const [offer] = o.cards
+      const fingers = (card) => card.buttons.every((b) => b.width >= 40 && b.height >= 40)
+      if (device.phone) {
+        row(
+          'the offer is a row at the top of the bottom sheet, above the quick keys, its buttons 40 px or more',
+          o.cards.length === 1 && offer.row && offer.inSheet && offer.text === 'Rename a to a_t in 1 line?' && !!o.keys && offer.box.bottom <= o.keys.top + 0.5 && fingers(offer),
+          offer ? `${offer.text}; row ends ${Math.round(offer.box.bottom)}, keys from ${Math.round(o.keys?.top ?? -1)}; ${offer.buttons.map((b) => `${b.name} ${Math.round(b.width)} × ${Math.round(b.height)}`).join(', ')}` : 'no offer',
+        )
+      } else {
+        row(
+          'the offer is a card beside the line, its buttons 40 px or more',
+          o.cards.length === 1 && !offer.row && offer.text === 'Rename a to a_t in 1 line?' && fingers(offer),
+          offer ? `${offer.text}; ${offer.buttons.map((b) => `${b.name} ${Math.round(b.width)} × ${Math.round(b.height)}`).join(', ')}` : 'no offer',
+        )
+      }
+      row('the next line is open while it waits', (await fieldText()) === 'b = a * 3')
+      await pressPanel('Done (Esc)')
+      await pause()
+      if (device.phone) {
+        // A second offer, made with the sheet closed: the sheet opens for it, showing the newest and "1 of 2".
+        if (await panelOpen()) await closePanel()
+        await tap(empty)
+        await bringIntoView(lineOf('plot', 0))
+        await doubleTap(await pointOf(lineOf('plot', 0)))
+        await tab.keyboard.press('ControlOrMeta+a')
+        await tab.keyboard.type('x_t = 0 .. 4')
+        await pressPanel('Done (Esc)')
+        await pause()
+        o = await offers()
+        row(
+          'with two waiting, the sheet opens for the newest, with "1 of 2"',
+          (await panelOpen()) && o.cards.length === 1 && o.cards[0].row && o.cards[0].text.startsWith('1 of 2') && o.cards[0].text.includes('Rename x to x_t'),
+          o.cards[0]?.text ?? 'no offer',
+        )
+        await tap(await pointOf('.math-offer__button.is-primary', 1000))
+        await pause()
+        o = await offers()
+        row('its Rename renames, and the other offer shows next', o.cards.length === 1 && o.cards[0].text === 'Rename a to a_t in 1 line?', o.cards[0]?.text ?? 'none')
+      }
+      await tap(await pointOf('.math-offer__button.is-primary', 1000))
+      await pause()
+      const offered = await tab.evaluate(() => [...document.querySelectorAll('[data-anchor-id] [data-line]')].map((r) => r.getAttribute('aria-label')))
+      row('Rename by touch renames the uses', offered.includes('b = a_t * 3') && (await offers()).cards.length === 0, offered.join(' | '))
+      // Undone step by step (selections are Excalidraw's own steps between them), the sheet is as it was.
+      const sheetLines = () => tab.evaluate(() => [...document.querySelectorAll('[data-anchor-id] [data-line]')].map((r) => r.getAttribute('aria-label')))
+      let presses = 0
+      while (presses < 8 && JSON.stringify(await sheetLines()) !== JSON.stringify(linesBefore)) {
+        await tab.keyboard.press(device.platform ? 'Meta+z' : 'Control+z')
+        await pause(200)
+        presses += 1
+      }
+      const unoffered = await sheetLines()
+      row('undo takes back the renames and the lines', JSON.stringify(unoffered) === JSON.stringify(linesBefore), `${presses} presses${unoffered.some((l, i) => l !== linesBefore[i]) ? `; ${unoffered.filter((l, i) => l !== linesBefore[i]).join(' | ')}` : ''}`)
+
       if (device.upright) {
         // Held upright the tablet is too narrow for the panel to dock (section 8, M4e, #198).
         await closePanel()
@@ -584,6 +806,140 @@ try {
       await context.close()
     }
   }
+
+  // The Português pass (0.6.0, #293): the bottom sheet's fit rules where they are at risk.
+  // With the formula library (seven tabs) no name fits at 360 px: a 412 px phone shows one.
+  const widths = [['pt-BR', 360], ['pt-BR', 320], ['en', 320]]
+  for (const [language, width] of LIBRARY ? [['pt-BR', 412], ...widths] : widths) {
+    const where = `phone ${language} ${width}`
+    if (ONLY && !where.startsWith(ONLY)) continue
+    const began = Date.now()
+    const row = (check, ok, detail = '') => results.push({ where, check, ok, detail })
+    const context = await browser.newContext({ viewport: { width, height: 780 }, hasTouch: true, isMobile: true })
+    const tab = await context.newPage()
+    tab.on('pageerror', (error) => errors.push(`${where}: ${error.message}`))
+    try {
+      await tab.goto(`${origin}/`)
+      await tab.evaluate(([text, m, data]) => window.__start(text, m, true, data), [sheet, manifest, { language }])
+      await tab.waitForSelector('[data-anchor-id="calc"] .katex', { timeout: 30_000 })
+      const pause = (ms = 400) => tab.waitForTimeout(ms)
+      const pointOf = async (selector, left = 18) => {
+        const box = await tab.locator(selector).first().boundingBox()
+        if (!box) throw new Error(`nothing drawn at ${selector}`)
+        return { x: box.x + Math.min(left, box.width / 2), y: box.y + box.height / 2 }
+      }
+      const tap = async (point) => {
+        await tab.touchscreen.tap(point.x, point.y)
+        await pause(350)
+      }
+      await tap({ x: Math.round(width / 2), y: 240 })
+      await pause()
+      // A double tap opens the element's second line, `a = 2 m`, and the bottom sheet on Format.
+      const line = await pointOf('[data-anchor-id="calc"] [data-line="1"]')
+      await tab.touchscreen.tap(line.x, line.y)
+      await pause(60)
+      await tab.touchscreen.tap(line.x, line.y)
+      await pause(700)
+      row('a double tap opens the line, and the bottom sheet', (await tab.locator('textarea.math-element__field').count()) === 1 && (await tab.locator('.sheet-bottom').count()) === 1)
+
+      // The link row: the arrow stays on its last word's line, the link inside the sheet.
+      const link = await tab.evaluate(() => {
+        const button = document.querySelector('.sheet-bottom .sheet-format__link')
+        const sheet = document.querySelector('.sheet-bottom').getBoundingClientRect()
+        const text = button.firstChild
+        const rectOf = (from, to) => {
+          const range = document.createRange()
+          range.setStart(text, from)
+          range.setEnd(text, to)
+          return range.getBoundingClientRect()
+        }
+        const value = text.textContent
+        const arrow = rectOf(value.length - 1, value.length)
+        const word = rectOf(value.length - 3, value.length - 2)
+        const box = button.getBoundingClientRect()
+        return { text: value, together: Math.abs(arrow.top - word.top) < 2, inside: box.left >= sheet.left - 0.5 && box.right <= sheet.right + 0.5 }
+      })
+      row('the Format tab’s link keeps its arrow with its last word, inside the sheet', link.together && link.inside, link.text)
+
+      // A rule's note: + Add rule (its class), its condition typed to `a > 1 m`, which is true.
+      await tab.locator('.sheet-bottom .sheet-rules__add').scrollIntoViewIfNeeded()
+      await tap(await pointOf('.sheet-bottom .sheet-rules__add', 1000))
+      await tab.keyboard.type('> 1 m')
+      await pause(600)
+      const note = await tab.evaluate(() => {
+        const p = document.querySelector('.sheet-bottom .sheet-format__override')
+        const whole = p?.querySelector('.sheet-panel__whole')
+        if (!p || !whole) return null
+        const sheet = document.querySelector('.sheet-bottom').getBoundingClientRect()
+        const box = whole.getBoundingClientRect()
+        const lineHeight = parseFloat(getComputedStyle(p).lineHeight) || parseFloat(getComputedStyle(p).fontSize) * 1.3
+        return { text: p.textContent, condition: whole.textContent, lines: Math.round(box.height / lineHeight), inside: box.left >= sheet.left - 0.5 && box.right <= sheet.right + 0.5 }
+      })
+      const ruleSets = language === 'pt-BR' ? /^Uma regra define .+ enquanto a > 1 m\.$/ : /^A rule sets .+ while a > 1 m\.$/
+      row('a rule’s note keeps its condition on one line, inside the sheet', !!note && ruleSets.test(note.text) && note.lines === 1 && note.inside, note ? `${note.text} (${note.lines} line)` : 'no note')
+
+      // Each tab in turn, by its place: 40 px targets inside the row, clear of Close, the active name whole or not shown.
+      const named = []
+      for (let index = 0; index < TAB_COUNT; index += 1) {
+        await tap(await pointOf(`.sheet-bottom .sheet-tab >> nth=${index}`, 1000))
+        const bar = await tab.evaluate(() => {
+          const box = (e) => e.getBoundingClientRect()
+          const list = document.querySelector('.sheet-bottom__tabs')
+          const tabs = [...list.querySelectorAll('.sheet-tab')]
+          const active = tabs.find((t) => t.dataset.state === 'active')
+          const label = active.querySelector('.sheet-tab__label')
+          const shown = getComputedStyle(label).position !== 'absolute'
+          const range = document.createRange()
+          range.selectNodeContents(label)
+          const text = range.getBoundingClientRect()
+          const row = box(list)
+          return {
+            name: active.getAttribute('title'),
+            shown,
+            whole: !shown || (text.left >= box(active).left - 0.5 && text.right <= box(active).right + 0.5),
+            fits: tabs.every((t) => box(t).width >= 39.5 && box(t).left >= row.left - 0.5 && box(t).right <= row.right + 0.5),
+            clear: row.right <= box(document.querySelector('.sheet-bottom__close')).left + 0.5,
+            widths: tabs.map((t) => Math.round(box(t).width)),
+          }
+        })
+        if (bar.shown) named.push(bar.name)
+        row(`tab ${index + 1}, ${bar.name}: the row fits, and its name shows whole or not at all`, bar.fits && bar.clear && bar.whole, `${bar.shown ? 'named' : 'icon only'}; ${bar.widths.join(', ')} px`)
+      }
+      if (width === NAMED_AT) row(`at ${NAMED_AT} px a name that fits shows`, named.length > 0, `named: ${named.join(', ')}`)
+      // The tabs at 40 px and Close need TIGHT px (306 for six, 346 for seven) inside the frame: narrower, it goes (section 8a).
+      const frame = await tab.evaluate(() => {
+        const bar = document.querySelector('.sheet-bottom__bar')
+        const style = getComputedStyle(bar)
+        return { tight: bar.classList.contains('is-tight'), padding: style.paddingLeft, close: document.querySelector('.sheet-bottom__close').getBoundingClientRect().width }
+      })
+      row(
+        width < TIGHT ? `the bar drops its frame, so ${COUNT} 40 px tabs and Close fit` : 'the bar keeps its frame',
+        frame.tight === width < TIGHT && frame.close >= 39.5,
+        `${frame.tight ? 'no frame' : 'framed'}, padding ${frame.padding}, Close ${Math.round(frame.close)} px`,
+      )
+
+      // Settings → Custom: each kind's default option whole in its select (its units only, 0.6.0).
+      await tab.locator('.sheet-bottom .sheet-settings select').first().selectOption('custom')
+      await pause()
+      const custom = await tab.evaluate(() => {
+        const measure = document.createElement('canvas').getContext('2d')
+        const sheet = document.querySelector('.sheet-bottom').getBoundingClientRect()
+        return [...document.querySelectorAll('.sheet-bottom .sheet-settings__kinds select')].map((select) => {
+          measure.font = getComputedStyle(select).font
+          const box = select.getBoundingClientRect()
+          return { option: select.options[0].textContent, text: measure.measureText(select.options[0].textContent).width, width: select.clientWidth, inside: box.left >= sheet.left - 0.5 && box.right <= sheet.right + 0.5 }
+        })
+      })
+      const cut = custom.filter((c) => !c.inside || c.width < c.text + 36)
+      row('Settings → Custom: every kind’s default option is whole in its select', custom.length === 18 && cut.length === 0, cut.length ? cut.map((c) => `${c.option} ${Math.round(c.text)} px in ${c.width} px`).join(', ') : `${custom.length} selects`)
+    } catch (error) {
+      errors.push(`${where}: the run didn't finish: ${error.message.split('\n')[0]}`)
+      if (process.env.TOUCH_RUN_SHOTS) await tab.screenshot({ path: join(process.env.TOUCH_RUN_SHOTS, `${where.replaceAll(' ', '-')}.png`) }).catch(() => {})
+    } finally {
+      await context.close()
+      timings.push({ where, ms: Date.now() - began })
+    }
+  }
 } finally {
   await browser.close()
   server.close()
@@ -599,4 +955,5 @@ if (failed.length || errors.length || results.length === 0) {
   for (const error of errors) console.error(`  - ${error}`)
   process.exit(1)
 }
-console.log('Touch run passed: a phone and a tablet, as Android and as iOS, edit by touch.')
+for (const { where, ms } of timings) console.log(`${where}: the Português pass took ${(ms / 1000).toFixed(1)} s`)
+console.log(`Touch run passed: a phone and a tablet, as Android and as iOS, edit by touch, with ${COUNT} tabs and no Math assistant; the bottom sheet in Português.`)

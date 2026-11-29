@@ -1,0 +1,799 @@
+import { engineEn, listCountEn } from './engine.en.ts'
+import { groupedNumber } from './grouped.ts'
+
+/**
+ * The English text table (docs/spec-v1.md section 14, 0.6.0: two text tables,
+ * one shape): the app's own words, by key. `ptBR.ts` is typed against this
+ * one's shape (`Words`), so a key missing from it or added to it alone fails
+ * `tsc -b`. A message with arguments is a function of them, in each table, so
+ * the plural, the article and the order of words belong to the language.
+ *
+ * Read a word through the reader (`words.ts`): `useWords()` in a component,
+ * `words()` where it is worded outside React. Never copy one into a module
+ * constant built at import, or a choice in ☰ → Language never reaches it.
+ *
+ * Groups follow where the words show. Each later issue adds its own group.
+ */
+export const en = {
+  /** ☰'s own items (section 8, App chrome). */
+  menu: {
+    open: 'Open…',
+    save: 'Save',
+    saveAs: 'Save as…',
+    print: 'Print…',
+    mathGuide: 'Math guide',
+    /** ☰ → Language's row (section 13, Rename and Language). */
+    language: 'Language',
+    /** The build stamp's tooltip, the menu's last line (section 12, Hosted build). */
+    buildStamp: 'This build',
+  },
+  /** More tools' Math heading and its two items (section 8, App chrome). */
+  tools: {
+    heading: 'Math',
+    addMath: 'Add math',
+    addMathTitle: 'Add math — M',
+    mathSettings: 'Math settings',
+    mathSettingsTitle: 'Math settings: variables, problems and settings',
+    /** The third item, where the assistant is on (section 13, Math assistant, 0.7.0). */
+    assistant: 'Math assistant',
+    /** The badge's accessible name: the sheet's error count. */
+    errors: (count: number) => (count === 1 ? '1 error' : `${count} errors`),
+  },
+  /** The welcome screen of an empty untitled sheet (section 8, App chrome). */
+  welcome: {
+    hint: 'Press M, or choose Add math under More tools, then click the sheet to place math',
+    /** After a touch press (section 13, In a vault). */
+    hintTouch: 'Tap More tools, then Add math, then tap the sheet',
+    open: 'Open…',
+  },
+  /** The canvas hint for one selected math element (section 13, App), set in CSS `content`. */
+  hint: {
+    selected: 'Double-click a line or press Enter to edit',
+    /** After a touch press (section 4, Touch). */
+    selectedTouch: 'Double-tap a line, or tap Edit in Math settings',
+  },
+  /** The web's sheet file in the browser's chrome (section 8, App chrome; section 7). */
+  file: {
+    /** An unsaved sheet's name: the window title, and beside ☰. */
+    untitled: 'Untitled',
+    /** The save picker's file type. */
+    pickerType: 'Excalimathpad sheet',
+  },
+  /** The browser's own Print, on the web (section 13, App), set in CSS `content`. */
+  print: {
+    browserLine: "Use Print… from the app's menu",
+  },
+  /** The engine's messages, by code (section 13; ADR 0007): read through `wordMessage` (`engine.ts`). */
+  engine: engineEn,
+  /** The Math guide's dialog (section 8, Math guide): its ✕. The guide's own words are its file. */
+  guide: {
+    close: 'Close',
+    closeTitle: 'Close (Esc)',
+  },
+  /**
+   * The words the overlay writes around a result (section 8, Language; #292): a list's count, typeset
+   * before its first and last values, and a solve's details on hover (section 4, Solve details).
+   */
+  results: {
+    listCount: listCountEn,
+    details: {
+      scan: (range: string) => `Scan + Brent, roots found in ${range}`,
+      points: (n: number) => `${n} points`,
+      root: (index: number, value: string, touching: boolean, residual: string) =>
+        `Root ${index}: ${value}${touching ? ' (touching)' : ''}, residual ${residual}`,
+      rejected: (n: number) => `${n} ${n === 1 ? 'crossing' : 'crossings'} rejected as poles or jumps`,
+      iterations: (method: string, n: number) => `${method}, ${n} ${n === 1 ? 'iteration' : 'iterations'}`,
+      residual: (residual: string) => `Residual: ${residual}`,
+      bracket: (bracket: string) => `Bracket: ${bracket}`,
+    },
+  },
+  /**
+   * The Sheet panel (section 8, Sheet panel; section 13, Panel, and Rename and
+   * Language's form; 0.6.0, #293): its frame and the bottom sheet, every tab's
+   * words, and the rename form under a Variables row.
+   */
+  panel: {
+    /** Each tab's name: its tooltip, its accessible name, its heading, and the bottom sheet's active pill. */
+    tabs: {
+      format: 'Format',
+      symbols: 'Symbols',
+      variables: 'Variables',
+      problems: 'Problems',
+      constants: 'Constants',
+      formulas: 'Formulas',
+      settings: 'Settings',
+      assistant: 'Math assistant',
+    },
+    /** The panel's top while View mode is on (section 8, Preferences; section 13). */
+    viewMode: "View mode is on: the sheet can't be changed.",
+    /** The bottom sheet's region and its tab row (section 8, On a phone). */
+    region: 'Math settings',
+    tabList: 'Math settings tabs',
+    close: 'Close',
+    /** The quick keys' row (section 4, Touch), and each key's name. */
+    quickKeys: 'Quick keys',
+    keys: {
+      underscore: 'Underscore',
+      power: 'To the power',
+      equals: 'Equals',
+      open: 'Open bracket',
+      close: 'Close bracket',
+      times: 'Times',
+      divide: 'Divide',
+      comma: 'Comma',
+      range: 'Range',
+      quotes: 'Quotes',
+    },
+    /** An element with no title, named by its place in reading order. */
+    element: (n: number) => `Element ${n}`,
+    /** A line, named as Variables, Problems and the rename form name it: "Pipe flow, line 3". */
+    line: (element: string, n: number) => `${element}, line ${n}`,
+    /** Symbols and Constants, with nothing to insert into (section 13, Panel). */
+    openALine: 'Open a line to insert',
+    variables: {
+      filter: 'Filter names',
+      noMatch: 'No name matches.',
+      none: 'No variables yet.',
+      function: 'function',
+      solveFunction: 'solve function',
+      error: 'error',
+    },
+    problems: {
+      none: 'No problems.',
+      error: 'error',
+      warning: 'warning',
+    },
+    constants: {
+      filter: 'Filter constants',
+      noMatch: 'No constant matches.',
+      /** The names a line reads a constant by (section 5, Constants). */
+      names: (short: string, name: string) => `${short} or ${name}`,
+      insert: (name: string) => `Insert ${name}`,
+    },
+    /**
+     * The Formulas tab (section 8a, The Formulas tab; section 13, Formula
+     * library). An opened built-in row labels its input names and its source.
+     */
+    formulas: {
+      filter: 'Filter formulas',
+      inputs: 'Inputs',
+      source: 'Source',
+      place: 'Place on sheet',
+    },
+    symbols: {
+      filter: 'Filter symbols',
+      noMatch: 'No symbol matches.',
+    },
+    /** The Format tab (section 4, Format tab; section 13, Panel). */
+    format: {
+      nothingOpen: 'Open a line or a title to format it: double-click it, or select its element and press Enter.',
+      nothingOpenTouch: 'Double-tap a line, or tap Edit',
+      noFormat: 'This line takes no format.',
+      /** Under a plot line's sample, which never draws the chart (M4e). */
+      chartOnSheet: 'Its chart is drawn on the sheet.',
+      edit: 'Edit',
+      editKey: 'Edit (Enter)',
+      done: 'Done',
+      doneKey: 'Done (Esc)',
+      up: 'Up (↑)',
+      down: 'Down (↓)',
+      sample: 'Sample',
+      moveEdit: 'Move the edit',
+      /** The link beside the sample that moves the edit: its arrow stays with its last word. */
+      links: { editTitle: 'Edit title ↑', addTitle: 'Add title ↑', firstLine: 'First line ↓' },
+      /** The caption over the sample, shown in capitals: what is open, and where. */
+      captions: {
+        title: (element: string) => `Title — ${element}`,
+        math: (line: string) => `Math line — ${line}`,
+        comment: (line: string) => `Comment line — ${line}`,
+        blank: (line: string) => `Line — ${line}`,
+      },
+      /** A true rule over a pressed property; the condition is kept whole when the note wraps. */
+      ruleSets: (property: 'bold' | 'underline' | 'text' | 'highlight', condition: string) =>
+        `A rule sets ${{ bold: 'bold', underline: 'underline', text: 'the text colour', highlight: 'the highlight' }[property]} while ${condition}.`,
+      rows: { style: 'Style', size: 'Size', align: 'Align', text: 'Text', highlight: 'Highlight' },
+      bold: 'Bold (Ctrl+B)',
+      italic: 'Italic (Ctrl+I)',
+      underline: 'Underline (Ctrl+U)',
+      size: (size: string) => `Size ${size}`,
+      alignLeft: 'Align left',
+      alignCentre: 'Centre',
+      alignRight: 'Align right',
+      /** The six text colours, the five highlights (section 4, Colours and rules), and their buttons. */
+      colors: {
+        black: 'black',
+        blue: 'blue',
+        red: 'red',
+        green: 'green',
+        orange: 'orange',
+        gray: 'gray',
+        yellow: 'yellow',
+      },
+      textColor: (color: string) => `Text ${color}`,
+      highlightColor: (color: string) => `Highlight ${color}`,
+      noTextColor: 'No text colour',
+      noHighlight: 'No highlight',
+    },
+    /** The Rules list (section 4, Rules list). */
+    rules: {
+      title: 'Rules',
+      hint: 'first true wins, top to bottom',
+      rule: (n: number, text: string) => `Rule ${n}: ${text}`,
+      chip: (n: number) => `Format of rule ${n}`,
+      formatGroup: (n: number) => `Rule ${n} format`,
+      condition: (n: number) => `Condition of rule ${n}`,
+      up: (n: number) => `Move rule ${n} up`,
+      down: (n: number) => `Move rule ${n} down`,
+      remove: (n: number) => `Remove rule ${n}`,
+      add: '+ Add rule',
+      /** A rule with an empty condition (section 13, Panel). */
+      noCondition: 'a rule needs a condition',
+      suggestions: 'Suggestions',
+      /** Its live state beside its condition. */
+      true: 'true',
+      false: 'false',
+      overridden: 'true, overridden',
+      count: (count: number, of: number, unit: 'points' | 'rows') =>
+        `${count} of ${of} ${{ points: of === 1 ? 'point' : 'points', rows: of === 1 ? 'row' : 'rows' }[unit]}`,
+    },
+    /** The Settings tab (section 8; section 5, Unit systems; section 11's Page). */
+    settings: {
+      unitSystem: 'Unit system',
+      systems: { 'si-prefixed': 'SI with prefixes', 'si-base': 'SI base units', uscs: 'USCS' },
+      custom: 'Custom',
+      startsFrom: 'Starts from',
+      customUnits: 'Custom units',
+      digits: 'Digits',
+      resultColor: 'Result colour',
+      page: 'Page',
+      paperSize: 'Paper size',
+      orientation: 'Orientation',
+      sizes: { A4: 'A4', Letter: 'Letter' },
+      portrait: 'Portrait',
+      landscape: 'Landscape',
+    },
+    /** The rename form on a Variables row (section 13, Rename and Language). */
+    rename: {
+      /** A Variables row's ✎: its name and its tooltip. */
+      start: (name: string) => `Rename ${name}`,
+      /** The heading over the field, the old name kept whole: its words before and after the name. */
+      heading: { before: 'Rename', after: 'to' },
+      /** The field's name. */
+      field: (name: string) => `Rename ${name} to`,
+      lines: (count: number) => (count === 1 ? 'Changes 1 line:' : `Changes ${count} lines:`),
+      results: (count: number) => (count === 1 ? 'This changes 1 result:' : `This changes ${count} results:`),
+      rename: 'Rename',
+      cancel: 'Cancel',
+    },
+  },
+  /**
+   * The kinds (section 5, Unit systems): each one's name, as the Settings tab
+   * and the suggestions show it, and the kind with its article, for a sentence.
+   */
+  kinds: {
+    name: {
+      length: 'Length',
+      area: 'Area',
+      volume: 'Volume',
+      volumeFlow: 'Volume flow',
+      massFlow: 'Mass flow',
+      velocity: 'Velocity',
+      acceleration: 'Acceleration',
+      force: 'Force',
+      pressure: 'Pressure',
+      energy: 'Energy, torque',
+      power: 'Power',
+      density: 'Density',
+      dynamicViscosity: 'Dynamic viscosity',
+      kinematicViscosity: 'Kinematic viscosity',
+      frequency: 'Frequency',
+      mass: 'Mass',
+      time: 'Time',
+      temperature: 'Temperature',
+    },
+    a: {
+      length: 'a length',
+      area: 'an area',
+      volume: 'a volume',
+      volumeFlow: 'a volume flow',
+      massFlow: 'a mass flow',
+      velocity: 'a velocity',
+      acceleration: 'an acceleration',
+      force: 'a force',
+      pressure: 'a pressure',
+      energy: 'an energy',
+      power: 'a power',
+      density: 'a density',
+      dynamicViscosity: 'a dynamic viscosity',
+      kinematicViscosity: 'a kinematic viscosity',
+      frequency: 'a frequency',
+      mass: 'a mass',
+      time: 'a time',
+      temperature: 'a temperature',
+    },
+  },
+  /** The built-in constants (section 5, Constants): each group's name, and what each constant is, by math.js's name. */
+  constants: {
+    groups: {
+      mathematical: 'Mathematical',
+      universal: 'Universal',
+      adopted: 'Adopted values',
+      physicoChemical: 'Physico-chemical',
+      electromagnetic: 'Electromagnetic',
+      atomic: 'Atomic and nuclear',
+      planck: 'Planck units',
+    },
+    description: {
+      pi: 'Circle circumference over diameter',
+      tau: '2π',
+      e: "Euler's number",
+      phi: 'Golden ratio',
+      i: 'Imaginary unit',
+      Infinity: 'Infinity',
+      SQRT2: 'Square root of 2',
+      SQRT1_2: 'Square root of ½',
+      LN2: 'Natural logarithm of 2',
+      LN10: 'Natural logarithm of 10',
+      LOG2E: 'Base-2 logarithm of e',
+      LOG10E: 'Base-10 logarithm of e',
+      speedOfLight: 'Speed of light in vacuum',
+      gravitationConstant: 'Newtonian constant of gravitation',
+      planckConstant: 'Planck constant',
+      reducedPlanckConstant: 'Reduced Planck constant',
+      gravity: 'Standard acceleration of gravity',
+      molarMass: 'Molar mass constant',
+      molarMassC12: 'Molar mass of carbon-12',
+      gasConstant: 'Molar gas constant',
+      boltzmann: 'Boltzmann constant',
+      avogadro: 'Avogadro constant',
+      stefanBoltzmann: 'Stefan–Boltzmann constant',
+      atomicMass: 'Atomic mass constant',
+      faraday: 'Faraday constant',
+      molarVolume: 'Molar volume of an ideal gas (273.15 K, 101.325 kPa)',
+      loschmidt: 'Loschmidt constant (273.15 K, 101.325 kPa)',
+      molarPlanckConstant: 'Molar Planck constant',
+      firstRadiation: 'First radiation constant',
+      secondRadiation: 'Second radiation constant',
+      wienDisplacement: 'Wien displacement law constant',
+      sackurTetrode: 'Sackur–Tetrode constant (1 K, 100 kPa)',
+      elementaryCharge: 'Elementary charge',
+      electricConstant: 'Vacuum electric permittivity',
+      magneticConstant: 'Vacuum magnetic permeability',
+      vacuumImpedance: 'Characteristic impedance of vacuum',
+      coulomb: 'Coulomb constant',
+      bohrMagneton: 'Bohr magneton',
+      nuclearMagneton: 'Nuclear magneton',
+      magneticFluxQuantum: 'Magnetic flux quantum',
+      conductanceQuantum: 'Conductance quantum',
+      inverseConductanceQuantum: 'Inverse conductance quantum',
+      klitzing: 'Von Klitzing constant',
+      electronMass: 'Electron mass',
+      protonMass: 'Proton mass',
+      neutronMass: 'Neutron mass',
+      deuteronMass: 'Deuteron mass',
+      bohrRadius: 'Bohr radius',
+      fineStructure: 'Fine-structure constant',
+      rydberg: 'Rydberg constant',
+      classicalElectronRadius: 'Classical electron radius',
+      hartreeEnergy: 'Hartree energy',
+      quantumOfCirculation: 'Quantum of circulation',
+      thomsonCrossSection: 'Thomson cross section',
+      fermiCoupling: 'Fermi coupling constant',
+      weakMixingAngle: 'Weak mixing angle',
+      efimovFactor: 'Efimov factor',
+      planckLength: 'Planck length',
+      planckMass: 'Planck mass',
+      planckTime: 'Planck time',
+      planckCharge: 'Planck charge',
+      planckTemperature: 'Planck temperature',
+    },
+  },
+  /**
+   * The Symbols catalogue's words (section 4, Symbols tab): each group's name,
+   * and each button's hint, by its group and its spelling. A signature such as
+   * `pow(x, y)` stays as a line writes it.
+   */
+  symbols: {
+    groups: { greek: 'Greek', operators: 'Operators', functions: 'Functions', logic: 'Logic', forms: 'Sheet forms' },
+    /** A Greek letter's hint and hover; one that is also a constant names it. */
+    greek: 'type _ for a subscript',
+    greekHover: (spelling: string) => `${spelling} — type _ for a subscript: ${spelling}_w`,
+    greekConstantHover: (spelling: string, constant: string) =>
+      `${spelling} — also the constant ${constant}; a sheet may take the name\ntype _ for a subscript: ${spelling}_w`,
+    hints: {
+      operators: {
+        '+': 'plus',
+        '-': 'minus',
+        '*': 'times',
+        '/': 'divided by',
+        '^2': 'squared',
+        '^': 'to the power',
+        sqrt: 'square root',
+        cbrt: 'cube root',
+        nthRoot: 'nthRoot(x, n)',
+        abs: 'absolute value',
+        '!': 'factorial',
+        '( )': 'brackets',
+        '[ ]': 'a matrix, or an index',
+        '<': 'less than',
+        '>': 'greater than',
+        '<=': 'less than or equal to',
+        '>=': 'greater than or equal to',
+      },
+      functions: {
+        exp: 'e to the power x',
+        log: 'natural logarithm, or log(x, base)',
+        log10: 'base-10 logarithm',
+        log2: 'base-2 logarithm',
+        pow: 'pow(x, y)',
+        sin: 'sine',
+        cos: 'cosine',
+        tan: 'tangent',
+        asin: 'inverse sine',
+        acos: 'inverse cosine',
+        atan: 'inverse tangent',
+        atan2: 'atan2(y, x)',
+        sinh: 'hyperbolic sine',
+        cosh: 'hyperbolic cosine',
+        tanh: 'hyperbolic tangent',
+        min: 'smallest value',
+        max: 'largest value',
+        sum: 'sum of a list',
+        mean: 'mean of a list',
+        count: 'number of values in a list',
+        round: 'round(x) or round(x, digits)',
+        floor: 'round down',
+        ceil: 'round up',
+        sign: 'sign: -1, 0 or 1',
+        mod: 'mod(x, y)',
+        hypot: 'hypot(a, b)',
+        factorial: 'n!',
+      },
+      logic: {
+        if: 'if(cond, a, b)',
+        '? :': 'cond ? a : b',
+        '==': 'equal to',
+        '!=': 'not equal to',
+        and: 'both true',
+        or: 'either true',
+        not: 'not true',
+        true: 'a condition that holds',
+        false: 'a condition that fails',
+        '" "': 'a text: "OK"',
+      },
+      forms: {
+        solve: 'a solved value',
+        for: 'a solve’s search range',
+        '..': 'a range',
+        step: 'a range’s step',
+        table: 'table(a, b, …)',
+        plot: 'plot(x, y1, …)',
+        in: 'the result in a unit',
+        '[ ]': 'a value out of a list',
+        guess: 'a solve function’s starting value',
+      },
+    },
+  },
+  /**
+   * The formula library's words (section 8a, An entry): each group's name, by
+   * its id, and each built-in entry's, by its id (`src/math/formulas.ts`): its
+   * name (the block's title), a one-line description, a note on every input
+   * and result line by the line's name, the assumptions comment line and the
+   * keywords the search reads. A name in a note stays as a line writes it.
+   */
+  formulas: {
+    groups: {
+      sectionProperties: 'Section properties',
+      stress: 'Stress',
+      beamDeflection: 'Beam deflection',
+      buckling: 'Buckling',
+      energyRotation: 'Energy and rotation',
+      fluidMechanics: 'Fluid mechanics',
+      electricityMagnetism: 'Electricity and magnetism',
+    },
+    entries: {
+      rectangle: {
+        name: 'Rectangle',
+        description: 'Area, second moment of area and section modulus of a solid rectangle',
+        notes: {
+          b_r: 'width, along the bending axis',
+          h_r: 'height, across the bending axis',
+          A_r: 'area',
+          I_r: 'second moment of area about the centroidal axis',
+          W_r: 'elastic section modulus, I_r / (h_r / 2)',
+        },
+        assumptions: 'Solid section; bending about the centroidal axis parallel to b_r',
+        keywords: ['rectangular section', 'cross-section', 'moment of inertia', 'second moment of area', 'section modulus', 'beam'],
+      },
+    } satisfies Readonly<Record<string, FormulaWords>>,
+  },
+  /** The typing suggestions' details (section 4, While editing a line, Suggestions). */
+  suggest: {
+    boldRow: 'bold row',
+    underlinedRow: 'underlined row',
+    textColor: 'text colour',
+    highlight: 'highlight',
+    boldComment: 'bold comment',
+    upright: 'not italic',
+    underlinedComment: 'underlined comment',
+    size: (size: string, px: number) => `size ${size}, ${px} px`,
+    if: 'a rule: the format applies while true',
+    solveFunction: (signature: string) => `${signature} · solve function`,
+    error: 'error',
+    unit: 'unit',
+    electrical: 'Electrical',
+  },
+  /**
+   * The web's file dialogs and their messages (section 13, App; section 7). A
+   * `<reason>` the browser gives passes through as it arrives; `reasons` are
+   * the ones the app words itself.
+   */
+  dialogs: {
+    /** The recovery copy's question; `name` is null for an untitled sheet. */
+    restore: (name: string | null) =>
+      name ? `Restore unsaved changes to ${name}?` : 'Restore unsaved changes to an untitled sheet?',
+    /** Opening with unsaved changes; `name` is the file's, `Untitled.excalimathpad` unsaved. */
+    saveChanges: (name: string) => `Save changes to ${name}?`,
+    restoreButton: 'Restore',
+    discard: 'Discard',
+    save: 'Save',
+    dontSave: "Don't save",
+    cancel: 'Cancel',
+    newer: 'This sheet was saved by a newer Excalimathpad. Update the app.',
+    notASheet: "This file isn't a sheet, so it wasn't opened.",
+    saveFailed: (name: string, reason: string) => `Couldn't save ${name}: ${reason}`,
+    openFailed: (reason: string) => `Couldn't open the file: ${reason}`,
+    reasons: {
+      writeRefused: 'permission to write the file was refused',
+      cannotWriteBack: 'this browser cannot write back to a file',
+      cannotReadAgain: 'this browser cannot read a file again',
+      /** The recovery copy's three (`recovery.ts`). */
+      storeWontOpen: 'IndexedDB would not open',
+      storeFailed: 'IndexedDB transaction failed',
+      storeAborted: 'IndexedDB transaction aborted',
+    },
+  },
+  /** The print view's own words (section 11, Furniture) and Print…'s notice (section 13, App). */
+  printView: {
+    /** The footer's page count, at its right; the date beside it is ISO in both languages. */
+    pageOf: (page: number, pages: number) => `${page} of ${pages}`,
+    failed: "The pages couldn't be built, so nothing was printed.",
+  },
+  /**
+   * Unexpected failures (section 4; section 13, Unexpected failures). The text
+   * Copy details copies is not here: it stays English in both (`details.ts`).
+   */
+  failure: {
+    element: 'this element hit an unexpected error in Excalimathpad',
+    chart: 'this chart hit an unexpected error in Excalimathpad',
+    tab: 'this tab hit an unexpected error in Excalimathpad',
+    view: 'This sheet hit an unexpected error in Excalimathpad.',
+    kept: 'Your sheet is kept up to the last finished line.',
+    typing: 'You were typing:',
+    reload: 'Reload the sheet',
+    copyDetails: 'Copy details',
+    copy: 'Copy',
+    copied: 'Copied',
+    report: 'Report this error',
+  },
+  /** A rename's offer on a committed line, its row on a phone and the toast after a rename (section 13, Rename and Language). */
+  offer: {
+    /** The card's question as plain text: its accessible name. */
+    ask: (from: string, to: string, count: number) => `Rename ${from} to ${to} in ${count === 1 ? '1 line' : `${count} lines`}?`,
+    /**
+     * The card's question as drawn: the names show as code and the count is a
+     * button, each where the language puts it among the words.
+     */
+    question: <T>(from: T, to: T, count: T): (string | T)[] => ['Rename ', from, ' to ', to, ' ', count, '?'],
+    /** The count, after the names: it opens the list of lines. */
+    count: (count: number) => (count === 1 ? 'in 1 line' : `in ${count} lines`),
+    rename: 'Rename',
+    keep: (from: string) => `Keep ${from}`,
+    /** On a phone, with more than one offer waiting. */
+    of: (index: number, total: number) => `${index} of ${total}`,
+    results: (count: number) => (count === 1 ? 'This changes 1 result:' : `This changes ${count} results:`),
+    /** A listed line's place: its element's title, else its place in reading order (from 1), and the line (from 1). */
+    where: (title: string | null, element: number, line: number) => `${title ?? `Element ${element}`}, line ${line}`,
+    /** The toast after a rename, from the form or the offer; on touch there is no Ctrl+Z to name. */
+    renamed: (from: string, to: string, count: number, touch: boolean) =>
+      `Renamed ${from} to ${to} in ${count === 1 ? '1 line' : `${count} lines`}. ${touch ? 'Undo' : 'Ctrl+Z'} takes it back.`,
+  },
+  /** The unit slot's field and list (section 5, Unit slot). Unit symbols stay as they are. */
+  unitSlot: {
+    field: 'Unit',
+    list: 'Units',
+    sheetUnits: 'Sheet units',
+  },
+  /** A plot's settings popover (section 10, Plots). The clause words a line holds stay as typed. */
+  plotSettings: {
+    dialog: 'Plot settings',
+    mark: 'Mark',
+    point: 'Point',
+    circle: 'Circle',
+    seriesNames: 'Series names',
+    legend: 'Legend',
+    atLineEnds: 'At line ends',
+    points: 'Points',
+    axis: (axis: string) => `${axis} axis`,
+    scale: (axis: string) => `${axis} scale`,
+    linear: 'Linear',
+    log: 'Log',
+    from: (axis: string) => `${axis} from`,
+    to: (axis: string) => `${axis} to`,
+    auto: 'auto',
+    equalScales: 'Equal scales',
+    size: 'Size',
+    title: 'Title',
+    none: 'None',
+  },
+  /**
+   * The Math assistant's setup card (section 8, Math assistant, The setup card;
+   * section 13, Math assistant; 0.7.0). `host` is the host of the setup's
+   * address. A provider's name is the same in both languages. The three key
+   * pages in the cost lines are plain text, never a link: the bundle names a
+   * provider's host after `https://` only in its constant (section 12a).
+   */
+  assistant: {
+    about:
+      'The Math assistant reads this sheet and answers, through an AI provider you choose, with your own key. Until you save a setup, Excalimathpad sends nothing. After that, your message and the sheet go to the provider only when you press Send.',
+    provider: 'Provider',
+    address: 'Address',
+    key: 'API key',
+    model: 'Model',
+    other: 'Other (type an address)',
+    save: 'Save',
+    checkKey: 'Check key',
+    showModels: 'Show models',
+    replace: 'Replace',
+    remove: 'Remove',
+    forget: 'Forget this setup',
+    showKey: 'Show the key',
+    hideKey: 'Hide the key',
+    savedKey: (ending: string) => `Saved key ending ${ending}`,
+    sessionKey: (ending: string) => `Key for this session, ending ${ending}`,
+    /** Why Save refuses. */
+    refused: {
+      notUrl: "This isn't an address.",
+      notHttps:
+        'The address must start with https://. http:// is allowed only for this computer (localhost, 127.0.0.1 or [::1]).',
+      credentials: "The address can't hold a user name or a password.",
+      keySpaces: "A key can't have spaces or line breaks inside.",
+      noModel: "Type the model's name, or press Show models.",
+    },
+    /** What a key needs and about what a message costs, by provider; `other` is a typed address. */
+    cost: {
+      anthropic:
+        'Needs an API key from console.anthropic.com with prepaid credits. About 1 to 5 US cents a message with Sonnet 5.5. Claude Max and Ultra include monthly API credits once you link your plan (claude.ai › Settings › Billing).',
+      openai:
+        'Needs an API key from platform.openai.com/api-keys with prepaid credits. About 3 to 4 US cents a message with gpt-6.2-sol.',
+      google:
+        'Needs an API key from aistudio.google.com/apikey. About 2 to 3 US cents a message with gemini-4-hydrogen on a paid key.',
+      openrouter:
+        'Needs an API key from openrouter.ai/settings/keys with bought credits, on which OpenRouter charges 5.5%. About 4 to 5 US cents a message with Sonnet 5.5.',
+      other: 'Your provider sets the price. Each message sends the Math guide and your whole sheet.',
+    },
+    keeps: (host: string) => `${host} keeps what you send under its own terms.`,
+    /** Where the key is kept, on the web and in the plugin. */
+    keptWeb:
+      'Kept in this browser only. Anyone using this browser profile can send with it; remove it when you leave a shared computer.',
+    keptVault:
+      "Kept on this device only, in Obsidian's keychain. Anyone using this Obsidian, and other plugins in it, can read it; remove it when you leave a shared computer.",
+    confidential: (host: string) =>
+      `Each Send gives ${host} your whole sheet. Send only a sheet you're allowed to share with an outside AI service.`,
+    /** Another provider chosen while a key is saved. */
+    change: (host: string) => `Change the provider? The key saved for ${host} is forgotten.`,
+    cancel: 'Cancel',
+    changeProvider: 'Change',
+    keyRemoved: 'Key removed from this device.',
+    /** The store threw: the setup is held for the session, and the store's error follows. */
+    cantKeepWeb: "This device couldn't keep the key, so it is used until you close this tab and then forgotten.",
+    cantKeepVault: "This device couldn't keep the key, so it is used until you close Obsidian and then forgotten.",
+    needsObsidian: 'The Math assistant needs Obsidian 1.11.4 or later.',
+    /** A listing over the cap (section 8, What a Send carries): both numbers, and nothing goes. */
+    tooLong: (length: number, limit: number) =>
+      `This sheet is too long to send: ${groupedNumber(Math.trunc(length), 'en')} characters, and the limit is ${groupedNumber(Math.trunc(limit), 'en')}. Nothing was sent.`,
+    /** Check key's answers, in the card. */
+    accepted: (host: string) => `${host} accepted this key.`,
+    refusedThis: (host: string) => `${host} refused this key.`,
+    modelsFailed: (host: string) => `Couldn't list ${host}'s models. Type the model's name.`,
+    /** The first request to a host this device hasn't confirmed (section 12a): the confirm. */
+    first: {
+      send: (host: string) => `Your message, the conversation and this whole sheet go to ${host}.`,
+      models: (host: string) => `Your key goes to ${host} to list its models.`,
+      check: (host: string) => `Your key goes to ${host} to check it.`,
+      /** For a typed address, after the first sentence; a built-in's is `keeps`, with its name. */
+      unknown: 'Excalimathpad knows nothing about this address.',
+      sendButton: 'Send',
+      continueButton: 'Continue',
+    },
+    /** The empty conversation: what it does, then that it isn't saved. */
+    emptyAbout: 'Ask about this sheet. The assistant reads it and answers; it writes nothing to the sheet by itself.',
+    emptySaved: "This conversation isn't saved: it ends when the sheet closes.",
+    suggested: ['Check this sheet', 'What is missing?', 'Explain this sheet'],
+    placeholder: 'Ask about this sheet',
+    fieldHint: 'Enter sends · Shift+Enter starts a new line',
+    send: 'Send',
+    stop: 'Stop',
+    newChat: 'New chat',
+    tryAgain: 'Try again',
+    keyButton: 'Provider and key',
+    /** Above the field: what Send will carry, and to whom. */
+    goesWith: (elements: number, lines: number, texts: number, host: string) =>
+      `Goes with your message: the sheet (${elements === 1 ? '1 math element' : `${elements} math elements`}, ${lines === 1 ? '1 line' : `${lines} lines`}, ${texts === 1 ? '1 text' : `${texts} texts`}), the Math guide and this conversation, to ${host}.`,
+    goesWithEmpty: (host: string) => `Goes with your message: the Math guide and this conversation, to ${host}. The sheet is empty.`,
+    /** One math element in that line's list, when pressed. */
+    goesElement: (name: string, lines: number) => `${name} · ${lines === 1 ? '1 line' : `${lines} lines`}`,
+    goesNote: 'Sent to the provider only when you press Send.',
+    reading: 'Reading the sheet…',
+    stillWaiting: (host: string) => `Still waiting for ${host}. Stop ends it.`,
+    stopped: 'Stopped.',
+    cutShort: 'The answer was cut short.',
+    /** A failed answer (section 13, Math assistant). */
+    noAnswer: (host: string) => `No answer from ${host}. You may be offline, or it refused your key.`,
+    noAnswerAgain: (host: string, origin: string) =>
+      `No answer from ${host}. You may be offline, the address may be wrong, or it doesn't accept calls from this app. It must allow requests from ${origin}.`,
+    offline: "You're offline.",
+    refusedKey: (host: string) => `${host} refused this key. Enter it again in the assistant's settings.`,
+    retired: (provider: string) =>
+      `This version's model was retired by ${provider}. Update Excalimathpad, or type another model in the assistant's settings.`,
+    unknownModel: (provider: string, name: string) => `${provider} doesn't know the model "${name}". Check its name, or press Show models.`,
+    noCredit: 'No credit left.',
+    noCreditAnthropic: "On Claude Max or Ultra, link your plan's API credits (claude.ai › Settings › Billing).",
+    /** A provider's own words, quoted as they arrived. */
+    said: (provider: string, said: string) => `${provider} said: "${said}"`,
+    /**
+     * An answer (section 8, An answer): a chip whose line, or text, changed since it was sent.
+     * English says both alike; Português agrees with linha or texto.
+     */
+    changed: (name: string, _kind: 'line' | 'text') => `${name} · changed`,
+    /** A block of suggested lines: its mark, and each line's Copy and what it says once pressed. */
+    notRun: 'not run by the app',
+    copy: 'Copy',
+    copied: 'Copied',
+    /** Under a sent message; the listing opened from it, its heading and its last line. */
+    sentWith: (elements: number, lines: number, texts: number) =>
+      `Sent with this: ${elements === 1 ? '1 math element' : `${elements} math elements`}, ${lines === 1 ? '1 line' : `${lines} lines`}, ${texts === 1 ? '1 text' : `${texts} texts`}`,
+    sentWithEmpty: 'Sent with this: an empty sheet',
+    sentHeading: 'The sheet as it was sent',
+    sentLast: "The Math guide and the assistant's instructions went with it.",
+  },
+  /** The plugin's own words in Obsidian (section 8, Language: In Obsidian; section 13, In a vault). */
+  vault: {
+    /** The command, the ribbon's tooltip and the folder menu's item (section 7, A sheet in a vault). */
+    newSheet: 'New sheet',
+    /** The commands that act on the active sheet tab (section 8, Inside an Obsidian tab). */
+    addMath: 'Add math',
+    toggleMathSettings: 'Toggle Math settings',
+    openMathGuide: 'Open Math guide',
+    print: 'Print…',
+    /** A new sheet's name, before its number and extension: `Untitled`, `Untitled 1`… */
+    untitled: 'Untitled',
+    /** A busy tab's own version after an outside change, without extension; `stamp` is `YYYY-MM-DD HHmm`. */
+    conflictCopy: (name: string, stamp: string) => `${name} (conflict ${stamp})`,
+    /** Notices. Names as given; `reason` is Obsidian's, as it arrives. */
+    conflict: (sheet: string, copy: string) => `${sheet} changed elsewhere. Your version was saved beside it as ${copy}.`,
+    writeFailed: (file: string, reason: string) => `Couldn't save ${file}: ${reason}. Your work is still open.`,
+    createFailed: (file: string, reason: string) => `Couldn't create ${file}: ${reason}.`,
+    noLookbehind: 'Excalimathpad needs iOS 16.4 or later.',
+    /** The vault image picker's field. */
+    pickImage: 'Pick an image from the vault to place on the sheet',
+    /** Print…'s notice: the paper to choose in the system's dialog. */
+    paper: (size: string, orientation: string) => `Choose ${size}, ${orientation} in the print dialog.`,
+    /** The stored Page setting's words, as the paper notice names them. */
+    paperSize: { A4: 'A4', Letter: 'Letter' },
+    orientation: { portrait: 'portrait', landscape: 'landscape' },
+  },
+}
+
+/** The shape every text table has: the English table's keys, each word a string or a function of its arguments. */
+export type Words = typeof en
+
+/** A built-in formula entry's words (section 8a, An entry), in either table. */
+export interface FormulaWords {
+  name: string
+  description: string
+  /** A note on every input and result line, by the line's name. */
+  notes: Readonly<Record<string, string>>
+  assumptions: string
+  keywords: readonly string[]
+}

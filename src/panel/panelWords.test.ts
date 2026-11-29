@@ -1,0 +1,135 @@
+import { describe, expect, it } from 'vitest'
+import { CONSTANT_GROUPS } from '../math/constants.ts'
+import { FORMULA_ENTRIES, FORMULA_GROUPS } from '../math/formulas.ts'
+import { filterSymbols, symbolHint, symbolHover, SYMBOLS } from '../math/symbols.ts'
+import { KINDS } from '../math/unitSystems.ts'
+import { constantSuggestions, functionSuggestions, unitSuggestions } from '../overlay/suggest.ts'
+import { listConstants } from '../math/evaluate.ts'
+import { en } from '../text/en.ts'
+import { ptBR } from '../text/ptBR.ts'
+import { SHEET_PANEL_TABS } from '../canvas/panelPresses.ts'
+import { QUICK_KEYS } from './quickKeys.ts'
+import { elementLabel, problemRows, variableGroups } from './sheetPanel.ts'
+import { evaluateSheet } from '../math/evaluate.ts'
+import { wordProblems } from '../test/formulaCheck.ts'
+import { entryWords } from '../text/words.ts'
+
+/**
+ * The Sheet panel's catalogues in both text tables (docs/spec-v1.md section
+ * 14, 0.6.0; #293): every constant, symbol, kind and quick key the panel
+ * draws is worded in English and in Português, keyed by the catalogue, so a
+ * new entry with no words fails here rather than showing an empty hint.
+ */
+
+const TABLES = { en, 'pt-BR': ptBR } as const
+
+describe.each(Object.entries(TABLES))('the %s table', (_, w) => {
+  it('describes every built-in constant, and names every group', () => {
+    const description = w.constants.description as Readonly<Record<string, string>>
+    const names = CONSTANT_GROUPS.flatMap((group) => group.constants.map(({ name }) => name))
+    expect(names).toHaveLength(62)
+    expect(Object.keys(description).sort()).toEqual([...names].sort())
+    for (const name of names) expect(description[name], name).toMatch(/\S/)
+    for (const { id } of CONSTANT_GROUPS) expect(w.constants.groups[id], id).toMatch(/\S/)
+  })
+
+  it('gives every symbol a hint, and nothing more', () => {
+    for (const entry of SYMBOLS) expect(symbolHint(entry, w), `${entry.group} ${entry.spelling}`).toMatch(/\S/)
+    for (const [group, hints] of Object.entries(w.symbols.hints)) {
+      const spellings = SYMBOLS.filter((entry) => entry.group === group).map((entry) => entry.spelling)
+      expect(Object.keys(hints).sort(), group).toEqual([...new Set(spellings)].sort())
+    }
+  })
+
+  it('names every kind, with its article', () => {
+    expect(Object.keys(w.kinds.name).sort()).toEqual([...KINDS].sort())
+    expect(Object.keys(w.kinds.a).sort()).toEqual([...KINDS].sort())
+  })
+
+  it('names every quick key', () => {
+    for (const key of QUICK_KEYS) expect(w.panel.keys[key.name], key.label).toMatch(/\S/)
+  })
+
+  // The Formulas tab's own words (section 8a, The Formulas tab; section 13, Formula library).
+  it('names every tab, the Formulas tab among them, and words that tab', () => {
+    for (const tab of SHEET_PANEL_TABS) expect(w.panel.tabs[tab], tab).toMatch(/\S/)
+    expect(Object.keys(w.panel.formulas).sort()).toEqual(['filter', 'inputs', 'place', 'source'])
+    for (const [key, word] of Object.entries(w.panel.formulas)) expect(word, key).toMatch(/\S/)
+  })
+
+  // The book check's words (section 8a, The book check, item 5).
+  it('words every built-in formula entry, and names every formula group', () => {
+    expect(Object.keys(w.formulas.entries).sort()).toEqual(FORMULA_ENTRIES.map(({ id }) => id).sort())
+    for (const entry of FORMULA_ENTRIES) expect(wordProblems(entry, w), entry.id).toEqual([])
+    expect(Object.keys(w.formulas.groups).sort()).toEqual([...FORMULA_GROUPS].sort())
+    for (const id of FORMULA_GROUPS) expect(w.formulas.groups[id], id).toMatch(/\S/)
+  })
+})
+
+describe('the formula entries’ words check fails when it should', () => {
+  const rectangle = FORMULA_ENTRIES.find((entry) => entry.id === 'rectangle')!
+  const own = entryWords(ptBR, 'rectangle')!
+  /** The Português table with Rectangle's words changed. */
+  const withRectangle = (words: object) =>
+    ({ ...ptBR, formulas: { ...ptBR.formulas, entries: { ...ptBR.formulas.entries, rectangle: { ...own, ...words } } } }) as typeof ptBR
+
+  it('on a missing Português note', () => {
+    const { h_r: _missing, ...notes } = own.notes
+    expect(wordProblems(rectangle, withRectangle({ notes }))).toEqual(['no note on h_r'])
+  })
+
+  it('on an empty word, a note on no line, no keywords and no words at all', () => {
+    expect(wordProblems(rectangle, withRectangle({ description: ' ', notes: { ...own.notes, E_y: 'nota' }, keywords: [] }))).toEqual([
+      'no description',
+      'a note on E_y, which is no line of the entry',
+      'no keywords, or an empty one',
+    ])
+    expect(wordProblems({ ...rectangle, id: 'nothing' }, ptBR)).toEqual(['nothing has no words'])
+  })
+})
+
+describe('the panel’s words in Português (0.6.0)', () => {
+  it('names an element, a line and a variable’s kind', () => {
+    const lines = evaluateSheet([{ id: 'a', source: 'f(x) = 2 * x\ny = 1 m + 1 s' }]).get('a')!
+    const sheet = [{ anchorId: 'a', title: null, lines }]
+    expect(elementLabel(sheet[0], 0, ptBR)).toBe('Bloco 1')
+    expect(variableGroups(sheet, '', ptBR)[0].rows.map((row) => row.value)).toEqual(['função', 'erro'])
+    expect(problemRows(sheet, ptBR).map((row) => row.where)).toEqual(['Bloco 1, linha 2 · y'])
+  })
+
+  it('words the Symbols hovers and filters by the Portuguese hint', () => {
+    const entry = (spelling: string) => SYMBOLS.find((each) => each.spelling === spelling)!
+    expect(symbolHover(entry('rho'), ptBR)).toBe('rho — digite _ para um subscrito: rho_w')
+    expect(symbolHover(entry('sigma'), ptBR)).toBe(
+      'sigma — também a constante Constante de Stefan–Boltzmann; uma folha pode usar o nome\ndigite _ para um subscrito: sigma_w',
+    )
+    expect(symbolHover(entry('solve'), ptBR)).toBe('solve — um valor resolvido\nx = solve x^2 = 2, for x = 0 .. 10')
+    expect(filterSymbols('raiz', SYMBOLS, ptBR).map((each) => each.spelling)).toEqual(['sqrt', 'cbrt'])
+  })
+
+  it('words the typing suggestions’ details', () => {
+    expect(functionSuggestions(ptBR).find((item) => item.name === 'sqrt')?.detail).toBe('raiz quadrada')
+    expect(unitSuggestions(ptBR).find((item) => item.name === 'kPa')?.detail).toBe('Pressão')
+    expect(unitSuggestions(ptBR).find((item) => item.name === 'V')?.detail).toBe('Elétrica')
+    const c = constantSuggestions(listConstants(), ptBR).find((item) => item.name === 'c')
+    expect(c?.detail).toMatch(/^Velocidade da luz no vácuo · /)
+  })
+
+  it('words the Formulas tab as section 13 has it', () => {
+    expect([ptBR.panel.tabs.formulas, ptBR.panel.formulas.filter, ptBR.panel.formulas.place]).toEqual([
+      'Fórmulas',
+      'Filtrar fórmulas',
+      'Colocar na folha',
+    ])
+    expect([en.panel.tabs.formulas, en.panel.formulas.filter, en.panel.formulas.place]).toEqual([
+      'Formulas',
+      'Filter formulas',
+      'Place on sheet',
+    ])
+  })
+
+  it('carries each count’s plural in the Rules list', () => {
+    expect([ptBR.panel.rules.count(4, 30, 'points'), ptBR.panel.rules.count(1, 1, 'rows')]).toEqual(['4 de 30 pontos', '1 de 1 linha'])
+    expect([en.panel.rules.count(4, 30, 'points'), en.panel.rules.count(1, 1, 'rows')]).toEqual(['4 of 30 points', '1 of 1 row'])
+  })
+})

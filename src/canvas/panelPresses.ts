@@ -35,8 +35,21 @@ export const SHEET_SIDEBAR_CLASS = 'sheet-sidebar'
 /** The Sheet panel's frame on a phone, a bottom sheet (section 8, On a phone, M4d); it also carries `SHEET_SIDEBAR_CLASS`. */
 export const BOTTOM_SHEET_CLASS = 'sheet-bottom'
 
-/** The panel's tabs, in their order (section 8, from M4d). */
-export const SHEET_PANEL_TABS = ['format', 'symbols', 'variables', 'problems', 'constants', 'settings'] as const
+/**
+ * The panel's tabs, in their order (section 8, from M4d). Formulas comes after
+ * Constants (the formula library release, section 8a); Math assistant is last
+ * (0.7.0). A tab is there only where the panel is given its content.
+ */
+export const SHEET_PANEL_TABS = [
+  'format',
+  'symbols',
+  'variables',
+  'problems',
+  'constants',
+  'formulas',
+  'settings',
+  'assistant',
+] as const
 export type SheetPanelTab = (typeof SHEET_PANEL_TABS)[number]
 
 /** Whether an event's target is inside the Sheet panel. */

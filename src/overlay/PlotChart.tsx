@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import type { PlotView } from '../math/evaluate.ts'
 import { texToHtml } from './katex.ts'
 import { Boundary } from '../failure/Boundary.tsx'
-import { FAILURE_MESSAGES } from '../failure/details.ts'
-import { colorOf, drawChart, loadPlot, type PlotModule } from './plotDrawing.ts'
+import { FailedNotice } from '../failure/FailureActions.tsx'
+import { colorOf, drawChart, loadPlot, tipFailures, type PlotModule } from './plotDrawing.ts'
+import { wordMessage } from '../text/engine.ts'
+import { shownLanguage, useWords } from '../text/words.ts'
 
 /**
  * A plot line's chart (docs/spec-v1.md section 10, Plots), under its line and
@@ -31,7 +33,7 @@ export function PlotChart({ plot }: { plot: PlotView }) {
           style={{ width: plot.width, height: plot.height }}
           data-tip={failure.text}
         >
-          {FAILURE_MESSAGES.chart}
+          <FailedNotice thing="chart" />
         </div>
       )}
     >
@@ -56,17 +58,33 @@ function Chart({ plot }: { plot: PlotView }) {
 
   // Rebuilt only when the plot's data or settings change (section 14).
   const key = JSON.stringify(plot)
+  const { engine } = useWords()
+  // The tick numbers group thousands in the language's form (section 5, Separators), so a change of
+  // language draws the chart again; `useWords` above draws this component again on that change.
+  const language = shownLanguage()
   useEffect(() => {
     if (!module || !host.current) return
-    host.current.replaceChildren(drawChart(module, plot))
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for `plot`, so an equal plot draws nothing.
-  }, [module, key])
+    host.current.replaceChildren(drawChart(module, plot, language))
+    tipFailures(host.current, plot, (message) => wordMessage(engine, message))
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for `plot`, so an equal plot draws nothing; the tips follow `engine` below.
+  }, [module, key, language])
+  // A language change re-words the failed points' tips.
+  useEffect(() => {
+    if (host.current) tipFailures(host.current, plot, (message) => wordMessage(engine, message))
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for `plot`.
+  }, [engine, key])
 
   // The legend's rows in the colours' order: curves (named at their ends instead with
   // `labels direct`), then points with a dot, then circles with a line (section 10).
   const legend = [
     ...plot.series.map((s, i) => ({ name: s.name, tex: s.tex, color: i, dot: false })).filter(() => !plot.labelsDirect),
-    ...plot.dots.map((d, i) => ({ name: d.name, tex: d.tex, color: plot.series.length + i, dot: true })),
+    // A plot of two single values names its dot y against x, in the language's words (#292).
+    ...plot.dots.map((d, i) => ({
+      name: d.against ? wordMessage(engine, { code: 'against', y: d.against.y, x: d.against.x }) : d.name,
+      tex: d.against ? wordMessage(engine, { code: 'againstTex', y: d.against.yTex, x: d.against.xTex }) : d.tex,
+      color: plot.series.length + i,
+      dot: true,
+    })),
     ...plot.circles.map((c, i) => ({ name: c.name, tex: c.tex, color: plot.series.length + plot.dots.length + i, dot: false })),
   ]
 

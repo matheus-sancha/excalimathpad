@@ -44,7 +44,10 @@ plugin's `data.json`, or the web's `preferences` prop, browser storage, #272). A
 `VIEW_MODE_NOTICE`. `panelMemory` is where the panel's open state and its width live
 (a port: `storagePanelMemory` on the web, `data.json` in the plugin, this
 page only if unset); App hands it to the canvas as the slot's `width`, and
-holds no width itself. Whether the panel docks is the canvas's answer
+holds no width itself. `language` (a `LanguageMemory`, spec section 8,
+Language, 0.5.0) is where ☰ → Language is kept, the same way: browser
+storage on the web, `data.json` in the plugin; App passes it to the canvas
+as it is. Whether the panel docks is the canvas's answer
 (`panelDocks()`, spec section 8, M4e, #198): the launch opens the panel only
 where it docks, a jump closes it where it doesn't, and only a docked panel's
 open state is remembered. **An edit opens the panel on Format** (M4d, #143):
@@ -55,6 +58,20 @@ nothing; scrolling the line clear of the panel by the follow rule), and puts
 it back when the edit ends, unless it was
 closed meanwhile or the edit ended from a press in the panel. What it opens
 or restores itself (`automatic`) is never remembered as the user's choice.
+**A rename** (spec section 4, Renaming a name, 0.5.0, #261): the Variables
+tab's form hands App a `RenameRequest`, and `rename` leaves an open line
+(its own step), applies the plan's lines to the scene's anchors
+(`applyRename`) and writes them in one `writeAnchorSources`, one undo step;
+then the keyboard goes to the canvas, Excalidraw's toast says it
+(the text table's `offer.renamed`, "Undo" on touch), and every changed line flashes
+through the overlay's `flash`, with no scroll and no selection. **The offer's
+Rename** (#262) comes the same way: `MathOverlay`'s `onRenameOffer` hands
+`rename` an `OfferRename` (the same shape as a `RenameRequest`) once the open
+line is left. On a phone the overlay draws no card: `onOffers` hands App the
+offers waiting (`OffersShown`), App draws the newest as an `OfferCard` with
+`row` in the panel's `offer` slot, answers it through the line relay's
+`answerOffer`, and opens the bottom sheet (`showAutomatically`) when a new
+offer comes.
 **Touch** (M4d, #147): App holds `touch`, whether the last press in the
 view was a touch (`pointerType`, so a mouse or a pen that hovers turns it
 back), and hands it to the overlay and the Format tab's hint; on touch, while
@@ -84,3 +101,19 @@ is neither.
 App imports none of the browser ports at run time, so
 the plugin's bundle holds none. `initialElements` gives tests a sheet.
 Depends on: shell, canvas, overlay, file.
+
+**The Math assistant** (spec section 8, Math assistant, Its place; section 14, 0.7.0;
+[assistant](assistant.md)): `AppProps.assistant?: AssistantPorts` is handed in by each home,
+as the file pickers are, and never imported. With it, Sheet fills the panel's `assistant`
+slot with `AssistantTab` in a tab boundary; without it the slot is unset, and the canvas
+draws no seventh tab and no More tools item. **An edit keeps the chat** (section 8, Sheet
+panel): `onEdit` still notes the panel's state in `beforeEdit` when a line or the title
+opens, but asks for nothing when the panel is open on `assistant`, so the panel stays there;
+the edit's end restores that same state, as for any tab. App never reads the build-time
+switch. **The conversation** (#310) is held by Sheet, not the tab: `createConversation()`
+once per Sheet, ended by the web session's `onOpened` (another sheet opened) and by Sheet's
+unmount (a reload, a closed vault tab). **What the assistant reads** is `AssistantSheet`
+(`assistantSheet`): `now()` is `sheetNow` over the last evaluation, the anchors' boxes,
+`sceneTexts` and the settings, the same object until a cheap key changes (the evaluations
+counted in an effect, the language, each text's and anchor's version); `subscribe` is
+Excalidraw's `onChange` and those evaluations; `leaveLine` is the line relay's.

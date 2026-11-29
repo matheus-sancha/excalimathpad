@@ -32,13 +32,16 @@ import {
   type LineFormat,
 } from '../math/lineForm.ts'
 import { leadingNumber } from '../math/numbers.ts'
+import type { EngineMessage } from '../math/messages.ts'
+import { wordMessage, wordPreview } from '../text/engine.ts'
+import { useWords, type Words } from '../text/words.ts'
 import { texToHtml, useKatexReady } from './katex.ts'
 import { UnitField } from './UnitField.tsx'
 import { PlotChart } from './PlotChart.tsx'
 import { PlotSettings } from './PlotSettings.tsx'
 import { GEAR } from './useSheetGestures.ts'
 import { readPlot, type PlotClause } from '../math/plotLine.ts'
-import { hasText, TITLE_LINE, type LineEdit, type LineMove } from './lineEdit.ts'
+import { hasText, pastedLines, TITLE_LINE, type LineEdit, type LineMove } from './lineEdit.ts'
 import { listGoesAbove, type Suggested, type Suggestion } from './suggest.ts'
 import { BOTTOM_SHEET_CLASS, isLineField } from '../canvas/panelPresses.ts'
 import { sceneToStage, type Viewport } from './viewport.ts'
@@ -64,8 +67,8 @@ export interface MathElementViewProps {
   onEscape: () => void
   onBlurLine: (lineIndex: number) => void
   forwardWheel: ForwardWheel
-  /** The line a jump from the Sheet panel flashes (section 8), with its key to restart the flash. */
-  flash?: { line: number; key: number } | null
+  /** The element's lines a jump from the Sheet panel (section 8) or a rename (section 4) flashes, with the key that restarts the flash. */
+  flash?: { lines: readonly number[]; key: number } | null
   /** The unit slots (section 5): which row is hovered, which slot's field is open. */
   unitSlots?: UnitSlots
   /**
@@ -220,11 +223,11 @@ export function MathElementView({
             {splitLines(source).map((text, i) => {
               const line = lines[i] ?? EMPTY_LINE
               const open = edit?.lineIndex === i
-              const flashing = flash?.line === i
+              const flashing = flash?.lines.includes(i) ?? false
               return (
                 <li
                   // A new key restarts the flash's animation on a second jump.
-                  key={flashing ? `${i}:${flash.key}` : i}
+                  key={flashing ? `${i}:${flash?.key}` : i}
                   className={`math-element__row is-${open ? 'editing' : line.typeset.kind}${
                     open
                       ? formatClasses(formatOf(withFormat(edit.text, stored)))
@@ -465,7 +468,7 @@ function commentClasses(format: CommentFormat): string {
 type FormatKey = 'b' | 'i' | 'u'
 
 /** A row whose ⚠ is hidden: its gutter keeps its column, with no mark and no hover. */
-const NO_WARNINGS: readonly string[] = []
+const NO_WARNINGS: readonly EngineMessage[] = []
 
 const EMPTY_LINE: SheetLine = {
   result: { kind: 'empty' },
@@ -557,7 +560,7 @@ function MathCells({
 }: {
   typeset: Extract<TypesetLine, { kind: 'math' }>
   result: LineResult
-  warnings: readonly string[]
+  warnings: readonly EngineMessage[]
   fallback: string
   line: SheetLine
   index: number
@@ -638,6 +641,7 @@ function MathCells({
  */
 function TableBlock({ table, index }: { table: TableView; index: number }) {
   const slots = useContext(SlotsContext)
+  const { engine } = useWords()
   return (
     <div className="math-element__table-cell">
       <table className="math-element__table">
@@ -680,7 +684,7 @@ function TableBlock({ table, index }: { table: TableView; index: number }) {
               {row.map((cell, c) => {
                 if (!cell.ok) {
                   return (
-                    <td key={c} colSpan={2} className="is-failed" data-tip={cell.message} data-tip-when="details">
+                    <td key={c} colSpan={2} className="is-failed" data-tip={wordMessage(engine, cell.message)} data-tip-when="details">
                       —
                     </td>
                   )
@@ -757,16 +761,18 @@ function Html({ html }: { html: string }) {
  * the mark's box (`tipAt`): the overlay takes no pointer events, so a `title`
  * here would never show. Screen only: print and the file never carry it.
  */
-function Gutter({ result, warnings }: { result: LineResult; warnings: readonly string[] }) {
+function Gutter({ result, warnings }: { result: LineResult; warnings: readonly EngineMessage[] }) {
+  const { engine } = useWords()
   // A list's failed points are the line's error (section 10).
   const message = result.kind === 'error' ? result.message : result.kind === 'list' ? result.failed : null
   const error = message !== null
   const warned = !error && warnings.length > 0
+  const warningText = warnings.map((warning) => wordMessage(engine, warning)).join('\n')
   return (
     <span
       className={`math-element__gutter${warned ? ' is-warning' : ''}`}
-      data-tip={error ? problemTip(result, message) : warned ? warnings.join('\n') : undefined}
-      data-warnings={warnings.length > 0 ? warnings.join('\n') : undefined}
+      data-tip={error ? problemTip(result, wordMessage(engine, message)) : warned ? warningText : undefined}
+      data-warnings={warnings.length > 0 ? warningText : undefined}
     >
       {error ? '●' : warned ? '⚠' : ''}
     </span>
@@ -797,9 +803,11 @@ function ResultCell({
   slot?: SheetLine['unitSlot']
   index?: number
   details?: SolveDetails | null
-  preview?: string | null
+  preview?: SheetLine['listPreview']
 }) {
   const slots = useContext(SlotsContext)
+  const words = useWords()
+  const { engine } = words
   let content: ReactNode = null
   let text: string | undefined
   if (result.kind === 'value') {
@@ -808,41 +816,41 @@ function ResultCell({
     // Section 4, Solve details: a dotted underline, and the details on hover.
     if (details !== null && !plain) {
       content = (
-        <span className="math-element__detailed" data-tip={detailsText(details)} data-tip-when="details">
+        <span className="math-element__detailed" data-tip={detailsText(details, words)} data-tip-when="details">
           {content}
         </span>
       )
     }
   } else if (result.kind === 'error') {
-    text = result.message
-    content = result.message
+    text = wordMessage(engine, result.message)
+    content = text
   } else if (result.kind === 'roots') {
     // Section 9, Roots: written out in one row, the unit once in its slot, or a summary; details on hover.
-    text = result.text
-    if (plain) content = result.text
+    text = result.written ? result.text : wordMessage(engine, result.summary)
+    if (plain) content = text
     else {
       const inner = result.written ? (
         <RootsContent text={result.text} slot={slot} index={index} />
       ) : (
-        <SummaryContent text={result.text} />
+        <SummaryContent summary={result.summary} />
       )
       content =
         details === null ? (
           inner
         ) : (
-          <span className="math-element__detailed" data-tip={detailsText(details)} data-tip-when="details">
+          <span className="math-element__detailed" data-tip={detailsText(details, words)} data-tip-when="details">
             {inner}
           </span>
         )
     }
   } else if (result.kind === 'list') {
     // Section 10: one row high, as a summary, its points on hover; no unit slot.
-    text = result.text
+    text = wordMessage(engine, result.summary)
     content = plain ? (
-      result.text
+      text
     ) : (
-      <span className="math-element__summary" data-tip={preview ?? undefined} data-tip-when="details">
-        <SummaryContent text={result.text} />
+      <span className="math-element__summary" data-tip={preview === null ? undefined : wordPreview(engine, preview)} data-tip-when="details">
+        <SummaryContent summary={result.summary} />
       </span>
     )
   } else if (slot && isHovered(slots, index) && !plain) {
@@ -854,7 +862,7 @@ function ResultCell({
     <span
       className={`math-element__result is-${result.kind}`}
       data-text={text}
-      data-tip={result.kind === 'error' ? problemTip(result, result.message) : undefined}
+      data-tip={result.kind === 'error' ? problemTip(result, wordMessage(engine, result.message)) : undefined}
       // An unexpected failure's raw text is under its words on every hover (section 4, Unexpected failures).
       data-tip-when={result.kind === 'error' && !result.unexpected ? 'capped' : undefined}
     >
@@ -871,40 +879,36 @@ function ResultCell({
   )
 }
 
-/** How a solve went, for the hover (section 4, Solve details). */
-function detailsText(details: SolveDetails): string {
+/** How a solve went, for the hover (section 4, Solve details), in the words of the language shown. */
+function detailsText(details: SolveDetails, w: Words): string {
+  const say = w.results.details
   if (details.method === 'scan') {
     const { range, points, roots, rejected } = details
     return [
-      `Scan + Brent, roots found in ${range}`,
-      `${points} points`,
-      ...roots.map(
-        (root, i) => `Root ${i + 1}: ${root.value}${root.touching ? ' (touching)' : ''}, residual ${root.residual}`,
-      ),
-      ...(rejected === 0 ? [] : [`${rejected} ${rejected === 1 ? 'crossing' : 'crossings'} rejected as poles or jumps`]),
+      say.scan(range),
+      say.points(points),
+      ...roots.map((root, i) => say.root(i + 1, root.value, root.touching, root.residual)),
+      ...(rejected === 0 ? [] : [say.rejected(rejected)]),
     ].join('\n')
   }
   const { method, iterations, residual, bracket } = details
-  return [
-    `${method}, ${iterations} ${iterations === 1 ? 'iteration' : 'iterations'}`,
-    `Residual: ${residual}`,
-    `Bracket: ${bracket}`,
-  ].join('\n')
+  return [say.iterations(method, iterations), say.residual(residual), say.bracket(bracket)].join('\n')
 }
 
 /**
- * A list's summary (section 10): the count as text, then the first and last
- * values typeset, `30 values, 12.04 … 33.18 m`.
+ * A list's summary (section 10): the count in the language's words, then the first and last
+ * values typeset, `30 values, 12.04 … 33.18 m`. A list of texts and a matrix's size show as words.
  */
-function SummaryContent({ text }: { text: string }) {
-  const comma = text.indexOf(', ')
-  if (comma === -1) return <>{text}</>
-  const values = text.slice(comma + 2).split(' … ')
+function SummaryContent({ summary }: { summary: EngineMessage }) {
+  const { engine, results } = useWords()
+  const text = wordMessage(engine, summary)
+  if (summary.code !== 'listSummary' || summary.last === null) return <>{text}</>
+  const values = summary.first === null ? [summary.last] : [summary.first, summary.last]
   const typeset = values.map((value) => texToHtml(typesetResult(value)))
   if (typeset.some((html) => html === null)) return <>{text}</>
   return (
     <>
-      <span className="math-element__count">{text.slice(0, comma + 1)} </span>
+      <span className="math-element__count">{`${results.listCount(summary)}, `}</span>
       {typeset.map((html, i) => (
         <span key={i}>
           {i > 0 && ' … '}
@@ -999,7 +1003,7 @@ function SlotBox({
 interface EditingRowProps {
   edit: LineEdit
   result: LineResult
-  warnings: readonly string[]
+  warnings: readonly EngineMessage[]
   isEmpty: boolean
   /** The room the field has before it wraps, in scene units; null before it is measured. */
   wrapRoom: number | null
@@ -1114,7 +1118,7 @@ const oneLine = (text: string) => text.replace(/\r\n?|\n/g, ' ')
  *
  * It is a textarea, so a line's field wraps (section 4, While editing a line,
  * M4e) where its cell ends; it still holds one line: Enter splits it, and a
- * pasted newline becomes a space. ↑ and ↓ are the browser's between its rows
+ * paste of several lines becomes lines (0.7.0) on a line and a space on the title. ↑ and ↓ are the browser's between its rows
  * and leave the line only from the first or the last (`caretPlace`). The
  * title's field is the same element on one row, which never wraps.
  */
@@ -1333,11 +1337,15 @@ function LineField({
           refresh(field)
         }}
         onPaste={(event) => {
-          // A pasted newline becomes a space (section 4, The field wraps): typed
-          // in, as a suggestion is, so the field's own Ctrl+Z takes it back.
           const pasted = event.clipboardData.getData('text/plain')
-          if (pasted === oneLine(pasted)) return
+          const lines = pastedLines(pasted)
+          // No newline: the browser pastes at the caret, with the field's own Ctrl+Z.
+          if (!lines) return
           event.preventDefault()
+          // On a line, a paste of several lines becomes lines (section 4): one line commit.
+          if (label === 'Line source') return onMove({ kind: 'paste', lines })
+          // The title's newline becomes a space: typed in, as a suggestion is, so
+          // the field's own Ctrl+Z takes it back.
           const field = event.currentTarget
           if (!field.ownerDocument.execCommand?.('insertText', false, oneLine(pasted))) {
             field.setRangeText(oneLine(pasted), field.selectionStart, field.selectionEnd, 'end')

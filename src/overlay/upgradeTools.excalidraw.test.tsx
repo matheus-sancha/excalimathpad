@@ -5,7 +5,7 @@ import { CaptureUpdateAction, convertToExcalidrawElements } from '@excalidraw/ex
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import { SheetCanvas, type SheetCanvasHandle } from '../canvas/SheetCanvas.tsx'
 import { createMathAnchorElements } from '../canvas/mathAnchor.ts'
-import { MATH_HINT } from '../canvas/mathSelection.ts'
+import { words } from '../text/words.ts'
 import { AppShell } from '../shell/AppShell.tsx'
 import { sceneLoaded, undoControls } from '../test/excalidraw.ts'
 import { clickOnCanvas, doubleClickOnCanvas, dragAlong, dragOnCanvas, linePoint } from '../test/gestures.ts'
@@ -301,7 +301,7 @@ describe('the lasso (section 8: it counts as selecting)', () => {
 
     expect(document.querySelector('.HintViewer')).toBeNull()
     expect(root.dataset.mathLasso).toBe('')
-    expect(root.style.getPropertyValue('--math-hint')).toBe(JSON.stringify(MATH_HINT))
+    expect(root.style.getPropertyValue('--math-hint')).toBe(JSON.stringify(words().hint.selected))
 
     select('m1', 'm2')
     await settle()

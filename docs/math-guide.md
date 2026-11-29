@@ -21,6 +21,7 @@ Excalimathpad puts live, unit-aware math on an Excalidraw sheet. You place **mat
 15. [Files and recovery](#15-files-and-recovery)
 16. [Keys and gestures](#16-keys-and-gestures)
 17. [Common messages](#17-common-messages)
+18. [The Math assistant](#18-the-math-assistant)
 
 **How to read the examples:**
 
@@ -68,6 +69,7 @@ One line holds one statement. Assignment is a plain `=`; Mathcad's `:=` isn't ac
 - A Greek word becomes its letter: `rho_w` shows ρ with w below, `DeltaP` shows ΔP, `T_alpha` shows T with α below.
 - A name used above the line that defines it is an error: `x is defined below`. A name whose own line failed is an error below it: `x has an error above`.
 - `table`, `plot`, `solve` and `if` belong to the app and can't be assigned to.
+- **To rename a name** in every line that uses it, press its ✎ in the Variables tab, or change it in its own line and answer the card beside it: see [The Sheet panel](#14-the-sheet-panel).
 
 **Parsing that catches people:**
 
@@ -443,7 +445,7 @@ The Sheet panel's Symbols tab is a set of buttons that type, at the caret of the
 
 ## 14. The Sheet panel
 
-**Math settings**, under More tools, opens and closes the Sheet panel. A red badge on it counts the sheet's errors. The panel has six tabs, each an icon with a tooltip; the shown tab's name is the heading over its content:
+**Math settings**, under More tools, opens and closes the Sheet panel. A red badge on it counts the sheet's errors. The panel has six tabs, and on a computer a seventh, each an icon with a tooltip; the shown tab's name is the heading over its content:
 
 | Tab | Holds |
 |---|---|
@@ -453,13 +455,21 @@ The Sheet panel's Symbols tab is a set of buttons that type, at the caret of the
 | **Problems** | Every error `●` and warning `⚠`, with its element and line. A click jumps to it. The badge counts errors only |
 | **Constants** | Every built-in constant with its value, what it is and the names it is read by. A click inserts its name |
 | **Settings** | The unit system (and for Custom, a unit per kind), Digits from 2 to 15, and the Result colour |
+| **Math assistant** | On a computer, a chat about the sheet: see [The Math assistant](#18-the-math-assistant) |
 
 - A jump scrolls the element into view, selects it and flashes the line.
 - An element with a title is named by its title in Variables and Problems; otherwise by its position on the sheet.
 - A press in the panel never leaves the line you are editing; only a press in a filter box does.
 - Settings are saved in the sheet's file and are not part of undo.
+- **☰ → Language**, below Dark mode, shows the app in English or Português (Brasil): Excalidraw's tools, menus and Help, this panel, the messages and this guide. The math reads the same in both. The choice is kept on this device, not in the sheet.
 - The panel is 320 px wide. Drag its left edge to make it anything from 280 to 480 px; a double-click on the edge puts 320 px back. With the edge focused, **←** and **→** move it 16 px and **Home** puts it back. The width is remembered on this device, not in the sheet.
 - The panel docks beside the sheet when the window, or the Obsidian tab, is wider than 640 px plus the panel's width (960 px at 320 px). On a narrower one it floats over the sheet, closes on a press outside it, and an edit doesn't open it: select the element, open Math settings, and press **Edit** in the Format tab. On a phone, in Obsidian, it is a sheet along the bottom, above the keyboard.
+
+**Renaming a name.** Every Variables row ends in a ✎. It opens a form under the row: type the new name, read the lines it changes, and press **Rename** or Enter (Esc cancels). It changes the line that assigns the name and every line below that uses it, up to the next line that assigns it again; notes, comments, texts in quotes, titles and the unit after `in` are left as they are.
+
+- Rename is dimmed for a name the sheet already has, a reserved word, or text that isn't a name (see [Common messages](#17-common-messages)). A unit's name is allowed, with its ⚠. If the rename would change a result, the form says so in amber, with the lines.
+- A rename is one undo step: **Ctrl+Z** takes all of it back. Every line it changed flashes.
+- **Or change the name in its own line.** When you leave the line, a card beside it asks "Rename `rho` to `rho_w` in 6 lines?". **Rename** changes those lines too, as an undo step of its own after the line's; **Keep rho** leaves them, for when you meant a new name. On a phone the card is a row at the top of the bottom sheet.
 
 ## 15. Files and recovery
 
@@ -470,6 +480,7 @@ The Sheet panel's Symbols tab is a set of buttons that type, at the caret of the
 - A plain `.excalidraw` drawing opens too; its first save asks for a new `.excalimathpad` file, so the drawing keeps its own format.
 - **The recovery copy:** while there are unsaved changes, the browser keeps a copy of the whole sheet. If the tab closes before you save, the next launch asks "Restore unsaved changes to …?" with Restore and Discard.
 - A file from a newer Excalimathpad is refused rather than overwritten: update the app.
+- A sheet saved by Excalimathpad 0.8.0 or later is refused by an older one, so update every device, browser or vault, before one of them saves.
 - **Ctrl+P**, or **Print…** in the ☰ menu, prints the whole sheet on pages of the size in Settings → Page, with the file name, the date and the page number at the foot of each. The browser's dialog shows the pages; choose Save as PDF there for a PDF. To move a break, close the dialog, move something on the sheet and print again.
 
 **In an Obsidian vault,** a sheet is a `.excalimathpad` file in the vault and saves itself, as notes do.
@@ -481,7 +492,7 @@ The Sheet panel's Symbols tab is a set of buttons that type, at the caret of the
 - The commands **Add math**, **Toggle Math settings**, **Open Math guide** and, on a computer, **Print…** act on the active sheet. They have no hotkeys until you set some.
 - **Print is for a computer.** There, the **Print…** command, or **Print…** at the top of the ☰ menu, prints the whole sheet through the system's print dialog, with nothing of Obsidian's on the paper. A notice first names the paper to choose in the dialog, such as "Choose A4, portrait in the print dialog.": the dialog prints on the paper chosen there, not on the sheet's Page. For a PDF, choose the system's PDF printer, such as Microsoft Print to PDF. To move a break, look at the PDF, move something on the sheet and print again. On a phone or tablet there is no Print….
 
-**Undo** is Excalidraw's own and covers the math: one step per line you edit, one per press in the Format tab, and one per change of an element's width. While a line is open, **Ctrl+Z** undoes typing inside that line only.
+**Undo** is Excalidraw's own and covers the math: one step per line you edit, one per rename, one per press in the Format tab, and one per change of an element's width. While a line is open, **Ctrl+Z** undoes typing inside that line only.
 
 ## 16. Keys and gestures
 
@@ -497,6 +508,7 @@ Excalidraw's own keys for drawing are listed in its **Help** (press `?`, or ☰ 
 | **Enter**, on one selected element | Edits its last line |
 | **Enter** | Splits the line at the caret. At the end of a line, starts a new one |
 | **Backspace**, at the start of a line | Joins it to the line above |
+| **Ctrl+V** of several lines | Pastes them as lines: on an empty line they take its place, on a line with text they go below it, whole. The edit ends on the last one, and one **Ctrl+Z** after you leave takes them all back |
 | **↑** / **↓** | Moves to the line above or below. **↑** on the first line edits the title |
 | A click on another line | Moves the edit there |
 | **Esc** | Leaves the line. A second **Esc** deselects |
@@ -526,6 +538,14 @@ Excalidraw's own keys for drawing are listed in its **Help** (press `?`, or ☰ 
 | **Ctrl+D** | Duplicates the selected element |
 | **Ctrl+S** / **Ctrl+Shift+S** / **Ctrl+O** | Save / Save as / Open, in the browser |
 | **Ctrl+P** | Print…, in the browser |
+
+**With Excalidraw's tools** (see its Help for their keys):
+
+- A **sticky note**, a **draw to shape** stroke and the **grid** are drawings: they lie under the math, and math isn't aligned to the grid.
+- **Tab** doesn't switch a math element's shape, and the **bucket** fills nothing inside one: colour math in the Format tab.
+- The **lasso** selects math as the selection tool does: with one element lassoed, **Enter** or a double-click edits it.
+- **View mode** (☰ → Preferences, or **Alt+R**) is read-only for the math too: no line opens, **M** places nothing, renaming and Settings are dimmed. Reading, a jump, pan, zoom and Print… still work, and ☰ → Math settings opens the panel to read it.
+- **☰ → Preferences** are remembered on this device for every sheet, except View mode and Zen mode, which start off, and the grid, which is saved with the sheet.
 
 **By touch,** in Obsidian on a phone or tablet:
 
@@ -569,6 +589,14 @@ Messages say what is wrong in plain words, in the result cell and in the Problem
 | Couldn't save … | The save failed. Your work is still open: save again |
 | … changed elsewhere. Your version was saved beside it as … | In a vault: sync or another tab changed the sheet while you had unsaved work |
 
+**Renaming,** under the rename form's field. Each dims Rename:
+
+| Message | Means |
+|---|---|
+| mu is already a name on this sheet. | A line above or below already assigns `mu`: choose another name |
+| 2x isn't a name. | A name starts with a letter and holds letters, digits and `_`, with no spaces |
+| plot is reserved. | `table`, `plot`, `solve` and `if` belong to the app |
+
 **When the app itself fails.** These messages are a fault in Excalimathpad, not in your sheet. Each stays as small as what failed, and the rest keeps working:
 
 | Message | Means |
@@ -580,3 +608,32 @@ Messages say what is wrong in plain words, in the result cell and in the Problem
 | This sheet hit an unexpected error in Excalimathpad. | The whole view stopped. Your sheet is kept up to the last finished line, and the line you were typing, if one was open, is shown with **Copy**. **Reload the sheet** opens the kept sheet again. The failed view never writes the file |
 
 **To report one,** press **Copy details**, then **Report this error**, which opens the project's page for a new issue in your browser, with nothing filled in; paste the details there with the steps that led to it. The details hold the version, where it ran and the error itself, never your sheet's lines, names or values. The app sends nothing by itself. Both buttons are on the failure screen, on a failed element and on a failed line's row in the Problems tab.
+
+## 18. The Math assistant
+
+On a computer, the panel's last tab, **Math assistant**, is a chat beside the sheet. Ask it whether a formula, a unit or an input looks right, what a line does, or how to write something in this app. It answers in the language you write in. **It writes nothing to the sheet:** you type or paste what it suggests. It isn't on a phone or a tablet yet.
+
+**Setting it up.** It uses your own AI key, and until you save one the app sends nothing. Open the tab (or More tools → **Math assistant**), choose a provider, paste the key and press **Save**. **Check key** asks the provider whether it takes the key.
+
+| Provider | Key | About a message |
+|---|---|---|
+| Anthropic | console.anthropic.com, with prepaid credits | 1 to 5 US cents with Sonnet 5.5 |
+| OpenAI | platform.openai.com/api-keys, with prepaid credits | 3 to 4 US cents with gpt-6.2-sol |
+| Google Gemini | aistudio.google.com/apikey | 2 to 3 US cents with gemini-4-hydrogen, on a paid key |
+| OpenRouter | openrouter.ai/settings/keys, with bought credits (it charges 5.5%) | 4 to 5 US cents with Sonnet 5.5 |
+
+- **Other (type an address)** takes any provider with an OpenAI-style API, or a model on this computer: its base URL exactly as its documentation gives it, a key (none for a local model) and a model's name. **Show models** lists the provider's models.
+- The setup is kept on this device only, never in the sheet: in this browser on the web, in Obsidian's keychain in a vault. **Remove** forgets the key, **Forget this setup** all of it. Remove it when you leave a shared computer.
+
+**What goes with a message.** Every **Send** carries your whole sheet as it is at that moment, this guide and the conversation so far, to your provider only. The line above the field, **Goes with your message**, says how much and to whom, and the first Send to a provider asks you to confirm. Under each message, **Sent with this** opens the sheet exactly as it was sent.
+
+- There is no way to leave the sheet out. **Send only a sheet you're allowed to share with an outside AI service.** For a how-to question beside a confidential sheet, ask from a new, empty sheet.
+- A sheet over 200,000 characters isn't sent, never cut. The provider keeps what you send under its own terms.
+
+**Reading an answer:**
+
+- It arrives as it is written. **Stop**, or **Esc** in the field, ends it, and what arrived stays.
+- A line it points at is a chip, such as "Pipe flow, line 3": a click jumps to the line and flashes it, as a Problems row does.
+- Suggested lines come in a block marked "not run by the app", with one **Copy**. **Ctrl+V** in a line pastes them as lines.
+- The results are the engine's, so it doesn't redo the arithmetic. It can be wrong about a formula, a standard or a value: check those at their source.
+- **Enter** sends and **Shift+Enter** starts a new line. **New chat** empties the conversation, which is never saved: it lasts while the sheet is open.

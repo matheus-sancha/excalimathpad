@@ -9,6 +9,7 @@
 import { readdir, readFile, stat } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { PROVIDERS } from '../src/assistant/providers.ts'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -20,10 +21,13 @@ export const MAX_BYTES = 5_000_000
 
 /**
  * Each file's budget: the measured size plus 5%, rounded up to the next 1,000
- * bytes. Set at 1.0.0 (#203: main.js 3,403,718, styles.css 555,370), and set
- * again by the Excalidraw upgrade (#269), from its build on the canary
- * 0.18.0-9fbeaed with CodeMirror trimmed: main.js 3,904,270, styles.css
- * 605,789. Raise one only on purpose, in a commit that says what was added.
+ * bytes. Set at 1.0.0 (#203: main.js 3,403,718, styles.css 555,370), and
+ * raised on `main` by the Math assistant, the Formulas tab, the Portuguese
+ * Math guide and 0.7.0's release (#310 to #314, #373, #296: main.js
+ * 3,705,000). Set again by the Excalidraw upgrade (#269), from its build on
+ * the canary 0.18.0-9fbeaed with CodeMirror trimmed, before `main` was merged
+ * in: main.js 3,904,270, styles.css 605,789. MERGE-BUDGET
+ * Raise one only on purpose, in a commit that says what was added.
  */
 export const BUDGET = {
   'main.js': 4_100_000,
@@ -31,30 +35,50 @@ export const BUDGET = {
 }
 
 /**
- * Text that must not appear in any delivered file, and why. A name in the
- * allowlist's `text` is taken out before the count: it holds one of these
- * words and is no use of it.
+ * Text that must not appear in any delivered file, and why. `localStorage` is
+ * matched in any letter case (0.7.0), so Obsidian's `saveLocalStorage` and
+ * `loadLocalStorage` are caught too: the Math assistant's setup is kept in the
+ * secret storage and nowhere else. A name in the allowlist's `text` is taken
+ * out before the count: it holds one of these words and is no use of it.
  */
 export const FORBIDDEN = [
   ['./fonts/', 'a font path Excalidraw would fetch: every font is a data: URL or local:'],
   ['esm.sh', "Excalidraw's CDN fallback"],
   ['AIza', "a Google API key (excalidraw.com's Firebase config)"],
   ['indexedDB', 'browser storage outside the vault'],
-  ['localStorage', 'browser storage outside the vault'],
+  [/localstorage/gi, 'browser storage outside the vault'],
   ['new Function', 'code built from text at run time'],
 ]
 
 const CREATE_ELEMENT = /createElement\(\s*["'`](style|link)["'`]\s*\)/g
-const URL = /\bhttps?:\/\/([a-z0-9.-]+)/gi
+// A host starts with a letter or a digit: the setup card's own words, "must start with https://.", name none.
+const URL = /\bhttps?:\/\/([a-z0-9][a-z0-9.-]*)/gi
 /** How far either side of a createElement to look for its library's mark. */
 const MARK_WINDOW = 400
 
+/** The hosts of the built-in providers' addresses (`src/assistant/providers.ts`). */
+export const PROVIDER_HOSTS = PROVIDERS.map(({ address }) => new globalThis.URL(address).host)
+
+/** The allowlist's `reached` hosts (0.7.0), its comment left out. */
+export const reachedHosts = (allowlist) => Object.keys(allowlist.reached ?? {}).filter((key) => !key.startsWith('$'))
+
+const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
 /**
  * Returns the problems found (empty when the bundle passes) and each file's
- * size. `files` maps a name to its text; `allowlist` is plugin-allowlist.json.
+ * size. `files` maps a name to its text; `allowlist` is plugin-allowlist.json;
+ * `providerHosts` the hosts of the built-in providers' addresses.
  */
-export function auditBundle({ files, sizes, packageVersion, allowlist }) {
+export function auditBundle({ files, sizes, packageVersion, allowlist, providerHosts = PROVIDER_HOSTS }) {
   const problems = []
+  // 0.7.0: `reached` is exactly the built-in providers' hosts, in either direction.
+  const reached = reachedHosts(allowlist)
+  for (const host of reached.filter((host) => !providerHosts.includes(host)).sort()) {
+    problems.push(`plugin-allowlist.json's reached list names ${host}, which no built-in provider's address in src/assistant/ has`)
+  }
+  for (const host of providerHosts.filter((host) => !reached.includes(host)).sort()) {
+    problems.push(`a built-in provider's address in src/assistant/ has ${host}, which plugin-allowlist.json's reached list doesn't name`)
+  }
   const names = Object.keys(files).sort()
   if (names.join() !== [...FILES].sort().join()) {
     problems.push(`dist-plugin/ must hold exactly ${FILES.join(', ')}; it holds ${names.join(', ') || 'nothing'}`)
@@ -85,8 +109,15 @@ export function auditBundle({ files, sizes, packageVersion, allowlist }) {
     if (name === 'manifest.json') continue
     const counted = allowedText.reduce((rest, allowed) => rest.replaceAll(allowed, ''), text)
     for (const [needle, why] of FORBIDDEN) {
-      const count = counted.split(needle).length - 1
-      if (count > 0) problems.push(`${name}: ${count} × "${needle}" (${why})`)
+      if (typeof needle === 'string') {
+        const count = counted.split(needle).length - 1
+        if (count > 0) problems.push(`${name}: ${count} × "${needle}" (${why})`)
+        continue
+      }
+      // Each spelling found, as the file writes it.
+      const found = new Map()
+      for (const [spelling] of counted.matchAll(needle)) found.set(spelling, (found.get(spelling) ?? 0) + 1)
+      for (const [spelling, count] of found) problems.push(`${name}: ${count} × "${spelling}" (${why})`)
     }
     for (const match of text.matchAll(CREATE_ELEMENT)) {
       const near = text.slice(Math.max(0, match.index - MARK_WINDOW), match.index + MARK_WINDOW)
@@ -95,9 +126,16 @@ export function auditBundle({ files, sizes, packageVersion, allowlist }) {
         problems.push(`${name}: creates a <${match[1]}> element outside the known library sites, at ${match.index}`)
       }
     }
+    // 0.7.0: only the provider's constant names a reached host's address, so a second
+    // `https://` to it is a request the constant doesn't make.
+    for (const host of reached) {
+      const count = [...text.matchAll(new RegExp(`https?://${escape(host)}(?![a-z0-9.-])`, 'gi'))].length
+      if (count > 1) problems.push(`${name}: names https://${host} ${count} times; only its provider's constant may name it, once`)
+    }
     const hosts = new Set([...text.matchAll(URL)].map((match) => match[1].toLowerCase()))
     for (const host of [...hosts].sort()) {
-      if (!Object.hasOwn(allowlist.hosts, host)) problems.push(`${name}: names https://${host}, which isn't in the allowlist`)
+      // `reached` (0.7.0): the built-in providers' hosts, which the Math assistant reaches on a press.
+      if (!Object.hasOwn(allowlist.hosts, host) && !Object.hasOwn(allowlist.reached ?? {}, host)) problems.push(`${name}: names https://${host}, which isn't in the allowlist`)
     }
   }
   return problems
@@ -133,7 +171,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     for (const problem of problems) console.error(`  - ${problem}`)
     process.exit(1)
   }
-  console.log(
-    'Bundle audit passed: three files, each under 5,000,000 bytes and within its budget, nothing reaching the network.',
-  )
+  const reached = `The only hosts reached are ${new Intl.ListFormat('en').format(PROVIDER_HOSTS)}, the Math assistant's built-in providers, on a press; every other host is named, never reached.`
+  console.log('Bundle audit passed: three files, each under 5,000,000 bytes and within its budget. ' + reached)
 }

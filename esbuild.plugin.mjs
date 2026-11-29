@@ -8,9 +8,10 @@
 // - Fonts are `data:` URLs: KaTeX's through its CSS (woff2 only), Excalidraw's
 //   by rewriting the `./fonts/…` strings it resolves at run time.
 // - Trims: Mermaid to Excalidraw, the code editor of its dialog (CodeMirror),
-//   the non-English locales, font subsetting and math.js's help texts are
-//   stubbed; Xiaolai's paths become `local:`, so CJK text uses system fonts;
-//   four KaTeX font families are dropped (`src/overlay/katexFonts.ts`).
+//   the locales but English and Brazilian Portuguese (☰ → Language, 0.5.0),
+//   font subsetting and math.js's help texts are stubbed; Xiaolai's paths
+//   become `local:`, so CJK text uses system fonts; four KaTeX font families
+//   are dropped (`src/overlay/katexFonts.ts`).
 // - Network and storage: the `esm.sh` fallback, excalidraw.com's service URLs
 //   and its Firebase config (`AIza…`) are blanked, and every `localStorage`
 //   read and write in Excalidraw's packages is taken out.
@@ -24,7 +25,8 @@ import { build } from 'esbuild'
 import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { GUIDE_QUERY, guideModule } from './src/guide/markdown.ts'
+import { featureDefines } from './featureSwitches.ts'
+import { GUIDE_QUERY, GUIDE_TEXT_QUERY, guideModule, guideTextModule } from './src/guide/markdown.ts'
 import { neutralise } from './scripts/neutralise.mjs'
 import { trimKatexCss } from './src/overlay/katexFonts.ts'
 
@@ -41,6 +43,9 @@ const pkg = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
 const HELP_TEXTS = /[\\/]expression[\\/]embeddedDocs[\\/]embeddedDocs\.js$/
 const NO_HELP_TEXTS = join(root, 'src/math/noHelpTexts.ts')
 
+/** The Excalidraw locales the plugin keeps: the two ☰ → Language offers (`src/canvas/language.ts`). */
+const KEPT_LOCALES = ['en', 'pt-BR']
+
 /**
  * A path inside the production build of one of Excalidraw's packages. From
  * the canary its code is in several (`excalidraw`, `common`, `element`,
@@ -56,7 +61,7 @@ const inExcalidraw = (path) => /\/@excalidraw\/[^/]+\/dist\/prod\//.test(path.re
 const TALLY = {
   'Mermaid to Excalidraw': 0,
   "the Mermaid dialog's code editor (CodeMirror)": 0,
-  'the non-English locales': 0,
+  "the locales ☰ → Language doesn't offer": 0,
   'font subsetting': 0,
   "math.js's help texts": 0,
   'localStorage reads': 0,
@@ -64,6 +69,9 @@ const TALLY = {
   'the esm.sh font fallback': 0,
   "excalidraw.com's environment values": 0,
 }
+
+/** The kept locales the build met: one missing means Excalidraw renamed or moved it. */
+const localesKept = new Set()
 
 /** The plugin-only trims, as one esbuild plugin. */
 const trims = {
@@ -83,10 +91,16 @@ const trims = {
       TALLY["the Mermaid dialog's code editor (CodeMirror)"]++
       return { path: args.path, namespace: 'trimmed-editor' }
     })
-    // The non-English locales: the plugin sets no language, so English (bundled) is all it reads.
+    // The locales ☰ → Language doesn't offer (section 12a, Trims): English is
+    // bundled, and Brazilian Portuguese folds in, so choosing it makes no request.
     b.onResolve({ filter: /^\.\/locales\/[^/]+\.js$/ }, (args) => {
-      if (!inExcalidraw(args.importer) || args.path.startsWith('./locales/en-')) return undefined
-      TALLY['the non-English locales']++
+      if (!inExcalidraw(args.importer)) return undefined
+      const kept = KEPT_LOCALES.find((locale) => args.path.startsWith(`./locales/${locale}-`))
+      if (kept) {
+        localesKept.add(kept)
+        return undefined
+      }
+      TALLY["the locales ☰ → Language doesn't offer"]++
       return { path: args.path, namespace: 'trimmed-locale' }
     })
     // Font subsetting: only Excalidraw's own image export embeds fonts with it.
@@ -150,6 +164,16 @@ const mathGuide = {
       loader: 'js',
       watchFiles: [args.path],
     }))
+    // `?text`: the guide's own text, for the Math assistant's model (section 14, 0.7.0).
+    b.onResolve({ filter: /\.md\?text$/ }, (args) => ({
+      path: resolve(args.resolveDir, args.path.slice(0, -GUIDE_TEXT_QUERY.length)),
+      namespace: 'math-guide-text',
+    }))
+    b.onLoad({ filter: /.*/, namespace: 'math-guide-text' }, async (args) => ({
+      contents: guideTextModule(await readFile(args.path, 'utf8')),
+      loader: 'js',
+      watchFiles: [args.path],
+    }))
   },
 }
 
@@ -177,6 +201,7 @@ export async function buildPlugin({ outDir = out, log = console.log } = {}) {
   await rm(outDir, { recursive: true, force: true })
   await mkdir(outDir, { recursive: true })
   for (const name of Object.keys(TALLY)) TALLY[name] = 0
+  localesKept.clear()
   const result = await build({
     absWorkingDir: root,
     entryPoints: ['plugin/main.ts'],
@@ -202,6 +227,8 @@ export async function buildPlugin({ outDir = out, log = console.log } = {}) {
       __BUILD_STAMP__: JSON.stringify(pkg.version),
       // Section 4, Unexpected failures: Copy details names the version.
       __APP_VERSION__: JSON.stringify(pkg.version),
+      // Section 12a, Releases: every plugin build is a release build, so an unfinished feature is off (#413).
+      ...featureDefines(process.env, true),
     },
     plugins: [mathGuide, trims],
     metafile: true,
@@ -214,6 +241,9 @@ export async function buildPlugin({ outDir = out, log = console.log } = {}) {
       `The plugin build found nothing to trim or rewrite for: ${missed.join('; ')}. ` +
         "Excalidraw's or math.js's text has moved; redo the rule against it (esbuild.plugin.mjs).",
     )
+  }
+  for (const locale of KEPT_LOCALES.filter((locale) => locale !== 'en' && !localesKept.has(locale))) {
+    throw new Error(`Excalidraw's ${locale} locale wasn't found: ☰ → Language would show English (section 12a, Trims)`)
   }
 
   const mainPath = join(outDir, 'main.js')

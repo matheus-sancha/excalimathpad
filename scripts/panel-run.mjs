@@ -7,8 +7,9 @@
 // - At 1536, 1280 and 1000 px the panel is 320 px, opens at launch docked
 //   beside the sheet, and an edit shows Format and puts the tab back; at
 //   880 px it stays closed at launch and on an edit, and floats when Math
-//   settings opens it. Its tabs are six icons of 32 px, the shown tab's name a
-//   heading over its content.
+//   settings opens it. Its tabs are icons (the Math assistant's last, 0.7.0; Formulas after
+//   Constants when the build has the library, section 8a, #413) of about 29.9 px, or 26.2 px
+//   with eight, the shown tab's name a heading over its content.
 // - A drag of the left edge moves the width with the pointer between 280 and
 //   480 px, with a line open and half typed: the line stays open, nothing is
 //   asked to be saved, no undo step is added and the file never holds the
@@ -21,6 +22,13 @@
 //   web it survives a reload (`localStorage`).
 // - At 280 px every tab's content is usable: no control is cut by the panel's
 //   edge and nothing scrolls sideways (section 17's check for M4e).
+// - The Formulas tab (section 8a, The Formulas tab, #373), in a build with the library on
+//   (EXCALIMATHPAD_FORMULA_LIBRARY=on; a release build has none, #413), at 280 and 320 px
+//   and in Português at 280 px: its groups folded at first, Section
+//   properties opened and its Rectangle row opened, A_r, I_r and W_r typeset
+//   one per row, then the inputs, the source and Place on sheet dimmed; and a
+//   formula far wider than its row scrolls sideways in its own box, at full
+//   size, with the row's other content still.
 // - The Format tab's sample (section 4, Format tab, M4e, #199), at 320 and at
 //   280 px: 13 px with 20 px rows in a box as wide as the panel; the `check`
 //   line on two rows, its result on the second with its rule; a line with two
@@ -45,9 +53,43 @@
 //   split table repeats its header; staggered side-by-side elements taller
 //   than a page are cut at the page's bottom; a rectangle taller than a page
 //   doesn't hold back a break, and a heading beside the lines does.
+// - A rename from a Variables row (section 4, Renaming a name, 0.5.0, #261),
+//   on the pump sheet in six elements: the ✎ opens the form with the old name
+//   selected and its eight lines listed; `mu`, `plot` and `2x` are refused
+//   with Rename dimmed, `m` is allowed under its amber warning and says which
+//   results it would change; `rho_w` changes the eight lines in five elements
+//   with every result as it was, the toast, the flash and no scroll; one
+//   Ctrl+Z puts every line back and redo renames again. With an element
+//   nudged first, the rename is still one step and the nudge its own before
+//   it; with a line open and half typed, the line is its own step before it
+//   (section 17's checks for 0.5.0, with what a key in the field costs). At
+//   280 px the form fits the panel.
+// - The offer on a committed line (section 4, Renaming a name, 0.5.0, #262),
+//   on the same sheet with real keys: `rho` changed to `rho_w` and left with
+//   ↓ shows the card, "in 7 lines", beside its line; the next line is typed
+//   while it waits, and the count opens the list and keeps the line; Rename
+//   commits that line first, then changes the uses with every result the
+//   same; the Ctrl+Z steps come back the uses first; Keep writes nothing.
+//   With the element under the docked panel at its right, and on a 640 px
+//   editor, the card is under its line, clear of the open line, inside the
+//   visible area; on a 2560 px window it is beside its line (section 17).
+// - The Português pass (0.6.0, #293; section 8, Sheet panel, and section 14,
+//   0.6.0): the 280 px panel again with Português in data.json, every tab by
+//   its place, nothing cut and nothing scrolling sideways, each heading in
+//   Português; Settings → Custom's options whole in their selects (in English
+//   too, at 280 and 320 px: the system is named once, in Starts from); the
+//   Format tab's link with its arrow on its last word's line, as Add title ↑
+//   and as First line ↓ on the title; and a rule's note with its condition
+//   on one line. It presses by class, role and place, never by English text,
+//   and the run prints the time it adds.
+// - ☰ → Language on the web (section 8, Language, 0.5.0): English at first;
+//   Português shows at once with the menu still open, its texts fetched from
+//   the app's own address, remembered in `localStorage`, the sheet not dirty;
+//   it survives a reload, and English chosen again is remembered too.
 //
 // Run: `node scripts/panel-run.mjs` (`npm run test:panel`), after
-// `npm run build`. PANEL_RUN_SHOTS=<folder> keeps a screenshot of each step.
+// `npm run build`. PANEL_RUN_SHOTS=<folder> keeps a screenshot of each step;
+// PANEL_RUN_ONLY=<name> runs only the runs whose name starts with it.
 
 import { build } from 'esbuild'
 import { createServer } from 'node:http'
@@ -55,13 +97,42 @@ import { mkdir, readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { dirname, extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { featureOn } from '../featureSwitches.ts'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const dist = join(root, 'dist-plugin')
 const web = join(root, 'dist')
 const FILE = 'Calcs/panel.excalimathpad'
 const SHOTS = process.env.PANEL_RUN_SHOTS
-const TABS = ['Format', 'Symbols', 'Variables', 'Problems', 'Constants', 'Settings']
+const ONLY = process.env.PANEL_RUN_ONLY
+/**
+ * Whether the build holds the Formulas tab (section 8a). It is off in a release build until the
+ * library ships (`featureSwitches.ts`, #413); build and run with
+ * `EXCALIMATHPAD_FORMULA_LIBRARY=on` to check the tab itself. Off, the run checks it isn't there.
+ */
+const LIBRARY = featureOn('formulaLibrary', process.env, true)
+// The Math assistant, last, on a computer (section 8, Sheet panel); with the formula library,
+// Formulas after Constants (section 8a).
+const TABS = ['Format', 'Symbols', 'Variables', 'Problems', 'Constants', 'Formulas', 'Settings', 'Math assistant'].filter(
+  (name) => LIBRARY || name !== 'Formulas',
+)
+// The same tabs in Português, read to check, never pressed by (0.6.0).
+const TABS_PT = ['Formato', 'Símbolos', 'Variáveis', 'Problemas', 'Constantes', 'Fórmulas', 'Configurações', 'Assistente de cálculo'].filter(
+  (name) => LIBRARY || name !== 'Fórmulas',
+)
+const COUNT = ['six', 'seven', 'eight'][TABS.length - 6]
+/**
+ * A tab's width (section 8, Sheet panel; section 8a, The Formulas tab). With eight: about 26.2 px
+ * at 320 px and 21.1 px at 280 px, as measured on the prototype; 32 px, the most, at 480 px;
+ * floating at 320 px (no Keep sidebar open) 30.6 px, as measured in Chromium (#373). With seven
+ * (0.7.0): 29.9 px at 320 px and 24.1 px at 280 px; 32 px at 480 px and floating. With six (a
+ * release build before 0.7.0, #420): the 32 px most at 320 px, 28.1 px at 280 px.
+ */
+const TAB = {
+  6: { 320: 32, 280: 28.1, most: 32, floating: 32 },
+  7: { 320: 29.9, 280: 24.1, most: 32, floating: 32 },
+  8: { 320: 26.2, 280: 21.1, most: 32, floating: 30.6 },
+}[TABS.length]
 
 const fake = await build({
   absWorkingDir: root,
@@ -126,6 +197,82 @@ const READ = `
       undo: document.querySelector('[data-testid="button-undo"]')?.disabled ?? null,
       title: document.title,
     }
+  }
+  // The rename form and the sheet's lines (section 4, Renaming a name, 0.5.0).
+  window.__rename = () => {
+    const box = (element) => {
+      if (!element) return null
+      const { left, top, right, bottom, width, height } = element.getBoundingClientRect()
+      return { left, top, right, bottom, width, height }
+    }
+    const side = document.querySelector('.excalidraw .sidebar.sheet-sidebar')
+    const form = side?.querySelector('.sheet-rename')
+    const field = form?.querySelector('.sheet-rename__field')
+    const reason = form?.querySelector('.sheet-rename__reason')
+    const button = (name) => [...(form?.querySelectorAll('.sheet-rename__button') ?? [])].find((b) => b.textContent === name)
+    return {
+      panel: box(side),
+      form: box(form),
+      field: field ? { value: field.value, focused: document.activeElement === field, selected: field.value.slice(field.selectionStart, field.selectionEnd), box: box(field) } : null,
+      reason: reason ? { text: reason.textContent, warning: reason.classList.contains('is-warning'), color: getComputedStyle(reason).color } : null,
+      counts: [...(form?.querySelectorAll('.sheet-rename__count') ?? [])].map((p) => ({ text: p.textContent, color: getComputedStyle(p).color })),
+      listed: [...(form?.querySelectorAll('.sheet-rename__lines') ?? [])].map((list) => [...list.querySelectorAll('li')].map((li) => ({ where: li.querySelector('.sheet-rename__where').textContent, source: li.querySelector('.sheet-rename__source').textContent, marked: [...li.querySelectorAll('mark')].map((m) => m.textContent) }))),
+      rename: button('Rename') ? { disabled: button('Rename').disabled, box: box(button('Rename')) } : null,
+      cancel: box(button('Cancel')),
+      rows: [...(side?.querySelectorAll('.sheet-panel__rename') ?? [])].map((b) => b.getAttribute('aria-label')),
+      lines: [...document.querySelectorAll('[data-anchor-id] [data-line]')].map((row) => ({
+        id: row.closest('[data-anchor-id]').dataset.anchorId,
+        line: Number(row.dataset.line),
+        source: row.getAttribute('aria-label'),
+        result: [row.querySelector('.math-element__result')?.dataset.text ?? '', row.querySelector('table')?.textContent ?? '', row.querySelectorAll('svg path, svg circle').length].join('|'),
+        flash: row.classList.contains('is-flash'),
+      })),
+      boxes: Object.fromEntries([...document.querySelectorAll('[data-anchor-id]')].map((e) => [e.dataset.anchorId, box(e)])),
+      toast: document.querySelector('.Toast')?.textContent ?? null,
+      selection: document.querySelector('[data-math-selection]')?.dataset.mathSelection ?? null,
+      openLine: document.querySelector('.math-element__field')?.value ?? null,
+      focus: document.activeElement?.className ?? null,
+      undo: document.querySelector('[data-testid="button-undo"]')?.disabled ?? null,
+    }
+  }
+  // The rename's offer (section 4, The offer, on a committed line, 0.5.0): each card, and where the line field is.
+  window.__offer = () => {
+    const box = (element) => {
+      if (!element) return null
+      const { left, top, right, bottom, width, height } = element.getBoundingClientRect()
+      return { left, top, right, bottom, width, height }
+    }
+    const field = document.querySelector('.math-element__field')
+    return {
+      cards: [...document.querySelectorAll('.math-offer')].map((card) => ({
+        name: card.getAttribute('aria-label'),
+        line: card.dataset.offer,
+        text: card.querySelector('.math-offer__ask').textContent,
+        box: box(card),
+        listed: [...card.querySelectorAll('.math-offer__lines li')].map((li) => li.querySelector('.math-offer__where').textContent),
+        results: card.querySelector('.math-offer__results')?.textContent ?? null,
+        buttons: [...card.querySelectorAll('button')].map((b) => ({ name: b.textContent, focusable: b.tabIndex >= 0, box: box(b) })),
+      })),
+      // The fluid element's second line, where the runs change rho, and its body.
+      rho: box(document.querySelector('[data-anchor-id="calc"] [data-line="1"]')),
+      calc: box(document.querySelector('[data-anchor-id="calc"] .math-element__body')),
+      editor: box(document.querySelector('.excalidraw')),
+      panel: box(document.querySelector('.excalidraw .sidebar.sheet-sidebar')),
+      openLine: field?.value ?? null,
+      field: box(field),
+      caret: field?.selectionStart ?? null,
+      focused: document.activeElement === field && field !== null,
+      sources: [...document.querySelectorAll('[data-anchor-id] [data-line]')].map((row) => row.getAttribute('aria-label')),
+      results: [...document.querySelectorAll('[data-anchor-id] [data-line]')].map((row) => row.querySelector('.math-element__result')?.dataset.text ?? ''),
+      toast: document.querySelector('.Toast')?.textContent ?? null,
+    }
+  }
+  // What a key costs (section 17, 0.5.0): each key event to its next paint, and the tasks over 50 ms.
+  window.__timing = () => {
+    const seen = { events: [], long: [] }
+    new PerformanceObserver((list) => list.getEntries().forEach((e) => seen.events.push({ name: e.name, duration: e.duration }))).observe({ type: 'event', durationThreshold: 16 })
+    new PerformanceObserver((list) => list.getEntries().forEach((e) => seen.long.push(e.duration))).observe({ type: 'longtask' })
+    window.__timed = seen
   }
   // Every control of the shown tab that the panel's edge cuts, and every box that scrolls sideways.
   window.__cut = () => {
@@ -366,6 +513,32 @@ const CHART_SHEET = JSON.stringify({
   files: {},
   excalimathpad: { format: 2 },
 })
+// The pump sheet (section 15) in six elements, in reading order: by each element's top, then its left.
+const PUMP_ROWS = [...(await readFile(join(root, 'docs/acceptance/pump-sizing.md'), 'utf8')).matchAll(/^\| (c|\d+[a-z]?) \| `(.+?)` \|/gm)].map(([, id, source]) => ({ n: id === 'c' ? 0 : parseInt(id, 10), source }))
+const RENAME_ELEMENTS = [
+  { id: 'calc', title: 'Fluid and pipe', x: 40, y: 40, from: 0, to: 10 },
+  { id: 'fn', x: 40, y: 400, from: 11, to: 15 },
+  { id: 'duty', x: 520, y: 410, from: 16, to: 23 },
+  { id: 'curve', x: 40, y: 640, from: 24, to: 28 },
+  { id: 'curves', x: 520, y: 700, from: 29, to: 31 },
+  { id: 'suction', x: 40, y: 860, from: 32, to: 36 },
+]
+const RENAME_SHEET = JSON.stringify({
+  type: 'excalidraw',
+  version: 2,
+  elements: RENAME_ELEMENTS.map(({ id, title, x, y, from, to }) => ({
+    id,
+    type: 'rectangle',
+    x,
+    y,
+    width: 160,
+    height: 60,
+    customData: { kind: 'math', source: PUMP_ROWS.filter(({ n }) => n >= from && n <= to).map(({ source }) => source).join('\n'), ...(title ? { title } : {}) },
+  })),
+  appState: {},
+  files: {},
+  excalimathpad: { format: 2 },
+})
 const inside = (inner, outer) => !!inner && !!outer && inner.left >= outer.left - 0.5 && inner.right <= outer.right + 0.5 && inner.top >= outer.top - 0.5 && inner.bottom <= outer.bottom + 0.5
 
 const { chromium } = createRequire(import.meta.url)('playwright')
@@ -373,11 +546,93 @@ const browser = await chromium.launch()
 const manifest = JSON.parse(await readFile(join(dist, 'manifest.json'), 'utf8'))
 const results = []
 const errors = []
+const timings = []
 if (SHOTS) await mkdir(SHOTS, { recursive: true })
 const px = (n) => (n === null || n === undefined ? 'none' : Math.round(n * 10) / 10)
 
 /** A window of `width` px on `url`, and `act` with its checks. */
+/**
+ * The Formulas tab, shown (section 8a, The Formulas tab, #373): its seven groups folded at
+ * first; Section properties opened and its Rectangle row opened, every result's formula typeset
+ * one per row in the entry's order, then the inputs, the source and Place on sheet, dimmed until
+ * placing is built, all inside the panel; then a formula far wider than its row (Rectangle's
+ * own are short, so I_r's is set eight times over in its box) scrolls sideways under a real
+ * wheel, in its own box, at full size and on one line, with the row's other content still.
+ */
+async function formulasTab(tab, row, least, language) {
+  const at = `Formulas (${least} px${language === 'en' ? '' : `, ${language}`})`
+  const folded = await tab.evaluate(() => [...document.querySelectorAll('.sheet-sidebar .sheet-formulas__header')].map((h) => h.getAttribute('aria-expanded')))
+  row(`${at}: the seven groups, folded when the tab first opens`, folded.length === 7 && folded.every((open) => open === 'false'), folded.join(', '))
+  await tab.click('.sheet-sidebar .sheet-formulas__header >> nth=0')
+  await tab.click('.sheet-sidebar .sheet-formulas__row >> nth=0')
+  await tab.waitForSelector('.sheet-sidebar .sheet-formulas__opened .katex')
+  const opened = await tab.evaluate(() => {
+    const box = (e) => e && e.getBoundingClientRect()
+    const panel = box(document.querySelector('.excalidraw .sidebar.sheet-sidebar'))
+    const open = document.querySelector('.sheet-sidebar .sheet-formulas__opened')
+    const formulas = [...open.querySelectorAll('.sheet-formulas__formula')]
+    const place = open.querySelector('.sheet-formulas__place')
+    const within = (e) => { const r = box(e); return r.left >= panel.left - 0.5 && r.right <= panel.right + 0.5 }
+    return {
+      name: document.querySelector('.sheet-sidebar .sheet-formulas__row[aria-expanded="true"] .sheet-formulas__name')?.textContent,
+      parts: [...open.children].map((child) => child.className.split(' ')[0].replace('sheet-formulas__', '')),
+      names: formulas.map((f) => f.dataset.name),
+      typeset: formulas.every((f) => f.querySelector('.katex')),
+      rows: formulas.every((f, i) => i === 0 || box(f).top >= box(formulas[i - 1]).bottom - 0.5),
+      whole: formulas.every((f) => f.scrollWidth <= f.clientWidth + 1),
+      inside: [open, ...open.children].every(within),
+      place: { dimmed: place.getAttribute('aria-disabled') === 'true', focusable: place.tabIndex >= 0, text: place.textContent },
+    }
+  })
+  const words = language === 'en' ? ['Rectangle', 'Place on sheet'] : ['Retângulo', 'Colocar na folha']
+  row(
+    `${at}: Rectangle opened shows A_r, I_r and W_r typeset one per row, then the inputs, the source and Place on sheet, dimmed, inside the panel`,
+    opened.name === words[0] && opened.parts.join() === 'formula,formula,formula,meta,meta,place' && opened.names.join() === 'A_r,I_r,W_r' && opened.typeset && opened.rows && opened.whole && opened.inside && opened.place.dimmed && !opened.place.focusable && opened.place.text === words[1],
+    `${opened.name}: ${opened.parts.join(' ')}; ${opened.names.join(', ')}; Place on sheet ${opened.place.dimmed ? 'dimmed' : 'live'}`,
+  )
+  const still = () => tab.evaluate(() => {
+    const open = document.querySelector('.sheet-sidebar .sheet-formulas__opened')
+    const formula = open.querySelector('[data-name="I_r"]')
+    const others = [document.querySelector('.sheet-sidebar .sheet-formulas__row[aria-expanded="true"]'), ...open.children].filter((e) => e !== formula)
+    const copies = [...formula.querySelectorAll('.katex')]
+    const r = formula.getBoundingClientRect()
+    return {
+      box: { left: r.left, top: r.top, width: r.width, height: r.height },
+      scrollLeft: formula.scrollLeft,
+      scrolls: formula.scrollWidth > formula.clientWidth + 100,
+      lines: new Set(copies.map((k) => Math.round(k.getBoundingClientRect().top))).size,
+      size: copies.map((k) => getComputedStyle(k).fontSize),
+      height: Math.round(copies[0].getBoundingClientRect().height * 10) / 10,
+      others: others.map((e) => `${Math.round(e.getBoundingClientRect().left)},${Math.round(e.getBoundingClientRect().top)}`).join(' '),
+      sideways: [open, document.querySelector('.excalidraw .sidebar.sheet-sidebar')].map((e) => e.scrollLeft),
+    }
+  })
+  const before = await still()
+  await tab.evaluate(() => {
+    const formula = document.querySelector('.sheet-sidebar .sheet-formulas__opened [data-name="I_r"]')
+    formula.dataset.saved = formula.innerHTML
+    formula.innerHTML = formula.innerHTML.repeat(8)
+  })
+  const wide = await still()
+  await tab.mouse.move(wide.box.left + wide.box.width / 2, wide.box.top + wide.box.height / 2)
+  await tab.mouse.wheel(160, 0)
+  await tab.waitForTimeout(200)
+  const scrolled = await still()
+  await tab.evaluate(() => {
+    const formula = document.querySelector('.sheet-sidebar .sheet-formulas__opened [data-name="I_r"]')
+    formula.innerHTML = formula.dataset.saved
+    delete formula.dataset.saved
+    formula.scrollLeft = 0
+  })
+  row(
+    `${at}: a formula wider than its row scrolls sideways in its own box, at full size and on one line, the rest of the row still`,
+    wide.scrolls && scrolled.scrollLeft > 50 && wide.lines === 1 && wide.size.every((size) => size === before.size[0]) && wide.height === before.height && wide.box.width === before.box.width && scrolled.others === before.others && wide.others === before.others && scrolled.sideways.every((x) => x === 0),
+    `scrolled ${px(scrolled.scrollLeft)} px; ${wide.lines} line; ${wide.size[0]}, ${wide.height} px tall (was ${before.height}); others ${scrolled.others === before.others ? 'still' : `moved: ${before.others} → ${scrolled.others}`}`,
+  )
+}
+
 async function run(where, width, act, { data = null, url = '/', height = 800 } = {}) {
+  if (ONLY && !where.startsWith(ONLY)) return
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 })
   // The web app asks Excalidraw's CDN for its canvas fonts: nothing leaves this machine.
   await context.route((to) => !to.href.startsWith(origin), (route) => route.abort())
@@ -428,6 +683,7 @@ async function run(where, width, act, { data = null, url = '/', height = 800 } =
     saves: () => tab.evaluate(() => window.__saves()),
     dataJson: () => tab.evaluate(() => window.__plugin.dataJson),
   }
+  const began = Date.now()
   try {
     await act(tools)
   } catch (error) {
@@ -435,6 +691,7 @@ async function run(where, width, act, { data = null, url = '/', height = 800 } =
     if (SHOTS) await tab.screenshot({ path: join(SHOTS, `${where}-stopped.png`.replaceAll(' ', '-')) }).catch(() => {})
   } finally {
     await context.close()
+    timings.push({ where, ms: Date.now() - began })
   }
 }
 
@@ -449,12 +706,12 @@ try {
         row('the panel opens at launch, docked beside the sheet', docked(s) && s.tab === 'Variables', `panel ${s.panel ? px(s.panel.width) : 'closed'} px, UI layer ${px(s.layer.width)} of ${px(s.editor.width)}, dock button ${s.dock}`)
         row('the panel itself is 8 px narrower, at the editor’s right edge', s.panel && Math.abs(s.panel.width - 312) < 0.5 && Math.abs(s.panel.right - s.editor.right) < 0.5, s.panel && `${px(s.panel.width)} px`)
         row(
-          'the six tabs are icons of 32 px with no name shown',
-          s.tabs.length === 6 && s.tabs.every((t, i) => t.title === TABS[i] && t.name === TABS[i] && Math.abs(t.box.width - 32) < 0.5 && t.label.width <= 1 && t.icon.left >= t.box.left && t.icon.right <= t.box.right),
+          `the ${COUNT} tabs are icons of about ${TAB[320]} px with no name shown, ${LIBRARY ? 'Formulas after Constants' : 'no Formulas tab (its switch is off in a release build)'}, the Math assistant last`,
+          s.tabs.length === TABS.length && s.tabs.every((t, i) => t.title === TABS[i] && t.name === TABS[i] && Math.abs(t.box.width - TAB[320]) < 0.5 && t.label.width <= 1 && t.icon.left >= t.box.left && t.icon.right <= t.box.right),
           s.tabs.map((t) => `${t.title} ${px(t.box.width)}`).join(', '),
         )
         row('the shown tab’s name is a heading over its content', s.headings.join() === 'Variables' && s.heading.left >= s.panel.left && s.heading.right <= s.panel.right, s.headings.join())
-        row('Close stays in the header, inside the panel', s.close && s.close.right <= s.panel.right && s.close.left > s.tabs[5].box.right - 0.5, s.close && `Close ${px(s.close.left)}–${px(s.close.right)}, panel to ${px(s.panel.right)}`)
+        row('Close stays in the header, inside the panel', s.close && s.close.right <= s.panel.right && s.close.left > s.tabs.at(-1).box.right - 0.5, s.close && `Close ${px(s.close.left)}–${px(s.close.right)}, panel to ${px(s.panel.right)}`)
         await edit()
         s = await read('edit')
         row('an edit shows Format', s.field?.focused && s.tab === 'Format' && s.headings.join() === 'Format' && docked(s), `tab ${s.tab}`)
@@ -470,7 +727,8 @@ try {
         await mathSettings()
         s = await read('asked')
         row('Math settings opens it floating over the sheet', floating(s) && Math.abs(s.panel.width - 312) < 0.5, `panel ${s.panel ? px(s.panel.width) : 'closed'} px, UI layer ${px(s.layer.width)} of ${px(s.editor.width)}, dock button ${s.dock}`)
-        row('floating, its tabs and Close fit it too', s.close && s.close.right <= s.panel.right && s.tabs.every((t) => Math.abs(t.box.width - 32) < 0.5))
+        // Floating, the header has no Keep sidebar open, so the tabs are wider than docked.
+        row(`floating, its ${COUNT} tabs (${TAB.floating} px: no Keep sidebar open) and Close fit it too`, s.close && s.close.right <= s.panel.right && s.tabs.length === TABS.length && s.tabs.every((t) => Math.abs(t.box.width - TAB.floating) < 0.5), s.tabs.map((t) => px(t.box.width)).join(', '))
         // With the panel open, an edit from it (Format's Edit) switches it to Format.
         await tab.click('.sheet-sidebar .sheet-tab[title="Format"]')
         await tab.click('.sheet-sidebar [aria-label="Edit (Enter)"]')
@@ -509,7 +767,7 @@ try {
     await drag(700)
     s = await read('widest')
     row('480 px is the most', s.variable === 480 && Math.abs(s.panel.width - 472) < 0.5, `--right-sidebar-width ${s.variable}`)
-    row('at 480 px the tabs are still 32 px', s.tabs.every((t) => Math.abs(t.box.width - 32) < 0.5), s.tabs.map((t) => px(t.box.width)).join(', '))
+    row(`at 480 px the ${COUNT} tabs are 32 px`, s.tabs.length === TABS.length && s.tabs.every((t) => Math.abs(t.box.width - TAB.most) < 0.5), s.tabs.map((t) => px(t.box.width)).join(', '))
     await drag(100)
     s = await read('narrowest')
     row('280 px is the least', s.variable === 280 && Math.abs(s.panel.width - 272) < 0.5, `--right-sidebar-width ${s.variable}`)
@@ -592,24 +850,27 @@ try {
     row('where it docks, an edit opens it on Format', s.field?.focused && s.tab === 'Format' && docked(s), `tab ${s.tab}`)
   })
 
-  // The least width (section 17, M4e): every tab's content usable at 280 px.
-  for (const least of [280, 320]) {
-    await run(`${least} px panel`, 1280, async ({ tab, row, read, start, edit }) => {
-      await start({ sheetPanelWidth: least })
+  // The least width (section 17, M4e): every tab's content usable at 280 px;
+  // from 0.6.0 again in Português (#293), each tab and control found by its place or class.
+  // At 320 px in Português too (the formula library, #373): the tabs in both languages at both widths.
+  for (const [least, language] of [[280, 'en'], [320, 'en'], [280, 'pt-BR'], [320, 'pt-BR']]) {
+    const names = language === 'pt-BR' ? TABS_PT : TABS
+    await run(`${least} px panel${language === 'en' ? '' : ` ${language}`}`, 1280, async ({ tab, row, read, start, edit }) => {
+      await start({ sheetPanelWidth: least, ...(language === 'en' ? {} : { language }) })
       await edit()
       // A rule, its controls open, and a condition longer than its field.
-      await tab.locator('.sheet-sidebar [aria-label="+ Add rule"]').scrollIntoViewIfNeeded()
-      await tab.click('.sheet-sidebar [aria-label="+ Add rule"]')
+      await tab.locator('.sheet-sidebar .sheet-rules__add').scrollIntoViewIfNeeded()
+      await tab.click('.sheet-sidebar .sheet-rules__add')
       await tab.keyboard.type('> v_max and v < 1000000 m/s and v > 0 m/s')
       let s = await read('format')
-      const size = least === 280 ? 28 : 32
+      const size = TAB[least]
       row(`the panel opens at ${least} px`, s.variable === least && Math.abs(s.panel.width - (least - 8)) < 0.5, `--right-sidebar-width ${s.variable}`)
       row(
-        `the tabs are ${least === 280 ? 'about 28' : '32'} px, their icons whole`,
-        s.tabs.length === 6 && s.tabs.every((t) => Math.abs(t.box.width - size) <= 1 && t.icon.left >= t.box.left - 0.5 && t.icon.right <= t.box.right + 0.5 && t.icon.width >= 17),
+        `the ${COUNT} tabs are about ${size} px, their icons whole`,
+        s.tabs.length === TABS.length && s.tabs.every((t) => Math.abs(t.box.width - size) <= 1 && t.icon.left >= t.box.left - 0.5 && t.icon.right <= t.box.right + 0.5 && t.icon.width >= 17),
         s.tabs.map((t) => px(t.box.width)).join(', '),
       )
-      row('Keep sidebar open and Close stay in the header, inside the panel', s.dock && s.close.right <= s.panel.right && s.close.left >= s.tabs[5].box.right - 0.5, `Close ${px(s.close.left)}–${px(s.close.right)}, panel to ${px(s.panel.right)}`)
+      row('Keep sidebar open and Close stay in the header, inside the panel', s.dock && s.close.right <= s.panel.right && s.close.left >= s.tabs.at(-1).box.right - 0.5, `Close ${px(s.close.left)}–${px(s.close.right)}, panel to ${px(s.panel.right)}`)
       const format = await tab.evaluate(() => {
         const field = document.querySelector('.sheet-rules__field')
         const panel = document.querySelector('.excalidraw .sidebar.sheet-sidebar').getBoundingClientRect()
@@ -619,14 +880,16 @@ try {
         return { inside: box.left >= panel.left && box.right <= panel.right, width: box.width, scrolls: field.scrollWidth > field.clientWidth, focused: document.activeElement === field, wrapped: rows.filter((n) => n > 1).length, rows: rows.length }
       })
       row('a rule’s condition field is inside the panel, and a long condition scrolls inside it', format.inside && format.scrolls && format.focused && format.width >= 120, `field ${px(format.width)} px wide; ${format.wrapped} of ${format.rows} rows wrap`)
-      for (const name of TABS) {
-        await tab.click(`.sheet-sidebar .sheet-tab[title="${name}"]`)
-        if (name === 'Settings') {
+      for (const [index, name] of names.entries()) {
+        await tab.click(`.sheet-sidebar .sheet-tab >> nth=${index}`)
+        // The Formulas tab (section 8a): a group and its Rectangle row opened, then a formula too wide for its row.
+        if (TABS[index] === 'Formulas') await formulasTab(tab, row, least, language)
+        if (TABS[index] === 'Settings') {
           // Custom shows the kind → unit table, the widest thing in Settings.
-          await tab.locator('.sheet-sidebar select').first().selectOption({ label: 'Custom' })
+          await tab.locator('.sheet-sidebar select').first().selectOption('custom')
           // The Page row (section 11, M5): its longest choices, whole in their boxes.
-          await tab.locator('.sheet-sidebar select[aria-label="Paper size"]').selectOption('Letter')
-          await tab.locator('.sheet-sidebar select[aria-label="Orientation"]').selectOption('landscape')
+          await tab.locator('.sheet-sidebar .sheet-settings__page select').first().selectOption('Letter')
+          await tab.locator('.sheet-sidebar .sheet-settings__page select').nth(1).selectOption('landscape')
           const fit = await tab.evaluate(() => {
             const measure = document.createElement('canvas').getContext('2d')
             return [...document.querySelectorAll('.sheet-sidebar .sheet-settings__page select')].map((select) => {
@@ -642,7 +905,26 @@ try {
             fit.length === 2 && fit.every((f) => f.inside && f.width >= f.text + 36),
             fit.map((f) => `${f.label} ${px(f.width)} px for ${px(f.text)} px of text`).join(', '),
           )
+          // Custom's options (0.6.0, section 5, Unit systems): each kind's units only, whole in its select.
+          const kinds = await tab.evaluate(() => {
+            const measure = document.createElement('canvas').getContext('2d')
+            const panel = document.querySelector('.excalidraw .sidebar.sheet-sidebar').getBoundingClientRect()
+            return [...document.querySelectorAll('.sheet-sidebar .sheet-settings__kinds select')].map((select) => {
+              measure.font = getComputedStyle(select).font
+              const box = select.getBoundingClientRect()
+              const option = select.options[0].textContent
+              return { option, text: measure.measureText(option).width, width: select.clientWidth, inside: box.left >= panel.left && box.right <= panel.right }
+            })
+          })
+          const cut = kinds.filter((k) => !k.inside || k.width < k.text + 36)
+          row(
+            'Custom: every kind’s default option shows its units only, whole in its select',
+            kinds.length === 18 && cut.length === 0 && kinds.every((k) => !/:/.test(k.option)),
+            cut.length ? cut.map((k) => `${k.option} ${px(k.text)} px in ${k.width} px`).join(', ') : `${kinds.length} selects, the narrowest ${Math.min(...kinds.map((k) => k.width))} px`,
+          )
         }
+        // The Math assistant's setup card (0.7.0) with its longest choice: a typed address, its field shown too.
+        if (TABS[index] === 'Math assistant') await tab.locator('.sheet-sidebar .assistant-card select').first().selectOption('other')
         s = await read(name)
         const cut = await tab.evaluate(() => window.__cut())
         row(
@@ -651,6 +933,53 @@ try {
           `${cut.controls} controls${cut.cut.length ? `; cut: ${cut.cut.join(' | ')}` : ''}${cut.sideways.length ? `; scrolls: ${cut.sideways.join(' | ')}` : ''}`,
         )
       }
+      if (language === 'en' || least !== 280) return
+      // The Format tab's link row and a rule's note (section 8, Longer text wraps), in Português at 280 px.
+      await tab.click('.sheet-sidebar .sheet-tab >> nth=0')
+      // The rule's condition, shorter, so the note can hold it on one line: `v > 3 m/s`, true.
+      const condition = tab.locator('.sheet-sidebar .sheet-rules__field').first()
+      await condition.click()
+      await tab.keyboard.press('ControlOrMeta+a')
+      await tab.keyboard.type('v > 3 m/s')
+      await tab.keyboard.press('Enter')
+      await tab.waitForTimeout(500)
+      const fits = () =>
+        tab.evaluate(() => {
+          const panel = document.querySelector('.excalidraw .sidebar.sheet-sidebar').getBoundingClientRect()
+          const button = document.querySelector('.sheet-sidebar .sheet-format__link')
+          const text = button.firstChild
+          const rectOf = (from, to) => {
+            const range = document.createRange()
+            range.setStart(text, from)
+            range.setEnd(text, to)
+            return range.getBoundingClientRect()
+          }
+          const value = text.textContent
+          const link = button.getBoundingClientRect()
+          const p = document.querySelector('.sheet-sidebar .sheet-format__override')
+          const whole = p?.querySelector('.sheet-panel__whole')
+          const lineHeight = p ? parseFloat(getComputedStyle(p).lineHeight) || parseFloat(getComputedStyle(p).fontSize) * 1.3 : 0
+          return {
+            link: value,
+            together: Math.abs(rectOf(value.length - 1, value.length).top - rectOf(value.length - 3, value.length - 2).top) < 2,
+            linkInside: link.left >= panel.left - 0.5 && link.right <= panel.right + 0.5,
+            note: p?.textContent ?? null,
+            noteLines: whole ? Math.round(whole.getBoundingClientRect().height / lineHeight) : 0,
+            noteInside: whole ? whole.getBoundingClientRect().right <= panel.right + 0.5 : false,
+          }
+        })
+      let f = await fits()
+      row('the link keeps its arrow with its last word: Adicionar título ↑', f.link === 'Adicionar título\u00a0↑' && f.together && f.linkInside, f.link)
+      row(
+        'a rule’s note keeps its condition on one line: … enquanto v > 3 m/s.',
+        /^Uma regra define .+ enquanto v > 3 m\/s\.$/.test(f.note ?? '') && f.noteLines === 1 && f.noteInside,
+        `${f.note} (${f.noteLines} line)`,
+      )
+      // The link moves the edit to the title, whose link is First line ↓.
+      await tab.click('.sheet-sidebar .sheet-format__link')
+      await tab.waitForTimeout(500)
+      f = await fits()
+      row('on the title, the link keeps its arrow too: Primeira linha ↓', f.link === 'Primeira linha\u00a0↓' && f.together && f.linkInside, f.link)
     }, { data: null })
   }
 
@@ -929,6 +1258,269 @@ try {
     )
   }, { data: null, height: 1700 })
 
+  // A rename from a Variables row (section 4, Renaming a name, 0.5.0, #261), on the pump sheet.
+  await run('rename', 1280, async ({ tab, row, start }) => {
+    await start(null, RENAME_SHEET)
+    await tab.waitForFunction(() => document.querySelectorAll('.math-element__plot-chart > svg').length === 1, null, { timeout: 60_000 })
+    await tab.waitForTimeout(500)
+    const shot = async (name) => SHOTS && (await tab.screenshot({ path: join(SHOTS, `rename-${name}.png`) }))
+    const read = async (name, wait = 350) => {
+      await tab.waitForTimeout(wait)
+      if (name) await shot(name)
+      return tab.evaluate(() => window.__rename())
+    }
+    const pencil = (name) => tab.locator(`.sheet-sidebar [aria-label="Rename ${name}"]`).first()
+    const retype = async (text) => {
+      await tab.keyboard.press('Control+A')
+      await tab.keyboard.type(text, { delay: 120 })
+    }
+    const sources = (s) => s.lines.map((l) => l.source)
+    const results = (s) => s.lines.map((l) => l.result)
+    const holding = (s, name) => s.lines.filter((l) => new RegExp(`(^|[^\\w])${name}(?![\\w])`).test(l.source.split('#')[0]))
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+    // Where each element is: a renamed line can change a box's size, never its place.
+    const places = (s) => Object.entries(s.boxes).map(([id, box]) => [id, px(box.left), px(box.top)])
+
+    const before = await read('launch')
+    row('the pump sheet is up in six elements, each row of Variables ending in a ✎', Object.keys(before.boxes).length === 6 && before.rows.includes('Rename rho') && before.rows.includes('Rename Hs') && before.rows.length >= 30, `${before.rows.length} rows`)
+    await pencil('rho').click()
+    let s = await read('form')
+    row('the ✎ opens the form under its row, inside the panel, and doesn’t jump', s.form && inside(s.form, s.panel) && s.selection === null && !s.lines.some((l) => l.flash) && same(s.boxes, before.boxes), s.form && `form ${px(s.form.left)}–${px(s.form.right)}, panel ${px(s.panel.left)}–${px(s.panel.right)}`)
+    row('its field has the keyboard, the old name in it, selected', s.field?.focused && s.field.value === 'rho' && s.field.selected === 'rho')
+    const listed = s.listed[0] ?? []
+    row(
+      'it lists the eight lines it changes, by element, the name marked',
+      s.counts[0]?.text === 'Changes 8 lines:' && listed.length === 8 && listed[0].where === 'Fluid and pipe, line 2' && listed[0].source === 'rho = 998.2 kg/m^3' && listed.every((l) => l.marked.length >= 1 && l.marked.every((m) => m === 'rho')) && new Set(listed.map((l) => l.where.split(',')[0])).size === 5,
+      listed.map((l) => l.where).join(' | '),
+    )
+    row('the old name dims Rename and says nothing', s.rename?.disabled && s.reason === null)
+
+    // What a key in the field costs (section 17, 0.5.0): the engine runs twice for each.
+    await tab.evaluate(() => window.__timing())
+    await retype('rho_w')
+    s = await read('typed')
+    const timed = await tab.evaluate(() => window.__timed)
+    const keys = timed.events.filter((e) => e.name === 'keydown' || e.name === 'input' || e.name === 'keypress').map((e) => e.duration)
+    row(
+      'a new name: Rename is enabled, and no result would change',
+      s.field?.value === 'rho_w' && s.rename && !s.rename.disabled && s.reason === null && s.counts.length === 1,
+      `a key to its paint: ${keys.length ? `at most ${Math.max(...keys)} ms over ${keys.length} slow events` : 'under 16 ms each'}; tasks over 50 ms: ${timed.long.length ? timed.long.map((d) => Math.round(d)).join(', ') + ' ms' : 'none'}`,
+    )
+    row('nothing is written until Rename', same(sources(s), sources(before)) && s.undo === true)
+
+    for (const [name, reason] of [['mu', 'mu is already a name on this sheet.'], ['plot', 'plot is reserved.'], ['2x', "2x isn't a name."]]) {
+      await retype(name)
+      s = await read(`refused ${name}`)
+      row(`${name} is refused: Rename dimmed, the reason under the field`, s.rename?.disabled && s.reason?.text === reason && !s.reason.warning && s.reason.color === 'rgb(224, 49, 49)', s.reason?.text)
+    }
+    await retype('m')
+    s = await read('shadow')
+    const changing = s.listed[1] ?? []
+    row('m is allowed: the amber shadow warning, Rename enabled', s.rename && !s.rename.disabled && s.reason?.text === '⚠ m shadows the unit m' && s.reason.warning && s.reason.color === 'rgb(232, 89, 12)', s.reason?.text)
+    row('a rename that changes results says which lines, in amber, Rename enabled', /^This changes \d+ results:$/.test(s.counts[1]?.text ?? '') && s.counts[1].color === 'rgb(232, 89, 12)' && changing.length > 1 && changing.some((l) => l.source === 'L_p = 150 m') && !s.rename.disabled, `${s.counts[1]?.text} ${changing.slice(0, 4).map((l) => l.where).join(' | ')}…`)
+    row('typing and Ctrl+A in the field reached nothing else', s.selection === null && s.openLine === null && same(sources(s), sources(before)) && s.field?.focused)
+
+    await retype('rho_w')
+    await tab.locator('.sheet-rename__button', { hasText: 'Rename' }).click()
+    s = await read('renamed', 150)
+    const renamed = holding(s, 'rho_w')
+    row('Rename changes its eight lines, in the five elements they are in', renamed.length === 8 && new Set(renamed.map((l) => l.id)).size === 5 && holding(s, 'rho').length === 0 && sources(s).filter((line, i) => line !== sources(before)[i]).length === 8, renamed.map((l) => `${l.id} ${l.line + 1}`).join(', '))
+    row('every result is as it was', same(results(s), results(before)))
+    row('the toast says so', s.toast === 'Renamed rho to rho_w in 8 lines. Ctrl+Z takes it back.', s.toast)
+    row('every changed line flashes where it is, and no other', s.lines.filter((l) => l.flash).length === 8 && s.lines.every((l) => l.flash === renamed.includes(l)), `${s.lines.filter((l) => l.flash).length} lines flash`)
+    row('the view doesn’t scroll, and nothing is selected', same(places(s), places(before)) && s.selection === null, `selection ${s.selection}`)
+    row('the form closes, and its row shows the new name', s.form === null && s.rows.includes('Rename rho_w') && !s.rows.includes('Rename rho'))
+    s = await read('flash over', 1600)
+    row('the flash is over after about 1.5 s', !s.lines.some((l) => l.flash))
+
+    await tab.keyboard.press('Control+Z')
+    s = await read('undone')
+    row('one Ctrl+Z puts every line back', same(sources(s), sources(before)) && same(results(s), results(before)) && s.undo === true)
+    row('undoing shows nothing extra: no flash, no selection', !s.lines.some((l) => l.flash) && s.selection === null)
+    // Excalidraw takes Ctrl+Y on Windows only; this Chromium isn't Windows, so redo's other key.
+    await tab.keyboard.press('Control+Shift+Z')
+    s = await read('redone')
+    row('redo (Ctrl+Y on Windows, Ctrl+Shift+Z here) renames again', holding(s, 'rho_w').length === 8 && holding(s, 'rho').length === 0 && same(results(s), results(before)))
+    await tab.keyboard.press('Control+Z')
+
+    // Section 17, 0.5.0: an anchor nudged and not yet recorded, then a rename that changes it.
+    // The first element is the one the open panel leaves in view.
+    const first = before.boxes.calc
+    await tab.mouse.click(first.left + 6, first.top + 6)
+    await tab.keyboard.press('ArrowRight')
+    s = await read('nudged')
+    const nudged = s.boxes.calc.left - first.left
+    row('an element is nudged with the arrow key', s.selection === 'one' && nudged >= 0.5, `${px(nudged)} px`)
+    await pencil('rho').click()
+    await retype('rho_w')
+    await tab.keyboard.press('Enter')
+    s = await read('renamed after a nudge')
+    row('Enter renames, and the form closes', holding(s, 'rho_w').length === 8 && s.form === null && s.openLine === null)
+    await tab.keyboard.press('Control+Z')
+    s = await read('nudge kept')
+    row('after a nudge, one Ctrl+Z still puts every line back, the element where the nudge left it', same(sources(s), sources(before)) && Math.abs(s.boxes.calc.left - first.left - nudged) < 0.01, `${px(s.boxes.calc.left - first.left)} px`)
+    await tab.keyboard.press('Control+Z')
+    s = await read('nudge undone')
+    row('the next Ctrl+Z takes the nudge back: its own step, before the rename’s', same(sources(s), sources(before)) && Math.abs(s.boxes.calc.left - first.left) < 0.01, `${px(s.boxes.calc.left - first.left)} px`)
+
+    // A line open and half typed: the form's field leaves it, as its own step before the rename's.
+    await tab.keyboard.press('Escape')
+    const line = await tab.locator('[data-anchor-id="calc"] [data-line="4"]').boundingBox()
+    await tab.mouse.dblclick(line.x + 20, line.y + line.height / 2)
+    await tab.waitForTimeout(500)
+    await tab.keyboard.type(' + 1 m')
+    await tab.click('.sheet-sidebar .sheet-tab[title="Variables"]')
+    s = await read('line open')
+    row('a line is open and half typed, with Variables shown', s.openLine === 'L_p = 150 m + 1 m' && s.rows.includes('Rename rho'), s.openLine)
+    await pencil('rho').click()
+    s = await read('line left')
+    row('the ✎’s field takes the keyboard, and the line is left and written', s.field?.focused && s.openLine === null && s.lines.some((l) => l.source === 'L_p = 150 m + 1 m'))
+    await retype('rho_w')
+    await tab.keyboard.press('Enter')
+    s = await read('renamed after a line')
+    row('the rename is written', holding(s, 'rho_w').length === 8)
+    await tab.keyboard.press('Control+Z')
+    s = await read('rename undone')
+    row('Ctrl+Z takes the rename back and keeps the line', holding(s, 'rho_w').length === 0 && s.lines.some((l) => l.source === 'L_p = 150 m + 1 m'))
+    await tab.keyboard.press('Control+Z')
+    s = await read('line undone')
+    row('the next Ctrl+Z takes the line back: its own step, before the rename’s', same(sources(s), sources(before)))
+
+    // Esc cancels, and reaches nothing else.
+    await pencil('rho').click()
+    await retype('rho_w')
+    await tab.keyboard.press('Escape')
+    s = await read('cancelled')
+    row('Esc cancels: the form closes and nothing is written', s.form === null && same(sources(s), sources(before)))
+  })
+
+  // The offer on a committed line (section 4, Renaming a name, 0.5.0, #262), on the pump sheet with real keys.
+  await run('offer', 1280, async ({ tab, row, start }) => {
+    await start(null, RENAME_SHEET)
+    await tab.waitForFunction(() => document.querySelectorAll('.math-element__plot-chart > svg').length === 1, null, { timeout: 60_000 })
+    await tab.waitForTimeout(500)
+    const read = async (name, wait = 400) => {
+      await tab.waitForTimeout(wait)
+      if (SHOTS && name) await tab.screenshot({ path: join(SHOTS, `offer-${name}.png`) })
+      return tab.evaluate(() => window.__offer())
+    }
+    const holding = (s, name) => s.sources.filter((line) => new RegExp(`(^|[^\\w])${name}(?![\\w])`).test(line.split('#')[0]))
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+    const openRho = async () => {
+      const line = await tab.locator('[data-anchor-id="calc"] [data-line="1"]').boundingBox()
+      await tab.mouse.dblclick(line.x + 20, line.y + line.height / 2)
+      await tab.waitForTimeout(500)
+      // `rho = 998.2 kg/m^3`: the caret to the name's end, then `_w`.
+      await tab.keyboard.press('Home')
+      for (let i = 0; i < 3; i += 1) await tab.keyboard.press('ArrowRight')
+      await tab.keyboard.type('_w', { delay: 80 })
+    }
+    const before = await read('launch')
+    row('the pump sheet is up, and no card shows', before.cards.length === 0 && holding(before, 'rho').length === 8, `${holding(before, 'rho').length} lines hold rho`)
+
+    await openRho()
+    await tab.keyboard.press('ArrowDown')
+    let s = await read('card')
+    const [card] = s.cards
+    row('rho changed to rho_w in its line and left with ↓ shows the card, with its count', s.cards.length === 1 && card.text === 'Rename rho to rho_w in 7 lines?' && card.name === 'Rename rho to rho_w in 7 lines?', card?.text)
+    row('Rename and Keep rho, neither in the tab order', same(card?.buttons.map((b) => b.name), ['in 7 lines', 'Rename', 'Keep rho']) && card.buttons.every((b) => !b.focusable))
+    const rowBox = s.rho
+    const body = s.calc
+    const field = s.field
+    const clear = (a, b) => !b || a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom
+    row(
+      'the element runs under the panel, so the card is under its line, inside the visible area and clear of the open line',
+      card && card.box.top >= rowBox.bottom - 0.5 && card.box.right <= s.panel.left + 0.5 && card.box.left >= s.editor.left && clear(card.box, field),
+      card && `card ${px(card.box.left)}–${px(card.box.right)} at ${px(card.box.top)}, row ends ${px(rowBox.bottom)}, open line ${px(field?.top)}–${px(field?.bottom)}, panel from ${px(s.panel.left)}`,
+    )
+    row('the next line is open, with the keyboard', s.openLine === 'mu = 1.002 cP' && s.focused, s.openLine)
+    await tab.keyboard.press('End')
+    await tab.keyboard.type(' * 1', { delay: 80 })
+    await tab.locator('.math-offer__count').click()
+    s = await read('list')
+    row('the next line is typed while the card waits; the count opens the list and keeps the line', s.cards.length === 1 && s.openLine === 'mu = 1.002 cP * 1' && s.focused && s.caret === s.openLine.length && s.cards[0].listed.length === 7 && !s.cards[0].listed.includes('Fluid and pipe, line 2'), s.cards[0]?.listed.slice(0, 2).join(' | '))
+    await tab.locator('.math-offer__button', { hasText: 'Rename' }).click()
+    s = await read('renamed', 600)
+    row('Rename commits the open line, then changes the uses; no line is open', holding(s, 'rho_w').length === 8 && holding(s, 'rho').length === 0 && s.sources.includes('mu = 1.002 cP * 1') && s.openLine === null && s.cards.length === 0, `${holding(s, 'rho_w').length} lines hold rho_w`)
+    // `mu`'s line, typed `* 1`, is no longer a plain input and shows its value.
+    const others = (t) => t.results.filter((_, i) => t.sources[i] !== 'mu = 1.002 cP * 1' && t.sources[i] !== 'mu = 1.002 cP')
+    row('every other result is as it was', same(others(s), others(before)))
+    row('the toast says so', s.toast === 'Renamed rho to rho_w in 7 lines. Ctrl+Z takes it back.', s.toast)
+    await tab.keyboard.press('Control+Z')
+    s = await read('undo uses')
+    row('the first Ctrl+Z puts the uses back', holding(s, 'rho_w').length === 1 && holding(s, 'rho').length === 7 && s.sources.includes('mu = 1.002 cP * 1'))
+    await tab.keyboard.press('Control+Z')
+    s = await read('undo next line')
+    row('the next takes back the line typed while the card waited', s.sources.includes('mu = 1.002 cP') && holding(s, 'rho_w').length === 1)
+    await tab.keyboard.press('Control+Z')
+    s = await read('undo line')
+    row('the next puts the name back', same(s.sources, before.sources))
+
+    // Without a second line typed: two Ctrl+Z put the sheet back, the uses first.
+    await openRho()
+    await tab.keyboard.press('Escape')
+    s = await read('esc')
+    row('Esc makes the offer too', s.cards.length === 1 && s.cards[0].text === 'Rename rho to rho_w in 7 lines?')
+    await tab.locator('.math-offer__button', { hasText: 'Rename' }).click()
+    s = await read('renamed again', 600)
+    row('Rename renames', holding(s, 'rho_w').length === 8)
+    await tab.keyboard.press('Control+Z')
+    s = await read('undo 1')
+    const usesBack = holding(s, 'rho_w').length === 1 && holding(s, 'rho').length === 7
+    await tab.keyboard.press('Control+Z')
+    s = await read('undo 2')
+    row('two Ctrl+Z put the sheet back, the uses first', usesBack && same(s.sources, before.sources))
+
+    // Keep writes nothing; the card goes.
+    await openRho()
+    await tab.keyboard.press('ArrowDown')
+    await read()
+    await tab.locator('.math-offer__button', { hasText: 'Keep rho' }).click()
+    s = await read('kept')
+    row('Keep writes nothing, the card goes, the line stays open', s.cards.length === 0 && holding(s, 'rho').length === 7 && s.openLine === 'mu = 1.002 cP' && s.focused)
+    await tab.keyboard.press('Escape')
+    await tab.keyboard.press('Control+Z')
+    await read()
+  })
+
+  // Section 17, 0.5.0: the card on a wide window, beside its element, and on a narrow editor, under its line.
+  for (const [where, width] of [['offer wide', 2560], ['offer narrow', 640]]) {
+    await run(where, width, async ({ tab, row, start }) => {
+      await start(null, RENAME_SHEET)
+      await tab.waitForTimeout(500)
+      const line = await tab.locator('[data-anchor-id="calc"] [data-line="1"]').boundingBox()
+      await tab.mouse.dblclick(line.x + 20, line.y + line.height / 2)
+      await tab.waitForTimeout(500)
+      await tab.keyboard.press('Home')
+      for (let i = 0; i < 3; i += 1) await tab.keyboard.press('ArrowRight')
+      await tab.keyboard.type('_w')
+      await tab.keyboard.press('Escape')
+      await tab.waitForTimeout(500)
+      if (SHOTS) await tab.screenshot({ path: join(SHOTS, `${where.replaceAll(' ', '-')}.png`) })
+      const s = await tab.evaluate(() => window.__offer())
+      const [card] = s.cards
+      const right = s.panel && s.panel.width > 0 && s.panel.left > s.editor.left + 1 ? Math.min(s.editor.right, s.panel.left) : s.editor.right
+      const beside = card && card.box.left >= s.calc.right && Math.abs(card.box.top - s.rho.top) < 1
+      const under = card && card.box.top >= s.rho.bottom - 0.5
+      row(width > 1000 ? 'with room to its right, the card is beside its line' : 'with no room to its right, the card is under its line', width > 1000 ? beside : under, card && `card ${px(card.box.left)}–${px(card.box.right)} at ${px(card.box.top)}; element ends ${px(s.calc.right)}, row ${px(s.rho.top)}–${px(s.rho.bottom)}`)
+      row('the card is inside the visible area, nothing cut', card && card.box.left >= s.editor.left - 0.5 && card.box.right <= right + 0.5 && card.buttons.every((b) => b.box.right <= card.box.right + 0.5), card && `card ${px(card.box.left)}–${px(card.box.right)} of ${px(s.editor.left)}–${px(right)}`)
+    })
+  }
+
+  // The form at the panel's least width (section 17's check for M4e, with the form open).
+  await run('rename 280 px', 1280, async ({ tab, row, start }) => {
+    await start({ sheetPanelWidth: 280 }, RENAME_SHEET)
+    await tab.locator('.sheet-sidebar [aria-label="Rename rho"]').first().click()
+    await tab.keyboard.press('Control+A')
+    await tab.keyboard.type('m')
+    await tab.waitForTimeout(500)
+    if (SHOTS) await tab.screenshot({ path: join(SHOTS, 'rename-280.png') })
+    const s = await tab.evaluate(() => window.__rename())
+    const cut = await tab.evaluate(() => window.__cut())
+    row('the panel is 280 px, and the form is inside it', Math.abs(s.panel.width - 272) < 0.5 && inside(s.form, s.panel), s.form && `form ${px(s.form.width)} px in ${px(s.panel.width)} px`)
+    row('its field, its two lists and its buttons fit: nothing is cut, nothing scrolls sideways', s.field.box.width >= 160 && s.listed.length === 2 && inside(s.rename.box, s.form) && inside(s.cancel, s.form) && cut.cut.length === 0 && cut.sideways.length === 0, `field ${px(s.field.box.width)} px${cut.cut.length ? `; cut: ${cut.cut.join(' | ')}` : ''}${cut.sideways.length ? `; scrolls: ${cut.sideways.join(' | ')}` : ''}`)
+  })
+
   // The web app: the width survives a reload, in the browser's own storage.
   await run('web', 1280, async ({ tab, row, read, drag, docked }) => {
     const open = async () => {
@@ -949,6 +1541,40 @@ try {
     s = await read('reloaded')
     row('the width survives a reload', s.variable === 416 && docked(s) && Math.abs(s.panel.width - 408) < 0.5, `--right-sidebar-width ${s.variable}`)
   }, { url: '/web/' })
+
+  // ☰ → Language on the web (section 8, Language, 0.5.0): Português comes
+  // from the app's own address when first chosen, and survives a reload.
+  await run('web language', 1280, async ({ tab, row }) => {
+    const requests = []
+    tab.on('request', (request) => requests.push(request.url()))
+    const rectangle = () => tab.evaluate(() => document.querySelector('[data-testid="toolbar-rectangle"]')?.closest('label')?.title ?? null)
+    const open = async () => {
+      await tab.goto(`${origin}/web/`)
+      await tab.waitForSelector('[data-testid="toolbar-rectangle"]', { timeout: 30_000 })
+      await tab.waitForTimeout(300)
+    }
+    await open()
+    row('the web app opens in English', /^Rectangle/.test(await rectangle()), await rectangle())
+    const before = requests.length
+    await tab.click('[data-testid="main-menu-trigger"]')
+    await tab.selectOption('[data-testid="language-select"]', 'pt-BR')
+    await tab.waitForFunction(() => document.querySelector('[data-testid="toolbar-rectangle"]')?.closest('label')?.title.startsWith('Retângulo'), null, { timeout: 10_000 }).catch(() => null)
+    const fetched = requests.slice(before).filter((url) => /pt-BR/.test(url))
+    const stored = await tab.evaluate(() => localStorage.getItem('excalimathpad.language'))
+    row('Português shows at once, the menu still open', /^Retângulo/.test(await rectangle()) && !!(await tab.$('[data-testid="language-select"]')), await rectangle())
+    row('its texts come from the app’s own address, and it is remembered in the browser’s storage', fetched.length > 0 && fetched.every((url) => url.startsWith(`${origin}/`)) && stored === 'pt-BR', `${fetched.map((url) => url.slice(origin.length)).join(', ')}; stored ${stored}`)
+    const title = await tab.title()
+    row('the sheet isn’t dirty, and its title is in Português (0.6.0)', title === 'Sem título', `title ${title}`)
+    await tab.keyboard.press('Escape')
+    await open()
+    row('the language survives a reload', /^Retângulo/.test(await rectangle()), await rectangle())
+    await tab.click('[data-testid="main-menu-trigger"]')
+    const value = await tab.locator('[data-testid="language-select"]').inputValue()
+    row('☰’s row shows Português (Brasil) after it', value === 'pt-BR', value)
+    await tab.selectOption('[data-testid="language-select"]', 'en')
+    await tab.waitForFunction(() => document.querySelector('[data-testid="toolbar-rectangle"]')?.closest('label')?.title.startsWith('Rectangle'), null, { timeout: 10_000 }).catch(() => null)
+    row('English, chosen again, shows and is remembered', /^Rectangle/.test(await rectangle()) && (await tab.evaluate(() => localStorage.getItem('excalimathpad.language'))) === 'en', await rectangle())
+  }, { url: '/web/' })
 } finally {
   await browser.close()
   server.close()
@@ -964,4 +1590,5 @@ if (failed.length || errors.length || results.length === 0) {
   for (const error of errors) console.error(`  - ${error}`)
   process.exit(1)
 }
-console.log('Panel run passed: 320 px, icon tabs, the drag handle, docking by width, every tab usable at 280 px, the Format tab’s sample, the charts, the Page row and the page breaks.')
+for (const { where, ms } of timings.filter(({ where }) => where.includes('pt-BR'))) console.log(`${where}: the Português pass took ${(ms / 1000).toFixed(1)} s`)
+console.log(`Panel run passed: 320 px, ${COUNT} icon tabs, ${LIBRARY ? 'the Formulas tab and its opened row' : 'no Formulas tab (off in a release build)'}, the drag handle, docking by width, every tab usable at 280 px (the Math assistant’s setup card too), the Format tab’s sample, the charts, the Page row, the page breaks, a rename from a Variables row, the offer on a committed line, the Português pass and Language on the web.`)

@@ -7,7 +7,8 @@
 // window's. One pop-out tab opens there; another opens in the main window and
 // is then moved there, as Obsidian's Move to new window does.
 //
-// In each tab it drags the math element, places math with M and a click,
+// In each tab it drags the math element, places math with M and a click and pastes
+// several lines into its first line (0.7.0),
 // opens and closes Excalidraw's Help and the Math guide, pastes text and
 // copies the element, and prints from the "Print…" command (M5, #81): the
 // hidden frame is made in that tab's window and prints its sheet there, the
@@ -97,7 +98,7 @@ const page = `<!doctype html>
     const scene = JSON.parse(text)
     const live = scene.elements.filter((e) => !e.isDeleted)
     const math = live.filter((e) => e.customData && e.customData.kind === 'math')
-    return { count: live.length, math: math.length, first: math[0] ? { x: Math.round(math[0].x), y: Math.round(math[0].y) } : null }
+    return { count: live.length, math: math.length, first: math[0] ? { x: Math.round(math[0].x), y: Math.round(math[0].y) } : null, sources: math.map((e) => e.customData.source) }
   }
 </script>
 </body></html>`
@@ -230,16 +231,35 @@ try {
     )
     await tab.keyboard.press('Escape')
 
-    // M, then a click on empty canvas, places math in this window's tab.
+    // M, then a click on empty canvas, places math in this window's tab, and its first line
+    // takes a paste of several lines from the real clipboard, as lines (section 4, 0.7.0):
+    // copied with a real Ctrl+C from a field of this window before the line opens.
+    await tab.evaluate(() => {
+      const from = document.body.appendChild(document.createElement('textarea'))
+      from.id = 'copy-from'
+      from.value = 'c = 4\r\nd = c * 2\r\n'
+      from.focus()
+      from.select()
+    })
+    await tab.keyboard.press('ControlOrMeta+c')
+    await tab.evaluate(() => document.getElementById('copy-from').remove())
     await tab.mouse.click(box.x + 60, box.y + box.height - 120)
     const placedBefore = (await scene(which)).math
     await tab.keyboard.press('m')
     await tab.mouse.click(box.x + 60, box.y + box.height - 100)
     await tab.waitForTimeout(200)
-    await tab.keyboard.type('c = 4')
+    await tab.keyboard.press('ControlOrMeta+v')
+    await tab.waitForTimeout(200)
+    const pastedInto = await tab.evaluate(() => document.querySelector('.math-element__field')?.value ?? null)
     await tab.keyboard.press('Escape')
     await tab.waitForTimeout(200)
-    row('M and a click place math here', (await scene(which)).math === placedBefore + 1)
+    const placed = await scene(which)
+    row('M and a click place math here', placed.math === placedBefore + 1)
+    row(
+      'a paste of several lines becomes lines here, the edit on the last',
+      placed.sources.includes('c = 4\nd = c * 2') && pastedInto === 'd = c * 2',
+      `${JSON.stringify(placed.sources.at(-1))}; field ${JSON.stringify(pastedInto)}`,
+    )
 
     // ? opens Excalidraw's Help: in which window does its dialog land?
     await tab.mouse.click(box.x + 60, box.y + box.height - 160)

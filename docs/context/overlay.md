@@ -31,8 +31,11 @@ field on the canvas's click when the element hasn't moved, and follow hover
 from `pointerMove`; `suggest.ts` (pure) is the suggestions while a line is
 typed (spec section 4): `wordAt`, `suggest` and `accept` over the sheet's
 names above the line (`sheetNames`), the constants, the functions and line
-forms (`FUNCTION_SUGGESTIONS`, built from the Symbols catalogue's entries
-spelled as names, Greek left out) and the units; `MathOverlay` builds the sources for the open line and
+forms (`functionSuggestions`, built from the Symbols catalogue's entries
+spelled as names, Greek left out) and the units, each detail worded from the
+text table given (0.6.0, #293: `suggest`, the kinds, the symbols' hints and
+the constants' descriptions), which `MathOverlay` builds again from
+`useWords()` when the language changes; `MathOverlay` builds the sources for the open line and
 `LineField` draws the list and takes its keys (Tab, ↓ ↑, Enter, Esc), and
 opens it above the field (`listGoesAbove`, M4d) when below it the on-screen
 keyboard (`visualViewport`) or a phone's bottom sheet would cover it; after
@@ -40,7 +43,10 @@ keyboard (`visualViewport`) or a phone's bottom sheet would cover it; after
 comment's, the comment words and never `if` (M4d);
 `UnitField` (the field and list, one of the overlay's
 controls that take pointer events) hands back a unit, and `MathOverlay`
-writes it with `writeDisplayUnit` as one line commit. The engine gives each
+writes it with `writeDisplayUnit` as one line commit. Its names and **Sheet units** are the
+text tables' `unitSlot` group, and `PlotSettings`' labels and choices their `plotSettings`
+group, read with `useWords()` ([text](text.md), 0.6.0); unit symbols and a plot's clause words
+stay as typed. The engine gives each
 line its `unitSlot` (kind, chosen unit, value in the system and in each
 unit of the kind).
 A **comment line's row** (spec section 4, Typeset grid, M4d) carries its
@@ -52,9 +58,19 @@ clause's error, so a comment row is laid out as before.
 A **warning at rest** (spec section 4, Problems, M4d): an element's `⚠`
 marks show only while one of its lines or its title is open (`edit` in
 that element; being selected is not), or on its line while a jump flashes
-it (`flash`). Otherwise `TypesetRow` hands the gutter no warnings: the cell
+it (`flash`, a `FlashLines`: the lines to flash at once and the key that
+restarts them, one line for a jump and every changed line after a rename,
+spec section 4, 0.5.0). Otherwise `TypesetRow` hands the gutter no warnings: the cell
 keeps its fixed 10 px column, empty and with no `data-tip`, so rows don't
 shift when an edit opens. An error's `●` always shows.
+A line's error, its warnings and a failed point or cell come from the engine as codes
+(`EngineMessage`, ADR 0007): `Gutter`, `ResultCell` and `TableBlock` word them while they
+render, with `wordMessage(useWords().engine, …)` (`src/text/engine.ts`), so ☰ → Language
+re-words them at once from the same results (0.6.0, #291). A chart's failed points are
+worded by `tipFailures` (`plotDrawing.ts`), from an effect of `PlotChart` apart from the
+drawing. The chart itself is drawn again on a language change, since its tick numbers group
+thousands in the language's form (`drawChart(module, plot, language)`, #292); its legend
+names a plot of two single values' dot from its `against` (`H_s em função de Q_s`).
 A **problem's message on hover** (spec section 4, Problems): the gutter mark
 and an error's result cell carry it as `data-tip`, never a `title` (the
 overlay takes no pointer events, so a title never shows). The gestures find
@@ -71,19 +87,22 @@ details** (spec section 4) use the same tip: a value with `solveDetails`
 sits in a `math-element__detailed` span, dotted underline, whose `data-tip`
 reads `Brent, 5 iterations`, the residual and the bracket; a range solve's
 reads `Scan + Brent, roots found in 1 .. 30 L / s`, the 200 points and each
-root with its residual. A solved value with several roots is a `roots`
+root with its residual, worded from the table's `results.details` (`detailsText`). A solved value with several roots is a `roots`
 result: up to five written out (`RootsContent`, the unit once in the last
 root's slot), else a count summary (`13 roots, …`), with the details on
 hover. A solve line's range or guess and a range's step are their own TeX
-(`TypesetLine.aside`), set small and grey after the expression. A list's summary (`math-element__summary`)
-typesets its first and last values after the count, and its `data-tip` is
-the line's `listPreview`: three points from each end with their index.
+(`TypesetLine.aside`), set small and grey after the expression. A list's summary (`math-element__summary`, `SummaryContent`) is a
+code (#292): its count in the language's words (`results.listCount`), then its first and last
+values typeset; a list of texts and a matrix's size show as their words. Its `data-tip` is
+the line's `listPreview`: three points from each end with their index, one row each, a failed
+point's row a code worded with the rest (`wordPreview`).
 `MathOverlay` subscribes to the scene (`onChange`, `onScrollChange`) and
 places each element from its anchor's scene position via `viewport.ts`
 (`sceneToStage`, pure). It reads source from the anchors and holds the sheet's
 one **line edit**; `lineEdit.ts` (pure) decides what each way of leaving a
 line writes. It owns the sheet's evaluation: it sorts anchors with
-`readingOrder.ts` (pure) and runs `evaluateSheet` on every keystroke,
+`readingOrder.ts` (pure; it sorts any `Placed` box, and the Math assistant's listing puts
+the scene's texts in among the anchors with it) and runs `evaluateSheet` on every keystroke,
 every source change and every change of order, then hands each
 `MathElementView` its lines. The overlay takes no pointer events except the open field:
 Excalidraw gets every click and drag. There is no bar beside the open line
@@ -118,9 +137,13 @@ a table is drawn in `ScaledTable` (`'panel'` only): laid out at its own
 width, then a `transform: scale` to its box's `clientWidth` with the box's
 height set to match, measured again on a `ResizeObserver` of both; no floor.
 The sheet's rows are untouched by any of it. `useSheetGestures` opens, moves and
-leaves the line edit from the events `listenToCanvas` hands it, starts and
-cancels placing (M, Esc) and opens the first line of a placed element.
-`PlacingGhost` draws the new element's box at the pointer while placing. A
+leaves the line edit from the events `listenToCanvas` hands it, starts Add
+math's placing (M), cancels any placing (Esc), watches the placing click
+(`watchPlacing`) and opens the first line of an element Add math placed
+(`watchAddMath`). `PlacingGhost` draws the ghost box at the pointer while
+placing, at the size it is given: the scene snapshot's `placing` is the
+payload's `size` (`placingPayload`, [canvas](canvas.md)), or null when
+nothing is being placed, so a second placing redraws it at the new size. A
 leave that finds the element with no text (`hasText`, in `lineEdit.ts`)
 removes it instead of writing the line. The open line
 is a field over the equation's cells, beside its live result as
@@ -141,11 +164,17 @@ from a second copy split at the caret (`offsetTop`, so any zoom and
 rotation; null in jsdom, where a field is one row): ↑ and ↓ are left to the
 browser between rows, reporting `onCaretRow` so App follows the caret, and
 move the edit only from the first or last row; the suggestion list hangs
-under that row (`--math-suggest-below`, `--math-suggest-above`). A pasted
-newline is typed in as a space (`insertText`, keeping the field's Ctrl+Z), a
-line break with no key (`beforeinput`) splits the line, and a newline that
-got in by a drop is the one case the field's value is set from code. The
-title's field is the same element and never wraps. `gestures.ts`
+under that row (`--math-suggest-below`, `--math-suggest-above`). **The paste is
+read in `LineField`'s `onPaste`** (spec section 4, A paste of several lines becomes
+lines, 0.7.0, #313): `pastedLines` (`lineEdit.ts`, pure) gives the clipboard's lines, or
+null with no newline, when the browser pastes at the caret with the field's own Ctrl+Z.
+On a line it hands `MathOverlay`'s `moveEdit` a `paste` move, one line commit like a split:
+`applyLineMove` commits the open line whole (or drops it when blank), commits each pasted
+line as typed (its clause moves out, none stored), and ends on the last with a new
+`revision`, since the field may stay on the same line. On the title a pasted newline is
+typed in as a space (`insertText`). A line break with no key (`beforeinput`) splits the
+line, and a newline that got in by a drop is the one case the field's value is set from
+code. The title's field is the same element and never wraps. `gestures.ts`
 (pure) decides when a double-click, a click, Enter or Esc is math's, under
 a tool that `selects` (the selection tool or the lasso; Esc under the
 selection tool only), and, from the Excalidraw upgrade (spec section 8, With
@@ -186,7 +215,8 @@ line's field mounted while such a field has the keyboard doesn't take it.
 **Unexpected failures** (spec section 4, #193): `MathOverlay` wraps each
 `MathElementView` in a `Boundary` (reset by its source, its lines, the open
 line's index and its title), whose fallback is `FailedElement.tsx`: the
-notice with Copy details and Report this error (they take pointer events),
+notice with Copy details and Report this error (they take pointer events; the notice is
+`FailedNotice`, in the language shown),
 the title and the lines as plain text, each row with its `data-line` box so
 the gestures still open it, and the open line as `PlainField`, a bare input
 with the line's moves. It imports nothing from `MathElementView`. `PlotChart`
@@ -202,8 +232,38 @@ rows, from the body's top in scene units, the canvas's zoom taken out.
 print view reads in its copies; `printViews(stage)` gives each drawn element's
 view, laid-out size and rows, by anchor id, and the overlay's `--math-*` colours
 (#81).
+**A rename's offer** (spec section 4, The offer, on a committed line, 0.5.0,
+#262): `MathOverlay` holds `offers` (`RenameOffer`: anchor, line, `from`,
+`to`, `key`), UI state. `changeEdit` notes the name a line assigns as its edit
+opens (`opened`, from the scene, `assignedName`); `moveEdit` compares it with
+the name written, for the moves `makesOffer` allows (↑ / ↓, leave, and a split
+only at the end of the line), and `noteCommit` (`renameOffer.ts`, pure) makes,
+re-asks or drops an offer. On every render `followOffers` runs the offers on
+the scene's own sources in reading order (`planOffer` without its check):
+one whose element is gone, whose line no longer assigns `to` or that has no
+line left to change is dropped, and one whose line moved with a split or join
+follows it when its element assigns `to` on one line; an effect prunes the
+state to match. `OfferCard.tsx` draws one: the question with the count as a
+button that opens the list (`offerLines`, as the form lists them, the element
+named as `elementLabel` names it), the amber "This changes" from
+`planOffer`'s check in a deferred render of the scene's blocks, and Rename and
+Keep, all `tabIndex={-1}`, and the card prevents `mousedown`, so an open line
+keeps its field, text and caret. The cards are the overlay's fourth part that
+takes pointer events; a press on one never reaches the canvas, its sibling.
+`placeCards`, a layout effect after each render, puts each card to the right
+of its element's body at its row where `visibleArea` has room, else under the
+row, then under the open field if it would cover it, then under an earlier
+card. `answerOffer` (also on the control, for a phone's row) drops the offer;
+for Rename it leaves the open line (`moveEdit` leave, its own step), plans
+again on the scene and hands `onRenameOffer` the plan. With `phone` no card is
+drawn and `onOffers` reports `OffersShown`. The card's words are the text tables' `offer`
+group (section 13, Rename and Language; [text](text.md), 0.6.0): `question` hands back the
+words with the two names and the count button where the language puts them, and `offerLines`
+names each line's place (`Bloco 2, linha 1`) through `words()`. The toast after a rename, from
+the form or the offer, is `offer.renamed`, worded by App when it shows: Ctrl+Z, or
+Excalidraw's own Undo (Desfazer) after a touch press.
 `caretRow.ts` gives the follow rule its row (0.2.1, #191): the open
 field's box and, in a wrapped field, the row the caret is on; narrowed to
 the caret, measured on the field's hidden copy, when the row is wider than
 the room. Depends on: canvas (anchor, size, selection and layer contracts, API types),
-math, print (`PrintRow`), `katex` (lazily).
+math, print (`PrintRow`), failure, text, `katex` (lazily).

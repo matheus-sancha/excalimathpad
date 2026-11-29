@@ -8,12 +8,27 @@ touches this module, and keep it true in the pull request that changes the modul
 **plugin** (`plugin/`, section 12a, ADR 0006) — the Obsidian plugin, and the
 only code that imports `obsidian`. `main.ts` (the `Plugin`) registers the
 view for `.excalimathpad` only and keeps the panel's open state, its width
-(`sheetPanelWidth`, M4e, #198), light or dark and, from the Excalidraw upgrade (#272), nine of ☰ → Preferences
-(`preferences`, kept by `cleanPreferences`) in `data.json` (`loadData`/`saveData`;
-`SheetMemory`, anything else read there dropped). It registers New sheet and `SHEET_COMMANDS` (Add math,
+(`sheetPanelWidth`, M4e, #198), the Formulas tab's open groups (`formulaGroups`, a list
+of group ids, spec section 8a, #373; `formulaGroupsOf` reads it), light or dark, from 0.5.0 the language
+(`language`: `en` or `pt-BR`) and, from the Excalidraw upgrade (#272), nine of ☰ → Preferences
+(`preferences`, kept by `cleanPreferences`) in `data.json` (`loadData`/`saveData`; `SheetMemory`, anything else
+read there dropped). The view hands App the language memory as `language`, beside `panelMemory`. It registers New sheet and `SHEET_COMMANDS` (Add math,
 Toggle Math settings, Open Math guide, and Print…, marked `computer` and skipped where
 `Platform.isMobile`), whose `checkCallback` offers each only while
-`getActiveViewOfType(SheetView)` has that command in `commands`; none has a hotkey. `SheetView.ts` is the `TextFileView`:
+`getActiveViewOfType(SheetView)` has that command in `commands`; none has a hotkey.
+**The plugin's own words** (0.6.0, spec section 8, Language: In Obsidian; section 13, In a
+vault) are the `vault` group of the text tables ([text](text.md)), read through
+`wordsFor` in the language `data.json` holds: `main.ts`'s `words()` and the view's
+`vaultWords(memory.language)`. The command names (a `SHEET_COMMANDS` entry's `name` is its
+key), the ribbon's tooltip and the folder item are worded once, at `onload`, so they change
+after a restart. Everything else is worded when it is made, so it follows a choice in ☰ at
+once, with no sheet tab open too: the notices (`writeFailed`, `conflict`, `createFailed`;
+`errorReason` passes Obsidian's reason through as it arrives), the lookbehind message, the
+image picker's placeholder (handed to `pickVaultImage` as it opens), the paper notice
+(`paperNotice(page, text)`, the stored `A4`/`Letter` and `portrait`/`landscape` worded
+through `paperSize` and `orientation`), New sheet's base name (`untitled`) and the conflict
+copy's (`conflictBase(…, text)`, `conflictCopy`). A name is only written, never read back.
+The view's newer and unreadable messages are still `MESSAGES` (`src/file/sheetSession.ts`). `SheetView.ts` is the `TextFileView`:
 `setViewData` runs the **lookbehind check** (`hasLookbehind`; without it,
 "Excalimathpad needs iOS 16.4 or later."), then `readSheet`; a newer or
 unreadable file shows section 13's message in the view and nothing mounts;
@@ -39,10 +54,12 @@ file afresh (Obsidian's text can predate the last write, or catch it
 half-done: 0.1.0's beta), ignores its own text (`known`), reloads an idle tab in place (`VaultSheet.reload`: no undo step,
 scroll and zoom kept), and for a busy one (`busy()`: unwritten work or a
 line open) writes the tab's version beside the sheet with `vault.create`
-under `names.ts`'s `conflictBase` and `freeSheetPath` (never over a file),
+under `names.ts`'s `conflictBase` and `freeSheetPath` (never over a file; `(conflict …)` or
+`(conflito …)` by the language at that moment),
 then reloads; no save runs meanwhile (`reconciling`). `main.ts` adds **New
 sheet** (the command, the ribbon icon, a folder's `file-menu`), placed by
-`fileManager.getNewFileParent` and named `Untitled`, `Untitled 1`…
+`fileManager.getNewFileParent` and named `Untitled`, `Untitled 1`… (`Sem título`… in
+Português).
 `ImagePicker.ts` is the **vault image picker**, a `FuzzySuggestModal` over
 the vault's image files that reads only the one picked (`readBinary`).
 `styles.css`
@@ -70,7 +87,9 @@ CJK text. Depends on: App, file (`readSheet`, the messages), panel memory.
 Data protection). It stubs Mermaid to Excalidraw, the code editor of its
 dialog (`components/TTDDialog/CodeMirrorEditor-*.js`, the one importer of
 CodeMirror: the stub throws as it loads, the case Excalidraw answers with a
-plain text box), the non-English locales, font subsetting and math.js's help
+plain text box), every Excalidraw locale but English and, from 0.5.0,
+Brazilian Portuguese (`KEPT_LOCALES`; the build fails if it meets no `pt-BR`
+to keep: about 24 kB of `main.js`), font subsetting and math.js's help
 texts (`embeddedDocs.js` resolves to `src/math/noHelpTexts.ts`, as
 `vite.config.ts`'s alias does for the web; section 14, M4e, Lighter plugin);
 rewrites Excalidraw's `./fonts/…` strings to `data:` URLs (Xiaolai to
@@ -93,7 +112,29 @@ and KaTeX's CSS, and the network-blocked run fails on a KaTeX class drawn in a
 family with no font. Each rewrite depends on the pinned Excalidraw's text; the
 build, by `TALLY`, or the audit fails an upgrade that moves it. **The audit**
 (`scripts/audit-plugin.mjs`) reads `scripts/plugin-allowlist.json`: `hosts`,
-`elementCreation` (the marks of library code that may create a `<style>` or
-`<link>`), and `text`, the names taken out before the forbidden words are
-counted (one: `localStorageQuotaExceeded`, a message's name), each entry
-with why. `BUDGET` is set from the upgrade's build (#269).
+`reached` (0.7.0: the Math assistant's four built-in providers, the only hosts
+reached), `elementCreation` (the marks of library code that may create a
+`<style>` or `<link>`), and `text`, the names taken out before the forbidden
+words are counted (one: `localStorageQuotaExceeded`, a message's name), each
+entry with why. `BUDGET` is set from the upgrade's build with `main` merged in
+(#269, #273).
+
+**The Math assistant's ports** (`assistant.ts`, section 12a, One source, two builds, and
+Data protection; section 14, 0.7.0, #306 and #307; [assistant](assistant.md)): the one file
+of `plugin/` that names a request API or Obsidian's secret storage
+(`test/requestApis.test.ts`, which also holds that Obsidian's own request function is named
+nowhere). `assistantPorts(on, mobile, app)` gives the ports only when the build-time switch
+is on and the device is a computer; `SheetView` calls it with `__ASSISTANT__` (or its
+`assistant` option, for tests), `Platform.isMobile` and its `app`, and passes the result as
+App's `assistant` prop. **The switch is on since #312,** so a built plugin on a computer has
+the seventh tab and its More tools item, and on a phone or a tablet neither (the touch run
+sees six tabs); the network-blocked run opens the tab and types in the card with nothing
+saved, and the assistant run walks the rule against a stand-in provider. **The setup's store** is one entry, `excalimathpad-assistant`
+(`SETUP_ENTRY`), in `App#secretStorage`: the one thing the plugin keeps outside the vault.
+It is made, and the storage named, only inside `if (requireApiVersion('1.11.4'))`, which is
+what lets Obsidian's lint pass at `minAppVersion` 1.7.2 with no exception; on an older
+Obsidian the store is `null` and the storage is never called. There is one store per `App`
+(a `WeakMap`), so every sheet tab shares one keeper of the setup. The storage has no public
+delete: `remove` writes the entry empty, which reads back as no setup. The fake `obsidian`
+has `SecretStorage` (its `calls`, `secrets` and `failNext`), `requireApiVersion` and
+`obsidian.apiVersion`, which a test lowers.

@@ -1,0 +1,6 @@
+# recorded 2026-11-22 from api.anthropic.com
+# by npm run assistant:record, the key and account ids taken out.
+HTTP 401
+content-type: application/json
+
+{"type":"error","error":{"type":"authentication_error","message":"Invalid bearer token"},"request_id":"req_recorded"}

@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import type { AppState } from '@excalidraw/excalidraw/types'
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
-import { cancelPlacing, isPlacing, setCanvasCursor, startPlacing, watchPlacing } from '../canvas/addMath.ts'
+import { startAddMath, watchAddMath } from '../canvas/addMath.ts'
+import { cancelPlacing, isPlacing, setCanvasCursor, watchPlacing } from '../canvas/placing.ts'
 import { isCanvasElement, listenToCanvas, type PointAt } from '../canvas/canvasEvents.ts'
 import { isMathAnchor, type MathAnchor } from '../canvas/mathAnchor.ts'
 import { deselectAll } from '../canvas/selection.ts'
@@ -65,8 +66,9 @@ export const GEAR = -1
 /**
  * The stage's math gestures (docs/spec-v1.md section 4, section 14): double-click
  * on a line, Enter on a selected element, the second Esc, a press that leaves
- * or moves the edit, and Add math: M starts placing, Esc cancels it, and the
- * placing click opens the new element's first line (section 8). Excalidraw keeps click, drag, select and rotate, because the
+ * or moves the edit, and placing: M starts Add math, Esc cancels any payload,
+ * and Add math's click opens the new element's first line (section 8).
+ * Excalidraw keeps click, drag, select and rotate, because the
  * overlay takes no pointer events and the anchor's fill takes clicks inside it.
  * The overlay's hovers come from the pointer's moves: a row's unit slot
  * (section 5) and a problem's message (section 4, Problems).
@@ -127,7 +129,8 @@ export function useSheetGestures(gestures: SheetGestures) {
     let slotPress: Press | null = null
     let cursorFrame = 0
 
-    const stopPlacing = watchPlacing(api, canvasRoot, (anchorId) => g().openLine(anchorId, 0))
+    const stopPlacing = watchPlacing(api, canvasRoot)
+    const stopAddMath = watchAddMath(api, (anchorId) => g().openLine(anchorId, 0))
 
     const stopListening = listenToCanvas(
       canvasRoot,
@@ -207,7 +210,7 @@ export function useSheetGestures(gestures: SheetGestures) {
             }
           }
           // A tap shows the message hover would (section 4, Touch): on the canvas,
-          // while Excalidraw isn't busy and Add math isn't placing.
+          // while Excalidraw isn't busy and nothing is being placed.
           if ((event as PointerEvent).pointerType !== 'touch' || !isCanvasElement(event.target)) return
           const state = canvasState(api.getAppState(), api.getSceneElements())
           if (state.busy || state.placing) return
@@ -228,7 +231,7 @@ export function useSheetGestures(gestures: SheetGestures) {
           const line = owner ? lineUnder(owner, point) : TITLE_LINE
           g().hoverRow?.(owner && line !== TITLE_LINE ? { anchorId: owner.id, line } : null)
           // A problem's message (section 4, Problems): from the mark's box, in any
-          // tool, unless Excalidraw is busy or Add math is placing. Only over the
+          // tool, unless Excalidraw is busy or something is being placed. Only over the
           // canvas itself, not Excalidraw's own menus and panels above it.
           const onCanvas = isCanvasElement(event.target)
           g().hoverTip?.(
@@ -290,7 +293,7 @@ export function useSheetGestures(gestures: SheetGestures) {
             return true
           }
           if (action.kind === 'add-math') {
-            startPlacing(api)
+            startAddMath(api)
             return true
           }
           if (action.kind === 'cancel-placing') {
@@ -308,6 +311,7 @@ export function useSheetGestures(gestures: SheetGestures) {
     return () => {
       window.cancelAnimationFrame(cursorFrame)
       stopPlacing()
+      stopAddMath()
       stopListening()
     }
   }, [api, canvasRoot, keyScope])

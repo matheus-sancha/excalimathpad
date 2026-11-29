@@ -1,7 +1,7 @@
 {
   "name": "excalimathpad",
   "private": true,
-  "version": "0.4.1",
+  "version": "0.7.0",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -24,8 +24,10 @@
     "test:follow": "node scripts/follow-run.mjs",
     "test:panel": "node scripts/panel-run.mjs",
     "test:print": "node scripts/print-run.mjs",
+    "test:assistant": "node scripts/assistant-run.mjs",
+    "assistant:record": "node scripts/assistant-record.mjs",
     "test:probe": "vitest run --config vitest.probe.config.ts",
-    "check": "npm run lint && npm run test && npm run build && npm run audit:plugin && npm run test:blocked && npm run test:popout && npm run test:touch && npm run test:follow && npm run test:panel && npm run test:print",
+    "check": "npm run lint && npm run test && npm run build && npm run audit:plugin && npm run test:blocked && npm run test:popout && npm run test:touch && npm run test:follow && npm run test:panel && npm run test:print && npm run test:assistant",
     "version": "node scripts/version.mjs"
   },
   "dependencies": {
@@ -33,6 +35,7 @@
     "@observablehq/plot": "0.6.17",
     "katex": "^0.16.47",
     "mathjs": "^15.2.0",
+    "nerdamer": "2.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

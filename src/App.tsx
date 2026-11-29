@@ -7,9 +7,9 @@ import {
   type SheetPanelState,
   type SheetPanelTab,
 } from './canvas/SheetCanvas.tsx'
-import { isMathAnchor } from './canvas/mathAnchor.ts'
+import { isMathAnchor, toMathAnchor, writeAnchorSources } from './canvas/mathAnchor.ts'
 import { mathSelection } from './canvas/mathSelection.ts'
-import { inViewMode, VIEW_MODE_NOTICE, watchViewMode } from './canvas/viewMode.ts'
+import { inViewMode, watchViewMode } from './canvas/viewMode.ts'
 import { sceneFileFor } from './canvas/sceneFile.ts'
 import { FOLLOW_MARGIN, jumpToAnchor, scrollIntoArea, visibleArea } from './canvas/selection.ts'
 import { caretRow } from './overlay/caretRow.ts'
@@ -17,18 +17,24 @@ import {
   MathOverlay,
   type EditTarget,
   type EvaluatedElement,
-  type FlashLine,
+  type FlashLines,
   type LineEditControl,
+  type OffersShown,
 } from './overlay/MathOverlay.tsx'
 import { sessionPanelMemory, type PanelMemory } from './panel/panelMemory.ts'
 import { ConstantsTab, ProblemsTab, VariablesTab } from './panel/SheetPanel.tsx'
 import { SymbolsTab } from './panel/SymbolsTab.tsx'
+import { FormulasTab } from './panel/FormulasTab.tsx'
 import type { SymbolInsert } from './math/symbols.ts'
 import { FormatTab, type FormatActions } from './panel/FormatTab.tsx'
 import { QuickKeys } from './panel/QuickKeys.tsx'
 import { SettingsTab } from './panel/SettingsTab.tsx'
 import { DEFAULT_SETTINGS, readSheet, type SheetSettings } from './file/sheetFormat.ts'
 import { errorCount, type PanelTarget } from './panel/sheetPanel.ts'
+import type { RenameRequest } from './panel/RenameForm.tsx'
+import { OfferCard } from './overlay/OfferCard.tsx'
+import { applyRename } from './math/rename.ts'
+import { words } from './text/words.ts'
 import { createDialogHost } from './file/dialogs.ts'
 import type { FileAccess } from './file/fileAccess.ts'
 import { FileChrome } from './file/FileChrome.tsx'
@@ -39,11 +45,13 @@ import { ignoreSceneDrops } from './canvas/fileRoutes.ts'
 import type { PickedImage } from './canvas/imageTool.ts'
 import type { ThemeMemory } from './canvas/theme.ts'
 import type { PreferencesMemory } from './canvas/preferences.ts'
+import type { LanguageMemory } from './canvas/language.ts'
 import { confineKeys } from './canvas/vaultKeys.ts'
 import { bridgeWindow } from './canvas/popoutBridge.ts'
 import { isInSheetPanel, keepPanelPresses } from './canvas/panelPresses.ts'
 import { Boundary } from './failure/Boundary.tsx'
-import { FAILURE_MESSAGES, sheetWords } from './failure/details.ts'
+import { sheetWords } from './failure/details.ts'
+import { FailedNotice } from './failure/FailureActions.tsx'
 import { FailureContext, type FailureReport } from './failure/context.ts'
 import { createFailureBox, type FailureBox } from './failure/failureBox.ts'
 import { FailureScreen } from './failure/FailureScreen.tsx'
@@ -51,6 +59,11 @@ import { anchorPlaces, drawingBoxes, drawingsSvg } from './canvas/printScene.ts'
 import { printRowNodes, printViews } from './overlay/printRows.ts'
 import type { PageSetting } from './print/pages.ts'
 import { printSheet, type SheetToPrint } from './print/printSheet.ts'
+import { AssistantTab } from './assistant/AssistantTab.tsx'
+import { createConversation } from './assistant/conversation.ts'
+import type { AssistantPorts } from './assistant/ports.ts'
+import { sheetNow, type AssistantSheet, type SheetNow } from './assistant/sheet.ts'
+import { sceneTexts } from './canvas/sceneTexts.ts'
 
 /**
  * What Obsidian's commands do in a sheet tab (docs/spec-v1.md section 8,
@@ -134,6 +147,19 @@ export interface AppProps {
    * Preferences); a vault's are `vault.preferences`. Unset: none is.
    */
   preferences?: PreferencesMemory
+  /**
+   * Where ☰ → Language is kept (section 8, Language, 0.5.0): browser storage
+   * on the web, `data.json` in a vault. Unset: English, and a choice lasts as
+   * long as the page.
+   */
+  language?: LanguageMemory
+  /**
+   * The Math assistant's two ports (section 14, 0.7.0): how a request is made
+   * and where the setup is kept. Each home passes them only where the
+   * assistant is on; unset, there is no Math assistant tab and no More tools
+   * item. Never imported here, so `src/` names no request API but in `main.tsx`.
+   */
+  assistant?: AssistantPorts
   /** Set inside an Obsidian view: the sheet is the vault's file. */
   vault?: VaultHome
   /**
@@ -216,6 +242,8 @@ function Sheet({
   recovery,
   panelMemory,
   preferences,
+  language,
+  assistant,
   vault,
   initialElements,
   box,
@@ -224,6 +252,10 @@ function Sheet({
   const [canvas, setCanvas] = useState<SheetCanvasHandle | null>(null)
   const [line] = useState(() => createLineRelay<LineEditControl>())
   const [memory] = useState(() => panelMemory ?? sessionPanelMemory())
+  // The Math assistant's conversation, held above its tab, one per open sheet (section 14,
+  // 0.7.0): it ends when another sheet is opened here, or the sheet's view goes.
+  const [conversation] = useState(() => createConversation())
+  useEffect(() => () => conversation.end(), [conversation])
 
   const file = useMemo((): SheetFile | null => {
     if (!canvas) return null
@@ -250,9 +282,10 @@ function Sheet({
       dialogs,
       line,
       resume,
+      onOpened: conversation.end,
     })
     return { sheet: session, web: { session, dialogs }, vault: null }
-  }, [canvas, files, recovery, vault, line, resume])
+  }, [canvas, files, recovery, vault, line, resume, conversation])
 
   // The view's boundary tells the sheet file of a failure (section 4, Unexpected failures).
   useLayoutEffect(() => {
@@ -323,8 +356,74 @@ function Sheet({
     },
     [box],
   )
-  const [flash, setFlash] = useState<FlashLine | null>(null)
+  const [flash, setFlash] = useState<FlashLines | null>(null)
   const errors = sheet ? errorCount(sheet) : 0
+
+  // A jump from the Sheet panel (section 8): a Variables or Problems row, or a Math assistant
+  // chip. The element scrolls to the middle and is selected; a line, when there is one,
+  // flashes. Nothing opens.
+  const jumpTo = useCallback(
+    (id: string, line: number | null) => {
+      if (!canvas) return
+      jumpToAnchor(canvas.api, id)
+      if (line !== null) setFlash({ lines: [{ anchorId: id, line }], key: Date.now() })
+      // Floating over a small window, or a sheet on a phone, the panel gets out of the way.
+      if (!canvas.panelDocks()) {
+        canvas.showSheetPanel({ open: false, tab: canvas.sheetPanel().tab })
+      }
+      canvas.focusCanvas()
+    },
+    [canvas],
+  )
+
+  // What the Math assistant reads of the sheet (section 8, What a Send carries): the last
+  // evaluation, the anchors' boxes, the scene's texts and the settings, read when asked.
+  const latest = useRef({ sheet, settings, count: 0, listeners: new Set<() => void>() })
+  useEffect(() => {
+    const now = latest.current
+    Object.assign(now, { sheet, settings, count: now.count + 1 })
+    for (const listener of [...now.listeners]) listener()
+  }, [sheet, settings])
+  const assistantSheet = useMemo((): AssistantSheet | null => {
+    if (!canvas) return null
+    const { api } = canvas
+    // Cheap: the evaluation's count, the language, and each text's and anchor's version.
+    const key = () =>
+      `${latest.current.count}|${words().assistant.send}|` +
+      api
+        .getSceneElements()
+        .filter((element) => !element.isDeleted && (element.type === 'text' || isMathAnchor(element)))
+        .map((element) => `${element.id}.${element.version}`)
+        .join(',')
+    let cached: { key: string; now: SheetNow } | null = null
+    return {
+      // The same object until the sheet may have changed, as `useSyncExternalStore` needs.
+      now: () => {
+        const at = key()
+        if (cached?.key === at) return cached.now
+        const elements = api.getSceneElements()
+        const now = sheetNow({
+          elements: latest.current.sheet ?? [],
+          anchors: elements.filter(isMathAnchor).map(toMathAnchor),
+          texts: sceneTexts(elements),
+          settings: latest.current.settings,
+          words: words(),
+        })
+        cached = { key: at, now }
+        return now
+      },
+      subscribe: (listener) => {
+        const off = api.onChange(listener)
+        latest.current.listeners.add(listener)
+        return () => {
+          off()
+          latest.current.listeners.delete(listener)
+        }
+      },
+      leaveLine: () => line.current?.leaveLine(),
+      jump: ({ id, line: at }) => jumpTo(id, at),
+    }
+  }, [canvas, line, jumpTo])
 
   // The opened sheet: its start has loaded it (the vault's file, or on the web
   // the recovery copy once answered). `start` is the sheet's own, run once.
@@ -356,7 +455,8 @@ function Sheet({
   // was (section 8, M4d): closed if it was, else on its tab. From M4e it opens
   // the panel only where it docks (or on a phone, whose bottom sheet it stays):
   // on an editor too narrow to dock, an edit switches an open panel to Format
-  // and opens nothing. A tab picked
+  // and opens nothing. From 0.7.0 an edit keeps the chat: opened while the
+  // panel shows Math assistant, it leaves the panel as it is. A tab picked
   // during the edit stays while it lasts; closed during the edit, the panel
   // stays closed. What the app opens or restores itself is never remembered as
   // the user's choice: `automatic` is the state it asked for, until the panel
@@ -413,6 +513,8 @@ function Sheet({
       if (target && !beforeEdit.current) {
         const before = canvas.sheetPanel()
         beforeEdit.current = before
+        // An edit keeps the chat (section 8, Sheet panel, 0.7.0).
+        if (before.open && before.tab === 'assistant') return
         showAutomatically({ open: before.open || phone || canvas.panelDocks(), tab: 'format' })
       } else if (!target && beforeEdit.current) {
         const before = beforeEdit.current
@@ -484,19 +586,64 @@ function Sheet({
   const canInsert = editTarget !== null || selectedMath !== null
   const insert = (symbol: SymbolInsert) => line.current?.insert(symbol, editTarget ? null : selectedMath)
 
-  const jump = useCallback(
-    (target: PanelTarget) => {
-      if (!canvas) return
-      jumpToAnchor(canvas.api, target.anchorId)
-      setFlash({ ...target, key: Date.now() })
-      // Floating over a small window, or a sheet on a phone, the panel gets out of the way.
-      if (!canvas.panelDocks()) {
-        canvas.showSheetPanel({ open: false, tab: canvas.sheetPanel().tab })
-      }
+  const jump = useCallback((target: PanelTarget) => jumpTo(target.anchorId, target.line), [jumpTo])
+
+  // Rename, from the form on a Variables row (section 4, Renaming a name,
+  // 0.5.0): the plan the form showed is written to every anchor it changes in
+  // one write, one undo step (section 6). A line still open is left first, as
+  // its own step. Then the toast, and every changed line flashes where it is:
+  // no scroll and no selection. The keyboard goes back to the canvas, so
+  // Ctrl+Z reaches the sheet.
+  const rename = useCallback(
+    ({ target, newName, plan }: RenameRequest) => {
+      if (!canvas || plan.refusal !== null) return
+      line.current?.leaveLine()
+      const changed = new Set(plan.lines.map(({ id }) => id))
+      const blocks = canvas.api
+        .getSceneElements()
+        .filter(isMathAnchor)
+        .map(toMathAnchor)
+        .filter(({ id }) => changed.has(id))
+      const written = writeAnchorSources(
+        canvas.api,
+        applyRename(blocks, plan.lines).map(({ id, source, formats }) => ({ anchorId: id, source, formats })),
+      )
       canvas.focusCanvas()
+      if (written.length === 0) return
+      canvas.api.setToast({
+        // Worded as it shows, in the language shown (section 13, Rename and Language).
+        message: words().offer.renamed(target.name, newName, plan.lines.length, touch),
+        closable: true,
+        duration: 6000,
+      })
+      setFlash({ lines: plan.lines.map(({ id, line: index }) => ({ anchorId: id, line: index })), key: Date.now() })
     },
-    [canvas],
+    [canvas, line, touch],
   )
+
+  // On a phone a rename's offer is a row at the top of the bottom sheet, the
+  // newest of those waiting, and the sheet opens for a new one (section 8, On a phone).
+  const [offers, setOffers] = useState<OffersShown | null>(null)
+  const newest = offers?.followed.at(-1) ?? null
+  const newestKey = newest?.offer.key
+  useEffect(() => {
+    if (!phone || !canvas || newestKey === undefined) return
+    const now = canvas.sheetPanel()
+    if (!now.open) showAutomatically({ open: true, tab: now.tab })
+  }, [phone, canvas, newestKey, showAutomatically])
+  const offerRow =
+    phone && offers && newest ? (
+      <OfferCard
+        followed={newest}
+        blocks={offers.blocks}
+        titles={offers.titles}
+        settings={settings}
+        row={{ total: offers.followed.length }}
+        touch
+        onRename={() => line.current?.answerOffer(newest.offer.key, 'rename')}
+        onKeep={() => line.current?.answerOffer(newest.offer.key, 'keep')}
+      />
+    ) : undefined
 
   // The flash lasts about 1.5 s; with reduced motion it is an outline that
   // stays until the next click. Either way, the next click clears it: on the
@@ -523,7 +670,7 @@ function Sheet({
       resetKeys={[sheet, editTarget, selectedMath, settings]}
       fallback={(failure) => (
         <p className="sheet-panel__failed" role="alert" title={failure.text}>
-          {FAILURE_MESSAGES.tab}
+          <FailedNotice thing="tab" />
         </p>
       )}
     >
@@ -586,6 +733,7 @@ function Sheet({
           vault={!!vault}
           theme={vault?.theme}
           preferences={vault ? vault.preferences : preferences}
+          language={language}
           phone={phone}
           touch={touch}
           imageTool={imageTool ?? undefined}
@@ -606,9 +754,18 @@ function Sheet({
             ),
             // On touch, while a line or the title is open (section 4, Touch).
             quickKeys: touch && editing ? <QuickKeys onInsert={insert} /> : undefined,
+            offer: offerRow,
             compact: editing,
             symbols: tab(<SymbolsTab canInsert={canInsert} onInsert={insert} />),
-            variables: tab(<VariablesTab sheet={sheet ?? []} onJump={jump} />),
+            variables: tab(
+              <VariablesTab
+                sheet={sheet ?? []}
+                onJump={jump}
+                settings={settings}
+                onRename={rename}
+                onCancel={canvas?.focusCanvas}
+              />,
+            ),
             problemsTab: tab(<ProblemsTab sheet={sheet ?? []} onJump={jump} />),
             settings:
               file &&
@@ -621,8 +778,22 @@ function Sheet({
                   }}
                 />,
               ),
-            notice: viewMode ? VIEW_MODE_NOTICE : undefined,
+            viewMode,
             constants: tab(<ConstantsTab settings={settings} canInsert={canInsert} onInsert={insert} />),
+            // The formula library (section 8a); its open groups are remembered per device. Off in a
+            // release build until the library ships (featureSwitches.ts, #413).
+            formulas: __FORMULA_LIBRARY__ ? tab(<FormulasTab memory={memory} />) : undefined,
+            // Only where the home passed the ports (section 14, 0.7.0).
+            assistant:
+              assistant &&
+              tab(
+                <AssistantTab
+                  ports={assistant}
+                  vault={vault !== undefined}
+                  conversation={conversation}
+                  sheet={assistantSheet ?? undefined}
+                />,
+              ),
             // Per device, never in the file (section 8, M4e).
             width: memory,
             // Remembered per home; a floating panel closes by itself, so
@@ -664,6 +835,8 @@ function Sheet({
               phone={phone}
               onCaretRow={() => followCaret(canvas, phone)}
               flash={flash}
+              onRenameOffer={rename}
+              onOffers={phone ? setOffers : undefined}
             />
             {web && <FileChrome session={web.session} dialogs={web.dialogs} canvasRoot={canvas.root} print={print} />}
           </>
@@ -732,7 +905,8 @@ async function printOnTheWeb(
   await printSheet({
     doc,
     sheet: () => sheetToPrint(canvas, page),
-    name: name ?? 'Untitled',
+    // The footer's name, "Untitled" in the language shown (section 11, Furniture).
+    name: name ?? words().file.untitled,
     title: {
       get: () => doc.title,
       set: (title) => {

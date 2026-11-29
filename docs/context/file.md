@@ -21,7 +21,8 @@ the clean mark is taken from the loaded scene. The session's state carries the s
 `setSettings` changes them. `sheetSession.ts` is the deep module: save, save as, open,
 startup with the recovery offer, the clean mark and the recovery copy, over
 ports (scene, file access, recovery store, dialogs, line), so it knows no
-Excalidraw, React or DOM. `fileAccess.ts` wraps the File System Access API,
+Excalidraw, React or DOM. Its `onOpened` is called once another sheet has loaded in this
+one's place, which ends the Math assistant's conversation (0.7.0, #310). `fileAccess.ts` wraps the File System Access API,
 with a download and file-input fallback. `recovery.ts` keeps the one copy in
 IndexedDB. `vaultSheet.ts` is the vault's counterpart (M4d): the same
 clean-key rule and `keepClean` over the scene and line ports, but it never
@@ -37,7 +38,18 @@ or clean mark; the vault's `unwritten()` is null from then on. A session
 given `resume` loads it in `start` in place of the recovery offer; a vault
 sheet given `unwrittenAtStart` asks for a save once loaded.
 `FileChrome.tsx` shows the name and title, asks the two questions
-and asks before leaving while dirty; it answers the keys and drops that
+and asks before leaving while dirty; an unsaved sheet's name there, and the
+browser's own Print line (`--math-print-line` on `<html>`, for `src/index.css`),
+are in the language shown, read with `useWords()`, and `displayName` and the
+save picker's file type read `words()` when worded ([text](text.md), 0.6.0). **The words of
+the file** (section 13, App; 0.6.0) are the text tables' `dialogs` group: a `PendingDialog`
+holds its `kind` and `name`, and `FileDialog` words the question (`dialogTitle`) and its
+buttons as it draws, so a choice in ☰ reaches an open one. `MESSAGES` (`sheetSession.ts`, also
+read by the vault's view) words the four file messages when each is read; a `<reason>` the
+browser gives passes through, and the reasons the app throws itself (`fileAccess.ts`'s three,
+`recovery.ts`'s three) are worded from `dialogs.reasons` when thrown. `suggestedName` gives
+an untitled sheet `Untitled.excalimathpad` or `Sem título.excalimathpad`, by the language
+shown when Save as asks. It answers the keys and drops that
 `canvas/fileRoutes.ts` takes, Ctrl+P through its `print` prop (App's Print…). Opening picks the file before it asks about
 unsaved changes: Chromium allows one picker per gesture. Depends on: canvas
-(file routes, layers).
+(file routes, layers), text (its words).

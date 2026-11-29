@@ -1,9 +1,9 @@
 import { act, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import App from './App.tsx'
-import { WELCOME_HINT } from './canvas/SheetCanvas.tsx'
+import { en } from './text/en.ts'
 import { fakeFileAccess, fakeRecovery } from './test/files.ts'
-import { clickOnCanvas } from './test/gestures.ts'
+import { clickOnCanvas, doubleClickLine, linePoint } from './test/gestures.ts'
 import { createMathAnchorElements } from './canvas/mathAnchor.ts'
 import { sampleSheet } from './test/sheets.ts'
 import { linesOf, resultsOf } from './test/sheetView.ts'
@@ -57,6 +57,8 @@ function fakePanelMemory({ open = false as boolean | null, width = null as numbe
     rememberOpen: (next: boolean) => void remembered.push(next),
     rememberedWidth: () => width,
     rememberWidth: (next: number) => void widths.push(next),
+    rememberedFormulaGroups: () => null,
+    rememberFormulaGroups: () => {},
   }
 }
 
@@ -93,7 +95,7 @@ describe('App', () => {
       const { files } = renderApp()
       await ready()
 
-      expect(await screen.findByText(WELCOME_HINT)).toBeInTheDocument()
+      expect(await screen.findByText(en.welcome.hint)).toBeInTheDocument()
       expect(screen.getByText('Excalimathpad')).toBeInTheDocument()
       // Excalidraw's own welcome items aren't there.
       expect(screen.queryByText(/Live collaboration/i)).toBeNull()
@@ -122,7 +124,7 @@ describe('App', () => {
       expect(mathElements()).toHaveLength(1)
       expect(lineField()).toHaveFocus()
       expect(placing()).toBe(false)
-      expect(screen.queryByText(WELCOME_HINT)).toBeNull()
+      expect(screen.queryByText(en.welcome.hint)).toBeNull()
       await waitFor(() => expect(document.title).toBe('● Untitled'))
     })
 
@@ -368,9 +370,10 @@ describe('App', () => {
         'Variables',
         'Problems',
         'Constants',
+        'Formulas',
         'Settings',
       ])
-      expect(tabs.map((tab) => tab.title)).toEqual(['Format', 'Symbols', 'Variables', 'Problems', 'Constants', 'Settings'])
+      expect(tabs.map((tab) => tab.title)).toEqual(['Format', 'Symbols', 'Variables', 'Problems', 'Constants', 'Formulas', 'Settings'])
       for (const tab of tabs) expect(tab.querySelector('svg')).not.toBeNull()
       // Each tab is named by its label, read on every tab, shown on the active one only.
       expect(screen.getByRole('tab', { name: 'Problems' })).toBe(tabs[3])
@@ -635,6 +638,34 @@ describe('App', () => {
         expect(within(panel() as HTMLElement).queryByRole('region', { name: 'Greek' })).toBeNull()
       })
 
+      it('a press on a Formulas group, a row or Place on sheet keeps the line open (section 8a)', async () => {
+        await start()
+        await editLine()
+        await waitFor(() => expect(selected()).toBe('Format'))
+        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Formulas' }))
+        await waitFor(() => expect(selected()).toBe('Formulas'))
+        const inPanel = (name: string | RegExp) => within(panel() as HTMLElement).getByRole('button', { name })
+        const press = (button: HTMLElement) => {
+          fireEvent.pointerDown(button)
+          const down = createEvent.mouseDown(button)
+          fireEvent(button, down)
+          fireEvent.click(button)
+          return down
+        }
+
+        expect(press(inPanel(/^Section properties/)).defaultPrevented).toBe(true)
+        expect(press(inPanel(/^Rectangle/)).defaultPrevented).toBe(true)
+        expect(within(panel() as HTMLElement).getByRole('region', { name: 'Rectangle' })).toBeInTheDocument()
+        expect(press(inPanel('Place on sheet')).defaultPrevented).toBe(true)
+
+        expect(selected()).toBe('Formulas')
+        expect(lineField()).toHaveValue('x = 1 m + 1 s')
+        expect(lineField()).toHaveFocus()
+        // The control: the filter is a typed field, and takes the keyboard (section 8).
+        const filter = screen.getByRole('searchbox', { name: 'Filter formulas' })
+        expect(press(filter).defaultPrevented).toBe(false)
+      })
+
       it('stays closed when closed during the edit, until the next edit', async () => {
         await start()
         await editLine()
@@ -783,7 +814,7 @@ describe('App', () => {
         expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument()
         expect(screen.queryByRole('heading', { name: 'Variables' })).toBeNull()
         // Each tab keeps its name as its tooltip and its accessible name.
-        expect(screen.getAllByRole('tab').map((tab) => tab.getAttribute('title'))).toEqual(['Format', 'Symbols', 'Variables', 'Problems', 'Constants', 'Settings'])
+        expect(screen.getAllByRole('tab').map((tab) => tab.getAttribute('title'))).toEqual(['Format', 'Symbols', 'Variables', 'Problems', 'Constants', 'Formulas', 'Settings'])
       })
     })
 
@@ -896,6 +927,7 @@ describe('App', () => {
     it.each([
       ['Variables', 'Filter names'],
       ['Constants', 'Filter constants'],
+      ['Formulas', 'Filter formulas'],
     ])("the %s filter keeps its keys from Excalidraw's shortcuts (#99)", async (tab, label) => {
       renderApp({ initialElements: sampleSheet() })
       await ready()
@@ -1107,10 +1139,565 @@ describe('App', () => {
       fireEvent.click(await sheetButton())
       fireEvent.mouseDown(await screen.findByRole('tab', { name: 'Settings' }))
       fireEvent.change(await screen.findByLabelText('Unit system'), { target: { value: 'custom' } })
+      // From 0.6.0 a kind's default option shows its units only: the system is named in Starts from.
+      expect(within(await screen.findByLabelText<HTMLSelectElement>('Pressure')).getAllByRole('option')[0]).toHaveTextContent(/^Pa … GPa$/)
+      expect(within(screen.getByLabelText<HTMLSelectElement>('Density')).getAllByRole('option')[0]).toHaveTextContent(/^kg\/m\^3$/)
       fireEvent.change(await screen.findByLabelText('Pressure'), { target: { value: 'bar' } })
 
       await waitFor(() => expect(resultsOf(element)).toBe('0.4543 bar 5.412 kW'))
       expect(screen.getByLabelText('Unit system')).toHaveValue('custom')
     })
+
+    // Section 4, Renaming a name: The form, on a Variables row, and Afterwards (0.5.0, #261).
+    describe('renaming a name from its Variables row', () => {
+      const sourceOf = (id: string) =>
+        [...document.querySelectorAll(`[data-anchor-id="${id}"] [data-line]`)].map((row) => row.getAttribute('aria-label'))
+      const rowOf = (id: string, line: number) => document.querySelector(`[data-anchor-id="${id}"] [data-line="${line}"]`)!
+      const form = () => screen.queryByRole('group', { name: /^Rename / })
+      const field = (name: string) => screen.getByRole<HTMLInputElement>('textbox', { name: `Rename ${name} to` })
+      const renameButton = () => within(form()!).getByRole('button', { name: 'Rename' })
+      /** A press as the browser sends it: the panel keeps focus where it is, then the click. */
+      const press = (button: HTMLElement) => {
+        fireEvent.pointerDown(button)
+        fireEvent.mouseDown(button)
+        fireEvent.click(button)
+      }
+      const start = async (elements = sampleSheet()) => {
+        renderApp({ initialElements: elements })
+        await ready()
+        await screen.findAllByRole('list', { name: 'Lines' })
+        fireEvent.click(await sheetButton())
+        await screen.findByRole('searchbox', { name: 'Filter names' })
+      }
+      const open = async (name: string, nth = 0) => {
+        press(screen.getAllByRole('button', { name: `Rename ${name}` })[nth])
+        await waitFor(() => expect(form()).not.toBeNull())
+      }
+      const type = (name: string, text: string) => fireEvent.change(field(name), { target: { value: text } })
+
+      it('every row ends in a ✎, a function’s too, and a press on it opens the form and doesn’t jump', async () => {
+        await start(
+          createMathAnchorElements([{ id: 'm1', x: 100, y: 100, width: 300, height: 72, source: 'a = 2\nf(x) = a * x' }]),
+        )
+        expect(screen.getByRole('button', { name: 'Rename a' })).toHaveAttribute('title', 'Rename a')
+        expect(screen.getByRole('button', { name: 'Rename f' })).toHaveTextContent('✎')
+
+        await open('a')
+
+        // The field holds the old name, selected, and has the keyboard.
+        expect(field('a')).toHaveFocus()
+        expect(field('a')).toHaveValue('a')
+        expect([field('a').selectionStart, field('a').selectionEnd]).toEqual([0, 1])
+        expect(field('a')).toHaveAttribute('type', 'text')
+        expect(within(form()!).getByText('Changes 2 lines:')).toBeInTheDocument()
+        expect(within(form()!).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+          'Element 1, line 1a = 2',
+          'Element 1, line 2f(x) = a * x',
+        ])
+        // The old name: Rename is dimmed, and nothing is said.
+        expect(renameButton()).toBeDisabled()
+        expect(within(form()!).queryByRole('status')).toBeNull()
+        // No jump: nothing selected, nothing flashing.
+        expect(document.querySelector('[data-math-selection]')).toBeNull()
+        expect(document.querySelector('.is-flash')).toBeNull()
+        expect(document.title).toBe('Untitled')
+      })
+
+      it('Rename writes every changed line of every element as one undo step, then the toast, the flash and the new row', async () => {
+        await start()
+        const { canUndo, undo, redo } = undoControls(document)
+        await open('R')
+        type('R', 'R_1')
+        // Nothing is written until Rename.
+        expect(sourceOf('math-inputs')).toEqual(['R = 10 kohm', 'I = 2 mA'])
+        expect(canUndo()).toBe(false)
+
+        press(renameButton())
+
+        await waitFor(() => expect(sourceOf('math-result')).toEqual(['U = I * R_1']))
+        expect(sourceOf('math-inputs')).toEqual(['R_1 = 10 kohm', 'I = 2 mA'])
+        const [, result] = screen.getAllByRole('list', { name: 'Lines' })
+        expect(resultsOf(result)).toBe('20 V')
+        expect(await screen.findByText('Renamed R to R_1 in 2 lines. Ctrl+Z takes it back.')).toBeInTheDocument()
+        // Every changed line flashes where it is, and no other; nothing is selected.
+        expect(rowOf('math-inputs', 0)).toHaveClass('is-flash')
+        expect(rowOf('math-inputs', 1)).not.toHaveClass('is-flash')
+        expect(rowOf('math-result', 0)).toHaveClass('is-flash')
+        expect(document.querySelector('[data-math-selection]')).toBeNull()
+        // The form closes, its row shows the new name, and the sheet is dirty.
+        expect(form()).toBeNull()
+        expect(await screen.findByRole('button', { name: 'R_1: 10 kohm' })).toBeInTheDocument()
+        await waitFor(() => expect(document.title).toBe('● Untitled'))
+        // The keyboard is the canvas's again, so Ctrl+Z reaches the sheet.
+        expect(document.activeElement).toHaveClass('excalidraw')
+
+        undo()
+        await waitFor(() => expect(sourceOf('math-result')).toEqual(['U = I * R']))
+        expect(sourceOf('math-inputs')).toEqual(['R = 10 kohm', 'I = 2 mA'])
+        expect(canUndo()).toBe(false)
+
+        redo()
+        await waitFor(() => expect(sourceOf('math-result')).toEqual(['U = I * R_1']))
+        expect(sourceOf('math-inputs')).toEqual(['R_1 = 10 kohm', 'I = 2 mA'])
+      })
+
+      it('refuses a name the sheet assigns, a reserved word and text that isn’t a name: Rename dimmed, the reason shown', async () => {
+        await start()
+        const { canUndo } = undoControls(document)
+        await open('R')
+
+        for (const [name, reason] of [
+          ['U', 'U is already a name on this sheet.'],
+          ['plot', 'plot is reserved.'],
+          ['2x', "2x isn't a name."],
+        ]) {
+          type('R', name)
+          await waitFor(() => expect(within(form()!).getByRole('status')).toHaveTextContent(reason))
+          expect(renameButton()).toBeDisabled()
+          // Enter writes nothing while the name is refused.
+          fireEvent.keyDown(field('R'), { key: 'Enter', code: 'Enter' })
+          expect(form()).not.toBeNull()
+        }
+        type('R', '')
+        await waitFor(() => expect(within(form()!).queryByRole('status')).toBeNull())
+        expect(renameButton()).toBeDisabled()
+        expect(sourceOf('math-inputs')).toEqual(['R = 10 kohm', 'I = 2 mA'])
+        expect(canUndo()).toBe(false)
+      })
+
+      it('allows a unit’s name under the amber shadow warning, and says which results a rename would change', async () => {
+        await start(
+          createMathAnchorElements([{ id: 'm1', x: 100, y: 100, width: 300, height: 72, source: 'L = 2\nd = 3 m * L' }]),
+        )
+        await open('L')
+
+        type('L', 'm')
+
+        await waitFor(() => expect(within(form()!).getByText('⚠ m shadows the unit m')).toHaveClass('is-warning'))
+        expect(within(form()!).getByText('This changes 1 result:')).toHaveClass('is-warning')
+        expect(within(form()!).getByRole('list', { name: 'This changes 1 result:' })).toHaveTextContent('Element 1, line 2d = 3 m * L')
+        expect(renameButton()).toBeEnabled()
+      })
+
+      it('Enter renames and Esc cancels, and neither reaches the canvas', async () => {
+        await start()
+        // One math element selected: Enter on the canvas would open its line, Esc deselect it.
+        const excalidraw = document.querySelector<HTMLElement>('.excalidraw')!
+        fireEvent.keyDown(excalidraw, { key: 'a', code: 'KeyA', ctrlKey: true })
+        await waitFor(() => expect(document.querySelector('[data-math-selection]')).not.toBeNull())
+
+        await open('R')
+        type('R', 'R_1')
+        fireEvent.keyDown(field('R'), { key: 'Escape', code: 'Escape' })
+
+        expect(form()).toBeNull()
+        expect(document.querySelector('[data-math-selection]')).not.toBeNull()
+        expect(sourceOf('math-inputs')).toEqual(['R = 10 kohm', 'I = 2 mA'])
+        expect(document.title).toBe('Untitled')
+        expect(document.activeElement).toHaveClass('excalidraw')
+
+        await open('R')
+        type('R', 'R_1')
+        fireEvent.keyDown(field('R'), { key: 'Enter', code: 'Enter' })
+
+        await waitFor(() => expect(sourceOf('math-inputs')).toEqual(['R_1 = 10 kohm', 'I = 2 mA']))
+        expect(form()).toBeNull()
+        expect(lineField()).toBeNull()
+        expect(document.querySelector('[data-math-selection]')).not.toBeNull()
+      })
+
+      it('a name assigned twice has two rows, each form lists its own reach, and one form is open at a time', async () => {
+        await start(
+          createMathAnchorElements([{ id: 'm1', x: 100, y: 100, width: 300, height: 96, source: 'k = 1\nx = k\nk = k + 1\ny = k' }]),
+        )
+        expect(screen.getAllByRole('button', { name: 'Rename k' })).toHaveLength(2)
+
+        await open('k', 0)
+        expect(within(form()!).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+          'Element 1, line 1k = 1',
+          'Element 1, line 2x = k',
+          'Element 1, line 3k = k + 1',
+        ])
+
+        // A ✎ pressed on another row moves the form there.
+        press(screen.getAllByRole('button', { name: 'Rename k' })[1])
+        await waitFor(() =>
+          expect(within(form()!).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+            'Element 1, line 3k = k + 1',
+            'Element 1, line 4y = k',
+          ]),
+        )
+        expect(screen.getAllByRole('group', { name: /^Rename / })).toHaveLength(1)
+
+        type('k', 'k_2')
+        press(renameButton())
+        await waitFor(() => expect(sourceOf('m1')).toEqual(['k = 1', 'x = k', 'k_2 = k + 1', 'y = k_2']))
+      })
+
+      it('with a line open and half typed, the ✎’s field leaves it as its own undo step, before the rename’s', async () => {
+        // An editor wide enough to dock the panel: it opens at launch, on Variables.
+        editorWidth(1440)
+        renderApp({
+          initialElements: createMathAnchorElements([{ id: 'm1', x: 100, y: 100, width: 300, height: 72, source: 'a = 1\nb = a' }]),
+        })
+        await ready()
+        await screen.findByRole('searchbox', { name: 'Filter names' })
+        const { undo } = undoControls(document)
+        const excalidraw = document.querySelector<HTMLElement>('.excalidraw')!
+        fireEvent.keyDown(excalidraw, { key: 'a', code: 'KeyA', ctrlKey: true })
+        await waitFor(() => expect(document.querySelector('[data-math-selection]')).not.toBeNull())
+        fireEvent.keyDown(excalidraw, { key: 'Enter', code: 'Enter' })
+        await waitFor(() => expect(lineField()).not.toBeNull())
+        fireEvent.input(lineField()!, { target: { value: 'b = a + 1' } })
+        // The edit showed Format; Variables is picked during it, and the line stays open.
+        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Variables' }))
+        await screen.findByRole('searchbox', { name: 'Filter names' })
+        expect(lineField()).not.toBeNull()
+
+        await open('a')
+
+        // The form's field took the keyboard: the line is left, and written.
+        await waitFor(() => expect(lineField()).toBeNull())
+        expect(sourceOf('m1')).toEqual(['a = 1', 'b = a + 1'])
+        expect(field('a')).toHaveFocus()
+        type('a', 'a_1')
+        await waitFor(() => expect(renameButton()).toBeEnabled())
+        press(renameButton())
+        await waitFor(() => expect(sourceOf('m1')).toEqual(['a_1 = 1', 'b = a_1 + 1']))
+
+        undo()
+        await waitFor(() => expect(sourceOf('m1')).toEqual(['a = 1', 'b = a + 1']))
+        undo()
+        await waitFor(() => expect(sourceOf('m1')).toEqual(['a = 1', 'b = a']))
+      })
+
+      it('closes the form when the filter is typed in, and it doesn’t come back when its row does', async () => {
+        await start()
+        await open('R')
+        const filter = screen.getByRole('searchbox', { name: 'Filter names' })
+
+        fireEvent.change(filter, { target: { value: 'U' } })
+        expect(form()).toBeNull()
+        fireEvent.change(filter, { target: { value: '' } })
+
+        expect(screen.getByRole('button', { name: 'Rename R' })).toHaveAttribute('aria-expanded', 'false')
+        expect(form()).toBeNull()
+      })
+
+      it('closes the form when its row’s line no longer assigns the name', async () => {
+        await start()
+        const { undo } = undoControls(document)
+        await open('R')
+        type('R', 'R_1')
+        press(renameButton())
+        await waitFor(() => expect(sourceOf('math-inputs')).toEqual(['R_1 = 10 kohm', 'I = 2 mA']))
+        await open('R_1')
+
+        undo()
+
+        await waitFor(() => expect(form()).toBeNull())
+        expect(await screen.findByRole('button', { name: 'R: 10 kohm' })).toBeInTheDocument()
+      })
+    })
   })
 })
+
+// Section 4, Renaming a name: The offer, on a committed line (0.5.0, #262).
+describe('the offer to rename, on a committed line', () => {
+  const sourceOf = (id: string) =>
+    [...document.querySelectorAll(`[data-anchor-id="${id}"] [data-line]`)].map((row) => row.getAttribute('aria-label'))
+  const cards = () => screen.queryAllByRole('group', { name: /^Rename .* in \d+ lines?\?$/ })
+  const card = (name: string) => screen.queryByRole('group', { name })
+  /** A press as the browser sends it: the card keeps focus where it is, then the click. */
+  const press = (button: HTMLElement) => {
+    fireEvent.pointerDown(button)
+    const kept = !fireEvent.mouseDown(button)
+    fireEvent.click(button)
+    return kept
+  }
+  const type = (text: string) => fireEvent.input(lineField()!, { target: { value: text } })
+  const key = (name: string) => fireEvent.keyDown(lineField()!, { key: name })
+  const pump = () =>
+    createMathAnchorElements([
+      { id: 'fluid', x: 100, y: 100, width: 300, height: 72, source: 'rho = 1000 kg/m^3\nmu = 1 cP' },
+      { id: 'use', x: 100, y: 300, width: 300, height: 72, source: 'a = rho * 2\nb = rho + 1 kg/m^3' },
+    ])
+  const start = async (elements = pump()) => {
+    renderApp({ initialElements: elements })
+    await ready()
+    await screen.findAllByRole('list', { name: 'Lines' })
+    return undoControls(document)
+  }
+  /** Opens line `n` (1-based) of `id` and types `text` in it. */
+  const edit = (id: string, n: number, text: string) => {
+    doubleClickLine(id, n)
+    expect(lineField()).not.toBeNull()
+    type(text)
+  }
+
+  describe('in Português (section 13, Rename and Language, 0.6.0)', () => {
+    const portuguese = { rememberedLanguage: () => 'pt-BR' as const, rememberLanguage: () => {} }
+    const startInPortuguese = async () => {
+      renderApp({ initialElements: pump(), language: portuguese })
+      await screen.findByTestId('file-name')
+      await waitFor(() => expect(document.title).toBe('Sem título'))
+      await screen.findAllByRole('list', { name: 'Lines' })
+    }
+    /** A press by a finger, as the browser sends it. */
+    const tap = (button: HTMLElement) => {
+      fireEvent.pointerDown(button, { pointerType: 'touch', isPrimary: true })
+      fireEvent.mouseDown(button)
+      fireEvent.click(button)
+    }
+
+    it('words the card, its lines and the toast, which names Ctrl+Z', async () => {
+      await startInPortuguese()
+      edit('fluid', 1, 'rho_w = 1000 kg/m^3')
+      key('Escape')
+
+      const asked = await screen.findByRole('group', { name: 'Renomear rho para rho_w em 2 linhas?' })
+      expect(asked.querySelector('.math-offer__ask')).toHaveTextContent('Renomear rho para rho_w em 2 linhas?')
+      expect(within(asked).getByRole('button', { name: 'Manter rho' })).toBeInTheDocument()
+      press(within(asked).getByRole('button', { name: 'em 2 linhas' }))
+      expect(within(asked).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+        'Bloco 2, linha 1a = rho * 2',
+        'Bloco 2, linha 2b = rho + 1 kg/m^3',
+      ])
+
+      press(within(asked).getByRole('button', { name: 'Renomear' }))
+      expect(await screen.findByText('rho foi renomeado para rho_w em 2 linhas. Ctrl+Z desfaz.')).toBeInTheDocument()
+    })
+
+    it('names Excalidraw’s own Desfazer in the toast after a rename by touch', async () => {
+      await startInPortuguese()
+      edit('fluid', 1, 'rho_w = 1000 kg/m^3')
+      key('Escape')
+
+      const asked = await screen.findByRole('group', { name: 'Renomear rho para rho_w em 2 linhas?' })
+      tap(within(asked).getByRole('button', { name: 'Renomear' }))
+      expect(
+        await screen.findByText('rho foi renomeado para rho_w em 2 linhas. Toque em Desfazer para voltar.'),
+      ).toBeInTheDocument()
+    })
+  })
+
+  it('↓ commits the line and shows the card with its count; the next line is typed while it waits; Rename changes the uses; two Ctrl+Z put the sheet back, the uses first', async () => {
+    const { undo } = await start()
+    edit('fluid', 1, 'rho_w = 1000 kg/m^3')
+    key('ArrowDown')
+
+    const asked = await screen.findByRole('group', { name: 'Rename rho to rho_w in 2 lines?' })
+    expect(asked).toHaveTextContent('Rename rho to rho_w in 2 lines?')
+    expect(within(asked).getByRole('button', { name: 'Keep rho' })).toBeInTheDocument()
+    expect(sourceOf('fluid')).toEqual(['rho_w = 1000 kg/m^3', 'mu = 1 cP'])
+    // The next line is open and has the keyboard; typing in it keeps the card.
+    expect(lineField()).toHaveValue('mu = 1 cP')
+    expect(lineField()).toHaveFocus()
+    type('mu = 2 cP')
+    expect(card('Rename rho to rho_w in 2 lines?')).not.toBeNull()
+    // Until it is answered, the uses show what the sheet computes from the typed text.
+    expect(sourceOf('use')).toEqual(['a = rho * 2', 'b = rho + 1 kg/m^3'])
+
+    // The count opens the list of lines, and keeps the line open.
+    expect(press(within(asked).getByRole('button', { name: 'in 2 lines' }))).toBe(true)
+    expect(within(asked).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Element 2, line 1a = rho * 2',
+      'Element 2, line 2b = rho + 1 kg/m^3',
+    ])
+    expect(lineField()).toHaveValue('mu = 2 cP')
+
+    expect(press(within(asked).getByRole('button', { name: 'Rename' }))).toBe(true)
+
+    // The open line is committed first, and no line is open afterwards.
+    await waitFor(() => expect(sourceOf('use')).toEqual(['a = rho_w * 2', 'b = rho_w + 1 kg/m^3']))
+    expect(sourceOf('fluid')).toEqual(['rho_w = 1000 kg/m^3', 'mu = 2 cP'])
+    expect(lineField()).toBeNull()
+    expect(cards()).toHaveLength(0)
+    expect(await screen.findByText('Renamed rho to rho_w in 2 lines. Ctrl+Z takes it back.')).toBeInTheDocument()
+    expect(document.querySelector('[data-anchor-id="use"] [data-line="0"]')).toHaveClass('is-flash')
+    expect(document.activeElement).toHaveClass('excalidraw')
+
+    undo()
+    await waitFor(() => expect(sourceOf('use')).toEqual(['a = rho * 2', 'b = rho + 1 kg/m^3']))
+    expect(sourceOf('fluid')).toEqual(['rho_w = 1000 kg/m^3', 'mu = 2 cP'])
+    undo()
+    await waitFor(() => expect(sourceOf('fluid')).toEqual(['rho_w = 1000 kg/m^3', 'mu = 1 cP']))
+    undo()
+    await waitFor(() => expect(sourceOf('fluid')).toEqual(['rho = 1000 kg/m^3', 'mu = 1 cP']))
+  })
+
+  it('Keep writes nothing, the card goes, and the open line keeps its text and caret', async () => {
+    const { undo } = await start()
+    edit('fluid', 1, 'rho_w = 1000 kg/m^3')
+    key('ArrowDown')
+    const asked = await screen.findByRole('group', { name: 'Rename rho to rho_w in 2 lines?' })
+    type('mu = 3 cP')
+    lineField()!.setSelectionRange(2, 2)
+
+    expect(press(within(asked).getByRole('button', { name: 'Keep rho' }))).toBe(true)
+
+    expect(cards()).toHaveLength(0)
+    expect(lineField()).toHaveValue('mu = 3 cP')
+    expect(lineField()).toHaveFocus()
+    expect(lineField()!.selectionStart).toBe(2)
+    expect(sourceOf('use')).toEqual(['a = rho * 2', 'b = rho + 1 kg/m^3'])
+    fireEvent.keyDown(lineField()!, { key: 'Escape' })
+    // Keep was no step: one Ctrl+Z each for the two lines.
+    undo()
+    await waitFor(() => expect(sourceOf('fluid')).toEqual(['rho_w = 1000 kg/m^3', 'mu = 1 cP']))
+    undo()
+    await waitFor(() => expect(sourceOf('fluid')).toEqual(['rho = 1000 kg/m^3', 'mu = 1 cP']))
+  })
+
+  it('goes on an undo of the line, and when the uses are edited by hand', async () => {
+    const { undo } = await start()
+    edit('fluid', 1, 'rho_w = 1000 kg/m^3')
+    key('Escape')
+    await screen.findByRole('group', { name: 'Rename rho to rho_w in 2 lines?' })
+    undo()
+    await waitFor(() => expect(cards()).toHaveLength(0))
+
+    edit('fluid', 1, 'rho_w = 1000 kg/m^3')
+    key('Escape')
+    await screen.findByRole('group', { name: 'Rename rho to rho_w in 2 lines?' })
+    edit('use', 1, 'a = rho_w * 2')
+    key('Escape')
+    await screen.findByRole('group', { name: 'Rename rho to rho_w in 1 line?' })
+    edit('use', 2, 'b = rho_w + 1 kg/m^3')
+    key('Escape')
+    await waitFor(() => expect(cards()).toHaveLength(0))
+
+  })
+
+  it('goes when its element is removed', async () => {
+    await start()
+    edit('fluid', 1, 'rho_w = 1000 kg/m^3')
+    key('Escape')
+    await screen.findByRole('group', { name: 'Rename rho to rho_w in 2 lines?' })
+    clickOnCanvas(linePoint('fluid', 1))
+    await waitFor(() => expect(document.querySelector('[data-math-selection]')).not.toBeNull())
+    fireEvent.keyDown(document.querySelector('.excalidraw')!, { key: 'Delete', code: 'Delete' })
+    await waitFor(() => expect(document.querySelector('[data-anchor-id="fluid"]')).toBeNull())
+    expect(cards()).toHaveLength(0)
+  })
+
+  it('asks about the new name when the line’s name changes again, and goes when the old name is back', async () => {
+    await start()
+    edit('fluid', 1, 'rho_w = 1000 kg/m^3')
+    key('Escape')
+    await screen.findByRole('group', { name: 'Rename rho to rho_w in 2 lines?' })
+    edit('fluid', 1, 'rho_x = 1000 kg/m^3')
+    key('Escape')
+    await screen.findByRole('group', { name: 'Rename rho to rho_x in 2 lines?' })
+    expect(cards()).toHaveLength(1)
+    edit('fluid', 1, 'rho = 1000 kg/m^3')
+    key('Escape')
+    await waitFor(() => expect(cards()).toHaveLength(0))
+  })
+
+  it('lets two offers wait at once, each by its line', async () => {
+    await start(
+      createMathAnchorElements([
+        { id: 'fluid', x: 100, y: 100, width: 300, height: 72, source: 'rho = 1000 kg/m^3\nmu = 1 cP' },
+        { id: 'use', x: 100, y: 300, width: 300, height: 72, source: 'a = rho * 2\nb = mu * 2' },
+      ]),
+    )
+    edit('fluid', 1, 'rho_w = 1000 kg/m^3')
+    key('ArrowDown')
+    type('mu_w = 1 cP')
+    key('Escape')
+    await screen.findByRole('group', { name: 'Rename mu to mu_w in 1 line?' })
+    expect(cards().map((shown) => shown.getAttribute('data-offer'))).toEqual(['fluid:0', 'fluid:1'])
+  })
+
+  it('is made by ↑, Esc, a click outside and Enter at the end of the line', async () => {
+    await start()
+    edit('fluid', 2, 'nu = 1 cP')
+    key('ArrowUp')
+    // ↑ left line 2; its name changed, but nothing reads mu.
+    expect(cards()).toHaveLength(0)
+    type('rho_w = 1000 kg/m^3')
+    // ↑ from the first line goes to the title.
+    key('ArrowUp')
+    await screen.findByRole('group', { name: 'Rename rho to rho_w in 2 lines?' })
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+
+    edit('use', 1, 'a = rho_w * 2')
+    clickOnCanvas({ clientX: 900, clientY: 900 })
+    await screen.findByRole('group', { name: 'Rename rho to rho_w in 1 line?' })
+
+    edit('fluid', 1, 'rho_q = 1000 kg/m^3')
+    key('Enter')
+    await screen.findByRole('group', { name: 'Rename rho to rho_q in 1 line?' })
+  })
+
+  it('is not made by an Enter inside the text, a join or a Format tab press', async () => {
+    await start()
+    edit('fluid', 1, 'rho_w = 1000 kg/m^3')
+    lineField()!.setSelectionRange(12, 12)
+    key('Enter')
+    expect(sourceOf('fluid')).toEqual(['rho_w = 1000', ' kg/m^3', 'mu = 1 cP'])
+    key('Backspace')
+    expect(cards()).toHaveLength(0)
+    expect(lineField()).toHaveValue('rho_w = 1000 kg/m^3')
+  })
+
+  it('is not made by a Format tab press; the line, left afterwards, makes it', async () => {
+    // An editor wide enough to dock the panel: an edit opens it on Format.
+    editorWidth(1440)
+    const { undo } = await start()
+    edit('fluid', 1, 'rho_w = 1000 kg/m^3')
+    const bold = await screen.findByRole('button', { name: 'Bold (Ctrl+B)' })
+    press(bold)
+    // The press wrote the line, its new name with it, and made no offer.
+    await waitFor(() => expect(sourceOf('fluid')).toEqual(['rho_w = 1000 kg/m^3', 'mu = 1 cP']))
+    expect(lineField()).toHaveValue('rho_w = 1000 kg/m^3')
+    expect(cards()).toHaveLength(0)
+    // Before the edit is when the line opened: leaving it makes the offer.
+    key('Escape')
+    await screen.findByRole('group', { name: 'Rename rho to rho_w in 2 lines?' })
+    undo()
+    await waitFor(() => expect(cards()).toHaveLength(0))
+  })
+
+  it('is made where an older assignment higher up now feeds the lines below with no error', async () => {
+    await start(
+      createMathAnchorElements([
+        { id: 'fluid', x: 100, y: 100, width: 300, height: 72, source: 'rho = 1\nrho = 1000' },
+        { id: 'use', x: 100, y: 300, width: 300, height: 48, source: 'a = rho * 2' },
+      ]),
+    )
+    edit('fluid', 2, 'rho_w = 1000')
+    key('Escape')
+    await screen.findByRole('group', { name: 'Rename rho to rho_w in 1 line?' })
+  })
+
+  it('says on the card a rename that would change a result', async () => {
+    await start(
+      createMathAnchorElements([{ id: 'fluid', x: 100, y: 100, width: 300, height: 72, source: 'L = 2\na = L * 3\nd = 5 m' }]),
+    )
+    edit('fluid', 1, 'm = 2')
+    key('Escape')
+    const asked = await screen.findByRole('group', { name: 'Rename L to m in 1 line?' })
+    expect(await within(asked).findByText('This changes 1 result:')).toBeInTheDocument()
+  })
+
+  it('is never saved: the file holds nothing of it', async () => {
+    const { files } = renderApp({ initialElements: pump() })
+    await ready()
+    await screen.findAllByRole('list', { name: 'Lines' })
+    edit('fluid', 1, 'rho_w = 1000 kg/m^3')
+    key('Escape')
+    await screen.findByRole('group', { name: 'Rename rho to rho_w in 2 lines?' })
+    act(() => {
+      document
+        .querySelector('.excalidraw')!
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true }))
+    })
+    await waitFor(() => expect(files.saveAs).toHaveBeenCalledOnce())
+    const saved = files.disk.get('Untitled.excalimathpad')!
+    expect(saved).toContain('rho_w = 1000 kg/m^3')
+    expect(saved).not.toMatch(/offer|Keep rho/i)
+  })
+})
+

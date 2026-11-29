@@ -14,9 +14,20 @@ line, keyed by block id; never throws: each line is read inside one guard,
 its parse included (a parse that threw is rethrown there; `statementNames`
 still gives the names it assigns), so a throw from outside a line's own
 handling is that line's error and the lines below still run (spec section 4,
-Unexpected failures, #193): the message is `UNEXPECTED_LINE`, the result's
+Unexpected failures, #193): the message is `UNEXPECTED_LINE` (`unexpectedLine`), the result's
 `unexpected` holds the failure's raw text and stack, and the typeset form is
-the raw source. A `SheetLine` is the line's
+the raw source. **Messages are codes** (ADR 0007, spec section 14, 0.6.0, #291; `messages.ts`, pure, no
+words): every error, warning, rule warning, failed point and rename refusal is an
+`EngineMessage`, a `code` and its arguments (code as typed, a value as the sheet shows it, a
+number, or another message: `inCall`'s `inner`); a math.js error is `mathjs` with math.js's
+raw text. The engine holds no words and never imports `src/text/`; the overlay and the panel
+word a message with `wordMessage` (`src/text/engine.ts`), and the tests that compare English
+read results through `src/test/english.ts` (`evaluateSheet`, `planRename`, `inEnglish`). A
+`SheetError` carries its message (`sheetMessage`; its `Error.message` is the code);
+`thrownMessage` and `messageOf` (`functions.ts`) turn anything thrown into one. math.js's
+English is read in four places only, each with its test: `Undefined symbol|function`
+(`explain`), `is not a function` (`messageOf`), `Cannot compare units` in a rule's condition,
+and ` (char N)` (a rename's comparison; the Português table words it). A `SheetLine` is the line's
 `LineResult` (value | error | empty) and its `TypesetLine`, from the same
 parse: blank, comment, math (name, expression and note, as TeX) or unparsed
 (raw source). `lineForm.ts` (pure) reads a line's comment and its format clause
@@ -48,9 +59,9 @@ Format tab press writes: the stored clause, and the text only where a clause
 typed in it has to move (plain words with a Format tab press, rules with a
 Rules list write). A math line carries its `LineFormat` (bold, underline, highlight, text
 colour); an unknown clause word is the line's error, reported after the line
-ran. A clause's first problem is the form's `formatError`, in section 13's
-words (`Unknown format @blod`, and a comment word on a math line, `@L is for
-comment lines`). Code that is only a clause is a **formatted comment line**
+ran. A clause's first problem is the form's `formatError`, a code
+(`unknownFormat`, `unknownFormatIn`, `commentOnly`: `Unknown format @blod`, and a comment
+word on a math line, `@L is for comment lines`). Code that is only a clause is a **formatted comment line**
 (M4d, #142): the clause is the comment's `CommentFormat` (a line's words,
 `@upright` and a size, `@S`, `@L` or `@XL`; M is the size without one), a
 rule there is its error (`rules need a math line`), and with no text after
@@ -63,7 +74,8 @@ format (`resolveRules`), and the typeset format is the result;
 list, at every point; never on a table), so the Format tab names the rule
 that sets a property (#144), and `SheetLine.ruleStates` is each rule's
 live state for the Rules list (#145): true, false, overridden, a count of
-points or rows, or the warning that skipped it. A condition
+points or rows, or the warning that skipped it (the inner message; the line's warning is
+`rule`, `if <condition>: …`, around it). A condition
 that can't be decided is one warning per rule. On a list it runs per point
 (the summary takes the format only if all are true; the hover counts them);
 on a table, per row (`TableView.rowFormats`). `typeset.ts` is the
@@ -117,9 +129,8 @@ carries its `warnings` (`warnings.ts`, pure, read before the line runs).
 Each function the sheet defines is wrapped once its line has run
 (`functions.ts`, `createCalls`): the wrapper checks the argument count,
 stops recursion at a fixed depth, prefixes an error from its body with
-`in k(1 s): `, and carries `sheetFunction` (name, parameters); `messageOf`
-rewords math.js's errors (a value called, a function used as a number) in
-section 13's words. `table`, `plot` and `solve` can't be assigned, nor
+`in k(1 s): ` (`inCall`), and carries `sheetFunction` (name, parameters); `messageOf`
+turns math.js's errors (a value called, a function used as a number) into the app's codes. `table`, `plot` and `solve` can't be assigned, nor
 `if` (a function, with its own message).
 **One statement** (spec section 3, ADR 0005 step 6): `hasTopLevelSemicolon`
 (`lineForm.ts`, pure) finds a `;` outside brackets and strings, and
@@ -153,12 +164,17 @@ Constants tab its rows.
 pure data, no math.js): `SYMBOLS`, every button of the Symbols tab in its
 group (`SYMBOL_GROUPS`: Greek, Operators, Functions, Logic, Sheet forms) and
 order, each a `SymbolEntry`: its `label` (ρ, √), its `spelling` (`rho`,
-`sqrt`), its `hint`, its Greek `row`, the `constant` a Greek letter also is
-(read from `CONSTANT_GROUPS`), a sheet form's runnable `example`, and its
+`sqrt`), its Greek `row`, the `constant` a Greek letter also is (its math.js
+name, read from `CONSTANT_GROUPS`), a sheet form's runnable `example`, and its
 `insert`, a `SymbolInsert`: `mode` (`name`, `word`, `prefix`, `spaced`,
 `tight`, `wrap`), `text` and `close`. `guess` is `hidden`: a typing
-suggestion, not a button. `filterSymbols` and `symbolHover` are the tab's
-filter and hovers. It adds no grammar: a test types every entry into a
+suggestion, not a button. Its words are the text tables' (0.6.0, #293): a
+group's name is `symbols.groups`, and `symbolHint`, `symbolHover` and
+`filterSymbols` read an entry's hint by its group and spelling from the
+table they are given, the one shown by default. `constants.ts` holds no
+words either: each `ConstantGroup` has an `id`, and the tables describe each
+constant by its `name`; `listConstants` gives the group's `id` and no label.
+The kinds' names (`unitSystems.ts`) are the tables' `kinds`. It adds no grammar: a test types every entry into a
 minimal line and runs it.
 A **solve line** (spec section 9) is read as text before math.js sees it
 (`solveLine.ts`, pure): a **solved value** is `<name> = solve <lhs> = <rhs>,
@@ -205,8 +221,14 @@ point, counting from 1 (a single value is a list of one). A name inside an
 index never makes a line iterate (`withoutIndexes`), and `iterate` works out
 an index on a whole list first (`foldIndexes`), so `Q_s[2] + Q_s` reads the
 list. The typesetter shows it as `x_r[2]`, brackets at the baseline. A list
-result is `{ kind: 'list', text, failed }`: its summary, and the line's
-error when points failed. A **table line** (`tableLine.ts`, `table(arg, …)`,
+result is `{ kind: 'list', summary, failed }`: its summary as a code (`listSummary` or
+`textCounts`, worded where it shows; #292), and the line's
+error when points failed (`pointsFailed`, its first failed point's place as `PointAt`; a series
+whose every point failed is `everyPointFailed` from the same, never read back from words). A
+solved value's summary counts roots by `listSummary`'s `noun`: a `roots` result is `{ written:
+true, text }` (up to five written out) or `{ written: false, summary }`. A rule's count on a list
+is a `ruleCount` row of the hover, and a plot of two single values names its dot by `against`
+(y and x as typed, and their TeX), not by words. A **table line** (`tableLine.ts`, `table(arg, …)`,
 each argument with its own `in <unit>`) gives `SheetLine.table`: columns
 (header TeX, unit, a header unit slot) and every row's cells in the table
 number form (`tableColumn` in `numbers.ts`: zeros kept, whole columns whole).
@@ -224,7 +246,8 @@ draws it under the line with Observable Plot, imported by name in
 `plotMarks.ts` and loaded once behind `import()` (`plotDrawing.ts`), rebuilt
 only when the view changes; `plotLayout.ts` (pure) works out the ranges, the
 equal scales, the ticks and all four margins first, restating D3's ticks and
-tick format so a margin fits the very text Plot draws; legend and title are
+tick format so a margin fits the very text Plot draws (in the language's grouping, `2 500` in
+Português, the narrow space with its own width; #292); legend and title are
 HTML, typeset; each failed point's × carries its message as `data-tip`. The
 panel run holds the charts in Chromium (jsdom lays nothing out). Its ⚙ (`data-unit-slot="line:gear"`, the slot
 target's column `GEAR`) opens `PlotSettings.tsx` on the canvas's click, as a
@@ -238,16 +261,102 @@ arguments before it runs: `range` (which `a:b` compiles to) for its points
 and its ends, the builders for the values they would build (`builds`), and
 the slow calls for their bounds (`SLOW_ARGUMENTS`, `SLOW_BIG`, `SLOW_VALUES`,
 `SLOW_PAIRS`, `SLOW_COUNTS`; spec section 14 lists them). A refusal is a
-`LimitError`, a `SheetError` worded from the values; the line's own catch
-words it as typed with `wordLimit`, which finds the call by running each
-candidate node again, innermost first (a refused call stops at its check).
+`LimitError`, a `SheetError` that names the call from the values (`refused`: points,
+values or too large); the line's own catch names it as typed with `wordLimit`, which finds the
+call by running each candidate node again, innermost first (a refused call stops at its check).
 `iterate` refuses a list line whose points would hold more than the limit
 between them. `MAX_POINTS` in `lists.ts` is the one number. `largeMatrix` in
 `evaluate.ts` shows a matrix of more than 20 values as a list result: a row
-of values through `listSummary`, a matrix by its size, with `listPreview`.
+of values through `listSummary`, a matrix by its size (`matrixSize`), with `listPreview`.
 `engineFunctionNames()` lists what a line can call, for the sweep test
 (`sweep.test.ts`, whose calls run in a child process, `src/test/sweepChild.ts`).
+**A rename** (spec section 4, Renaming a name; section 14, 0.5.0;
+`rename.ts`, no React and no Excalidraw): `planRename(blocks, target,
+newName, settings)` takes the sheet's blocks in reading order, one assignment
+(`RenameTarget`: element, line from 0, name) and the new name, and gives a
+`RenamePlan`: `lines`, what Rename writes (each line's new `text` and
+`stored` clause, with `uses` and `storedUses`, where the old name stands in
+them as they are), the `refusal` if there is one, a code (with a refusal a line's
+text is as it is, and nothing may be written), the shadow `warning` (the line's own
+`shadows` warning, found by its code and name), and
+`changes`, the lines whose result would differ. Null for a line that doesn't
+assign the name. **The offer** (spec section 4, The offer, on a committed
+line, #262) has its own entry: `planOffer(blocks, { id, line, from, to },
+settings, check)` swaps the line's own `to` back to `from` (the places
+`findUses` finds for `to` on that line), reads the reach and the uses of
+`from` from there, and keeps only the lines whose text changes, their `uses`
+placed in the text as it stands (`unswapped`). It refuses nothing, and is null
+when the line doesn't assign `to` or no line would change. "Changes a result"
+compares the sheet as it was before the name changed with the renamed one;
+`check` false runs no engine and leaves `changes` empty. `assignedName(text,
+stored)` is the one name a line defines, or null. `markParts(text, spans)` cuts
+a line at its uses for the form's and the card's lists. `applyRename(blocks, lines)` gives the blocks with a plan
+written, line ends kept, and `formats` untouched where no stored clause
+changed. It has no reader of its own: `evaluate.ts` exports the engine's,
+`readSheetLine(shown, stored)` (a `ParsedLine`, never throws),
+`parseCondition` (a rule's condition, as `runRules` parses it),
+`isAssignableName` and `isReservedName`. Each place the name's characters
+stand (`places`) is tried alone: swapped for a marker no line holds
+(`markerFor`), the line is read again, and the place counts only if the
+reading is otherwise the same (`signature`: the `ParsedLine` and its
+conditions as JSON, without what moves with a text's length) and the marker
+has a role in it (`rolesOf`): `target`, the name the line assigns; `before`,
+read as the line runs; `after`, read once it has run (a rule, a function's
+body, a solve function's parts); `bound`, the line's own (a parameter, a
+solve's unknown, a rule's `result`). `findUses` keeps a role by where the
+line is in the reach: `target` on the line renamed, `before` below it down
+to the next line that assigns the name, `after` from it down to the line
+before that one. A line that didn't parse reads as the names its text
+assigns and nothing else. "Changes a result" is `evaluateSheet` twice,
+compared by `resultComparer` (a message by its code and arguments, the two names made one). `rename.test.ts` holds it: a test for each
+use, each thing left alone, each refusal and each "changes a result", and
+every name of the Math guide's examples (read by
+`src/test/guideExamples.ts`, which `math-guide.test.ts` shares) and of both
+acceptance sheets renamed and renamed back.
+**The formula library's entries** (spec section 8a, An entry, #372; nothing
+shows them yet; `formulas.ts`, pure data, no math.js and no words): `FORMULA_ENTRIES`, each a `FormulaEntry`:
+its `id`, its `group` (one of `FORMULA_GROUPS`, the seven `FormulaGroupId`s), its `inputs`
+(`{ name, value }`, the example value as inserted), its `formulas` (`{ name, expr, unit, in? }`:
+`unit` is the unit the result is tested in and is never inserted, `in` a display unit that is),
+its `source` (never translated) and its `check`, a second case of some inputs' values by name.
+It holds no expected numbers. `formulaLines(entry, values?)` builds the block's math lines from
+the fields, inputs then results, each `{ name, role, code }` with no note; the insert planner adds
+the title, the comment lines and the notes. Its words are the text tables', by id
+([text](text.md)). Only Rectangle is in the set so far. **The reference**
+(`formulas.reference.ts`, never imports math.js): `FORMULA_REFERENCE`, one plain-number
+function per entry id, from the inputs in SI base units to each result in SI base units, by
+name. **The book check** (section 8a, The book check) is `src/test/formulaCheck.ts`, one
+function per check, each giving an entry's problems (none when it passes): `nameProblems`
+(every name unknown to the engine: `knownName`, which `evaluate.ts` exports from `what` in
+`warnings.ts` and the engine's facts, then `SHORT_CONSTANTS` and `isReservedName`),
+`runProblems` (the block built and run as one block, with the example values and with `check`,
+no error and no warning), `valueProblems` (the block at 12 digits; each result read back by a
+separate math.js with the app units and converted to its `unit`, which fails on a wrong
+dimension, equals the reference's at 4 significant figures; the inputs are converted to SI there
+and handed to the reference) and `wordProblems` (a table's name, description, a note on every
+line and on nothing else, assumptions and keywords). `formulas.test.ts` runs the first three for
+every entry, feeds each a broken entry to show it fails, and holds that `formulas.ts` imports
+nothing and the reference no math.js; `panelWords.test.ts` runs the words in both tables. A
+later entry joins the set by its entry, its reference function and its words.
+**The bridge** (spec section 9a, How it is built and Formula results; ADR 0009, #398; nothing
+calls it yet, so no result changes and the bundles hold no nerdamer): `bridge.ts`,
+`createBridge(math, parse)` with the engine's instance and captured `parse`, gives
+`combine(node, { symbols, order })` for a formula already substituted (`resolve`): `symbols` the
+declared names with no value at that line, `order` every sheet name there in first-use order. It
+returns `Combined` (`numerator`, `denominator` or null, and `node`, their quotient) or `NotCombined`
+(`unsupported` or `tooLarge`, and the node that stopped it), and never throws. `check` is the
+subset and the size guard, before nerdamer runs (its bounds are the exported `MAX_*`). Each name,
+decimal and call is an `Atom` of an `AtomKind`, which sets its `RANK` in a product; `unitNames`
+finds the unit literals. A formula is built as `Parts`, two lists of factors, and nerdamer gets the
+denominator as separate `^-1` factors, because its plain parse leaves `v1/(v1*v2)` uncancelled;
+`sum` takes the least common multiple of monomial denominators (`lcm`, `monomial`) or their
+product. `back` reads nerdamer's text with `parse` (`exact` refuses an integer a double can't hold),
+then `tidy`, `ordered` and `restore`, once. nerdamer is `nerdamer/core`'s `Expression.create`,
+`numerator()` and `denominator()` only; its own parse uses `expand` inside, which the bridge never
+calls. `bridge.test.ts` holds the examples of 9a, each refusal and bound, and that the bridge's
+source calls nothing else of nerdamer's and every text it sends holds only placeholders, numbers,
+operators, `sqrt` and nerdamer's own `abs`.
 App code must evaluate only
 through `evaluateSheet`: math.js functions that depend on the disabled
 names (`help`, `rationalize`, a `parser()`'s methods) no longer work. The
-only module that imports `mathjs`. Depends on: `mathjs`.
+only module that imports `mathjs` or `nerdamer`. Depends on: `mathjs`, `nerdamer`.

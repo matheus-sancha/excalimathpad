@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { SheetCanvas, type SheetCanvasHandle } from '../canvas/SheetCanvas.tsx'
-import { isPlacing } from '../canvas/addMath.ts'
+import { isPlacing } from '../canvas/placing.ts'
 import { sceneLoaded } from '../test/excalidraw.ts'
 
 /**
@@ -48,7 +48,7 @@ describe('☰ → Math guide', () => {
     expect(body.scrollTop).toBe(0)
     expect(document.activeElement).toBe(body)
     const contents = Array.from(body.querySelectorAll('ol')[0].querySelectorAll('a'), (a) => a.textContent)
-    expect(contents).toHaveLength(17)
+    expect(contents).toHaveLength(18)
     expect(contents[0]).toBe('A first sheet')
     expect(contents[16]).toBe('Common messages')
     // Every link goes to a heading inside the dialog.

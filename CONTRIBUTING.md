@@ -43,6 +43,10 @@ You need **Node.js** `^22.22.2 || ^24.15.0 || >=26` and **npm 10+**. CI runs on 
    ```
 5. Open [http://localhost:5173](http://localhost:5173) in **Chrome or Edge on desktop**, the browsers v1 supports.
 
+On Windows, `.gitattributes` checks every text file out with LF line endings, which the tests
+need. A clone made before it was added keeps CRLF files until you run `git rm -r --cached -q .`
+and then `git reset --hard` (this discards uncommitted changes).
+
 ## Development Workflow
 
 ### Common commands
@@ -53,14 +57,16 @@ You need **Node.js** `^22.22.2 || ^24.15.0 || >=26` and **npm 10+**. CI runs on 
 | `npm run build` | Type-check, then build both homes: `build:web` and `build:plugin` |
 | `npm run build:web` | The web app's production build in `dist/` (Vite) |
 | `npm run build:plugin` | The Obsidian plugin in `dist-plugin/`: `main.js`, `styles.css`, `manifest.json` (`esbuild.plugin.mjs`) |
-| `npm run audit:plugin` | Check `dist-plugin/`: three files, each under 5,000,000 bytes and within its budget (`BUDGET` in `scripts/audit-plugin.mjs`), nothing that reaches the network |
+| `npm run audit:plugin` | Check `dist-plugin/`: three files, each under 5,000,000 bytes and within its budget (`BUDGET` in `scripts/audit-plugin.mjs`), and no host reached but the Math assistant's four built-in providers, each named once |
 | `npm run test:blocked` | Open the built plugin in headless Chromium with the network blocked (Playwright's Chromium: `npx playwright install chromium` once) |
 | `npm run test:popout` | Open the built plugin in headless Chromium with a sheet tab in a pop-out window, and check it drags, places math, opens Help and the Math guide, pastes, copies and prints its own sheet there |
-| `npm run test:touch` | Open the built plugin in headless Chromium by touch, at a phone and a tablet viewport, as Android and as iOS, and check the touch gestures, the quick keys, the phone's bottom sheet and that there is no Print… |
+| `npm run test:touch` | Open the built plugin in headless Chromium by touch, at a phone and a tablet viewport, as Android and as iOS, and check the touch gestures, the quick keys, the phone's bottom sheet, the rename form's 40 px buttons, the rename offer's row at the top of the phone's bottom sheet and its card on the tablet, and that there is no Print… |
 | `npm run test:follow` | Open the built plugin in headless Chromium, type a long plot line near the window's bottom, press Enter and Esc, and check the math stays drawn on its box and the caret stays in view; then check the line's field wraps at 1280 px and 880 px |
-| `npm run test:panel` | Open the built plugin and the built web app in headless Chromium and check the Sheet panel: 320 px and docked at 1536, 1280 and 1000 px, closed on an edit at 880 px, the drag handle and its keys, the docking width following the drag, the width remembered after a restart and a reload, and every tab usable at 280 px |
+| `npm run test:panel` | Open the built plugin and the built web app in headless Chromium and check the Sheet panel: 320 px and docked at 1536, 1280 and 1000 px, closed on an edit at 880 px, the drag handle and its keys, the docking width following the drag, the width remembered after a restart and a reload, every tab usable at 280 px, and a rename from a Variables row on the pump sheet: its form, its refusals, one Ctrl+Z, and a nudge or an open line as its own step before it; and the offer on a committed line with real keys: the card and its count, a line typed while it waits, Rename and the Ctrl+Z steps, Keep, and where the card is drawn at 640, 1280 and 2560 px |
 | `npm run test:print` | Open the built web app in headless Chromium, print the pump and true-position sheets through Print… into real PDFs and read them back: every line, result, table row and plot, no math missing, nothing twice, the footer on each page, the window's title, the sheet left as it was, and the one line the browser's own Print prints; and the built plugin's Print… from its command and ☰, offline: the pages in its hidden frame, KaTeX's fonts there, the paper's notice, the title, and the frame gone after |
+| `npm run test:assistant` | The assistant run: the built plugin and the built web app in headless Chromium against a stand-in provider (Playwright answers the built-in host from the fixtures; a local server stands for a typed address), with a built-in and a typed address: no request until a press, the first request's confirm, one request to the one host holding only what a Send carries, Show models and Check key, Stop, no request from an answer, no confirm twice, and a canary key nowhere but the request's header. `--probe-background` and `--probe-host` make it fail on purpose |
 | `npm run test:probe` | The odd-values probe: about 40,000 sheets of odd values through the engine and the view, about 8 minutes. Not part of `check`: run by hand before a release |
+| `npm run assistant:record` | Re-record the Math assistant's fixtures (`src/assistant/fixtures/`) from a real provider, with `ASSISTANT_PROVIDER` and `ASSISTANT_KEY` in the environment, the key and account ids taken out. By hand only: never in CI, and no key in the repository |
 | `npm run preview` | Serve `dist/` locally |
 | `npm run lint` | Lint with oxlint, then Obsidian's ESLint rules at zero warnings |
 | `npm test` | Run the tests once with Vitest (jsdom) |
@@ -159,7 +165,7 @@ These rules keep the architecture sound, and the tests check several of them. Pl
 
 - **Excalidraw stays unforked.** Only `src/canvas/` imports `@excalidraw/excalidraw` at runtime. Other modules may import its types, and tests may import it. See [ADR 0001](docs/adr/0001-wrap-excalidraw-unforked.md) and [ADR 0002](docs/adr/0002-math-elements-anchor-to-excalidraw-rectangles.md).
 - **Only `src/math/` imports `mathjs`.** App code evaluates only through `evaluateSheet`.
-- **One source, two builds.** `src/` never imports `obsidian` or `plugin/`; oxlint and `plugin/test/boundary.test.ts` both check it. The plugin makes no network request and stores nothing outside the vault: `npm run check` audits the bundle, runs it with the network blocked, and runs it in a pop-out window. See [ADR 0006](docs/adr/0006-plugin-bundles-the-app-from-one-source.md).
+- **One source, two builds.** `src/` never imports `obsidian` or `plugin/`; oxlint and `plugin/test/boundary.test.ts` both check it. The plugin makes no network request but the Math assistant's, only on a press, and stores nothing outside the vault but the assistant's setup in Obsidian's keychain: `npm run check` audits the bundle, runs it with the network blocked, runs the assistant run against a stand-in provider, and runs it in a pop-out window. See [ADR 0006](docs/adr/0006-plugin-bundles-the-app-from-one-source.md).
 - **No `eval()` or `new Function()`.** Expressions are parsed by math.js. The engine closes every route an expression could use to change the shared math.js instance, and each of those closures has a test. Keep it that way.
 - **The anchor's `customData.source` is the only stored copy of an element's math.** Write it only through `writeAnchorSource`.
 - **Keep undo honest.** A line commit is one undo step, and keystrokes are none. Size and style writes add no undo step and never make a clean sheet dirty.
@@ -241,9 +247,9 @@ The web app and the Obsidian plugin share **one version**, from `package.json` (
 - **Publish the workflow's draft.** Open the draft it made on the Releases page, click **Edit**, then **Publish release**. Don't use **Draft a new release**: a release made by hand on the same tag has no files, and BRAT refuses it.
 - **`main.js` is never committed.** It is built in the workflow and attached to the release.
 - **The plugin's stamp** in the ☰ menu is its version (`0.1.0`); the web app's stamp stays the commit and date.
-- **Betas** are installed through [BRAT](https://github.com/TfTHacker/obsidian42-brat) from this repository until the plugin is listed. Fixes ship as `0.1.x`.
-- **To 1.0.0.** `0.2.1` is a fix release. M4e ships as the beta `0.3.0` through BRAT, M5 follows (both are built), and the release after it is `1.0.0`, the version submitted to the community list. A sheet saved by `0.3.0` or later is format 2, which `0.2.x` refuses, so every device takes the beta before one of them saves a sheet.
-- **Start-up.** The plugin's own figure in Obsidian's startup-time view is read on the work laptop and recorded on one phone. If the laptop's figure is over 150 ms, loading the app only when the first sheet opens is built before `1.0.0`; otherwise after.
+- **Betas** are installed through [BRAT](https://github.com/TfTHacker/obsidian42-brat) from this repository until the plugin is listed. Fixes ship as patches of the beta they fix (`0.1.x`, `0.4.1`, `0.6.x`).
+- **To 1.0.0.** `0.2.1` is a fix release. M4e ships as the beta `0.3.0` through BRAT and M5 follows (both are built, and out as `0.4.0`). Then come the betas of the test period ([spec section 16](docs/spec-v1.md#the-test-period)), one feature each: `0.4.1`, `0.5.0` and so on to `0.15.0`, the last beta (or an earlier one, by the cutoff), and after a quiet test week on it `1.0.0`, the version submitted to the community list. A sheet saved by `0.3.0` or later is format 2, which `0.2.x` refuses, so every device takes the beta before one of them saves a sheet.
+- **Start-up.** The plugin's own figure in Obsidian's startup-time view is read on the work laptop and recorded on one phone, on `0.6.0` and in every feature beta's hand check, with the figure in its release notes. The first reading over 150 ms puts loading the app only when the first sheet opens into the next beta as its own issue, never into the quiet week.
 
 **Before Publish,** tick the draft's checklist. It is this list, kept in `.github/release-checklist.md`:
 
@@ -251,12 +257,16 @@ The web app and the Obsidian plugin share **one version**, from `package.json` (
 - [ ] Open a sheet
 - [ ] Type a line and see its result
 - [ ] Close and reopen it, and see the line kept
+- [ ] Rename a name from the ✎ on its Variables row, see every line that used it change, and take it all back with one Ctrl+Z
+- [ ] Choose ☰ → Language → Português (Brasil), restart Obsidian, see it still chosen, then choose English again
 - [ ] Repeat on one phone or tablet
 - [ ] Run the odd-values probe, `npm run test:probe` (about 8 minutes), and see it pass
+- [ ] For a release that changes `src/assistant/`, `plugin/assistant.ts` or a default model (otherwise say in the notes that the conversation was skipped): Math assistant, in the test vault and in the web app, with Anthropic and with one built-in that isn't Anthropic: enter the key; Check key; Send and accept the confirm; see the answer arrive as it is written; Stop one, and see it end; a wrong key reads "refused this key"; Remove
+- [ ] Write in the release notes which providers were tried, and which were not
 - [ ] The device checklist, on an iPhone, an iPad, an Android phone and an Android tablet, before the first release with `isDesktopOnly: false` and before any release that changes touch, panel or overlay code (otherwise say in the notes that it was skipped): open a sheet from the vault; Add math from More tools, then a tap; double-tap a line and the title, and see the keyboard come up; Done, ↑ ↓ and Edit; format, with a rule; Symbols and the quick keys; a tap's tip, and the unit slots and ⚙ a touch selection shows; save, close and reopen; a sync round trip; on a phone, the bottom sheet stays above the keyboard
 - [ ] Write each device's result, with the device and OS versions, in the release notes. If any device failed, don't publish: set `isDesktopOnly: true` in `manifest.json` and release again
 
-**Before `1.0.0` is published,** besides the draft's checklist and the device checklist (M4e and M5 change panel and overlay code, so it runs again on the four devices), check by hand:
+**In the quiet week on the last beta** (the full hand check; [spec section 12a](docs/spec-v1.md#releases)), besides the draft's checklist and the device checklist on the four devices, check by hand. `1.0.0` has the same code, so before it is published only the draft's checklist runs. Each feature's own lines join this list with #203:
 
 - On the work laptop, in Obsidian: a format 1 sheet saved by `0.2.x` opens with its formats and saves as format 2.
 - The pump sheet and the true-position sheet show their values.
@@ -268,7 +278,7 @@ The web app and the Obsidian plugin share **one version**, from `package.json` (
 
 ## Roadmap
 
-v1 is built in milestones ([spec section 16](docs/spec-v1.md#16-milestones-and-finish-line)). M1 to M5 are built; the next release is `1.0.0`, submitted to Obsidian's community list, and v1 is done when its checks below have passed and it is published. The web app targets Chrome and Edge on desktop; the plugin targets Obsidian 1.7.2 or later.
+v1 is built in milestones ([spec section 16](docs/spec-v1.md#16-milestones-and-finish-line)). M1 to M5 are built; the betas `0.6.0` to `0.15.0`, one feature each, come next ([the test period](docs/spec-v1.md#the-test-period)), then `1.0.0`, submitted to Obsidian's community list, and v1 is done when its checks below have passed and it is published. The web app targets Chrome and Edge on desktop; the plugin targets Obsidian 1.7.2 or later.
 
 - [x] **M0 Spike.** Live recalculation across math elements.
 - [x] **M1 Keepable sheet.** Typeset lines, line-by-line editing, undo, save and open, recovery copy.
@@ -280,19 +290,20 @@ v1 is built in milestones ([spec section 16](docs/spec-v1.md#16-milestones-and-f
 - [x] **M4d Plugin & panel.** The Obsidian plugin on desktop, phone and tablet; the Format, Rules and Symbols tabs; checks with `if()` and text; comment-line formats; the Math guide.
 - [x] **M4e Room to work.** Unexpected failures stay small; a line's format stored beside it; the line's field wraps; a wider, resizable Sheet panel; a point in a tolerance circle as one chart; a lighter plugin; the true-position sheet.
 - [x] **M5 Print.** Print the sheet to clean PDF pages, from the web app and from Obsidian on a computer.
-- [ ] **M6 Offline PWA** (after 1.0.0). Install the app, work offline, open a `.excalimathpad` file from the desktop.
+- [ ] **M6 Offline PWA** (the beta `0.13.0`). Install the app, work offline, open a `.excalimathpad` file from the desktop.
 
-**v1 is done, and released as 1.0.0,** when all three hold:
+**v1 is done, and released as 1.0.0,** when all four hold ([spec section 16](docs/spec-v1.md#the-finish-line)):
 
 1. The [pump sheet](docs/acceptance/pump-sizing.md) passes steps 1-4, step 4 in both homes.
-2. The [true-position sheet](docs/acceptance/true-position.md) passes its checks, and the release checklist has passed on the build that becomes 1.0.0.
+2. The [true-position sheet](docs/acceptance/true-position.md) passes its checks, and the full hand check, every feature's lines included, has passed on the last beta, whose code 1.0.0 is.
 3. It has been used for one real calculation other than the pump sheet. This is met: the true-position sheet.
+4. One quiet test week on the last beta, and no bug that gives a wrong result, loses work or stops a sheet from opening open from any beta.
 
 What v1 deliberately leaves out is listed in [spec section 1](docs/spec-v1.md#1-what-v1-is-and-what-it-isnt). The roadmap follows the maintainer's own engineering work.
 
 ## Reporting Issues
 
-Support is free and best effort, with no response time. Open an issue from one of the two [forms](https://github.com/matheus-sancha/excalimathpad/issues/new/choose); blank issues are off.
+Support is free and best effort, with no response time. Open an issue from the Bug or the Idea [form](https://github.com/matheus-sancha/excalimathpad/issues/new/choose); blank issues are off. A third form, **Test week**, is the maintainer's weekly record during the test period before `1.0.0`.
 
 - **[Bug](https://github.com/matheus-sancha/excalimathpad/issues/new?template=bug.yml):** the version from the last line of the ☰ menu, the home (Obsidian or the browser), the device, and the steps, with the sheet lines that show the problem. Attach a `.excalimathpad` file only if it holds nothing confidential.
 - **[Idea](https://github.com/matheus-sancha/excalimathpad/issues/new?template=idea.yml):** the calculation you are trying to do, what is missing, and the approach you propose, if you have one.

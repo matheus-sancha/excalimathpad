@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Excalidraw, FONT_FAMILY, MainMenu, Sidebar, WelcomeScreen, restoreAppState } from '@excalidraw/excalidraw'
+import { Excalidraw, FONT_FAMILY, MainMenu, Sidebar, WelcomeScreen, restoreAppState, useI18n } from '@excalidraw/excalidraw'
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import type { ExcalidrawImperativeAPI, UIOptions } from '@excalidraw/excalidraw/types'
 import '@excalidraw/excalidraw/index.css'
-import { isPlacing, startPlacing } from './addMath.ts'
-import { insertImage, measureIn, takeOverImageTool, type PickedImage } from './imageTool.ts'
+import { startAddMath } from './addMath.ts'
+import { isPlacing } from './placing.ts'
+import { IMAGE_TOO_BIG_SIZE, insertImage, measureIn, takeOverImageTool, type PickedImage } from './imageTool.ts'
 import { markMathSelection, markTouch } from './mathSelection.ts'
 import { inViewMode, watchViewMode } from './viewMode.ts'
 import { keepMenuKeys } from './menuKeys.ts'
@@ -22,8 +23,10 @@ import {
   samePreferences,
   type PreferencesMemory,
 } from './preferences.ts'
+import { DEFAULT_LANGUAGE, LANGUAGES, isSheetLanguage, type LanguageMemory, type SheetLanguage } from './language.ts'
 import { VAULT_CLASS } from './vaultItems.ts'
 import { MathGuide } from '../guide/MathGuide.tsx'
+import { showLanguage, useWords } from '../text/words.ts'
 import './SheetCanvas.css'
 
 /**
@@ -86,19 +89,6 @@ export const SHEET_PANEL = 'sheet'
 
 export { SHEET_PANEL_TABS, type SheetPanelTab } from './panelPresses.ts'
 
-/**
- * Each tab's name: its tooltip, its accessible name, the heading over its
- * content in the sidebar (M4e), and its label while active in the bottom sheet.
- */
-const TAB_NAMES: Record<SheetPanelTab, string> = {
-  format: 'Format',
-  symbols: 'Symbols',
-  variables: 'Variables',
-  problems: 'Problems',
-  constants: 'Constants',
-  settings: 'Settings',
-}
-
 /** What fills the Sheet panel (docs/spec-v1.md section 8); the canvas draws its frame. */
 export interface SheetPanelSlot {
   /** Errors (M4d: warnings alone show none): the badge on Math settings, More tools and Problems. */
@@ -112,16 +102,29 @@ export interface SheetPanelSlot {
   settings?: ReactNode
   /** The built-in constants. */
   constants?: ReactNode
+  /** The formula library (section 8a, The Formulas tab): the tab after Constants. */
+  formulas?: ReactNode
+  /**
+   * The Math assistant (section 8, Math assistant, 0.7.0): the seventh tab and
+   * its More tools item. Unset, there is neither.
+   */
+  assistant?: ReactNode
   /**
    * The pinned row above the tab icons, on touch while a line or the title is
    * open (section 4, Touch, M4d); unset, there is none.
    */
   quickKeys?: ReactNode
   /**
-   * A line at the panel's top, above everything else, in both its forms: View
-   * mode's (section 8, Preferences; section 13). Unset, there is none.
+   * Set while View mode is on: its line at the panel's top, above everything
+   * else, in both its forms (section 8, Preferences; section 13), worded in the
+   * language shown. Unset, there is none.
    */
-  notice?: string
+  viewMode?: boolean
+  /**
+   * On a phone, the rename's offer as a row at the top of the bottom sheet,
+   * above the quick keys (section 8, On a phone, 0.5.0); unset, there is none.
+   */
+  offer?: ReactNode
   /** A line or the title is open: on a phone the bottom sheet is short (section 8, On a phone). */
   compact?: boolean
   /** Opened, closed, or moved to another tab. */
@@ -178,6 +181,12 @@ export interface SheetCanvasProps {
    */
   preferences?: PreferencesMemory
   /**
+   * Where ☰ → Language is remembered (section 8, Language, 0.5.0): the canvas
+   * opens in the language last chosen, English until one is, and tells the
+   * memory each choice. Unset, a choice lasts as long as the canvas.
+   */
+  language?: LanguageMemory
+  /**
    * On a phone (the plugin's `Platform.isPhone`, section 8, On a phone, M4d)
    * the Sheet panel is a bottom sheet (`BottomSheet.tsx`) in place of
    * Excalidraw's sidebar; the handle and Math settings act on it the same way.
@@ -185,7 +194,7 @@ export interface SheetCanvasProps {
   phone?: boolean
   /**
    * The last press in the view was a touch (section 4, Touch, M4d): the hint
-   * for one math element names the taps.
+   * for one math element and the welcome hint name the taps.
    */
   touch?: boolean
 }
@@ -228,10 +237,12 @@ export function SheetCanvas({
   vault = false,
   theme,
   preferences,
+  language: languageMemory,
   phone = false,
   touch = false,
 }: SheetCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const words = useWords()
   // The tab Math settings opens: the one last shown.
   const lastTab = useRef<SheetPanelTab>('variables')
   const [docked, setDocked] = useState(true)
@@ -288,6 +299,25 @@ export function SheetCanvas({
     containerRef.current?.querySelector<HTMLElement>('.excalidraw')?.focus()
   }, [])
 
+  // Excalidraw's language (section 8, Language): the one last chosen, else
+  // English, read once; then each choice in ☰. Excalidraw holds one language
+  // for the whole page, so in a vault a choice in another tab reaches this one
+  // too: `LanguageShown` follows it, once Excalidraw has loaded its texts.
+  const [langCode, setLangCode] = useState<SheetLanguage>(() => languageMemory?.rememberedLanguage() ?? DEFAULT_LANGUAGE)
+  // Excalidraw's own words, in the language it shows: the image-too-big toast is its text.
+  const excalidrawText = useRef<ExcalidrawText | null>(null)
+  const followLanguage = useCallback((shown: string, text: ExcalidrawText) => {
+    excalidrawText.current = text
+    if (isSheetLanguage(shown)) setLangCode(shown)
+  }, [])
+  const chooseLanguage = useCallback(
+    (next: SheetLanguage) => {
+      setLangCode(next)
+      languageMemory?.rememberLanguage(next)
+    },
+    [languageMemory],
+  )
+
   // The mode the canvas opens in: the one last chosen, else light; and the
   // remembered preferences, over Excalidraw's own defaults. Read once.
   const [initialData] = useState(() => ({
@@ -311,7 +341,7 @@ export function SheetCanvas({
     const root = containerRef.current
     if (!api || !root) return
     const addMath = () => {
-      startPlacing(api)
+      startAddMath(api)
       // The keyboard goes to the canvas, so Esc cancels and M keeps placing.
       focusCanvas()
     }
@@ -411,7 +441,11 @@ export function SheetCanvas({
     return takeOverImageTool(root, imageTool.keys, () => {
       // Its key 9 is still heard in View mode, where an image would change the sheet.
       if (inViewMode(api)) return
-      void imageTool.pick().then((image) => image && insertImage(api, image, measureIn(root.ownerDocument)))
+      void imageTool.pick().then((image) => {
+        if (!image) return
+        const tooBig = excalidrawText.current?.('errors.fileTooBig', IMAGE_TOO_BIG_SIZE) ?? ''
+        return insertImage(api, image, measureIn(root.ownerDocument), tooBig)
+      })
     })
   }, [api, root, imageTool])
 
@@ -454,17 +488,20 @@ export function SheetCanvas({
           variables: sheetPanel.variables,
           problems: sheetPanel.problemsTab,
           constants: sheetPanel.constants,
+          formulas: sheetPanel.formulas,
           settings: sheetPanel.settings,
+          // Never on a phone's bottom sheet (section 8, Math assistant, Its place).
+          assistant: phone ? undefined : sheetPanel.assistant,
         }[tab]
         return content ? [[tab, content] as const] : []
       })
     : []
 
   // The panel's notice, then the quick keys: the panel's top in both its forms.
-  const panelTop = sheetPanel?.notice ? (
+  const panelTop = sheetPanel?.viewMode ? (
     <>
       <p className="sheet-panel__notice" role="status">
-        {sheetPanel.notice}
+        {words.panel.viewMode}
       </p>
       {sheetPanel.quickKeys}
     </>
@@ -485,7 +522,10 @@ export function SheetCanvas({
         onExcalidrawAPI={setApi}
         initialData={initialData}
         UIOptions={uiOptions}
-        aiEnabled={!vault}
+        langCode={langCode}
+        // Section 12a, Data protection (0.7.0): Excalidraw's AI items, Text to diagram and
+        // Magic frame, are off in both homes, so the Math assistant is the only AI in the app.
+        aiEnabled={false}
         // `false` makes every embed invalid, so none loads its iframe.
         validateEmbeddable={embeds ? undefined : false}
         // Nothing is drawn top right: the app's items go into More tools.
@@ -496,16 +536,16 @@ export function SheetCanvas({
           moreTools &&
           createPortal(
             <>
-              <div className="math-tools__heading">Math</div>
+              <div className="math-tools__heading">{words.tools.heading}</div>
               <MoreToolsItem
                 icon="∑"
-                label="Add math"
+                label={words.tools.addMath}
                 shortcut="M"
                 pressed={isPlacing(appState)}
-                title="Add math — M"
+                title={words.tools.addMathTitle}
                 onSelect={() => {
                   closeMoreTools(root)
-                  startPlacing(api)
+                  startAddMath(api)
                   // The item would keep the keyboard: Esc and M go to the canvas.
                   focusCanvas()
                 }}
@@ -518,9 +558,9 @@ export function SheetCanvas({
                 <div className="math-tools__trigger sidebar-trigger">
                   <MoreToolsItem
                     icon={<SettingsIcon />}
-                    label="Math settings"
+                    label={words.tools.mathSettings}
                     pressed={phone ? bottom.open : appState.openSidebar?.name === SHEET_PANEL}
-                    title="Math settings: variables, problems and settings"
+                    title={words.tools.mathSettingsTitle}
                     onSelect={() => {
                       closeMoreTools(root)
                       if (phone) showBottom({ open: !bottomRef.current.open, tab: lastTab.current })
@@ -530,12 +570,29 @@ export function SheetCanvas({
                     {sheetPanel.errors > 0 && (
                       <span
                         className="math-tools__badge"
-                        aria-label={`${sheetPanel.errors} ${sheetPanel.errors === 1 ? 'error' : 'errors'}`}
+                        aria-label={words.tools.errors(sheetPanel.errors)}
                       >
                         {sheetPanel.errors}
                       </span>
                     )}
                   </MoreToolsItem>
+                </div>
+              )}
+              {sheetPanel?.assistant && !phone && (
+                // The third item (section 8, App chrome, 0.7.0): it opens the panel on
+                // Math assistant, or closes the panel when that tab is the one showing.
+                <div className="math-tools__trigger sidebar-trigger">
+                  <MoreToolsItem
+                    icon={<TabIcon tab="assistant" />}
+                    label={words.tools.assistant}
+                    pressed={isShowing(appState.openSidebar, 'assistant')}
+                    title={words.tools.assistant}
+                    onSelect={() => {
+                      closeMoreTools(root)
+                      if (isShowing(api.getAppState().openSidebar, 'assistant')) api.toggleSidebar({ name: SHEET_PANEL, force: false })
+                      else api.toggleSidebar({ name: SHEET_PANEL, tab: 'assistant', force: true })
+                    }}
+                  />
                 </div>
               )}
             </>,
@@ -548,8 +605,11 @@ export function SheetCanvas({
           print={print}
           onMathGuide={openMathGuide}
           onMathSettings={viewMode && sheetPanel ? openSheetPanelNow : undefined}
+          language={langCode}
+          onLanguage={chooseLanguage}
         />
-        <SheetWelcome fileMenu={fileMenu} />
+        <SheetWelcome fileMenu={fileMenu} touch={touch} />
+        <LanguageShown onShown={followLanguage} />
         {sheetPanel && !phone && (
           <Sidebar
             name={SHEET_PANEL}
@@ -581,7 +641,7 @@ export function SheetCanvas({
                       key={tab}
                       tab={tab}
                       className="excalidraw-button sidebar-tab-trigger sheet-tab"
-                      title={TAB_NAMES[tab]}
+                      title={words.panel.tabs[tab]}
                     >
                       <TabFace tab={tab} errors={sheetPanel.errors} />
                     </Sidebar.TabTrigger>
@@ -591,7 +651,7 @@ export function SheetCanvas({
               {panelTabs.map(([tab, content]) => (
                 <Sidebar.Tab key={tab} tab={tab}>
                   {/* The tabs are icons only (M4e): the shown tab's name is a heading over its content. */}
-                  <h2 className="sheet-sidebar__heading">{TAB_NAMES[tab]}</h2>
+                  <h2 className="sheet-sidebar__heading">{words.panel.tabs[tab]}</h2>
                   {content}
                 </Sidebar.Tab>
               ))}
@@ -619,13 +679,14 @@ export function SheetCanvas({
           <BottomSheet
             tabs={panelTabs.map(([tab, content]) => ({
               tab,
-              name: TAB_NAMES[tab],
+              name: words.panel.tabs[tab],
               face: <TabFace tab={tab} errors={sheetPanel.errors} />,
               content,
             }))}
             active={bottom.tab}
             compact={sheetPanel.compact ?? false}
             quickKeys={panelTop}
+            offer={sheetPanel.offer}
             onTab={(tab) => showBottom({ open: true, tab })}
             onClose={() => showBottom({ open: false, tab: bottom.tab })}
           />,
@@ -641,10 +702,13 @@ export function SheetCanvas({
  * Problems' badge.
  */
 function TabFace({ tab, errors }: { tab: SheetPanelTab; errors: number }) {
+  // Each tab's name (the table's `panel.tabs`): its tooltip, its accessible name, the
+  // heading over its content in the sidebar (M4e), and the bottom sheet's active pill.
+  const { panel } = useWords()
   return (
     <>
       <TabIcon tab={tab} />
-      <span className="sheet-tab__label">{TAB_NAMES[tab]}</span>
+      <span className="sheet-tab__label">{panel.tabs[tab]}</span>
       {tab === 'problems' && errors > 0 && (
         <span className="sheet-tab__badge" aria-hidden="true">
           {errors}
@@ -658,10 +722,16 @@ function isPanelTab(tab: string | undefined): tab is SheetPanelTab {
   return (SHEET_PANEL_TABS as readonly (string | undefined)[]).includes(tab)
 }
 
+/** Whether Excalidraw's open sidebar is the Sheet panel on `tab`. */
+function isShowing(open: { name: string; tab?: string } | null, tab: SheetPanelTab): boolean {
+  return open?.name === SHEET_PANEL && open.tab === tab
+}
+
 /**
  * A tab's icon (section 8, from M4d), drawn like Excalidraw's own: Format a
  * letter over a rule, Symbols π, Variables x =, Problems a warning sign,
- * Constants ∞, Settings the sliders of Math settings.
+ * Constants ∞, Formulas an open book (section 8a), Settings the sliders of
+ * Math settings, Math assistant a speech bubble (0.7.0).
  */
 function TabIcon({ tab }: { tab: SheetPanelTab }) {
   if (tab === 'settings') return <SettingsIcon />
@@ -672,6 +742,8 @@ function TabIcon({ tab }: { tab: SheetPanelTab }) {
     problems: 'M12 4.5l8.5 15h-17zM12 10v4.5M12 17v.01',
     constants:
       'M12 12c-2-2.5-3.5-3.5-5.5-3.5a3.5 3.5 0 0 0 0 7c2 0 3.5-1 5.5-3.5s3.5-3.5 5.5-3.5a3.5 3.5 0 0 1 0 7c-2 0-3.5-1-5.5-3.5z',
+    formulas: 'M12 7c-1.8-1.4-4.3-2-7.5-2v12.5c3.2 0 5.7.6 7.5 2 1.8-1.4 4.3-2 7.5-2V5c-3.2 0-5.7.6-7.5 2zM12 7v12.5',
+    assistant: 'M6.5 5h11a2.5 2.5 0 0 1 2.5 2.5v6a2.5 2.5 0 0 1-2.5 2.5H12l-4.5 3.5V16h-1A2.5 2.5 0 0 1 4 13.5v-6A2.5 2.5 0 0 1 6.5 5z',
   }
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -728,19 +800,21 @@ function SettingsIcon() {
 
 /**
  * Excalidraw's welcome screen, shown on an empty sheet: the app's name, the
- * hint for Add math, and Open… (docs/spec-v1.md section 8). Excalidraw's own
- * logo and collaboration items are left out.
+ * hint for Add math (naming the taps after a touch press, section 13), and
+ * Open… (docs/spec-v1.md section 8). Excalidraw's own logo and collaboration
+ * items are left out.
  */
-function SheetWelcome({ fileMenu }: { fileMenu?: FileMenu }) {
+function SheetWelcome({ fileMenu, touch }: { fileMenu?: FileMenu; touch: boolean }) {
+  const { welcome } = useWords()
   return (
     <WelcomeScreen>
       <WelcomeScreen.Center>
         <WelcomeScreen.Center.Logo>Excalimathpad</WelcomeScreen.Center.Logo>
-        <WelcomeScreen.Center.Heading>{WELCOME_HINT}</WelcomeScreen.Center.Heading>
+        <WelcomeScreen.Center.Heading>{touch ? welcome.hintTouch : welcome.hint}</WelcomeScreen.Center.Heading>
         {fileMenu && (
           <WelcomeScreen.Center.Menu>
             <WelcomeScreen.Center.MenuItem onSelect={fileMenu.open} shortcut="Ctrl+O">
-              Open…
+              {welcome.open}
             </WelcomeScreen.Center.MenuItem>
           </WelcomeScreen.Center.Menu>
         )}
@@ -748,8 +822,6 @@ function SheetWelcome({ fileMenu }: { fileMenu?: FileMenu }) {
     </WelcomeScreen>
   )
 }
-
-export const WELCOME_HINT = 'Press M, or choose Add math under More tools, then click the sheet to place math'
 
 /**
  * The ☰ menu: the app's file items first, then the Excalidraw items v1 keeps,
@@ -763,19 +835,24 @@ function SheetMenu({
   print,
   onMathGuide,
   onMathSettings,
+  language,
+  onLanguage,
 }: {
   fileMenu?: FileMenu
   print?: () => void
   onMathGuide: () => void
   /** Set while View mode is on: More tools is gone, so ☰ opens the Sheet panel. */
   onMathSettings?: () => void
+  language: SheetLanguage
+  onLanguage: (language: SheetLanguage) => void
 }) {
+  const { menu, tools } = useWords()
   return (
     <MainMenu>
       {!fileMenu && print && (
         <>
           <MainMenu.Item onSelect={print} data-testid="print-item">
-            Print…
+            {menu.print}
           </MainMenu.Item>
           <MainMenu.Separator />
         </>
@@ -783,16 +860,16 @@ function SheetMenu({
       {fileMenu && (
         <>
           <MainMenu.Item onSelect={fileMenu.open} shortcut="Ctrl+O">
-            Open…
+            {menu.open}
           </MainMenu.Item>
           <MainMenu.Item onSelect={fileMenu.save} shortcut="Ctrl+S">
-            Save
+            {menu.save}
           </MainMenu.Item>
           <MainMenu.Item onSelect={fileMenu.saveAs} shortcut="Ctrl+Shift+S">
-            Save as…
+            {menu.saveAs}
           </MainMenu.Item>
           <MainMenu.Item onSelect={fileMenu.print} shortcut="Ctrl+P" data-testid="print-item">
-            Print…
+            {menu.print}
           </MainMenu.Item>
           <MainMenu.Separator />
         </>
@@ -800,24 +877,92 @@ function SheetMenu({
       <MainMenu.DefaultItems.SearchMenu />
       {onMathSettings && (
         <MainMenu.Item onSelect={onMathSettings} data-testid="math-settings-item">
-          Math settings
+          {tools.mathSettings}
         </MainMenu.Item>
       )}
       <MainMenu.Item onSelect={onMathGuide} icon={<GuideIcon />} data-testid="math-guide-item">
-        Math guide
+        {menu.mathGuide}
       </MainMenu.Item>
       <MainMenu.DefaultItems.Help />
       <MainMenu.DefaultItems.ClearCanvas />
       <MainMenu.Separator />
       <MainMenu.DefaultItems.ToggleTheme allowSystemTheme={false} />
-      {/* Excalidraw's twelve, below Dark mode until Language is on this branch, then below it (section 8, Preferences). */}
+      <MainMenu.ItemCustom className="language-row" data-testid="language-row">
+        <LanguageRow language={language} onLanguage={onLanguage} />
+      </MainMenu.ItemCustom>
+      {/* Excalidraw's twelve, below Language (section 8, Preferences). */}
       <MainMenu.DefaultItems.Preferences />
       <MainMenu.DefaultItems.ChangeCanvasBackground />
       {/* Text, not an item: it takes no focus and no click (section 12, Hosted build). */}
-      <div className="build-stamp" data-testid="build-stamp" title="This build">
+      <div className="build-stamp" data-testid="build-stamp" title={menu.buildStamp}>
         {__BUILD_STAMP__}
       </div>
     </MainMenu>
+  )
+}
+
+/**
+ * ☰ → Language (section 8, Language, 0.5.0): its label, in the language shown
+ * (0.6.0), and a `<select>` of the two, each named in its own language.
+ * A `<select>` isn't a field to Excalidraw's shortcuts, so no key on it
+ * reaches them: Delete there would delete the selected element (section 14).
+ */
+function LanguageRow({ language, onLanguage }: { language: SheetLanguage; onLanguage: (language: SheetLanguage) => void }) {
+  const { menu } = useWords()
+  return (
+    <label className="language-row__field" onKeyDown={(event) => event.stopPropagation()}>
+      <LanguageIcon />
+      <span className="language-row__label">{menu.language}</span>
+      <select
+        className="dropdown-select dropdown-select__language language-row__select"
+        data-testid="language-select"
+        value={language}
+        onChange={({ target }) => {
+          if (isSheetLanguage(target.value)) onLanguage(target.value)
+        }}
+      >
+        {LANGUAGES.map(({ code, label }) => (
+          <option key={code} value={code} lang={code}>
+            {label}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+/** Excalidraw's own `t`, as its public `useI18n` gives it. */
+type ExcalidrawText = ReturnType<typeof useI18n>['t']
+
+/**
+ * Tells the canvas the language Excalidraw shows (its public `useI18n`), each
+ * time it changes. Excalidraw keeps one language for every editor on the page
+ * and changes it only once its texts have loaded; a tab whose own `langCode`
+ * changed before that would keep its toolbar in the old language, since
+ * Excalidraw draws its UI again only when its props or state change.
+ *
+ * It is also where the app's own words learn the language (0.6.0): the reader
+ * (`src/text/words.ts`) is told it here, before paint, so the app's text
+ * changes with Excalidraw's, in every tab of the window.
+ */
+function LanguageShown({ onShown }: { onShown: (langCode: string, text: ExcalidrawText) => void }) {
+  const { langCode, t } = useI18n()
+  useLayoutEffect(() => {
+    if (isSheetLanguage(langCode)) showLanguage(langCode)
+  }, [langCode])
+  useEffect(() => onShown(langCode, t), [langCode, t, onShown])
+  return null
+}
+
+/** The Language row's icon: a globe, drawn as Excalidraw's own menu icons are. */
+function LanguageIcon() {
+  return (
+    <span className="language-row__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M3.5 12h17M12 3.5c2.5 2.4 3.5 5.2 3.5 8.5s-1 6.1-3.5 8.5c-2.5-2.4-3.5-5.2-3.5-8.5s1-6.1 3.5-8.5z" />
+      </svg>
+    </span>
   )
 }
 

@@ -26,19 +26,42 @@ and on the web the app takes Ctrl+P first (Print…). After an Open, Excalidraw'
 Undo button can stay lit: `history.clear()` (`sceneFile.ts`) doesn't notify it;
 pressing it undoes nothing and puts it right. With `theme` (a `ThemeMemory`, `theme.ts`) it opens
 in the mode last chosen, light until one is, and tells the memory each
-change of `appState.theme`. **Preferences** (spec section 8, Preferences,
-#272): ☰ holds Excalidraw's `MainMenu.DefaultItems.Preferences` below Dark
-mode. `preferences.ts` names the nine the app remembers (`Preferences`; Tool
+change of `appState.theme`. **Language** (spec section 8, Language, 0.5.0):
+`language.ts` holds `SheetLanguage` (`en`, `pt-BR`), `LANGUAGES` (the two
+choices and their labels), the `LanguageMemory` port and
+`storageLanguageMemory`, the web's (`localStorage` key
+`excalimathpad.language`, handed in by `src/main.tsx`). `SheetCanvas`'s
+`language` prop is that memory: it reads it once (English when unset), passes
+Excalidraw `langCode`, and draws ☰'s Language row (`LanguageRow`: a
+`MainMenu.ItemCustom` just below Dark mode, holding Excalidraw's own
+`dropdown-select__language` `<select>`, `data-testid="language-select"`,
+whose box stops every key's React propagation, as the panel's does). A
+choice sets the state and tells the memory. Excalidraw keeps one language
+for every editor in the window and changes it once its texts have loaded,
+so `LanguageShown`, a child of the editor, hands back `useI18n`'s `langCode`
+each time it changes and the canvas follows it: another tab's choice reaches
+this one, and its toolbar draws again then (see CONTEXT.md, Load-bearing).
+`LanguageShown` is also where the app's own words learn the language (0.6.0,
+#290): it calls the reader's `showLanguage` ([text](text.md)) in a layout
+effect, and hands the canvas Excalidraw's `t`, kept for the image-too-big
+toast. The canvas's own chrome reads its words with `useWords()`: ☰'s items,
+the Language row's label, the build stamp's tooltip, More tools' heading,
+items and badge, and the welcome screen.
+Excalidraw also writes the language into the window's `<html lang>` and
+`dir`. **Preferences** (spec section 8, Preferences, #272): ☰ holds
+Excalidraw's `MainMenu.DefaultItems.Preferences` below Language.
+`preferences.ts` names the nine the app remembers (`Preferences`; Tool
 lock is `activeTool.locked`, Canvas & Shape properties `stats.open`),
 `readPreferences`, `preferencesAppState` (merged into the initial state over
 `restoreAppState(null, null)`'s defaults), `cleanPreferences` for a stored
 value, the `PreferencesMemory` port and `storagePreferencesMemory`, the web's;
 with `preferences` the canvas starts with them and tells the memory each
-change. `viewMode.ts` reads View mode (`inViewMode`, `watchViewMode`) and holds
-`VIEW_MODE_NOTICE`: `startPlacing` (`addMath.ts`) and the vault's image tool
+change. `viewMode.ts` reads View mode (`inViewMode`, `watchViewMode`):
+`startPlacing` (`placing.ts`, for every payload) and the vault's image tool
 ask it, and while it is on ☰ shows **Math settings** above Math guide (it opens
-the panel; More tools is gone), and the slot's `notice` is drawn at the panel's
-top (`sheet-panel__notice`, the sidebar's and the bottom sheet's). `menuKeys.ts`
+the panel; More tools is gone), and the slot's `notice` (the text table's
+`panel.viewMode`) is drawn at the panel's top (`sheet-panel__notice`, the
+sidebar's and the bottom sheet's). `menuKeys.ts`
 (`keepMenuKeys`) stops, in capture, a key from a focused entry of ☰, its
 Preferences or More tools before Excalidraw's shortcuts, except the keys a menu
 answers to. `loadScene` restores a file's saved app state over Excalidraw's
@@ -59,7 +82,11 @@ line of the source, no key when no line has one. `writeAnchorSource(api, id,
 source, formats)` writes the two in one captured write, one undo step; with
 `formats` left out they stay as they are, which only a write that keeps every
 line in its place may do (a unit slot, a plot's settings, a save with a line
-open). `selection.ts`
+open). `writeAnchorSources(api, writes)` (0.5.0, #261) is the same write for
+several anchors at once, a rename's: one `updateScene` holding every anchor
+that changes, so one undo step, after each one's pending nudge or Link edit
+is recorded as its own step; it returns the ids it wrote, and writes nothing
+when none changes. `selection.ts`
 holds `deselectAll`, the second Esc's write (`NEVER`, no undo step).
 `anchorStyle.ts` keeps anchors in the fixed style (`ANCHOR_STYLE`, in
 `mathAnchor.ts`) and a rectangle (spec section 2, Invariants; section 8,
@@ -72,7 +99,8 @@ shape switch, a file or a paste is the same box again.
 `data-math-selection` (`one`, `several`) while only math is selected, and
 with `data-math-touch` (`markTouch`) while the `touch` App passes
 `SheetCanvas` is set; `SheetCanvas.css` uses the marks for the reduced panel
-and the hint (`MATH_HINT`, or `MATH_HINT_TOUCH` under the touch mark).
+and the hint (the text table's `hint.selected`, or `hint.selectedTouch` under
+the touch mark, set again on each change of language through `onLanguage`).
 Under the lasso Excalidraw draws no `.HintViewer` for a selection, so
 `data-math-lasso` (`lassoHint`: one math element, the lasso, Toolbar hints
 on, not a phone) has `.App-toolbar::before` draw the hint in its place, in
@@ -121,21 +149,41 @@ takes over Excalidraw's image tool in a vault (`takeOverImageTool`: the
 system's picker never opens) and copies a picked image in with the public
 API (`insertImage`: a `files` entry named by the bytes' SHA-1 and an image
 element sized as Excalidraw sizes a click-placed one, one undo step;
-Excalidraw's own 4 MB cap). `layers.ts` records where overlay
+Excalidraw's own 4 MB cap, refused with its own `errors.fileTooBig` as it
+shows it, which `SheetCanvas` words from Excalidraw's `t` and
+`IMAGE_TOO_BIG_SIZE`). `layers.ts` records where overlay
 content sits among Excalidraw's DOM layers, and the dark theme's filter.
-`addMath.ts` is Add math: a public custom tool (`startPlacing`,
-`cancelPlacing`, `isPlacing`) and `watchPlacing`, which turns the placing
-click into a new anchor, selected in the same write, and holds the crosshair.
+**Placing** (spec section 8, Add math; 8a, Placing an entry) is `placing.ts`:
+one public custom tool (`PLACING_TOOL`, still named `add-math`) that carries
+what it places as a **payload**, `PlacingPayload`: `size`, the ghost box in
+scene units, and `place(at)`, the click, called once with the press's scene
+point (the top-left) after the tool has returned to selection, which writes
+what is placed and does whatever follows. `startPlacing(api, payload)` keeps
+the payload beside the tool, per editor (a `WeakMap` on the API, never in the
+scene); started again while placing, it replaces the payload under way, so
+only the last is placed. `cancelPlacing` (Esc) drops it uncalled, with no
+undo step; `isPlacing(appState)` reads the tool and `placingPayload(api)` the
+payload while it is active. `watchPlacing(api, root)` turns the placing
+click into the payload's `place` and holds the crosshair (`setCanvasCursor`).
+`addMath.ts` is Add math, one payload: `addMathPayload(api)`, sized
+`NEW_ANCHOR_SIZE`, whose `place` writes the empty anchor with its selection
+in one step and hands its id to what `watchAddMath(api, opened)` registered
+(the overlay opens its first line); `startAddMath(api)` starts it, for M,
+the More tools item and the vault's command.
 `mathAnchor.ts` also has `removeAnchor`, the one-step removal of an element
-left empty. `SheetCanvas` draws the welcome screen, and the app's two
+left empty. `SheetCanvas` draws the welcome screen (its hint naming the taps
+while `touch` is set, spec section 13), and the app's two
 items in Excalidraw's More tools dropdown: Add math and Math settings, which
 opens the Sheet panel. `panelPresses.ts` holds `SHEET_SIDEBAR_CLASS`,
 `isInSheetPanel` and `keepPanelPresses` (see Load-bearing), and `LINE_FIELD`
 with `isLineField`, the mark the line's field shares with a rule's condition
 field so the keyboard can pass between them (M4e, #197). The Sheet panel
-(M4d, #143) has six icon tabs, `SHEET_PANEL_TABS`: Format, Symbols,
-Variables, Problems, Constants, Settings, each named by a label span (read
-on all; shown only on the bottom sheet's active tab) and its `title`, the
+(M4d, #143) has icon tabs, `SHEET_PANEL_TABS`: Format, Symbols,
+Variables, Problems, Constants, Formulas (the formula library, spec section 8a,
+#373: `SheetPanelSlot.formulas`, its icon `TabIcon`'s open book), Settings and
+Math assistant, each drawn only where the slot fills it, each named by a label span (read
+on all; shown only on the bottom sheet's active tab, and from 0.6.0 only if
+it fits) and its `title`, both the text table's `panel.tabs` (#293), the
 error badge on Problems; in the sidebar the shown tab's name is a heading
 over its content (`.sheet-sidebar__heading`, M4e, #198). **The panel's
 width** (spec section 8, M4e, #198): `panelWidth.ts` (pure) holds
@@ -172,7 +220,17 @@ above the tab icons; it carries `SHEET_SIDEBAR_CLASS` and
 each change through the slot's `onChange`, as the sidebar does. It sits
 above the on-screen keyboard (how far the visual viewport's bottom falls
 short of its box) at about half the visible height, short while `compact`.
-The sidebar takes `quickKeys` too, above its tab triggers. `moreTools.ts` finds the open dropdown
+Its active tab shows its name only if it fits (spec section 8, 0.6.0, #293):
+`nameFits` measures, as the row is laid out and on each of its resizes, the
+name with its icon beside the other tabs at 40 px, and the row takes
+`is-icons` when it doesn't fit, so the pill is its icon alone. On a sheet too
+narrow for every tab at 40 px and ✕ inside the bar's frame (seven tabs below
+346 px, spec section 8a), `tight` gives the bar `is-tight`, which drops its
+padding, gap and the row's border (`FRAME` mirrors them in `SheetCanvas.css`);
+it reads the sheet's own width, which the frame doesn't change. Its region,
+tab row and ✕ are named by `panel.region`, `panel.tabList` and `panel.close`.
+On a phone the slot's `offer` (0.5.0, #262: a rename's offer, as App draws it)
+sits above the quick keys, at the very top. The sidebar takes `quickKeys` too, above its tab triggers. `moreTools.ts` finds the open dropdown
 (`useMoreToolsSlot`, a box of the app's own appended to it; Math settings
 sits in a `display: contents` wrapper carrying `sidebar-trigger`, so a
 floating panel's outside click ignores it without Excalidraw's square-button
@@ -196,4 +254,19 @@ anchors, light, no background, the scene's images; `inlineFonts` for a frame), w
 its scene top-left. It writes nothing. The only module that imports
 Excalidraw at runtime; tests may too, and other modules may import its
 types. This is ADR 0001's engineering rule as amended in ADR 0002. Depends
-on: `@excalidraw/excalidraw`, guide (the Math guide's dialog).
+on: `@excalidraw/excalidraw`, guide (the Math guide's dialog), text (its words).
+
+**The scene's texts** (`sceneTexts.ts`, spec section 8, Math assistant, The listing, 0.7.0,
+#308): `sceneTexts(elements)` is the one reader of Excalidraw's text elements for the
+listing, a label inside a shape or on an arrow included: each live one's id, its text as
+typed (`originalText`, not the wrapped `text`) and its box, for the reading order. The
+listing itself is [assistant](assistant.md)'s.
+
+**The Math assistant's tab and item** (spec section 8, 0.7.0, #306;
+[assistant](assistant.md)): `SHEET_PANEL_TABS` ends in `assistant`, and a tab is drawn only
+when its slot of `SheetPanelSlot` is filled, so the seventh tab is there only where App
+fills `assistant` (never on a phone's bottom sheet). With it, More tools gets a third item
+under Math settings, in the same `sidebar-trigger` wrapper: it opens the panel on that tab
+(`toggleSidebar` with `force: true`), or closes the panel when that tab is the one showing,
+and reads as pressed while it shows. Its icon is `TabIcon`'s speech bubble. Math settings
+still opens the tab last shown, the assistant's included.

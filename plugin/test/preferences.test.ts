@@ -2,7 +2,7 @@ import { act, fireEvent, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { runCommand, type Command, type WorkspaceLeaf } from './obsidian.ts'
 import { DEFAULT_SETTINGS, writeSheet } from '../../src/file/sheetFormat.ts'
-import { VIEW_MODE_NOTICE } from '../../src/canvas/viewMode.ts'
+import { en } from '../../src/text/en.ts'
 import { vaultWith, type Vault } from './harness.ts'
 
 /**
@@ -90,7 +90,7 @@ describe('View mode in a vault (section 8: read-only for the math too)', () => {
   it('is off at every start, and the command Add math places nothing while it is on', async () => {
     const vault = await setUp()
     const leaf = await openTab(vault, A)
-    expect(leaf.containerEl.textContent).not.toContain(VIEW_MODE_NOTICE)
+    expect(leaf.containerEl.textContent).not.toContain(en.panel.viewMode)
 
     await altKey(leaf, 'r')
     await settle()

@@ -587,6 +587,129 @@ The items with a recorded result. Those still open are in
   - Not checked by that probe, so still in section 17: KaTeX's fonts inside the frame, printing from a
     pop-out window, the work laptop.
 
+**0.5.0**
+
+- A rename's one write over several anchors when one of them has a nudge or a Link edit pending: whether
+  that change is recorded first as its own step and the rename stays one step. **Passed (#261):** against
+  Excalidraw 0.18.1 in `mathAnchor.excalidraw.test.tsx`, a write of two of three anchors (`writeAnchorSources`)
+  after one of them was nudged took two Ctrl+Z: the first put both anchors' lines back and left the nudge, the
+  second took the nudge back, and redo mirrored both. The same with an uncaptured Link on one of them.
+  - With both written anchors nudged together, each nudge is its own step before the rename's: three Ctrl+Z,
+    the lines first, then one anchor back, then the other.
+  - An anchor nudged with them that the rename doesn't write stays moved and no undo reaches it, as for a line
+    commit ([section 6](spec-v1.md#6-undo), A nudge of several elements can split).
+  - In Chromium with real keys (the panel run, the built plugin): the pump sheet's first element selected with
+    a click, moved 1 px with →, then `rho` renamed to `rho_w` from its row. One Ctrl+Z put the eight lines
+    back in their five elements with the element still 1 px right; the next moved it back.
+- The cost of "changes a result" on the pump sheet: the engine run twice at each key in the form's field.
+  **Measured (#261)** in headless Chromium on the pump sheet in six elements (the panel run, the built plugin,
+  keys 120 ms apart): one check, `planRename` with its two engine runs, was one task of 64 to 105 ms over two
+  runs. That is
+  felt if it stands between a key and its letter, so the check waits: the form's check is a deferred render
+  ([section 14](spec-v1.md#14-engineering-constraints), 0.5.0), and each key reached its paint in 32 ms or
+  less, with the check in a task of its own after it. No timer was needed: a run of keys faster than the check
+  is checked once, for the text as it stands. The run reports both numbers each time and fails on neither,
+  since a shared CI machine's times aren't the user's. The first run's results weren't passed in to halve it,
+  as [#279](https://github.com/matheus-sancha/excalimathpad/pull/279) suggested: it isn't needed while the key
+  doesn't wait for the check.
+- The offer's card on a narrow editor and beside an element at the window's right edge. **Passed (#262)**
+  in headless Chromium (the panel run, the built plugin, the pump sheet in six elements, `rho` changed to
+  `rho_w` in its line):
+  - At 1280 px with the panel docked, the view puts the first element's right side under the panel, so the
+    card has no room to its right: it is drawn under its line, inside the visible area and short of the panel.
+    Left with ↓, it first covered the next line, the one being typed; so a card that would cover the open line
+    goes under it ([section 4](spec-v1.md#renaming-a-name), As built), and the run checks it is clear of it.
+  - On a 640 px editor (the panel closed) the card is under its line, its buttons whole, inside the editor.
+  - On a 2560 px window there is room: the card is beside the line, 8 px right of its element, at its row.
+  - The element on the pump sheet is about 610 px wide (its comment line), so on 1920 px there is no room either.
+- Under Português: every place a test or a run finds Excalidraw's DOM by its English text; whether Excalidraw
+  redraws in the new language at once with a line open, or only after the menu closes; the plugin's `main.js`
+  with `pt-BR` in it, against its budget. **Measured (#263)** on Excalidraw 0.18.1:
+  - The app's own code and CSS find Excalidraw's DOM only by class, order and `data-testid`: nothing by its
+    English text. The tests that do (`findByTitle('More tools')`, a `Close` button, the labels of the plugin's
+    hidden items) run in English and check Excalidraw, not the app. Under Português the network-blocked run
+    (the built plugin) still finds More tools' Math heading and two items, the image tool (the vault's picker,
+    no system chooser), Web Embed, the Generate heading and Copy to clipboard as SVG hidden, the reduced
+    properties panel (only Opacidade, Camadas and Ações) and the app's canvas hint, in English.
+  - A line can't be open while a language is chosen: ☰ is a press, which leaves the line first. Excalidraw
+    redraws at once, with ☰ still open (the panel run on the web, and in jsdom). A `langCode` change doesn't
+    remount the editor: Excalidraw shows its loading screen only on its first mount, so the scene, the
+    selection and the panel stay as they are.
+  - Excalidraw keeps one language for every editor in the window and switches it only once the texts have
+    loaded. A second sheet tab given the new `langCode` in the same render kept its toolbar in the old language,
+    since Excalidraw draws its UI again only on a change of its own props or state. So each canvas follows the
+    language Excalidraw shows (`useI18n`), and every open tab changes with a choice (`plugin/test/tab.test.ts`,
+    with the control).
+  - The plugin's `main.js` with `pt-BR` kept: 3,447,773 bytes, 23,822 more than without it, under its budget
+    of 3,574,000, so the budget isn't raised. On the web `pt-BR` is its own 22 kB chunk, fetched from the app's
+    address when first chosen.
+  - Excalidraw also writes the language into the window's `<html lang>` (and `dir`), as it already wrote `en`
+    at every mount; in Obsidian that is Obsidian's own page.
+
+**0.6.0**
+
+- How many Portuguese messages reach the on-sheet error's cap (about 320 px) that the English
+  didn't. **Measured (#291)** in headless Chromium, in the overlay's own CSS for an error cell
+  (`MathOverlay.css`: 16 px monospace, `max-width: 320px`): one example of each engine code,
+  section 13's own where it gives one (three for `no root found`, two each for the units of the
+  two sides and `no root near`), and the 21 math.js patterns from the engine, 100 messages, each
+  worded by both tables. The English reaches the cap on 66 of them and the Português on 79: **13
+  more**, each by one to 18 characters: `h precisa de 2 argumentos, recebeu 1`, `em k(1 s): As
+  unidades não correspondem`, `regras precisam de uma linha de cálculo`, `não é possível comparar
+  texto com um número`, `Configuração de gráfico desconhecida xyz`, `x log precisa de valores
+  acima de 0`, `mark 2 s: um valor da grandeza de x`, and six of math.js's (`Parêntese ) esperado
+  (caractere 11)`, `Fim do texto " esperado (caractere 9)`, `Operador inesperado ] (caractere 7)`,
+  `Parte inesperada "3" (caractere 7)`, `Não é possível converter "x" em número`, `A matriz deve
+  ser quadrada (tamanho: [2])`). The whole text still shows on hover and in Problems. The cap
+  stays; the number is for Matheus to judge.
+- That each math.js message of section 13's known list is math.js 15.2's exact text, and the
+  final list. **Passed (#291):** read from the engine running a line for each (the inventory's
+  probe and more), not from the package's source alone: 21 patterns, the inventory's ten and the
+  Math guide's Shows cells (`Units do not match`) among them. The probe changed two of section
+  13's first rows: `Matrix must be square` ends in `(size: [2])`, and `Too few arguments` holds
+  `expected:` and `index:`, both worded. Each has a test in `src/text/mathjs.ptBR.test.ts`
+  against the text math.js throws, and another checks a text outside the list passes through.
+  The list is [section 13](spec-v1.md#13-messages)'s table.
+- The time the Português passes of the panel and touch runs add to `npm run check`. **Measured (#293)** in
+  headless Chromium on the built plugin, each pass timed by its run: the panel run's 280 px panel in Português
+  took 6.9 s, and the touch run's three phone passes (Português at 360 and 320 px, English at 320 px) 6.1 to
+  6.3 s each, about 19 s. Together about 26 s added to a check of about 25 minutes. Each run prints its passes'
+  times at its end.
+- `main.js`'s size with the Portuguese table and guide, against its budget. **Measured (#296)**
+  on the built plugin: the Portuguese text table was already in it (#290 to #295); the
+  Portuguese Math guide adds 94,423 bytes, from 3,595,390 to 3,689,813, over the 3,600,000 budget.
+  `BUDGET` is raised to 3,695,000, the next 5,000 above, said so beside the number in
+  `scripts/audit-plugin.mjs`. The 5,000,000 cap holds.
+- In Obsidian, by hand: the language is still chosen after a restart, on the work laptop and
+  one phone (a 0.5.0 item). **Passed (Matheus, 2026-11-29)**, on `0.6.0`'s draft checklist:
+  Português chosen, Obsidian restarted, still chosen, on the work laptop and on a phone.
+- The hand check in Português (#296), in both homes. **Passed (Matheus, 2026-11-29)** on
+  `0.6.0`, nothing found: each screen with Português chosen, in the web app and in Obsidian
+  (☰ and Guia de cálculo, which opens in Português and changes with a choice made while it is
+  open; More tools; every Sheet panel tab; a card; print), and in Obsidian the command palette,
+  the ribbon's tooltip and the folder item after a language change and a restart. The draft's
+  checklist passed with it, and the device checklist passed on an iPhone (iOS 27) and an iPad
+  (iPadOS 27.2), with the work laptop on Windows 11; no Android phone or tablet was checked for
+  `0.6.0`. Whether reloading the plugin alone is enough wasn't tried, so it stays in section 17.
+- The plugin's start-up time in Obsidian, on the work laptop and one phone (an M4e item).
+  **Read (Matheus, 2026-11-29)** on `0.6.0`, in Obsidian's startup-time view: under 150 ms on
+  both, so loading the app only when the first sheet opens isn't needed yet. The exact figures
+  weren't kept; from `0.7.0` each beta's release notes carry its own.
+
+**0.7.0**
+
+- Whether Playwright's own answer to a route can arrive in pieces in the pinned version.
+  **No (#312):** Playwright 1.63's `route.fulfill` takes its body whole, so Chromium gets an
+  answer in one piece. The assistant run proves Stop twice: with the typed address against the
+  local server, which writes the answer a piece every 400 ms, Stop pressed once the first piece
+  shows, and the server sees the connection closed before its end; and with the built-in, the
+  answer held by the stand-in, where Chromium reports the request aborted
+  (`net::ERR_ABORTED`). Stop ending a request inside Obsidian stays a line of the release
+  checklist.
+- The time the seventh run adds to `npm run check`. **Measured (#312)** in headless Chromium
+  on the built plugin and the built web app: 37.6 s for its four passes (each 8 to 11 s), the
+  plugin's network-blocked run's new step a fraction of a second more.
+
 **The Excalidraw upgrade**
 
 - Whether CodeMirror and Mermaid to Excalidraw 3.6.0 can be trimmed from the plugin, and the two

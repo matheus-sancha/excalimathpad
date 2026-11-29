@@ -1,5 +1,6 @@
 import type { FileAccess, PickedFile, SheetFileHandle } from './fileAccess.ts'
 import type { RecoveryStore } from './recovery.ts'
+import { words } from '../text/words.ts'
 import {
   DEFAULT_SETTINGS,
   readSheet,
@@ -115,13 +116,26 @@ export interface SessionPorts {
   recoveryDelayMs?: number
   /** A sheet a failed view kept: `start` loads it without asking, in place of the recovery offer. */
   resume?: KeptSheet | null
+  /**
+   * Another sheet was opened in this one's place: what lasts only while a sheet is open ends
+   * (the Math assistant's conversation, spec section 8, 0.7.0).
+   */
+  onOpened?: () => void
 }
 
+/**
+ * The four file messages (section 13, App), each worded in the language shown
+ * when it is read. A `reason` passes through as it arrives.
+ */
 export const MESSAGES = {
-  newer: 'This sheet was saved by a newer Excalimathpad. Update the app.',
-  notASheet: "This file isn't a sheet, so it wasn't opened.",
-  saveFailed: (name: string, reason: string) => `Couldn't save ${name}: ${reason}`,
-  openFailed: (reason: string) => `Couldn't open the file: ${reason}`,
+  get newer() {
+    return words().dialogs.newer
+  },
+  get notASheet() {
+    return words().dialogs.notASheet
+  },
+  saveFailed: (name: string, reason: string) => words().dialogs.saveFailed(name, reason),
+  openFailed: (reason: string) => words().dialogs.openFailed(reason),
 }
 
 export function createSheetSession({
@@ -132,6 +146,7 @@ export function createSheetSession({
   line,
   recoveryDelayMs = 500,
   resume = null,
+  onOpened,
 }: SessionPorts): SheetSession {
   let name: string | null = null
   let handle: SheetFileHandle | null = null
@@ -377,6 +392,7 @@ export function createSheetSession({
         adopt(picked, read.settings)
         // The user chose not to keep the old sheet's changes, so its copy goes too.
         markClean(currentKey())
+        onOpened?.()
       }, undefined),
 
     commitPending() {
@@ -457,14 +473,17 @@ export function createLineRelay<C extends LineControl & { isOpen(): boolean } = 
 
 /** What Save as offers: the sheet's name, `pump.excalidraw` as `pump.excalimathpad`. */
 export function suggestedName(name: string | null): string {
-  if (!name) return `Untitled${SHEET_EXTENSION}`
+  if (!name) return `${words().file.untitled}${SHEET_EXTENSION}`
   if (isSheetName(name)) return name
   return `${name.replace(/\.[^.]*$/, '')}${SHEET_EXTENSION}`
 }
 
-/** The name without its extension, for the window title: `pump-sizing`, or `Untitled`. */
+/**
+ * The name without its extension, for the window title: `pump-sizing`, or
+ * `Untitled` in the language shown (`Sem título`, section 8, Language, 0.6.0).
+ */
 export function displayName(name: string | null): string {
-  return name ? name.replace(/\.[^.]*$/, '') : 'Untitled'
+  return name ? name.replace(/\.[^.]*$/, '') : words().file.untitled
 }
 
 /** The error's own words. A DOMException isn't an `Error` in every realm, so read `message`. */

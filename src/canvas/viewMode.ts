@@ -29,6 +29,3 @@ export function watchViewMode(
     change(on)
   })
 }
-
-/** The Sheet panel's top while View mode is on (spec section 13). */
-export const VIEW_MODE_NOTICE = "View mode is on: the sheet can't be changed."
