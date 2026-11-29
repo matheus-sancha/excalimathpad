@@ -6519,8 +6519,8 @@ by Matheus, and each answered with the next. From `0.8.0` the plan is the map
 | `0.4.0` | M4e and M5, v1's last two milestones | 2026-11-17 | Week 1: two testers, the plugin on a Windows 11 PC. Its feedback: [Bugs Week 1](https://github.com/matheus-sancha/excalimathpad/issues/227), [Ideas from week 1](https://github.com/matheus-sancha/excalimathpad/issues/228) |
 | `0.4.1` | Week 1's bug: a display unit that starts with `in` ([#229](https://github.com/matheus-sancha/excalimathpad/issues/229)) | 2026-11-20 | Week 1 |
 | `0.5.0` | Week 1's ideas: [renaming a name](#renaming-a-name), the form and the offer (#260 to #262), and [Language](#language) for Excalidraw's own text (#263), on Excalidraw 0.18.1. [The Excalidraw upgrade](#the-excalidraw-upgrade) wasn't green on the day (#270 to #273 open) and slid | 2026-11-21 | Week 2, 2026-11-23 to 2026-11-29 |
-| `0.6.0` | The app's own text in Português (Brasil), in both homes, on the map [Spec for 0.6.0: Excalimathpad's own text in Português (Brasil)](https://github.com/matheus-sancha/excalimathpad/issues/284): [Language](#language) for the app's text, the messages in both languages and the Portuguese Math guide ([its issue order](#the-test-period) below), #290 to #296. The Math assistant is off in its build ([#420](https://github.com/matheus-sancha/excalimathpad/issues/420)) | Sunday 2026-11-29, with what is merged | Week 3, 2026-11-30 to 2026-12-06: the testers judge the Portuguese |
-| `0.6.x` | What slid from `0.6.0`, and fixes: if #292 isn't merged on the day, it and the Portuguese Math guide are `0.6.1` | During week 3 | Counted in the week it ships |
+| `0.6.0` | The app's own text in Português (Brasil), in both homes, on the map [Spec for 0.6.0: Excalimathpad's own text in Português (Brasil)](https://github.com/matheus-sancha/excalimathpad/issues/284): [Language](#language) for the app's text, the messages in both languages and the Portuguese Math guide ([its issue order](#the-test-period) below), #290 to #296. The Math assistant is off in its build ([#420](https://github.com/matheus-sancha/excalimathpad/issues/420)) | 2026-11-29 | Week 3, 2026-11-30 to 2026-12-06: the testers judge the Portuguese |
+| `0.6.x` | Fixes to `0.6.0`; nothing slid from it, as #292 and the Portuguese Math guide were merged on the day | During week 3 | Counted in the week it ships |
 | `0.7.0` | The [Math assistant](#math-assistant)'s first slice, in both homes on a computer: the base (provider, key, the network rule and its checks) and the chat that reads the sheet and answers, on the map [Spec for 0.7.0: the Math assistant](https://github.com/matheus-sancha/excalimathpad/issues/238) ([its issue order](#the-test-period) below, #306 to #314), built on the text tables from its first issue, so its text is in both languages. Its last issue (#314) removes the switch that kept it out of `0.6.0` | Due by Sunday 2026-12-06 | Week 4, 2026-12-07 to 2026-12-13 |
 | `0.7.x` | What slid from `0.7.0`, and fixes | From week 4 | Counted in the week it ships |
 | `0.8.0` | [The Excalidraw upgrade](#the-excalidraw-upgrade), #270 to #273 left ([its issue order](#the-test-period) below) | Due by Sunday 2026-12-13 | 2026-12-14 to 2026-12-20 |
@@ -7002,8 +7002,6 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
 **0.5.0**
 
 - The offer's row above a real on-screen keyboard.
-- In Obsidian, by hand: the language is still chosen after a restart, on the work laptop
-  and one phone.
 
 **The Excalidraw upgrade**
 
@@ -7026,8 +7024,8 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
 
 **0.6.0**
 
-- In Obsidian, by hand: the command palette, the ribbon's tooltip and the folder item after a
-  language change and a restart, and whether reloading the plugin alone is enough.
+- In Obsidian, by hand: whether reloading the plugin alone, without a restart, is enough for
+  the command palette, the ribbon's tooltip and the folder item to take a language change.
 
 **0.7.0**
 

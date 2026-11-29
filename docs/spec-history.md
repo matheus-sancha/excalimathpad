@@ -680,6 +680,16 @@ The items with a recorded result. Those still open are in
   Portuguese Math guide adds 94,423 bytes, from 3,595,390 to 3,689,813, over the 3,600,000 budget.
   `BUDGET` is raised to 3,695,000, the next 5,000 above, said so beside the number in
   `scripts/audit-plugin.mjs`. The 5,000,000 cap holds.
+- In Obsidian, by hand: the language is still chosen after a restart, on the work laptop and
+  one phone (a 0.5.0 item). **Passed (Matheus, 2026-11-29)**, on `0.6.0`'s draft checklist:
+  Português chosen, Obsidian restarted, still chosen, on the work laptop and on a phone.
+- The hand check in Português (#296), in both homes. **Passed (Matheus, 2026-11-29)** on
+  `0.6.0`, nothing found: each screen with Português chosen, in the web app and in Obsidian
+  (☰ and Guia de cálculo, which opens in Português and changes with a choice made while it is
+  open; More tools; every Sheet panel tab; a card; print), and in Obsidian the command palette,
+  the ribbon's tooltip and the folder item after a language change and a restart. The draft's
+  checklist and the device checklist on the four devices passed with it. Whether reloading the
+  plugin alone is enough wasn't tried, so it stays in section 17.
 
 **0.7.0**
 
