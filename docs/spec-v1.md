@@ -6539,7 +6539,7 @@ by Matheus, and each answered with the next. From `0.8.0` the plan is the map
 | `0.5.0` | Week 1's ideas: [renaming a name](#renaming-a-name), the form and the offer (#260 to #262), and [Language](#language) for Excalidraw's own text (#263), on Excalidraw 0.18.1. [The Excalidraw upgrade](#the-excalidraw-upgrade) wasn't green on the day (#270 to #273 open) and slid | 2026-11-21 | Week 2, 2026-11-23 to 2026-11-29 |
 | `0.6.0` | The app's own text in Português (Brasil), in both homes, on the map [Spec for 0.6.0: Excalimathpad's own text in Português (Brasil)](https://github.com/matheus-sancha/excalimathpad/issues/284): [Language](#language) for the app's text, the messages in both languages and the Portuguese Math guide ([its issue order](#the-test-period) below), #290 to #296. The Math assistant is off in its build ([#420](https://github.com/matheus-sancha/excalimathpad/issues/420)) | 2026-11-29 | Week 3, 2026-11-30 to 2026-12-06: the testers judge the Portuguese |
 | `0.6.x` | Fixes to `0.6.0`; nothing slid from it, as #292 and the Portuguese Math guide were merged on the day | During week 3 | Counted in the week it ships |
-| `0.7.0` | The [Math assistant](#math-assistant)'s first slice, in both homes on a computer: the base (provider, key, the network rule and its checks) and the chat that reads the sheet and answers, on the map [Spec for 0.7.0: the Math assistant](https://github.com/matheus-sancha/excalimathpad/issues/238) ([its issue order](#the-test-period) below, #306 to #314), built on the text tables from its first issue, so its text is in both languages. Its last issue (#314) removes the switch that kept it out of `0.6.0` | 2026-11-29, the day `0.6.0` was (changed on 2026-11-29; it was due by Sunday 2026-12-06) | Week 3, 2026-11-30 to 2026-12-06, shared with `0.6.0`'s Portuguese; then week 4, 2026-12-07 to 2026-12-13, its own |
+| `0.7.0` | The [Math assistant](#math-assistant)'s first slice, in both homes on a computer: the base (provider, key, the network rule and its checks) and the chat that reads the sheet and answers, on the map [Spec for 0.7.0: the Math assistant](https://github.com/matheus-sancha/excalimathpad/issues/238) ([its issue order](#the-test-period) below, #306 to #314), built on the text tables from its first issue, so its text is in both languages. Its last issue (#314) removes the switch that kept it out of `0.6.0` | 2026-11-29, the day `0.6.0` was, as `0.7.1` (changed on 2026-11-29; it was due by Sunday 2026-12-06) | Week 3, 2026-11-30 to 2026-12-06, shared with `0.6.0`'s Portuguese; then week 4, 2026-12-07 to 2026-12-13, its own |
 | `0.7.x` | What slid from `0.7.0`, and fixes | From week 4 | Counted in the week it ships |
 | `0.8.0` | [The Excalidraw upgrade](#the-excalidraw-upgrade), #270 to #273 left ([its issue order](#the-test-period) below) | Due by Sunday 2026-12-13 | 2026-12-14 to 2026-12-20 |
 | `0.9.0` | The Math assistant's second slice, **proposals** the user accepts ([Proposals](#math-assistant), [their issue order](#the-test-period) below, #317 to #322) | Due by Sunday 2026-12-20 | 2026-12-21 to 2026-12-27 |
@@ -6758,7 +6758,10 @@ about nine build sessions, four of them at once after the first, and 0.6.0's las
 and the Excalidraw upgrade's last four are open on the same days, so the likeliest Sunday is
 the chat without the paste, and the honest risk is the assistant a few days into week 4.
 The second and third slices are not in this count. **As it went:** all nine issues were merged
-by 2026-11-29, and Matheus released `0.7.0` that day, beside `0.6.0` (changed on 2026-11-29).
+by 2026-11-29, and Matheus released the assistant that day, beside `0.6.0` (changed on 2026-11-29).
+`0.7.0`'s draft was deleted unpublished: his hand check found the message field not wrapping
+(Excalidraw's `nowrap` on every textarea inside it), so the release is `0.7.1`, with the fix, and
+the `0.7.0` tag names a build no tester got.
 
 **0.9.0's issue order, proposals, the second slice** (added on 2026-11-22, on the same map, from
 [whether a model writes sheets the engine runs](https://github.com/matheus-sancha/excalimathpad/issues/247),
@@ -7144,7 +7147,8 @@ Each section above ends with its own tickets.
 
 - 2026-11-29, [section 16](#the-test-period), `0.7.0`'s row (Matheus, on #314): **`0.7.0` is
   released on 2026-11-29, the day `0.6.0` was,** not by Sunday 2026-12-06. All nine of its issues
-  were merged that day. So week 3 tests two betas, `0.6.0`'s Portuguese and the Math assistant,
+  were merged that day. It ships as `0.7.1`: the `0.7.0` draft had a field that didn't wrap, and was
+  deleted unpublished. So week 3 tests two betas, `0.6.0`'s Portuguese and the Math assistant,
   against "one feature per beta, each with its own test week": a finding that week names which of
   the two it is about. Week 4 stays the assistant's own, and nothing after it moves.
 
