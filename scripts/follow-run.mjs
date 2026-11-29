@@ -40,8 +40,10 @@
 // top of a math element included; a lasso round a math element and a locked
 // one selects the first and shows its hint, Enter and a double-click edit under
 // it, and a drag begun inside one moves nothing; and a sticky note placed on a
-// math element lies under the math and takes the double-click there. It fails on
-// any check that doesn't hold, and on any page error.
+// math element lies under the math and takes the double-click there; and in a
+// contained box away from the window's corner, as an Obsidian tab is, the
+// laser's trail is drawn at the pointer. It fails on any check that doesn't
+// hold, and on any page error.
 //
 // Run: `node scripts/follow-run.mjs` (`npm run test:follow`), after
 // `npm run build:plugin`. FOLLOW_RUN_SHOTS=<folder> keeps a screenshot of each step.
@@ -838,6 +840,32 @@ try {
     const editing = await tab.locator('textarea.excalidraw-wysiwyg').count()
     row('a double-click on the note over math is the note’s', editing === 1 && (await field()) === null)
     await press('Escape')
+    await press('Escape')
+
+    // The trails (laser pointer, lasso, draw to shape) at the pointer, with the view inside a
+    // contained box away from the window's corner, as an Obsidian tab is (svgLayer.ts).
+    await tab.evaluate(() => {
+      Object.assign(document.querySelector('.workspace').style, { position: 'absolute', left: '300px', top: '80px', right: '0', bottom: '0', height: 'auto', contain: 'strict' })
+      window.dispatchEvent(new Event('resize'))
+    })
+    await tab.waitForTimeout(500)
+    await click({ x: 1000, y: 600 })
+    await press('k')
+    await tab.mouse.move(900, 500)
+    await tab.mouse.down()
+    await tab.mouse.move(1000, 560, { steps: 12 })
+    const trail = await tab.evaluate(() => {
+      const path = [...document.querySelectorAll('.SVGLayer path')].find((p) => p.getAttribute('d'))
+      if (!path) return null
+      const { right, bottom } = path.getBoundingClientRect()
+      return { right, bottom }
+    })
+    await tab.mouse.up()
+    row(
+      'in a contained box away from the window’s corner, the laser’s trail ends at the pointer',
+      trail !== null && Math.abs(trail.right - 1000) < 30 && Math.abs(trail.bottom - 560) < 30,
+      trail ? `trail ends at ${px(trail.right)}, ${px(trail.bottom)}; pointer at 1000, 560` : 'no trail',
+    )
   })
 } finally {
   await browser.close()

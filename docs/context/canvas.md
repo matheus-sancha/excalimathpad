@@ -60,6 +60,13 @@ Under the lasso Excalidraw draws no `.HintViewer` for a selection, so
 `data-math-lasso` (`lassoHint`: one math element, the lasso, Toolbar hints
 on, not a phone) has `.App-toolbar::before` draw the hint in its place, in
 its style; jsdom applies no stylesheet, so the follow run reads it.
+`svgLayer.ts` (`placeSvgLayer`) puts Excalidraw's trail layer (`.SVGLayer`:
+the laser pointer, the lasso, draw to shape, the eraser) back at the pointer:
+Excalidraw fixes it at the window's top-left and draws in window
+coordinates, so inside a box with `contain` or a transform, as an Obsidian tab
+is, every trail sat that box's distance away. `data-math-view` makes it
+`absolute` in `.excalidraw`, moved back by the canvas's `offsetLeft` and
+`offsetTop` (`--math-view-left`, `--math-view-top`); the follow run holds it.
 `SheetCanvas` starts new text in the Normal font (Nunito).
 `canvasEvents.ts` (`listenToCanvas`) hands the canvas's double-clicks, presses,
 clicks, pointer moves and keys to the gestures before Excalidraw hears them,
