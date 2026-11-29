@@ -3844,6 +3844,11 @@ the six Playwright runs and the bundle audit fail. Each group below is one issue
     Esc deselects by itself. A locked math element still edits on a double-click, and the
     second Esc is still the app's own write, which is no undo step.
   - The z-indexes of the canvas, the overlay and the UI are unchanged.
+  - **The trails** of the laser pointer, the lasso, draw to shape and the eraser are drawn on
+    a layer Excalidraw fixes at the window's corner, in window coordinates. Inside an Obsidian
+    tab, whose box makes that layer's corner its own, each trail was drawn the tab's distance
+    from the pointer (found in #271's check by hand). The app places the layer by the
+    canvas's own position, so a trail is drawn at the pointer in both homes.
 - **The plugin's bundle** (#269): the audit failed on six counts and passes again.
   - **Storage:** the canary keeps its storage code in a package of its own
     (`@excalidraw/common`), which the build's rewrite didn't reach. The rewrite now covers
