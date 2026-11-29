@@ -7,8 +7,10 @@ touches this module, and keep it true in the pull request that changes the modul
 
 **file** (`src/file/`) — the sheet file (ADR 0004, spec section 7).
 `sheetFormat.ts` (pure) reads and writes the `excalimathpad` block, settings
-and migrations. `FORMAT` is 2 (M4e, #195): `MIGRATIONS` holds the one step,
-`moveFormatsOut`, which moves each line's format clause out of a math
+and migrations. `FORMAT` is 3 (the Excalidraw upgrade, #270): `MIGRATIONS` holds two steps.
+`raiseForTheUpgrade` (2 to 3) changes nothing but the number, so a sheet saved before the
+upgrade opens as it is and every save after it is refused by a build before the upgrade (spec
+section 7). `moveFormatsOut` (1 to 2, M4e, #195) moves each line's format clause out of a math
 element's `customData.source` into `customData.formats` (`commitFormat`, in
 `src/math/lineForm.ts`), one entry per line, leaving an element with no
 clause untouched. `readSheet` runs it on a format 1 file and on a drawing

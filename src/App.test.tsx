@@ -8,6 +8,7 @@ import { createMathAnchorElements } from './canvas/mathAnchor.ts'
 import { sampleSheet } from './test/sheets.ts'
 import { linesOf, resultsOf } from './test/sheetView.ts'
 import { undoControls } from './test/excalidraw.ts'
+import { FORMAT } from './file/sheetFormat.ts'
 
 const renderApp = (props: Parameters<typeof App>[0] = {}) => {
   const files = fakeFileAccess()
@@ -1069,7 +1070,7 @@ describe('App', () => {
       })
       await waitFor(() => expect(files.saveAs).toHaveBeenCalledOnce())
       const saved = JSON.parse(files.disk.get('Untitled.excalimathpad')!)
-      expect(saved.excalimathpad.format).toBe(2)
+      expect(saved.excalimathpad.format).toBe(FORMAT)
       expect(saved.excalimathpad.settings.page).toEqual({ size: 'Letter', orientation: 'landscape' })
     })
 

@@ -1,7 +1,7 @@
 import { act, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { notices, TFile, TFolder, type WorkspaceLeaf } from './obsidian.ts'
-import { DEFAULT_SETTINGS, readSheet } from '../../src/file/sheetFormat.ts'
+import { DEFAULT_SETTINGS, FORMAT, readSheet } from '../../src/file/sheetFormat.ts'
 import { WELCOME_HINT } from '../../src/canvas/SheetCanvas.tsx'
 import { NEW_SHEET, NEW_SHEET_ICON } from '../main.ts'
 import { conflictBase, freeSheetPath } from '../names.ts'
@@ -42,7 +42,7 @@ describe('the command, the ribbon and the folder menu', () => {
     const read = readSheet(vault.app.vault.creates[0].data)
     expect(read).toMatchObject({ kind: 'sheet', settings: DEFAULT_SETTINGS })
     expect(read.kind === 'sheet' && read.scene.elements).toEqual([])
-    expect(JSON.parse(vault.app.vault.creates[0].data).excalimathpad.format).toBe(2)
+    expect(JSON.parse(vault.app.vault.creates[0].data).excalimathpad.format).toBe(FORMAT)
     expect(vault.app.workspace.leafRequests.at(-1)).toBe('tab')
     expect(lastLeaf().view).toBeInstanceOf(SheetView)
     expect((lastLeaf().view as unknown as SheetView).file?.path).toBe('Untitled.excalimathpad')

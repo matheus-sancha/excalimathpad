@@ -7,6 +7,7 @@ import {
   FORMAT,
   MIGRATIONS,
   moveFormatsOut,
+  raiseForTheUpgrade,
   readSettings,
   readSheet,
   writeSheet,
@@ -124,10 +125,8 @@ describe('format 2: a line’s format is stored beside it', () => {
   }
   const evaluate = (source: string, formats?: string) => evaluateSheet([{ id: 'm1', source, formats }]).get('m1')!
 
-  it('is what this app writes, and its one step is registered', () => {
-    expect(FORMAT).toBe(2)
-    expect(MIGRATIONS).toEqual([moveFormatsOut])
-    expect(JSON.parse(writeSheet(JSON.stringify(scene), DEFAULT_SETTINGS)).excalimathpad.format).toBe(2)
+  it('is the first step registered', () => {
+    expect(MIGRATIONS[0]).toBe(moveFormatsOut)
   })
 
   it('moves each line’s clause out of its text, one entry per line, the math and the note as typed', () => {
@@ -254,12 +253,12 @@ describe('format 2: a line’s format is stored beside it', () => {
     expect({ ...after, elements: null, excalimathpad: null }).toEqual({ ...before, elements: null, excalimathpad: null })
   })
 
-  it('round-trips: a migrated sheet saved as format 2 opens the same, and is not migrated twice', () => {
+  it('round-trips: a migrated sheet saved at the current format opens the same, and is not migrated twice', () => {
     const source = 'v = 4 m/s @bold @text-red if v > 3 m/s # speed\n@L # Pumps\nx = 1'
     const first = readSheet(format1([mathOf(source)]))
     if (first.kind !== 'sheet') throw new Error('not a sheet')
     const saved = writeSheet(JSON.stringify(first.scene), first.settings)
-    expect(JSON.parse(saved).excalimathpad.format).toBe(2)
+    expect(JSON.parse(saved).excalimathpad.format).toBe(FORMAT)
     expect(readSheet(saved)).toEqual(first)
     expect(opened(saved)).toEqual([
       { kind: 'math', source: 'v = 4 m/s # speed\n# Pumps\nx = 1', formats: '@bold @text-red if v > 3 m/s\n@L\n' },
@@ -273,7 +272,7 @@ describe('format 2: a line’s format is stored beside it', () => {
   })
 
   it('a file from a newer format is refused, so this app never overwrites it', () => {
-    expect(readSheet(format1([mathOf('x = 1')], { format: 3, settings: DEFAULT_SETTINGS }))).toEqual({ kind: 'newer' })
+    expect(readSheet(format1([mathOf('x = 1')], { format: FORMAT + 1, settings: DEFAULT_SETTINGS }))).toEqual({ kind: 'newer' })
     expect(readSheet(format1([mathOf('x = 1')], { format: 99 }))).toEqual({ kind: 'newer' })
   })
 
@@ -327,5 +326,71 @@ describe('readSettings', () => {
     ).toEqual({ ...DEFAULT_SETTINGS, units: { system: 'si-prefixed', custom: { pressure: 'bar' } } })
     expect(readSettings({ digits: 1 }).digits).toBe(4)
     expect(readSettings({ digits: 4.5 }).digits).toBe(4)
+  })
+})
+
+// docs/spec-v1.md section 7, The file: from the Excalidraw upgrade (0.8.0, #270) every sheet
+// is saved at format 3. The upgraded Excalidraw writes elements an older build drops with no
+// word (a sticky note), so every build before the upgrade refuses the sheet instead.
+describe('format 3: every sheet the upgraded Excalidraw saves', () => {
+  /** A sticky note as the upgraded Excalidraw saves it: the note, and its text bound to it. */
+  const note = [
+    { id: 'n1', type: 'stickynote', x: 300, y: 40, width: 200, height: 200, boundElements: [{ id: 't1', type: 'text' }] },
+    { id: 't1', type: 'text', x: 310, y: 50, text: 'check the pump', containerId: 'n1' },
+  ]
+  const fileAt = (format: number | null, elements: unknown[] = scene.elements, settings: unknown = custom) =>
+    JSON.stringify({ ...scene, elements, ...(format === null ? {} : { excalimathpad: { format, settings } }) })
+  /** The build before the upgrade: its reader, at format 2, with its one step. */
+  const readBeforeTheUpgrade = (text: string) => readSheet(text, MIGRATIONS.slice(0, 1), 2)
+
+  it('is what this app writes, after its two steps', () => {
+    expect(FORMAT).toBe(3)
+    expect(MIGRATIONS).toEqual([moveFormatsOut, raiseForTheUpgrade])
+    expect(JSON.parse(writeSheet(JSON.stringify(scene), custom)).excalimathpad).toEqual({ format: 3, settings: custom })
+  })
+
+  it('opens a format 2 sheet with nothing in it changed', () => {
+    const before = JSON.parse(fileAt(2)) as Record<string, unknown>
+    const read = readSheet(fileAt(2))
+    if (read.kind !== 'sheet') throw new Error(`not a sheet: ${read.kind}`)
+    const { excalimathpad: _block, ...sceneBefore } = before
+    expect(read.scene).toEqual(sceneBefore)
+    expect(read.settings).toEqual(custom)
+  })
+
+  it('is a pure step that raises the format by one and changes nothing else', () => {
+    const before = JSON.parse(fileAt(2)) as Record<string, unknown>
+    const copy = structuredClone(before)
+    const after = raiseForTheUpgrade(before)
+    expect(before).toEqual(copy)
+    expect(after).toEqual({ ...before, excalimathpad: { format: 3, settings: custom } })
+  })
+
+  it('takes a format 1 sheet and a plain drawing through every step', () => {
+    for (const text of [fileAt(1, [{ id: 'm1', type: 'rectangle', customData: { kind: 'math', source: 'a = 1 @bold' } }]), fileAt(null)]) {
+      const read = readSheet(text)
+      expect(read.kind).toBe('sheet')
+      const saved = JSON.parse(writeSheet(JSON.stringify(read.kind === 'sheet' ? read.scene : {}), DEFAULT_SETTINGS))
+      expect(saved.excalimathpad.format).toBe(3)
+    }
+    const read = readSheet(fileAt(1, [{ id: 'm1', type: 'rectangle', customData: { kind: 'math', source: 'a = 1 @bold' } }]))
+    expect(read.kind === 'sheet' && read.scene.elements).toEqual([{ id: 'm1', type: 'rectangle', customData: { kind: 'math', source: 'a = 1', formats: '@bold' } }])
+  })
+
+  it('keeps a sticky note through a save and an open', () => {
+    const saved = writeSheet(JSON.stringify({ ...scene, elements: [...scene.elements, ...note] }), custom)
+    const read = readSheet(saved)
+    expect(read.kind === 'sheet' && read.scene.elements).toEqual([...scene.elements, ...note])
+  })
+
+  it('a sheet this build saves is refused by the build before the upgrade, which never writes it', () => {
+    const saved = writeSheet(JSON.stringify({ ...scene, elements: [...scene.elements, ...note] }), custom)
+    expect(readBeforeTheUpgrade(saved)).toEqual({ kind: 'newer' })
+    // That build still opens what it saved itself, so the control is its own format.
+    expect(readBeforeTheUpgrade(fileAt(2)).kind).toBe('sheet')
+  })
+
+  it('refuses a format above 3', () => {
+    expect(readSheet(fileAt(4))).toEqual({ kind: 'newer' })
   })
 })

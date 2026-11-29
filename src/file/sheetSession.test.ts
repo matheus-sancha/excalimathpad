@@ -9,7 +9,7 @@ import {
   type SceneFile,
   type SessionDialogs,
 } from './sheetSession.ts'
-import { DEFAULT_SETTINGS, readSheet, writeSheet, type SheetData } from './sheetFormat.ts'
+import { DEFAULT_SETTINGS, FORMAT, readSheet, writeSheet, type SheetData } from './sheetFormat.ts'
 
 /** A scene that is just a source string with a version, like Excalidraw's. */
 function fakeScene(source = 'seed') {
@@ -235,7 +235,7 @@ describe('saving', () => {
     expect(session.getState()).toMatchObject({ name: 'Untitled.excalimathpad', dirty: false })
     expect(JSON.parse(files.disk.get('Untitled.excalimathpad')!)).toMatchObject({
       elements: [{ source: 'a = 1' }],
-      excalimathpad: { format: 2, settings: DEFAULT_SETTINGS },
+      excalimathpad: { format: FORMAT, settings: DEFAULT_SETTINGS },
     })
   })
 
@@ -603,6 +603,56 @@ describe('opening', () => {
   })
 })
 
+// docs/spec-v1.md section 7, The file, from the Excalidraw upgrade (0.8.0, #270): a sheet
+// saved before the upgrade (format 2) opens as it is, clean, on every open path, and its next
+// save, or the recovery copy it writes from then on, is format 3.
+describe('a sheet saved before the Excalidraw upgrade (format 2)', () => {
+  const element = { id: 'm1', type: 'rectangle', customData: { kind: 'math', source: 'v = 4 m/s # speed', formats: '@bold', title: 'Flow' } }
+  const BEFORE = JSON.stringify({
+    type: 'excalidraw',
+    version: 2,
+    elements: [element],
+    appState: {},
+    files: {},
+    excalimathpad: { format: 2, settings: { ...DEFAULT_SETTINGS, digits: 6 } },
+  })
+  const loaded = (scene: Awaited<ReturnType<typeof setup>>['scene']) =>
+    (vi.mocked(scene.load).mock.calls.at(-1)![0].elements as { customData: unknown }[])[0].customData
+  const formatOf = (text: string | undefined) => (JSON.parse(text ?? '{}') as { excalimathpad?: { format?: number } }).excalimathpad?.format
+
+  it.each([
+    ['Open…', (session: Awaited<ReturnType<typeof setup>>['session'], files: Awaited<ReturnType<typeof setup>>['files']) => {
+      files.open.mockResolvedValue(picked('pump.excalimathpad', BEFORE))
+      return session.open()
+    }],
+    ['a drop', (session: Awaited<ReturnType<typeof setup>>['session']) => session.open(async () => picked('pump.excalimathpad', BEFORE))],
+  ])('%s opens it with nothing changed, clean, and the next save is format 3', async (_way, open) => {
+    const { session, scene, files, recovery } = await setup()
+
+    await open(session, files)
+
+    expect(loaded(scene)).toEqual(element.customData)
+    expect(session.getState()).toMatchObject({ name: 'pump.excalimathpad', dirty: false, settings: { digits: 6 } })
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(files.save).not.toHaveBeenCalled()
+    expect(recovery.write).not.toHaveBeenCalled()
+
+    scene.edit('changed')
+    await vi.advanceTimersByTimeAsync(500)
+    expect(formatOf(recovery.current()?.text)).toBe(3)
+    await session.save()
+    expect(formatOf(files.disk.get('pump.excalimathpad'))).toBe(3)
+  })
+
+  it('its recovery copy is restored as it is, and stays dirty', async () => {
+    const copy = { text: BEFORE, name: 'pump.excalimathpad', handle: handleFor('pump.excalimathpad') }
+    const { session, scene } = await setup({ recovery: copy })
+
+    expect(loaded(scene)).toEqual(element.customData)
+    expect(session.getState()).toMatchObject({ name: 'pump.excalimathpad', dirty: true, settings: { digits: 6 } })
+  })
+})
+
 // docs/spec-v1.md section 7, The file (M4e, #195): a format 1 sheet is migrated
 // in memory on every open path; the file changes at the next save.
 describe('a sheet saved by 0.2.x (format 1)', () => {
@@ -630,7 +680,7 @@ describe('a sheet saved by 0.2.x (format 1)', () => {
     (vi.mocked(scene.load).mock.calls.at(-1)![0].elements as { customData: unknown }[])[0].customData
   const formatOf = (text: string | undefined) => (JSON.parse(text ?? '{}') as { excalimathpad?: { format?: number } }).excalimathpad?.format
 
-  it('Open… loads it with each line’s format beside it, clean, and the next save is format 2', async () => {
+  it('Open… loads it with each line’s format beside it, clean, and the next save is the current format', async () => {
     const { session, scene, files, recovery } = await setup()
     files.open.mockResolvedValue(picked('pump.excalimathpad', OLD))
 
@@ -645,7 +695,7 @@ describe('a sheet saved by 0.2.x (format 1)', () => {
 
     scene.edit('changed')
     await session.save()
-    expect(formatOf(files.disk.get('pump.excalimathpad'))).toBe(2)
+    expect(formatOf(files.disk.get('pump.excalimathpad'))).toBe(FORMAT)
   })
 
   it('a dropped file is migrated the same way', async () => {
@@ -656,7 +706,7 @@ describe('a sheet saved by 0.2.x (format 1)', () => {
     expect(loaded(scene)).toEqual(MIGRATED)
     expect(session.getState()).toMatchObject({ name: 'dropped.excalimathpad', dirty: false })
     await session.save()
-    expect(formatOf(files.disk.get('dropped.excalimathpad'))).toBe(2)
+    expect(formatOf(files.disk.get('dropped.excalimathpad'))).toBe(FORMAT)
   })
 
   it('a recovery copy written by 0.2.x is migrated when it is restored, and stays dirty', async () => {
@@ -666,12 +716,12 @@ describe('a sheet saved by 0.2.x (format 1)', () => {
     expect(loaded(scene)).toEqual(MIGRATED)
     expect(session.getState()).toMatchObject({ name: 'pump.excalimathpad', dirty: true, settings: { digits: 6 } })
 
-    // The copy it writes from now on is format 2, and so is the save.
+    // The copy it writes from now on is the current format, and so is the save.
     scene.edit('changed')
     await vi.advanceTimersByTimeAsync(500)
-    expect(formatOf(recovery.current()?.text)).toBe(2)
+    expect(formatOf(recovery.current()?.text)).toBe(FORMAT)
     await session.save()
-    expect(formatOf(files.disk.get('pump.excalimathpad'))).toBe(2)
+    expect(formatOf(files.disk.get('pump.excalimathpad'))).toBe(FORMAT)
   })
 
   it('the file read again after a save in the open flow is migrated too', async () => {
@@ -711,7 +761,7 @@ describe('a sheet saved by 0.2.x (format 1)', () => {
 
   it('a sheet from a newer format is refused with its message, and the sheet stays as it was', async () => {
     const { session, scene, files, dialogs } = await setup()
-    const newer = JSON.stringify({ ...(JSON.parse(OLD) as object), excalimathpad: { format: 3 } })
+    const newer = JSON.stringify({ ...(JSON.parse(OLD) as object), excalimathpad: { format: FORMAT + 1 } })
     files.open.mockResolvedValue(picked('newer.excalimathpad', newer))
 
     await session.open()

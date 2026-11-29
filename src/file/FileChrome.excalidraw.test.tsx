@@ -7,7 +7,7 @@ import { fireResizeObservers, layOutBodies } from '../test/layout.ts'
 import { sampleSheet } from '../test/sheets.ts'
 import { linesOf } from '../test/sheetView.ts'
 import type { RecoveryCopy } from './recovery.ts'
-import { writeSheet } from './sheetFormat.ts'
+import { FORMAT, writeSheet } from './sheetFormat.ts'
 
 /**
  * The file chrome in the whole app, on the real Excalidraw: the menu, the keys
@@ -413,7 +413,7 @@ describe('opening', () => {
     const { files } = await mount()
     files.open.mockResolvedValue({
       name: 'future.excalimathpad',
-      text: JSON.stringify({ type: 'excalidraw', elements: [], excalimathpad: { format: 3 } }),
+      text: JSON.stringify({ type: 'excalidraw', elements: [], excalimathpad: { format: FORMAT + 1 } }),
       handle: null,
     })
 
@@ -446,7 +446,7 @@ describe('opening', () => {
 })
 
 // docs/spec-v1.md section 7, The file (M4e, #195): a format 1 sheet opens with
-// every line looking as it did, clean, and its next save is format 2.
+// every line looking as it did, clean, and its next save is the current format.
 describe('a sheet saved by 0.2.x (format 1)', () => {
   const OLD = JSON.stringify({
     type: 'excalidraw',
@@ -493,7 +493,7 @@ describe('a sheet saved by 0.2.x (format 1)', () => {
     title: 'Flow',
   }
 
-  it('Open… shows every line as it looked, not dirty, and the next save writes format 2', async () => {
+  it('Open… shows every line as it looked, not dirty, and the next save writes the current format', async () => {
     onTestFinished(layOutBodies(() => ({ width: 230, height: 96 })))
     const { files, name, recovery } = await mount()
     files.open.mockResolvedValue({ name: 'old.excalimathpad', text: OLD, handle: files.handleFor('old.excalimathpad') })
@@ -514,7 +514,7 @@ describe('a sheet saved by 0.2.x (format 1)', () => {
 
     fireEvent.keyDown(canvasRoot(), { key: 's', ctrlKey: true })
     await waitFor(() => expect(files.save).toHaveBeenCalledOnce())
-    expect(saved(files.disk.get('old.excalimathpad'))).toEqual({ format: 2, customData: MIGRATED })
+    expect(saved(files.disk.get('old.excalimathpad'))).toEqual({ format: FORMAT, customData: MIGRATED })
   })
 
   it('a dropped file is migrated the same way', async () => {
@@ -541,7 +541,7 @@ describe('a sheet saved by 0.2.x (format 1)', () => {
     expect(name).toHaveTextContent('● old.excalimathpad')
     fireEvent.keyDown(canvasRoot(), { key: 's', ctrlKey: true })
     await waitFor(() => expect(files.saveAs).toHaveBeenCalledOnce())
-    expect(saved(files.disk.get('old.excalimathpad'))).toEqual({ format: 2, customData: MIGRATED })
+    expect(saved(files.disk.get('old.excalimathpad'))).toEqual({ format: FORMAT, customData: MIGRATED })
   })
 
   // Section 14: a hand-edited file with a clause both in a line's text and stored.

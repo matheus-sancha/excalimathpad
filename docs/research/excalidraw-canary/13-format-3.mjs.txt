@@ -1,0 +1,138 @@
+// The format 3 probe (#270, docs/spec-v1.md section 7): a sheet with a sticky note, a draw-to-shape
+// rectangle and a bucket fill, made with the real tools in the upgraded plugin, is saved at
+// format 3, closed and reopened with all three; the same file opened by the published 0.6.0
+// plugin (Excalidraw 0.18.1, format 2) is refused with the newer-file message and left byte
+// for byte as it was. ROOT is the checkout; OLD is a folder with 0.6.0's main.js, styles.css and
+// manifest.json; OLD_SRC is 0.6.0's checkout, for its fake `obsidian`.
+import { createServer } from 'node:http'
+import { readFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
+import { join } from 'node:path'
+
+const { ROOT, OLD, OLD_SRC } = process.env
+const require = createRequire(join(ROOT, 'package.json'))
+const { build } = require('esbuild')
+const { chromium } = require('playwright')
+const FILE = 'Calcs/sheet.excalimathpad'
+const log = (k, v) => console.log(k + ':', JSON.stringify(v))
+const results = []
+const row = (check, ok, detail = '') => results.push({ check, ok, detail })
+
+async function home(dist, src) {
+  const fake = await build({ absWorkingDir: src, entryPoints: ['plugin/test/obsidian.ts'], bundle: true, format: 'iife', globalName: 'FakeObsidian', write: false, target: ['es2022'] })
+  const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="/styles.css">
+<style>html,body{margin:0;height:100%}.workspace,.workspace-leaf,.workspace-leaf-content,.view-content{height:100%}</style></head><body>
+<script src="/fake-obsidian.js"></script>
+<script>var module = { exports: {} }, exports = module.exports
+window.require = (name) => { if (name === 'obsidian') return FakeObsidian; throw new Error('main.js required ' + name) }</script>
+<script src="/main.js"></script>
+<script>
+window.__start = async (sheet, manifest) => {
+  const app = new FakeObsidian.App()
+  app.vault.add(${JSON.stringify(FILE)}, sheet)
+  const plugin = new module.exports.default(app, manifest)
+  await plugin.onload()
+  const leaf = app.workspace.getLeaf()
+  await leaf.openFile(new FakeObsidian.TFile(${JSON.stringify(FILE)}))
+  window.__app = app; window.__leaf = leaf
+}
+window.__disk = () => window.__app.vault.files.get(${JSON.stringify(FILE)})
+window.__writes = () => window.__app.vault.writes.length
+</script></body></html>`
+  const types = { '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' }
+  const server = createServer(async (request, response) => {
+    const path = new URL(request.url, 'http://127.0.0.1').pathname
+    try {
+      let body
+      if (path === '/') body = page
+      else if (path === '/fake-obsidian.js') body = fake.outputFiles[0].text
+      else if (['/main.js', '/styles.css', '/manifest.json'].includes(path)) body = await readFile(join(dist, path))
+      else throw new Error('not found')
+      response.writeHead(200, { 'content-type': types[path.slice(path.lastIndexOf('.'))] ?? 'text/html' })
+      response.end(body)
+    } catch { response.writeHead(404); response.end() }
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const origin = `http://127.0.0.1:${server.address().port}`
+  const manifest = JSON.parse(await readFile(join(dist, 'manifest.json'), 'utf8'))
+  return { origin, manifest, close: () => server.close() }
+}
+
+const browser = await chromium.launch()
+const errors = []
+async function open(h, sheet, where) {
+  const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 1 })
+  await context.route((to) => !to.href.startsWith(h.origin), (route) => route.abort())
+  const tab = await context.newPage()
+  tab.on('pageerror', (e) => errors.push(`${where}: ${e.message.split('\n')[0]}`))
+  await tab.goto(h.origin + '/')
+  await tab.evaluate(([s, m]) => window.__start(s, m), [sheet, h.manifest])
+  await tab.waitForTimeout(2500)
+  return { tab, context }
+}
+const types = (text) => JSON.parse(text).elements.filter((e) => !e.isDeleted).map((e) => e.type)
+
+const START = JSON.stringify({
+  type: 'excalidraw', version: 2,
+  elements: [{ id: 'calc', type: 'rectangle', x: 40, y: 120, width: 160, height: 60, customData: { kind: 'math', source: 'a = 2 m\nb = a * 3' } }],
+  appState: {}, files: {}, excalimathpad: { format: 2 },
+}, null, 2)
+
+const now = await home(join(ROOT, 'dist-plugin'), ROOT)
+let saved
+try {
+  const { tab, context } = await open(now, START, 'upgraded')
+  await tab.waitForSelector('[data-anchor-id="calc"] .katex', { timeout: 30_000 })
+  const canvas = async () => tab.evaluate(() => document.querySelector('.excalidraw')?.focus())
+  // A sticky note: N, a click on empty canvas, its text.
+  await canvas(); await tab.keyboard.press('n'); await tab.mouse.click(900, 200); await tab.waitForTimeout(400)
+  await tab.keyboard.type('check the pump'); await tab.keyboard.press('Escape'); await tab.waitForTimeout(300)
+  await tab.keyboard.press('Escape')
+  // A rough rectangle with Draw to shape, from More tools.
+  await tab.click('.App-toolbar__extra-tools-trigger'); await tab.waitForTimeout(200)
+  await tab.click('.dropdown-menu-item:has-text("Draw to shape")'); await tab.waitForTimeout(200)
+  const path = [[500, 500], [600, 497], [702, 501], [705, 560], [701, 623], [600, 619], [502, 622], [498, 560], [500, 502]]
+  await tab.mouse.move(...path[0]); await tab.mouse.down()
+  for (const p of path.slice(1)) await tab.mouse.move(...p, { steps: 8 })
+  await tab.mouse.up(); await tab.waitForTimeout(1200)
+  await tab.keyboard.press('Escape')
+  // A fill: the bucket, B, then a click inside the rectangle.
+  await canvas(); await tab.keyboard.press('b'); await tab.mouse.click(600, 560); await tab.waitForTimeout(600)
+  await tab.keyboard.press('Escape'); await canvas(); await tab.keyboard.press('v')
+  // The vault's save.
+  await tab.evaluate(() => window.__leaf.view.save()); await tab.waitForTimeout(800)
+  saved = await tab.evaluate(() => window.__disk())
+  const kinds = types(saved)
+  log('saved by the upgraded plugin', kinds)
+  const filled = JSON.parse(saved).elements.filter((e) => !e.isDeleted && e.type !== 'text' && e.backgroundColor && e.backgroundColor !== 'transparent' && e.customData?.kind !== 'math')
+  row('the upgraded plugin saves format 3', JSON.parse(saved).excalimathpad.format === 3, `format ${JSON.parse(saved).excalimathpad.format}`)
+  row('it holds a sticky note, a drawn shape and a fill', kinds.includes('stickynote') && kinds.filter((t) => t !== 'stickynote' && t !== 'text').length >= 2 && filled.length >= 1, `${kinds.join(', ')}; filled: ${filled.map((e) => e.type).join(', ')}`)
+  await context.close()
+  // Closed and reopened by the upgraded plugin: all of it is there.
+  const again = await open(now, saved, 'upgraded, reopened')
+  await again.tab.waitForSelector('[data-anchor-id="calc"] .katex', { timeout: 30_000 })
+  const held = await again.tab.evaluate(() => JSON.parse(window.__leaf.view.getViewData()))
+  const reopened = held.elements.filter((e) => !e.isDeleted).map((e) => e.type)
+  row('reopened, it holds the same elements', JSON.stringify(reopened) === JSON.stringify(kinds), reopened.join(', '))
+  await again.context.close()
+} finally { now.close() }
+
+const before = await home(OLD, OLD_SRC)
+try {
+  const { tab, context } = await open(before, saved, '0.6.0')
+  const text = await tab.evaluate(() => document.body.innerText)
+  const refused = /saved by a newer Excalimathpad/.test(text)
+  const drawn = await tab.locator('[data-anchor-id="calc"]').count()
+  row('the published 0.6.0 plugin refuses it with the newer-file message, and draws no sheet', refused && drawn === 0, `message ${refused}, math elements drawn ${drawn}`)
+  await tab.evaluate(() => window.__leaf.view.save?.()).catch(() => {})
+  await tab.waitForTimeout(3000)
+  const disk = await tab.evaluate(() => window.__disk())
+  const writes = await tab.evaluate(() => window.__writes())
+  row('0.6.0 leaves the file byte for byte as it was, with no write', disk === saved && writes === 0, `${writes} writes, same bytes: ${disk === saved}`)
+  await context.close()
+} finally { before.close(); await browser.close() }
+
+for (const { check, ok, detail } of results) console.log(`${ok ? 'yes' : 'NO '}  ${check}${detail ? `  (${detail})` : ''}`)
+if (errors.length) console.log('page errors:', errors)
+if (results.some((r) => !r.ok) || errors.length) process.exit(1)
+console.log('Format 3 probe passed.')

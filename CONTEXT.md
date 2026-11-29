@@ -107,7 +107,7 @@ an issue touches that module ([`CLAUDE.md`](CLAUDE.md) has the reading route).
 - **overlay** (`src/overlay/`) — draws math elements over the canvas as typeset grids, and
   holds the line edit, the unit slot, tables and plots. Depends on: canvas, math, print, `katex`
   (lazily). [`docs/context/overlay.md`](docs/context/overlay.md)
-- **file** (`src/file/`) — the sheet file (ADR 0004): format 2 and its migration from 1, the
+- **file** (`src/file/`) — the sheet file (ADR 0004): format 3 and its migrations from 1 and 2, the
   session (save, open, the clean mark, the recovery copy) over ports, and the vault's
   sheet. Depends on: canvas (file routes, layers).
   [`docs/context/file.md`](docs/context/file.md)

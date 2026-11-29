@@ -1778,10 +1778,13 @@ app and a vault unchanged.
 - **The number is the next free one when the upgrade is released.** Formats are a plain
   sequence, each build opens every lower format and refuses every higher one, and two
   changes are on the road: this one, and the saved conversation of `0.6.0`. Whichever is
-  released first is format 3 and the other is format 4. Neither waits for the other.
+  released first is format 3 and the other is format 4. Neither waits for the other. **It is
+  format 3** (#270): 0.7.0 shipped the Math assistant with a conversation that is never saved,
+  so nothing else took the number.
 - A bucket fill is not a reason: it is a `line` element, which an older build keeps.
-- The example below shows format 2. In format 1 the block says `"format": 1`, there is no
-  `formats` key, and the first line's text is `D = 102.3 mm @bold`.
+- The example below shows format 3; a format 2 file is the same with `"format": 2`. In format 1
+  the block says `"format": 1`, there is no `formats` key, and the first line's text is
+  `D = 102.3 mm @bold`.
 
 ```json
 {
@@ -1791,7 +1794,7 @@ app and a vault unchanged.
   "appState": { },
   "files": { },
   "excalimathpad": {
-    "format": 2,
+    "format": 3,
     "settings": {
       "units": { "system": "si-prefixed", "custom": { "pressure": "bar" } },
       "digits": 4,
