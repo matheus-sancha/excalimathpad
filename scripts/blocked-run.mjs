@@ -310,7 +310,7 @@ async function portuguese(tab, manifest) {
   await choose()
   const translated = await tab
     .waitForFunction(
-      () => document.querySelector('[data-testid="toolbar-rectangle"]')?.closest('label')?.title.startsWith('Retângulo'),
+      () => document.querySelector('[data-testid="toolbar-rectangle"]')?.title.startsWith('Retângulo'),
       null,
       { timeout: 10_000 },
     )
@@ -351,12 +351,12 @@ async function portuguese(tab, manifest) {
     failures.push(`More tools' Math items under Português: ${JSON.stringify(tools)}`)
   }
   if (tools.embed || tools.generate) failures.push(`a hidden More tools item shows under Português: ${JSON.stringify(tools)}`)
-  await tab.click('.App-toolbar__extra-tools-trigger')
 
-  // The image tool opens the vault's picker, never the system's.
+  // The image tool opens the vault's picker, never the system's. From the canary it is
+  // More tools' Insert image (section 8, The Excalidraw upgrade), so More tools stays open.
   let chooser = false
   tab.once('filechooser', () => (chooser = true))
-  await tab.click('label.ToolIcon:has([data-testid="toolbar-image"])')
+  await tab.click('.App-toolbar__extra-tools-dropdown [data-testid="toolbar-image"]')
   await tab.waitForTimeout(300)
   const picker = await tab.evaluate(() => FakeObsidian.modals.filter((modal) => modal.isOpen).length)
   if (chooser || picker !== 1) failures.push(`the image tool under Português: ${picker} vault picker(s), system chooser ${chooser}`)
@@ -367,7 +367,7 @@ async function portuguese(tab, manifest) {
   await tab.mouse.click(box.x + 6, box.y + 6)
   await tab.waitForSelector('[data-math-selection="one"]', { timeout: 10_000 }).catch(() => null)
   const selected = await tab.evaluate(() => {
-    const column = document.querySelector('.App-menu__left .panelColumn')
+    const column = document.querySelector('.App-menu__left .selected-shape-actions')
     const children = column ? [...column.children] : []
     const opacity = children.findIndex((child) => child.matches('label.control-label'))
     const hint = document.querySelector('.HintViewer')

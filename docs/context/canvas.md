@@ -5,10 +5,9 @@ model, the terms and the load-bearing rules, and names every module; the behavio
 [the spec](../spec-v1.md), by the section numbers cited here. Read this file when an issue
 touches this module, and keep it true in the pull request that changes the module.
 
-**canvas** (`src/canvas/`) — everything that knows Excalidraw, which on the branch
-`excalidraw-upgrade` is the pinned canary `0.18.0-9fbeaed` (spec section 8, The Excalidraw
-upgrade; ADR 0001). The sentences below that name 0.18.1 are each rewritten by the upgrade
-issue that redoes its contract. `SheetCanvas`
+**canvas** (`src/canvas/`) — everything that knows Excalidraw, which from `0.8.0` is the
+pinned canary `0.18.0-9fbeaed` (spec section 8, The Excalidraw upgrade; ADR 0001). A sentence
+below that names 0.18.1 says what Excalidraw did there before the upgrade. `SheetCanvas`
 is the official, unforked component; its `onReady` hands out a
 `SheetCanvasHandle`: Excalidraw's imperative API plus `forwardWheel`,
 `focusCanvas`, and `addMath` and `toggleSheetPanel`, what the two More tools
@@ -19,7 +18,7 @@ bottom sheet is, and gives the canvas the keyboard back when it closes. With `va
 in `vaultItems.ts`), under which `SheetCanvas.css` hides the items
 `VAULT_HIDDEN` names (Web Embed and Mermaid, one test id; the Generate
 heading; Browse libraries; Copy to clipboard as SVG), and turns off
-Excalidraw's AI items. Excalidraw 0.18.1 doesn't render its command palette
+Excalidraw's AI items. Excalidraw (0.18.1 and the canary) doesn't render its command palette
 unless the host does, so Ctrl+/ and Ctrl+Shift+P open nothing even before a
 vault view swallows them; its own Ctrl+P only shows a toast naming the palette,
 and on the web the app takes Ctrl+P first (Print…). After an Open, Excalidraw's
@@ -59,8 +58,8 @@ with `preferences` the canvas starts with them and tells the memory each
 change. `viewMode.ts` reads View mode (`inViewMode`, `watchViewMode`):
 `startPlacing` (`placing.ts`, for every payload) and the vault's image tool
 ask it, and while it is on ☰ shows **Math settings** above Math guide (it opens
-the panel; More tools is gone), and the slot's `notice` (the text table's
-`panel.viewMode`) is drawn at the panel's top (`sheet-panel__notice`, the
+the panel; More tools is gone), and the slot's `viewMode` line (the text
+table's `panel.viewMode`) is drawn at the panel's top (`sheet-panel__notice`, the
 sidebar's and the bottom sheet's). `menuKeys.ts`
 (`keepMenuKeys`) stops, in capture, a key from a focused entry of ☰, its
 Preferences or More tools before Excalidraw's shortcuts, except the keys a menu

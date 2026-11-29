@@ -26,12 +26,14 @@ export const MAX_BYTES = 5_000_000
  * Math guide and 0.7.0's release (#310 to #314, #373, #296: main.js
  * 3,705,000). Set again by the Excalidraw upgrade (#269), from its build on
  * the canary 0.18.0-9fbeaed with CodeMirror trimmed, before `main` was merged
- * in: main.js 3,904,270, styles.css 605,789. MERGE-BUDGET
+ * in: main.js 3,904,270, styles.css 605,789. Set again by the merge (#273),
+ * from the canary's build with `main` merged in at 0.7.1: main.js 4,224,654,
+ * styles.css 619,068.
  * Raise one only on purpose, in a commit that says what was added.
  */
 export const BUDGET = {
-  'main.js': 4_100_000,
-  'styles.css': 637_000,
+  'main.js': 4_436_000,
+  'styles.css': 651_000,
 }
 
 /**

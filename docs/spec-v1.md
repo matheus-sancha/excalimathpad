@@ -4764,7 +4764,8 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     allowlist gains the canary's two new embed hosts (`drive.google.com`,
     `www.instagram.com`), with why neither can load. Set by #269 before `main` was merged
     in (4,100,000 for `main.js`, 3,904,270 measured, and 637,000 for `styles.css`,
-    605,789), and set again by #273 from the merged build. MERGE-BUDGET
+    605,789), and set again by #273 from the build with `main` merged in at `0.7.1`:
+    4,436,000 for `main.js` (4,224,654 measured) and 651,000 for `styles.css` (619,068).
     **From 0.7.0** the allowlist (`scripts/plugin-allowlist.json`) has a second list,
     `reached`: exactly the four built-in providers' hosts (`api.anthropic.com`,
     `api.openai.com`, `generativelanguage.googleapis.com`, `openrouter.ai`), each saying by
@@ -4880,6 +4881,13 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     Obsidian, once with the sheet's tab in a pop-out window." Google is in it because its
     PDF goes in a shape Google's reference doesn't name.
   - "Write in the release notes which providers were tried, and which were not."
+  - From `0.8.0` (#273), two lines for the Excalidraw upgrade's hand checks
+    ([The test period](#the-test-period), Green), each kept for the next release of its
+    kind: for a release that changes Excalidraw's version, the five items, Tab, View mode,
+    the new keys against Obsidian's own and copy and paste in a pop-out, in Obsidian on the
+    work laptop; for a release that raises the file's format, the sheet refused by the
+    release before it on a second device, and the testers told to update every device
+    first. The device checklist gains the five items by touch.
   - From the formula library release, for that release and any that changes an entry or a
     figure: "The book check: every changed entry and its figure checked against the cited
     edition, its formula, form and locator" ([section 8a](#the-book-check)).
@@ -7138,10 +7146,6 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
 **The Excalidraw upgrade**
 
 - What Zen mode hides, with a line open and with the Sheet panel docked.
-- Whether CodeMirror and Mermaid to Excalidraw 3.6.0 can be trimmed from the plugin, and the
-  two sizes afterwards.
-- Why the 15 undo tests fail, beyond their messages, and whether a nudge and the next line
-  can still be two steps.
 - A sticky note and a fill on a printed page.
 - Under Português, that an empty text shows in English on screen: read from the package only.
 - In Obsidian, by hand: the new keys against Obsidian's own; copy and paste in a real

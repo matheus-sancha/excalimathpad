@@ -318,7 +318,7 @@ const fromKeys = (tab) => () => tab.keyboard.press('Control+P')
 async function choosePortuguese(tab) {
   await tab.click('[data-testid="main-menu-trigger"]')
   await tab.selectOption('[data-testid="language-select"]', 'pt-BR')
-  await tab.waitForFunction(() => document.querySelector('[data-testid="toolbar-rectangle"]')?.closest('label')?.title.startsWith('Retângulo'), null, { timeout: 10_000 }).catch(() => null)
+  await tab.waitForFunction(() => document.querySelector('[data-testid="toolbar-rectangle"]')?.title.startsWith('Retângulo'), null, { timeout: 10_000 }).catch(() => null)
   await tab.keyboard.press('Escape')
 }
 const keep = async (name, pdf) => PDFS && writeFile(join(PDFS, `${name}.pdf`), pdf)
@@ -640,7 +640,7 @@ try {
     // In Português (section 13, App, 0.6.0): the line is CSS `content`, set from the text table.
     await tab.click('[data-testid="main-menu-trigger"]')
     await tab.selectOption('[data-testid="language-select"]', 'pt-BR')
-    await tab.waitForFunction(() => document.querySelector('[data-testid="toolbar-rectangle"]')?.closest('label')?.title.startsWith('Retângulo'), null, { timeout: 10_000 }).catch(() => null)
+    await tab.waitForFunction(() => document.querySelector('[data-testid="toolbar-rectangle"]')?.title.startsWith('Retângulo'), null, { timeout: 10_000 }).catch(() => null)
     await tab.keyboard.press('Escape')
     const portuguese = readPdf(await tab.pdf({ preferCSSPageSize: true }))
     row(where, 'and in Português, the line in Português', portuguese.pages.length === 1 && norm(portuguese.pages[0].text) === norm('Use Imprimir… no menu do app'), `${portuguese.pages.length} page, "${portuguese.pages[0]?.text.replace(/\s+/g, '')}"`)

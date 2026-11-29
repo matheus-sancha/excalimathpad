@@ -40,8 +40,8 @@ view its `SheetCommands` (Add math, Toggle Math settings, Open Math guide, and
 Print… where `vault.print` is set) through `vault.commands`, and passes the canvas `vault` and `vault.theme` (where
 light or dark is remembered) and `preferences` (nine of ☰ → Preferences: `vault.preferences`, the
 plugin's `data.json`, or the web's `preferences` prop, browser storage, #272). App watches View mode
-(`watchViewMode`): the Settings tab is `readOnly` and takes no change, and the panel's `notice` is
-`VIEW_MODE_NOTICE`. `panelMemory` is where the panel's open state and its width live
+(`watchViewMode`): the Settings tab is `readOnly` and takes no change, and the slot's `viewMode`
+draws the panel's line (the text table's `panel.viewMode`). `panelMemory` is where the panel's open state and its width live
 (a port: `storagePanelMemory` on the web, `data.json` in the plugin, this
 page only if unset); App hands it to the canvas as the slot's `width`, and
 holds no width itself. `language` (a `LanguageMemory`, spec section 8,

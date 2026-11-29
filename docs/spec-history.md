@@ -726,6 +726,15 @@ The items with a recorded result. Those still open are in
   sits in `@excalidraw/common`, outside the path the build rewrote, which is why three uses of
   `localStorage` came through; and a pasted Mermaid text still lands as text, with
   Excalidraw's own warning in the console.
+- Why the 15 undo tests fail, beyond their messages, and whether a nudge and the next line can
+  still be two steps. **Found (#267):** 0.18.1's `updateScene` swapped an anchor whose `version`
+  was ahead of its last captured copy for that copy, and the write parked `version` at 0 to use
+  that; the canary's store compares `versionNonce` instead, so that route left an extra undo entry
+  on every plain line commit. The write now captures the anchor first with only `version` raised,
+  a step only when something was pending, and a chosen width is written with no capture of its
+  own. A nudge and the next line are still two steps. With real keys in Chromium the same sequence
+  gave the same states step by step on 0.4.1 and on the canary; Ctrl+Y redoes on every system
+  there ([section 14](spec-v1.md#14-engineering-constraints), Scene writes).
 - Every way the app writes the scene or the sheet's settings, each tried in View mode.
   **Built (2026-11-29, #272):** the list is in section 14 (The Excalidraw upgrade, View
   mode). Beyond the spec's Add math, rename and Settings it found a double-click on a locked
