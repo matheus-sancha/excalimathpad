@@ -1,6 +1,7 @@
 import { CaptureUpdateAction } from '@excalidraw/excalidraw'
 import type { AppState, ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 import { createMathAnchorElements } from './mathAnchor.ts'
+import { inViewMode } from './viewMode.ts'
 
 /**
  * Add math (docs/spec-v1.md section 8): a public Excalidraw custom tool, per
@@ -47,8 +48,14 @@ export function setCanvasCursor(api: Pick<ExcalidrawImperativeAPI, 'setCursor'>,
   ;(api as unknown as CursorApi).setCursor(cursor)
 }
 
-/** Starts placing. Called again while placing, it changes nothing. */
-export function startPlacing(api: Pick<PlacingApi, 'setActiveTool' | 'setCursor'>) {
+/**
+ * Starts placing. Called again while placing, it changes nothing. Every way
+ * to Add math comes here (M, the More tools item, the Obsidian command), so
+ * this is where View mode stops it (section 8, Preferences): placing would
+ * write a new element.
+ */
+export function startPlacing(api: Pick<PlacingApi, 'getAppState' | 'setActiveTool' | 'setCursor'>) {
+  if (inViewMode(api)) return
   api.setActiveTool({ type: 'custom', customType: ADD_MATH_TOOL })
   setCanvasCursor(api, 'crosshair')
 }

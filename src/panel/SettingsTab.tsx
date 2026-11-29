@@ -16,7 +16,8 @@ import {
  * The Settings tab (docs/spec-v1.md section 8): the unit system, Custom's
  * kind → unit table, Digits, the Result colour and, from M5, the Page (section
  * 11). A change goes straight to the sheet: it is saved with the sheet and
- * isn't part of undo.
+ * isn't part of undo. In View mode (`readOnly`, section 8, Preferences) every
+ * control is dimmed and takes no change: one disabled `<fieldset>` around them.
  */
 
 /** What the tab edits. */
@@ -42,9 +43,12 @@ const SYSTEMS: { value: UnitSystemName; label: string }[] = [
 export function SettingsTab<T extends SettingsValue>({
   settings,
   onChange,
+  readOnly = false,
 }: {
   settings: T
   onChange: (next: T) => void
+  /** View mode is on: the controls show the settings and change nothing. */
+  readOnly?: boolean
 }) {
   // Custom with nothing chosen yet still shows its table.
   const [customOpen, setCustomOpen] = useState(false)
@@ -55,7 +59,7 @@ export function SettingsTab<T extends SettingsValue>({
   const systemLabel = (system: UnitSystemName) => SYSTEMS.find((s) => s.value === system)?.label
 
   return (
-    <div className="sheet-panel sheet-settings">
+    <fieldset className="sheet-panel sheet-settings" disabled={readOnly}>
       <label className="sheet-settings__field">
         <span>Unit system</span>
         <select
@@ -175,7 +179,7 @@ export function SettingsTab<T extends SettingsValue>({
           </select>
         </span>
       </div>
-    </div>
+    </fieldset>
   )
 }
 

@@ -1932,7 +1932,8 @@ command and first ☰ item. There is no app bar: the chrome lives inside Excalid
   menu's last line is the [build stamp](#hosted-build), which is text, not an item. From M4d
   **Math guide** sits just above Excalidraw's Help ([Math guide](#math-guide)). From 0.5.0 a
   **Language** row sits just below Dark mode ([Language](#language)). From the Excalidraw
-  upgrade **Preferences** sits below Language ([The Excalidraw upgrade](#the-excalidraw-upgrade)).
+  upgrade **Preferences** sits below Language, and **Math settings** shows above Math guide
+  while View mode is on ([The Excalidraw upgrade](#the-excalidraw-upgrade)).
 - **File name** beside the ☰ button, with `●` while dirty.
 - **Window title:** the name without its extension, with `●` while dirty: `● pump-sizing`.
   An unsaved sheet reads `● Untitled`. While printing, the title drops the mark, so the PDF is
@@ -2167,14 +2168,27 @@ and the rest of this spec describes the app on 0.18.1. What the canary was seen 
 (Wrap or Overlap), Input (Trackpad or Mouse), Tool lock, Snap to objects, Toggle grid, Zen
 mode, View mode, Minimap, Canvas & Shape properties, Arrow binding, Snap to midpoints and
 Toolbar hints. Opening ☰ leaves an open line, as any press outside it does, and what was
-typed is committed.
+typed is committed. A key on a focused entry of ☰, its Preferences or More tools reaches no
+shortcut of the canvas: only the keys a menu is worked with (Esc, Enter, Tab, Space, the
+arrows, Home, End) do anything there.
+
+- **Minimap is offered only where Excalidraw draws it:** not on a phone, whose layout has no
+  footer for the map, and not in an editor under 500 px tall. There the submenu has eleven
+  entries. Excalidraw's own rule, read while building #272.
 
 - **View mode is read-only for the math too.** Excalidraw's View mode already opens no
   line: nothing selects, and a double-click and Enter do nothing. While it is on, the
-  app's own ways to change the sheet do nothing either: Add math (M, and the Obsidian
-  command), renaming a name (the ✎ is dimmed), and the Settings tab, whose controls are
-  dimmed. The Sheet panel says so at its top ([section 13](#13-messages)). Reading is
+  app's own ways to change the sheet do nothing either: Add math (M, the More tools item
+  and the Obsidian command), renaming a name (the ✎ is dimmed), and the Settings tab, whose
+  controls are dimmed. So do the ways that open a line or write one without Excalidraw's
+  selection: a double-click on a locked math element, the Format tab's Edit, an insert from
+  the Symbols or Constants tab, a unit slot and a plot's ⚙, and, in a vault, the image
+  tool's key 9. A line or unit field open when View mode turns on is left, what was typed
+  committed. The Sheet panel says so at its top ([section 13](#13-messages)). Reading is
   whole: Variables, Problems, the Math guide, a jump, pan and zoom, and Print….
+- **☰ → Math settings** shows while View mode is on, just above Math guide: Excalidraw
+  takes away its toolbar there, More tools with it, so this is how the Sheet panel opens to
+  be read. It opens the panel, or leaves it open; it never closes it. (Chosen by Matheus.)
 - **Zen mode** changes nothing of the math: lines open, M places, and the Sheet panel and
   More tools stay.
 - **The minimap** draws a math element as a box, with no math in it. It sits over the
@@ -3868,13 +3882,23 @@ the six Playwright runs and the bundle audit fail. Each group below is one issue
   reads an element as an anchor by its kind, so a converted one is found and put back.
 - **View mode** is read from Excalidraw's own state (`viewModeEnabled`). Every way the app
   writes the scene or the sheet's settings checks it; the list is made before it is built,
-  and a writer found beyond the spec's is stopped and added to the spec.
+  and a writer found beyond the spec's is stopped and added to the spec. The list (#272):
+  a line commit, a title and its format, a removal of an emptied element, the panel's
+  formats and Rules, an insert, a unit field and a plot's settings all start by opening a
+  line or a unit field, so the overlay opens none in View mode; Add math is stopped where
+  every route to it starts placing; the vault's image picker and the Settings tab check it
+  themselves. Size and style writes still run: they change nothing a user wrote, and keep
+  the sheet clean. Renaming isn't on the upgrade's branch yet; the merge (#273) stops it.
+- **A sheet's saved app state comes from its own file only.** Opening a sheet whose file
+  names no grid leaves the grid off, whatever the sheet before had: a key the file lacks is
+  Excalidraw's default, not the previous sheet's.
 - **The preferences' memory** is a port beside the theme's and the language's, so the
   plugin's bundle names no browser storage. The nine values are given to Excalidraw at
-  start, and read back from its state as they change. Seven were read from the canary's
-  state (`boxSelectionMode`, `inputDevice`, `objectsSnapModeEnabled`, `minimapEnabled`,
-  `bindingPreference`, `isMidpointSnappingEnabled`, `showHints`); where Tool lock and Canvas
-  & Shape properties are held was not.
+  start, and read back from its state as they change: `boxSelectionMode`, `inputDevice`,
+  `objectsSnapModeEnabled`, `minimapEnabled`, `bindingPreference`,
+  `isMidpointSnappingEnabled`, `showHints`, and Tool lock in `activeTool.locked` and Canvas &
+  Shape properties in `stats.open`, where the canary's own entries read them. Excalidraw
+  turns Snap to objects off when the grid goes on; the memory keeps what it was left at.
 - **The probes become checks.** What the run saw by hand is in the Playwright runs
   afterwards: a sticky note saved and reopened, Tab twice on a math element, the bucket
   inside one, the lasso and Enter, M in View mode, and the preferences after a restart. So
@@ -4277,10 +4301,6 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
 
 **The Excalidraw upgrade**
 
-- Every way the app writes the scene or the sheet's settings, each tried in View mode. The
-  run saw M place a math element there; a Settings change was tried and not established.
-- Where Tool lock and Canvas & Shape properties keep their state, and whether each of the
-  nine preferences can be given to Excalidraw at start.
 - What Zen mode hides, with a line open and with the Sheet panel docked.
 - A sticky note and a fill on a printed page.
 - Under Português, that an empty text shows in English on screen: read from the package only.
@@ -4335,6 +4355,8 @@ Each section above ends with its own tickets.
   - Sticky note, Draw to shape and Bucket fill show in English under Português.
   - Preferences sits below Language in ☰; the grid is not aligned with math; a change of
     preference is no undo step and, the grid apart, never makes a sheet dirty.
+  - On a phone, and in an editor under 500 px tall, Preferences has eleven entries, not
+    twelve: Excalidraw offers no Minimap where it draws none (found building #272).
   - The upgrade's branch is `excalidraw-upgrade`, it starts beside 0.5.0's issues and not
     after them, and "green" is `npm run check` on its pull request plus the hand checks of
     section 16.

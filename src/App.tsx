@@ -9,6 +9,7 @@ import {
 } from './canvas/SheetCanvas.tsx'
 import { isMathAnchor } from './canvas/mathAnchor.ts'
 import { mathSelection } from './canvas/mathSelection.ts'
+import { inViewMode, VIEW_MODE_NOTICE, watchViewMode } from './canvas/viewMode.ts'
 import { sceneFileFor } from './canvas/sceneFile.ts'
 import { FOLLOW_MARGIN, jumpToAnchor, scrollIntoArea, visibleArea } from './canvas/selection.ts'
 import { caretRow } from './overlay/caretRow.ts'
@@ -37,6 +38,7 @@ import { createVaultSheet, type VaultSheet, type VaultSheetData } from './file/v
 import { ignoreSceneDrops } from './canvas/fileRoutes.ts'
 import type { PickedImage } from './canvas/imageTool.ts'
 import type { ThemeMemory } from './canvas/theme.ts'
+import type { PreferencesMemory } from './canvas/preferences.ts'
 import { confineKeys } from './canvas/vaultKeys.ts'
 import { bridgeWindow } from './canvas/popoutBridge.ts'
 import { isInSheetPanel, keepPanelPresses } from './canvas/panelPresses.ts'
@@ -92,6 +94,8 @@ export interface VaultHome {
   pickImage: () => Promise<PickedImage | null>
   /** Light or dark, kept in the plugin's `data.json` (section 8, Inside an Obsidian tab). */
   theme: ThemeMemory
+  /** Nine of ☰ → Preferences, kept in the plugin's `data.json` (section 8, Preferences). */
+  preferences?: PreferencesMemory
   /** Hands the view what its commands do, once the canvas is up, and null as the app goes. */
   commands: (commands: SheetCommands | null) => void
   /**
@@ -125,6 +129,11 @@ export interface AppProps {
   recovery?: RecoveryStore
   /** Where the Sheet panel's open state is kept. Unset: for this page only. */
   panelMemory?: PanelMemory
+  /**
+   * Where nine of ☰ → Preferences are kept on the web (section 8,
+   * Preferences); a vault's are `vault.preferences`. Unset: none is.
+   */
+  preferences?: PreferencesMemory
   /** Set inside an Obsidian view: the sheet is the vault's file. */
   vault?: VaultHome
   /**
@@ -206,6 +215,7 @@ function Sheet({
   files,
   recovery,
   panelMemory,
+  preferences,
   vault,
   initialElements,
   box,
@@ -442,6 +452,10 @@ function Sheet({
     return canvas.api.onChange(read)
   }, [canvas])
 
+  // Excalidraw's View mode (section 8, Preferences): the sheet reads, and nothing the app offers changes it.
+  const [viewMode, setViewMode] = useState(false)
+  useEffect(() => (canvas ? watchViewMode(canvas.api, setViewMode) : undefined), [canvas])
+
   // The Format tab's presses act on the open line or title (section 4, Format tab).
   const formatActions = useMemo(
     (): FormatActions => ({
@@ -571,6 +585,7 @@ function Sheet({
           embeds={!vault}
           vault={!!vault}
           theme={vault?.theme}
+          preferences={vault ? vault.preferences : preferences}
           phone={phone}
           touch={touch}
           imageTool={imageTool ?? undefined}
@@ -595,7 +610,18 @@ function Sheet({
             symbols: tab(<SymbolsTab canInsert={canInsert} onInsert={insert} />),
             variables: tab(<VariablesTab sheet={sheet ?? []} onJump={jump} />),
             problemsTab: tab(<ProblemsTab sheet={sheet ?? []} onJump={jump} />),
-            settings: file && tab(<SettingsTab settings={settings} onChange={file.sheet.setSettings} />),
+            settings:
+              file &&
+              tab(
+                <SettingsTab
+                  settings={settings}
+                  readOnly={viewMode}
+                  onChange={(next) => {
+                    if (!canvas || !inViewMode(canvas.api)) file.sheet.setSettings(next)
+                  }}
+                />,
+              ),
+            notice: viewMode ? VIEW_MODE_NOTICE : undefined,
             constants: tab(<ConstantsTab settings={settings} canInsert={canInsert} onInsert={insert} />),
             // Per device, never in the file (section 8, M4e).
             width: memory,

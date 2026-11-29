@@ -603,6 +603,19 @@ The items with a recorded result. Those still open are in
   sits in `@excalidraw/common`, outside the path the build rewrote, which is why three uses of
   `localStorage` came through; and a pasted Mermaid text still lands as text, with
   Excalidraw's own warning in the console.
+- Every way the app writes the scene or the sheet's settings, each tried in View mode.
+  **Built (2026-11-29, #272):** the list is in section 14 (The Excalidraw upgrade, View
+  mode). Beyond the spec's Add math, rename and Settings it found a double-click on a locked
+  element, the Format tab's Edit, an insert with no line open, a unit slot, a plot's ⚙ and
+  the vault's image key 9; each is stopped and in section 8 now. In Chromium, M and a click
+  placed nothing in View mode and placed after Alt+R; in jsdom the Settings tab's controls
+  are disabled and the panel shows its notice.
+- Where Tool lock and Canvas & Shape properties keep their state, and whether each of the
+  nine preferences can be given to Excalidraw at start. **Read (2026-11-29, #272, from the
+  pinned package and run in jsdom):** Tool lock is `activeTool.locked` and Canvas & Shape
+  properties `stats.open`; all nine given as initial app state are what the canvas starts
+  with. In Chromium, Minimap and Snap to objects set from the menu were in `data.json` and
+  the minimap was back after a restart.
 - Whether the canary converts a shape by a route other than Tab (a menu item, a command, a
   paste of a converted element). **Read (2026-11-29, #271, from the pinned package's code):**
   the shape switch is one action, `toggleShapeSwitch`, reached by Tab or Shift+Tab with the

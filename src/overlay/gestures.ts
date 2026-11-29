@@ -22,6 +22,11 @@ export interface CanvasState {
   /** Placing: Add math's tool is active, and the next click creates the anchor. */
   placing: boolean
   /**
+   * Excalidraw's View mode (section 8, Preferences): read-only, so M places
+   * nothing. Nothing selects there, so the other gestures find no owner.
+   */
+  viewMode?: boolean
+  /**
    * Excalidraw is in the middle of something Esc or a double-click belongs to:
    * its text editor, a line editor, a shape being drawn, or a menu, dialog,
    * popup or context menu open.
@@ -87,7 +92,7 @@ export function ownerAt(
   point: Point,
   event: EventFacts,
 ): MathAnchor | null {
-  if (event.targetOwnsEvent || !selects(state.tool) || state.busy) return null
+  if (event.targetOwnsEvent || !selects(state.tool) || state.busy || state.viewMode) return null
   const hit = anchorAt(anchors, point)
   if (!hit) return null
   if (state.selected[hit.id]) return hit
@@ -166,7 +171,8 @@ export function clickTarget(
  *   A selection of drawings only stays Excalidraw's, and so does Esc under the
  *   lasso, which clears and goes back to the selection tool by itself.
  * - M starts placing, from any tool, like Excalidraw's own letter shortcuts.
- *   Pressed again while placing, it keeps placing (and stays the app's).
+ *   Pressed again while placing, it keeps placing (and stays the app's). Not
+ *   in View mode (section 8, Preferences), where it is Excalidraw's.
  * - Esc while placing cancels it.
  */
 export function keyAction(
@@ -179,7 +185,7 @@ export function keyAction(
   // Before the busy test: Excalidraw switches shapes on Tab whatever is open.
   if (key.key === 'Tab' && selection.some(isMath)) return { kind: 'swallow' }
   if (key.modifier || state.busy) return null
-  if (key.key.toLowerCase() === 'm') return { kind: 'add-math' }
+  if (key.key.toLowerCase() === 'm') return state.viewMode ? null : { kind: 'add-math' }
   if (state.placing) return key.key === 'Escape' ? { kind: 'cancel-placing' } : null
   if (!selects(state.tool)) return null
   if (key.key === 'Enter' && selection.length === 1 && isMath(selection[0])) {

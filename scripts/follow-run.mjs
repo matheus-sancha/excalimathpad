@@ -86,10 +86,13 @@ const page = `<!doctype html>
 </script>
 <script src="/main.js"></script>
 <script>
-  window.__start = async (sheet, manifest) => {
+  // \`data\`: a data.json from an earlier start, as Obsidian gives a plugin after a restart.
+  window.__start = async (sheet, manifest, data = null) => {
     const app = new FakeObsidian.App()
     app.vault.add(${JSON.stringify(FILE)}, sheet)
     const plugin = new module.exports.default(app, manifest)
+    plugin.dataJson = data
+    window.__plugin = plugin
     await plugin.onload()
     const leaf = app.workspace.getLeaf()
     await leaf.openFile(new FakeObsidian.TFile(${JSON.stringify(FILE)}))
@@ -866,6 +869,82 @@ try {
       trail !== null && Math.abs(trail.right - 1000) < 30 && Math.abs(trail.bottom - 560) < 30,
       trail ? `trail ends at ${px(trail.right)}, ${px(trail.bottom)}; pointer at 1000, 560` : 'no trail',
     )
+  })
+  // ☰ → Preferences (section 8, Preferences; section 14, the probes become checks): the
+  // twelve entries, a change kept in data.json and back after a restart, View mode
+  // read-only for M, and the grid not remembered per device.
+  await run('preferences', { width: 1366, height: 768 }, sheetAt(300, 200, 'a = 2 m\nb = a * 3'), async ({ tab, row }) => {
+    const press = async (key) => {
+      await tab.keyboard.press(key)
+      await tab.waitForTimeout(300)
+    }
+    const openPreferences = async () => {
+      await tab.locator('.main-menu-trigger').click()
+      await tab.locator('.dropdown-menu-item', { hasText: 'Preferences' }).first().click()
+      await tab.waitForSelector('.excalidraw-main-menu-preferences-submenu')
+    }
+    const entries = () =>
+      tab.evaluate(() =>
+        [...document.querySelectorAll('.excalidraw-main-menu-preferences-submenu .dropdown-menu-item, .excalidraw-main-menu-preferences-submenu .dropdown-menu-item-base')]
+          .filter((item) => !item.parentElement.closest('.dropdown-menu-item, .dropdown-menu-item-base'))
+          .map((item) => (item.querySelector('.dropdown-menu-item__text') ?? item).textContent.trim()),
+      )
+    const choose = async (label) => {
+      await openPreferences()
+      await tab.locator('.excalidraw-main-menu-preferences-submenu .dropdown-menu-item', { hasText: label }).first().click()
+      await tab.waitForTimeout(300)
+      await press('Escape')
+      await press('Escape')
+    }
+    const data = () => tab.evaluate(() => window.__plugin.dataJson)
+    const anchors = () => tab.evaluate(() => document.querySelectorAll('[data-anchor-id]').length)
+
+    await openPreferences()
+    const listed = await entries()
+    row('☰ → Preferences holds Excalidraw’s twelve entries', listed.length === 12 && listed.includes('Minimap') && listed.includes('View mode'), listed.join(', '))
+    await press('Escape')
+    await press('Escape')
+
+    // The grid first: Excalidraw turns Snap to objects off when the grid goes on.
+    await choose('Toggle grid')
+    await choose('Minimap')
+    await choose('Snap to objects')
+    const kept = await data()
+    row(
+      'Minimap and Snap to objects are kept in data.json, the grid isn’t',
+      kept?.preferences?.minimapEnabled === true && kept.preferences.objectsSnapModeEnabled === true && !('gridModeEnabled' in (kept.preferences ?? {})),
+      JSON.stringify(kept),
+    )
+
+    // View mode by its key: M then a click places nothing; Alt+R again and M places.
+    await tab.mouse.click(1000, 600)
+    await press('Alt+r')
+    const before = await anchors()
+    await press('m')
+    await tab.mouse.click(900, 500)
+    await tab.waitForTimeout(400)
+    row('in View mode, M then a click places no math element', (await anchors()) === before, `${before} → ${await anchors()}`)
+    row('the Sheet panel can still be opened from ☰ while More tools is gone', await tab.evaluate(async () => {
+      document.querySelector('.main-menu-trigger').click()
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      const item = document.querySelector('[data-testid="math-settings-item"]')
+      item?.click()
+      await new Promise((resolve) => setTimeout(resolve, 400))
+      return !!item && /View mode is on/.test(document.querySelector('.sheet-panel__notice')?.textContent ?? '')
+    }))
+    await tab.mouse.click(1000, 600)
+    await press('Alt+r')
+    await press('m')
+    await tab.mouse.click(900, 500)
+    await tab.waitForTimeout(600)
+    row('Alt+R turns it off, and M places again', (await anchors()) === before + 1, `${before} → ${await anchors()}`)
+
+    // A restart: the same data.json, a fresh page.
+    await tab.goto(`${origin}/`)
+    await tab.evaluate(([sheet, m, d]) => window.__start(sheet, m, d), [sheetAt(300, 200, 'a = 2 m'), manifest, kept])
+    await tab.waitForSelector('[data-anchor-id="calc"] .katex', { timeout: 30_000 })
+    await tab.waitForTimeout(800)
+    row('after a restart the minimap is back, and View mode is off', await tab.evaluate(() => !!document.querySelector('.excalidraw .minimap') && !document.querySelector('.sheet-panel__notice')))
   })
 } finally {
   await browser.close()

@@ -451,6 +451,11 @@ and everything downstream recalculates. Engine: math.js, client-side.
   press or key (each view notes that on its own container), and gives the main
   body a `removeChild` that finds a moved box. Every one of these is
   Excalidraw's text; the pop-out run fails an upgrade that moves it.
+- **Every writer asks View mode first** (`src/canvas/viewMode.ts`, spec section 14, #272):
+  a line or unit field opens only through the overlay's two doors, Add math only through
+  `startPlacing`, and both refuse in View mode; a new way to write the scene or the
+  settings must ask too. A key from a focused entry of Excalidraw's menus is stopped
+  before its shortcuts (`menuKeys.ts`).
 - **Callbacks handed around unbound are function properties**, not methods
   (`SheetSession`, `DialogHost`, the scene store): the type-aware lint's
   `unbound-method` holds them to it.

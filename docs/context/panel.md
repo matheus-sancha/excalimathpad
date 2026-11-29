@@ -89,7 +89,8 @@ second key in `localStorage` on the web, given by `src/main.tsx`;
 `sheetPanelWidth` in the plugin's `data.json`). The memory keeps what it is
 told; `SheetCanvas` brings a remembered width into range. The frame the tabs
 are drawn in, the icon tabs, each tab's heading and the drag handle are the
-canvas's ([canvas](canvas.md)). `SettingsTab.tsx`
+canvas's ([canvas](canvas.md)). `SettingsTab.tsx` (a `<fieldset>`, disabled
+whole with `readOnly` while View mode is on, spec section 8, #272)
 edits the unit system, Custom's kind → unit table, Digits, the Result
 colour (`settings.resultColor`, one of the six text colours; App hands it to
 `MathOverlay`, which sets `--math-result` on the overlay) and, from M5 (#80),

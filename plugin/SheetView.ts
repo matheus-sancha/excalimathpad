@@ -3,6 +3,7 @@ import { createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import App, { type SheetCommands } from '../src/App.tsx'
 import type { ThemeMemory } from '../src/canvas/theme.ts'
+import type { PreferencesMemory } from '../src/canvas/preferences.ts'
 import { readSheet, SHEET_EXTENSION } from '../src/file/sheetFormat.ts'
 import { MESSAGES } from '../src/file/sheetSession.ts'
 import type { VaultSheet } from '../src/file/vaultSheet.ts'
@@ -48,6 +49,8 @@ export function hasLookbehind(make: (source: string) => unknown = (source) => ne
 export interface SheetMemory {
   panel: PanelMemory
   theme: ThemeMemory
+  /** Nine of ☰ → Preferences (section 8, Preferences). */
+  preferences: PreferencesMemory
 }
 
 export interface SheetViewOptions {
@@ -289,6 +292,7 @@ export class SheetView extends TextFileView {
           onUnwritten: () => this.requestSave(),
           pickImage: () => pickVaultImage(this.app),
           theme: this.memory.theme,
+          preferences: this.memory.preferences,
           commands: (commands) => {
             this.commands = commands
           },
