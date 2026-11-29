@@ -470,6 +470,11 @@ async function pass(home, target) {
     if (target === TYPED) await tab.locator('.assistant-card__row.is-wrapping input').fill(TYPED.model)
     await card('Save').click()
     await field().waitFor({ timeout: 10_000 })
+    // The field wraps a long message (section 8, The conversation): Excalidraw's own rule sets
+    // `white-space: nowrap` on every textarea inside it, which the chat's field undoes.
+    await field().fill(`${'A long question about the true position calculation, '.repeat(4)}and its deviation for 4 holes`)
+    const wraps = await field().evaluate((f) => ({ white: getComputedStyle(f).whiteSpace, over: f.scrollWidth - f.clientWidth }))
+    row('the message field wraps a long message, nothing scrolls sideways', wraps.white === 'pre-wrap' && wraps.over <= 1, `white-space ${wraps.white}, ${wraps.over} px past its edge`)
     await field().fill(MESSAGES[0])
     if (probeBackground) await tab.evaluate((address) => window.fetch(`${address}/v1/models`).catch(() => {}), target.address)
     await settle()

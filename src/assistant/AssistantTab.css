@@ -388,3 +388,11 @@
   font: inherit;
   resize: vertical;
 }
+
+/* The field wraps what is typed (section 8, The conversation). Excalidraw sets `white-space:
+   nowrap` on every textarea inside it (`.excalidraw textarea:not(.excalidraw-wysiwyg)`), so this
+   rule is stronger than that one: the assistant run checks it in both homes. */
+.excalidraw .assistant-chat textarea.assistant-chat__field {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
