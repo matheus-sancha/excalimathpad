@@ -169,6 +169,20 @@ click into the payload's `place` and holds the crosshair (`setCanvasCursor`).
 in one step and hands its id to what `watchAddMath(api, opened)` registered
 (the overlay opens its first line); `startAddMath(api)` starts it, for M,
 the More tools item and the vault's command.
+**A proposal's Insert** (spec section 8, Proposals, Insert; section 14, 0.9.0; #319) is
+`insertElements.ts`, the one creator of several anchors: `insertMathElements(api, elements,
+root)` writes each `NewElement` (`source`, `formats`, `title`) as an anchor, selected, in one
+`IMMEDIATELY` write, one undo step, at `columnPlace` (left on the leftmost math element, else the
+leftmost thing; `COLUMN_GAP`, 24, below the lowest thing, drawings included; on an empty canvas
+the middle-top of the view), scrolls to them, and returns their ids. Each is written at an
+estimated height and the creator leaves a **column** per editor (a `WeakMap`, never in the
+scene): `writeAnchorSizes` (`anchorSize.ts`) asks `stackColumn` and moves each element of it below
+the one above, at its new height, in the same `NEVER` write as the sizes, so a redo brings them
+back stacked; the overlay measures while `hasColumn` in a layout effect and renders that write at
+once (`flushSync`, `useAnchorSizes.ts`). The next `pointerdown` or `keydown` in the document ends
+the column. `insertElements.excalidraw.test.tsx` holds the step, the place and the column against
+the installed package; the assistant run, the frames in Chromium. `selection.ts`'s
+`showAnchors` is the card's Show on sheet: scroll to the live ones and select them, `NEVER`.
 `mathAnchor.ts` also has `removeAnchor`, the one-step removal of an element
 left empty. `SheetCanvas` draws the welcome screen (its hint naming the taps
 while `touch` is set, spec section 13), and the app's two

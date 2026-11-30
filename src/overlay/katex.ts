@@ -56,3 +56,47 @@ export function texToHtml(tex: string): string | null {
   cache.set(tex, html)
   return html
 }
+
+/**
+ * KaTeX's faces that a sheet's math is drawn in, as CSS font shorthands: every one the plugin
+ * ships (`katexFonts.ts` drops four families no line typesets in).
+ */
+const MATH_FACES = [
+  '16px KaTeX_Main',
+  'italic 16px KaTeX_Main',
+  'bold 16px KaTeX_Main',
+  'italic bold 16px KaTeX_Main',
+  'italic 16px KaTeX_Math',
+  'italic bold 16px KaTeX_Math',
+  '16px KaTeX_Size1',
+  '16px KaTeX_Size2',
+  '16px KaTeX_Size3',
+  '16px KaTeX_Size4',
+  '16px KaTeX_AMS',
+  '16px KaTeX_Typewriter',
+]
+
+/** How long a proposal's Insert waits for the faces at most: a slow network never holds it longer. */
+export const FACES_WAIT_MS = 1000
+
+/**
+ * KaTeX loaded and its faces ready in `doc`, so math drawn next lays out once, at its final size
+ * (docs/spec-v1.md section 14, 0.9.0, the column: a face arriving a frame after the first layout
+ * moved the elements below it). Never rejects; gives up after `FACES_WAIT_MS`.
+ */
+export async function mathReady(doc: Document): Promise<void> {
+  // The sheet's own window: a pop-out's, in a vault.
+  const view = doc.defaultView ?? window
+  let timer: number | undefined
+  const late = new Promise<void>((resolve) => {
+    timer = view.setTimeout(resolve, FACES_WAIT_MS)
+  })
+  const faces = Promise.all(MATH_FACES.map((face) => doc.fonts?.load(face).catch(() => [])))
+  try {
+    await Promise.race([Promise.all([loadKatex(), faces]), late])
+  } catch {
+    // A face that can't load is drawn in its fallback, as anywhere else.
+  } finally {
+    view.clearTimeout(timer)
+  }
+}

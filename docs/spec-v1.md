@@ -2923,6 +2923,8 @@ New math elements                  [Insert all]
 - The view scrolls to them and all are selected, so one drag moves the lot.
 - **One write, one undo step** ([section 6](#6-undo)). Insert leaves the open line first.
   The sheet is dirty.
+- **Insert waits while the answer is being repaired** (its button dimmed): the second answer
+  may replace the proposal. In View mode it writes nothing.
 - A format clause in a proposed line moves into the stored format at Insert, as at a line
   commit.
 
@@ -6410,7 +6412,11 @@ runs chose the marked text, the drafting rules and the one repair turn.
   size writes that follow are no undo step already (`writeAnchorSizes`), so moving each
   element below the one above it in that same kind of write is the expected way. If that
   can't be done without a second step or a visible jump, the issue stops and comes back to
-  Matheus ([section 17](#17-verify-first)).
+  Matheus ([section 17](#17-verify-first)). **Built so (#319):** Insert waits for KaTeX and its
+  faces (at most a second), writes each anchor at an estimated height and leaves a column behind;
+  the size write that follows moves each element below the one above it in the same `NEVER`
+  write, measured before the browser paints, and the column ends at the next key or press. The
+  result is in [`spec-history.md`](spec-history.md#17-verify-first).
 - **Apply and Apply all go through `writeAnchorSources`,** each anchor's whole source and
   stored formats in the one write (ADR 0002). Two changes in one element are placed from one
   reading of the element, each by its own fit, and written as that element's one new source.
@@ -7188,9 +7194,6 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
 - The chat in the plugin, in a pop-out window and in the dark theme: the prototype tried
   none of them.
 - Which domains Obsidian's scorecard lists under Disclosures.
-- **The second slice.** The column: several elements written in one step ending one under
-  another with no overlap, no second undo step and no visible jump, when heights are known
-  only after layout (#319 checks it first).
 - Whether a model keeps to `Change [E1:4]:` with a label from the listing and the whole
   line written again. The prototype's 28 runs tried `Title:` blocks only; no run tried a
   change.

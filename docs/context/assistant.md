@@ -295,6 +295,18 @@ listing's rows (`listedLine`, `listing.ts`). The conversation makes the request 
 draws `repair` under the answer: "Fixing 3 lines…" (`assistant.proposal.fixing`) with the quiet
 hint while it runs, a failure's lines from `failureLines` with no button, or "The answer was cut
 short.". `ProposalCard.test.tsx` holds it in the chat.
+**Insert** (#319; section 8, Insert and The card later). The card's Insert all (or "Insert with N
+errors") calls `newElementsOf(proposal.elements)` (`proposal.ts`: each line's typed clause moved
+into its stored format by `commitFormat`, as a line commit does) and `AssistantSheet.insert`,
+App's: it leaves the open line, waits for `mathReady` (`overlay/katex.ts`: KaTeX and its twelve
+faces, at most `FACES_WAIT_MS`), asks View mode, and calls the canvas's `insertMathElements`
+([canvas](canvas.md)), closing a floating panel. The ids go to the conversation
+(`setInserted`, `Answer.inserted`), held above the tab; the card reads whether any is still in
+the scene (`SheetNow.scene`), so it shows "Inserted" with Show on sheet (`AssistantSheet.show`,
+`showAnchors`), or Insert again once an undo or a delete took them all. Insert is dimmed while
+the answer is being repaired. `ProposalCard.test.tsx` holds it against a fake sheet; the
+assistant run's Insert step, where the build reads new elements, inserts a five-element proposal
+in both homes and reads every painted frame: no overlap, nothing moving, one Ctrl+Z.
 
 **What goes with every Send.** `instructions.ts` holds the instructions, the spec's text word
 for word, which `instructions.test.ts` reads from the spec. The Math guide goes as a **second
@@ -315,7 +327,8 @@ slice's whole growth +96,403 of its 120,000; by the same rule the budget stays 3
 The second slice may add at most 40,000 (section 14, 0.9.0). After #317, both switches off:
 **4,235,173** bytes, +10,385 on `0.8.1`'s 4,224,788 (the reader, the check, the card and their
 words, all bundled though no mark is read). After #318: **4,237,200** (+2,027: the repair turn
-and its words); the slice so far, +12,412 of its 40,000.
+and its words); the slice so far, +12,412 of its 40,000. After #319: **4,240,967** (+3,767: the
+creator, the column, Insert and its words, new elements off); the slice so far, +16,179.
 
 **The assistant run** (`scripts/assistant-run.mjs`, `npm run test:assistant`, section 12a,
 Checked on every pull request; #312). Four passes, each home with the built-in (Anthropic)

@@ -337,7 +337,8 @@ and everything downstream recalculates. Engine: math.js, client-side.
 - **Source writes go through `writeAnchorSource`,** which takes the lines'
   `formats` in the same write: whatever changes the number of lines must keep
   the two in step (ADR 0002). A rename's several anchors go in one
-  `writeAnchorSources`, one undo step (0.5.0). A change made with no capture, as Excalidraw's
+  `writeAnchorSources`, one undo step (0.5.0); a proposal's new ones are made only
+  by `insertMathElements` (0.9.0). A change made with no capture, as Excalidraw's
   own nudge and Link make, stays pending, and the next captured write of that
   anchor would carry it into its step. So the write first captures the anchor
   with only `version` raised: a step only when something was pending (spec

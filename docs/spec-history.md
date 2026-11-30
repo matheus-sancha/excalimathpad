@@ -710,6 +710,20 @@ The items with a recorded result. Those still open are in
   on the built plugin and the built web app: 37.6 s for its four passes (each 8 to 11 s), the
   plugin's network-blocked run's new step a fraction of a second more.
 
+**0.9.0**
+
+- The second slice's column: several elements written in one step ending one under another
+  with no overlap, no second undo step and no visible jump, when heights are known only after
+  layout. **Passed (2026-11-30, #319), in Chromium:** five elements inserted below a sheet in
+  one captured write, each at an estimated height, then stacked by the overlay's size write
+  (`NEVER`) measured before the paint. Sampled after every paint: no frame with an overlap, and
+  the gaps 24 units; one Ctrl+Z removed all five and one redo brought them back stacked. One
+  thing moved: a KaTeX face first used by the new lines (`KaTeX_Main` italic) arrived a frame
+  after the first layout, each element shrank about 0.8 px a line, and the ones below moved up
+  by up to 11 px a frame later. With KaTeX's twelve faces loaded before the write (`mathReady`,
+  at most a second) nothing moved in about 140 frames. The assistant run holds it in both homes
+  with a five-element proposal, where the build reads new elements.
+
 **The Excalidraw upgrade**
 
 - Whether CodeMirror and Mermaid to Excalidraw 3.6.0 can be trimmed from the plugin, and the two

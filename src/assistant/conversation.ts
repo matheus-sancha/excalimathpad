@@ -76,6 +76,11 @@ export interface Answer {
   check: AnswerCheck | null
   /** The repair turn, if this answer's Send made one. */
   repair: RepairState | null
+  /**
+   * The anchors its proposal's last Insert created (section 8, The card later), or null. The
+   * card reads from the scene whether any is still there: never a flag an undo would leave wrong.
+   */
+  inserted: readonly string[] | null
 }
 
 export type Entry = Message | Answer
@@ -113,6 +118,8 @@ export interface Conversation {
   retry: (withThis: SendWith) => void
   /** Check key under the failed answer `answerId`: the model list, with the key. */
   checkKey: (answerId: number, request: AssistantRequest, target: Target) => void
+  /** Insert wrote the proposal of the answer `answerId`: these are its new anchors. */
+  setInserted: (answerId: number, anchorIds: readonly string[]) => void
   /** Stop or Esc: cancels the request in flight; what arrived stays, marked "Stopped.". */
   stop: () => void
   /** New chat: stops an arriving answer and empties the list. */
@@ -165,6 +172,7 @@ export function createConversation(now: () => number = Date.now, parts: Proposal
       quietSince: now(),
       check: null,
       repair: null,
+      inserted: null,
     }
     const controller = new AbortController()
     flight = controller
@@ -266,6 +274,7 @@ export function createConversation(now: () => number = Date.now, parts: Proposal
         set({ busy: false })
       })
     },
+    setInserted: (answerId, inserted) => update(answerId, () => ({ inserted })),
     stop: () => flight?.abort(),
     clear: () => {
       flight?.abort()

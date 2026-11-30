@@ -653,6 +653,8 @@ export const ptBR: Words = {
       assumed: (count) => (count === 1 ? '1 entrada presumida, destacada.' : `${count} entradas presumidas, destacadas.`),
       checkSource: 'Confira na fonte cada valor que você não informou.',
       notFit: 'Esta linha mudou desde a resposta.',
+      inserted: 'Inserido',
+      showOnSheet: 'Mostrar na folha',
       fixing: (lines) => `Corrigindo ${lines === 1 ? '1 linha' : `${lines} linhas`} que o motor recusou…`,
     },
   },

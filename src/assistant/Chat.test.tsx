@@ -40,7 +40,14 @@ const twoElements: SheetNow = {
 }
 
 function fakeSheet(now: SheetNow = twoElements) {
-  const sheet = { now: vi.fn(() => now), subscribe: () => () => {}, leaveLine: vi.fn(), jump: vi.fn() } satisfies AssistantSheet
+  const sheet = {
+    now: vi.fn(() => now),
+    subscribe: () => () => {},
+    leaveLine: vi.fn(),
+    jump: vi.fn(),
+    insert: vi.fn(() => Promise.resolve<string[]>([])),
+    show: vi.fn(),
+  } satisfies AssistantSheet
   return sheet
 }
 
