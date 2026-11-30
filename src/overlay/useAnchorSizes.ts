@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
+import { flushSync } from 'react-dom'
 import {
   fitsContent,
   settleResizes,
@@ -6,6 +7,7 @@ import {
   writeAnchorSizes,
   type ContentSize,
 } from '../canvas/anchorSize.ts'
+import { hasColumn } from '../canvas/insertElements.ts'
 import { anchorStylesChanged, restoreAnchorStyles } from '../canvas/anchorStyle.ts'
 import type { MathAnchor } from '../canvas/mathAnchor.ts'
 import type { SceneApi } from './MathOverlay.tsx'
@@ -93,8 +95,17 @@ export function useAnchorSizes(sizes: AnchorSizes) {
           observed.delete(body)
         }
       }
-      waiting = fits.size > 0 && sizeWritesWait(api.getAppState())
-      if (fits.size > 0 && !waiting) keepClean(() => writeAnchorSizes(api, fits))
+      // A proposal's column is stacked by the size write too, even where every size already fits.
+      const writes = fits.size > 0 || hasColumn(api)
+      waiting = writes && sizeWritesWait(api.getAppState())
+      if (writes && !waiting) {
+        const write = () => keepClean(() => writeAnchorSizes(api, fits))
+        // While a column waits, its move is drawn in the same frame as the size change that
+        // caused it (a font arriving, a typeset), never a frame later: the resize observer
+        // hears it before the paint, and the move renders at once.
+        if (hasColumn(api)) flushSync(write)
+        else write()
+      }
     }
 
     // The fixed style, written back at the change that broke it (section 4,
@@ -120,4 +131,9 @@ export function useAnchorSizes(sizes: AnchorSizes) {
 
   // After every render: the content may have changed size.
   useEffect(() => measure.current())
+  // A proposal's Insert left a column (`insertElements.ts`): measured and stacked before the
+  // browser paints, so no frame shows its elements at their first, estimated heights.
+  useLayoutEffect(() => {
+    if (hasColumn(api)) measure.current()
+  })
 }

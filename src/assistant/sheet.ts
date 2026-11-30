@@ -1,3 +1,4 @@
+import type { NewElement } from '../canvas/insertElements.ts'
 import type { Target } from './adapters.ts'
 import { hostOf } from './address.ts'
 import { readingOrder } from '../overlay/readingOrder.ts'
@@ -26,6 +27,14 @@ export interface AssistantSheet {
    * flashing `line` when there is one. Nothing opens.
    */
   jump: (to: JumpTarget) => void
+  /**
+   * A proposal's Insert (section 8, Proposals, Insert): leaves the open line, then writes the
+   * elements in one undo step, below the sheet, selected and scrolled to. Gives their anchors'
+   * ids, or none where nothing may be written (View mode).
+   */
+  insert: (elements: readonly NewElement[]) => Promise<string[]>
+  /** Show on sheet: scrolls to these anchors and selects them. Nothing opens. */
+  show: (anchorIds: readonly string[]) => void
 }
 
 /** Where a chip goes: a math element or a text element, and the line to flash, or none. */

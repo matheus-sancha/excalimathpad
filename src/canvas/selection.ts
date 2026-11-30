@@ -32,6 +32,23 @@ export function jumpToAnchor(
   })
 }
 
+/**
+ * A proposal card's Show on sheet (docs/spec-v1.md section 8, Proposals, The card later): the
+ * view scrolls to these anchors, the live ones, and selects them. No undo step.
+ */
+export function showAnchors(
+  api: Pick<ExcalidrawImperativeAPI, 'getSceneElements' | 'setViewport' | 'updateScene'>,
+  anchorIds: readonly string[],
+) {
+  const anchors = api.getSceneElements().filter((element) => anchorIds.includes(element.id))
+  if (anchors.length === 0) return
+  api.setViewport({ target: anchors, fit: 'none', animation: true })
+  api.updateScene({
+    appState: { selectedElementIds: Object.fromEntries(anchors.map(({ id }) => [id, true])), selectedGroupIds: {}, editingGroupId: null },
+    captureUpdate: CaptureUpdateAction.NEVER,
+  })
+}
+
 /** A box in px, in any one frame: the window's, here. */
 export interface Box {
   left: number

@@ -11,7 +11,9 @@ import { isMathAnchor, toMathAnchor, writeAnchorSources } from './canvas/mathAnc
 import { mathSelection } from './canvas/mathSelection.ts'
 import { inViewMode, watchViewMode } from './canvas/viewMode.ts'
 import { sceneFileFor } from './canvas/sceneFile.ts'
-import { FOLLOW_MARGIN, jumpToAnchor, scrollIntoArea, visibleArea } from './canvas/selection.ts'
+import { insertMathElements } from './canvas/insertElements.ts'
+import { FOLLOW_MARGIN, jumpToAnchor, scrollIntoArea, showAnchors, visibleArea } from './canvas/selection.ts'
+import { mathReady } from './overlay/katex.ts'
 import { caretRow } from './overlay/caretRow.ts'
 import {
   MathOverlay,
@@ -428,6 +430,21 @@ function Sheet({
       },
       leaveLine: () => line.current?.leaveLine(),
       jump: ({ id, line: at }) => jumpTo(id, at),
+      insert: async (elements) => {
+        line.current?.leaveLine()
+        // KaTeX and its faces first, so the column lays out once (section 14, 0.9.0, the column).
+        await mathReady(canvas.root.ownerDocument)
+        // Every writer asks View mode first (section 14).
+        if (inViewMode(api)) return []
+        const ids = insertMathElements(api, elements, canvas.root)
+        if (!canvas.panelDocks()) canvas.showSheetPanel({ open: false, tab: canvas.sheetPanel().tab })
+        return ids
+      },
+      show: (ids) => {
+        showAnchors(api, ids)
+        if (!canvas.panelDocks()) canvas.showSheetPanel({ open: false, tab: canvas.sheetPanel().tab })
+        canvas.focusCanvas()
+      },
     }
   }, [canvas, line, jumpTo])
 

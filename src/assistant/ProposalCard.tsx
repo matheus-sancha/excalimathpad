@@ -14,8 +14,10 @@ import type { ReadProposal } from './proposal.ts'
  * through `useDeferredValue`, so a key or a drag is drawn first and the card after it. It never
  * writes: `checkProposal` runs on copies (section 2, Invariants).
  *
- * The buttons are drawn dimmed: Insert is the next issue's (#319), Apply the one after it
- * (#320). Like every chat button they never take the keyboard.
+ * **Insert** (#319) writes the new elements through `onInsert`. Once it has, the part reads
+ * "Inserted" with Show on sheet while any anchor it created is on the sheet (`live`, read from the
+ * scene, so an undo or a delete of all of them offers Insert again). Apply stays dimmed until
+ * #320. Like every chat button they never take the keyboard.
  */
 export interface ProposalCardProps {
   proposal: ReadProposal
@@ -23,11 +25,19 @@ export interface ProposalCardProps {
   sheet: CheckSheet
   /** Each math element's name now, by its anchor's id (`SheetNow.names`). */
   names: ReadonlyMap<string, string>
+  /** The anchors this card's last Insert created, or null. */
+  inserted?: readonly string[] | null
+  /** The math elements on the sheet now, by their anchors' ids. */
+  live?: ReadonlySet<string>
+  /** Insert all; absent, the button is dimmed (while the answer is being repaired). */
+  onInsert?: () => void
+  /** Show on sheet: these anchors, the live ones of the last Insert. */
+  onShow?: (anchorIds: readonly string[]) => void
 }
 
 const keep = (event: MouseEvent) => event.preventDefault()
 
-export function ProposalCard({ proposal, sheet, names }: ProposalCardProps) {
+export function ProposalCard({ proposal, sheet, names, inserted = null, live, onInsert, onShow }: ProposalCardProps) {
   const words = useWords()
   const w = words.assistant.proposal
   // The sheet a key or a drag just changed is drawn first; the check follows it.
@@ -37,6 +47,8 @@ export function ProposalCard({ proposal, sheet, names }: ProposalCardProps) {
   const fitting = check.changes.filter(({ fit }) => fit !== null)
   const withErrors = fitting.filter(({ errors }) => errors > 0).length
   const elementErrors = check.elements.reduce((sum, { errors }) => sum + errors, 0)
+  // Read from the scene: some of what Insert created is still there.
+  const shown = (inserted ?? []).filter((id) => live?.has(id))
 
   return (
     <section className="assistant-proposal" data-testid="assistant-proposal">
@@ -79,7 +91,14 @@ export function ProposalCard({ proposal, sheet, names }: ProposalCardProps) {
         <div className="assistant-proposal__part" data-part="elements">
           <div className="assistant-proposal__part-head">
             <h4 className="assistant-proposal__part-name">{w.elements}</h4>
-            <Button label={w.insertAll(elementErrors)} />
+            {shown.length > 0 ? (
+              <span className="assistant-proposal__done" data-testid="proposal-inserted">
+                {w.inserted}
+                <Button label={w.showOnSheet} onPress={onShow && (() => onShow(shown))} />
+              </span>
+            ) : (
+              <Button label={w.insertAll(elementErrors)} onPress={onInsert} />
+            )}
           </div>
           {check.elements.map((element, index) => (
             <ElementRow
@@ -102,10 +121,10 @@ export function ProposalCard({ proposal, sheet, names }: ProposalCardProps) {
   )
 }
 
-/** A card button: dimmed until its issue fills it, and never takes the keyboard. */
-function Button({ label }: { label: string }) {
+/** A card button: dimmed with no action (until its issue fills it), and never takes the keyboard. */
+function Button({ label, onPress }: { label: string; onPress?: () => void }) {
   return (
-    <button type="button" className="assistant-card__button" tabIndex={-1} onMouseDown={keep} disabled>
+    <button type="button" className="assistant-card__button" tabIndex={-1} onMouseDown={keep} disabled={!onPress} onClick={onPress}>
       {label}
     </button>
   )

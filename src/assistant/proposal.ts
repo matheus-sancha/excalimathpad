@@ -1,3 +1,5 @@
+import type { NewElement } from '../canvas/insertElements.ts'
+import { commitFormat, storeFormats } from '../math/lineForm.ts'
 import type { ListingMap } from './listing.ts'
 
 /**
@@ -196,4 +198,15 @@ export function readProposal(answer: string, map: ListingMap | null, parts: Prop
 /** Whether an answer holds a proposal: anything that becomes the card. */
 export function isProposal(read: ReadProposal): boolean {
   return read.elements.length > 0 || read.changes.length > 0
+}
+
+/**
+ * A proposal's new elements as Insert writes them (section 8, Insert): a format clause typed in a
+ * proposed line moves into its stored format, by the same code a line commit uses.
+ */
+export function newElementsOf(elements: readonly ProposedElement[]): NewElement[] {
+  return elements.map(({ title, lines }) => {
+    const committed = lines.map((line) => commitFormat(line, ''))
+    return { title, source: committed.map(({ text }) => text).join('\n'), formats: storeFormats(committed.map(({ stored }) => stored)) }
+  })
 }

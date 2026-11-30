@@ -7,10 +7,12 @@ import { showLanguage } from '../text/words.ts'
 import { AssistantTab } from './AssistantTab.tsx'
 import { createConversation } from './conversation.ts'
 import { fakeRequest, type Sent } from './fixtures/load.ts'
+import { newElementsOf } from './proposal.ts'
 import type { ListingMap, MapEntry } from './listing.ts'
 import { sessionSetupStore, type AssistantRequest } from './ports.ts'
 import { setupText } from './setup.ts'
 import type { AssistantSheet, SheetNow } from './sheet.ts'
+import type { NewElement } from '../canvas/insertElements.ts'
 
 /**
  * A proposal's card in the chat (docs/spec-v1.md section 8, Proposals, While it arrives and The
@@ -30,11 +32,12 @@ const map: ListingMap = new Map<string, MapEntry>([
   ...INPUTS.map((text, line): [string, MapEntry] => [`E1:${line + 1}`, { kind: 'line', anchorId: 'inputs', line, text }]),
 ])
 
-function nowWith(inputs: readonly string[]): SheetNow {
+function nowWith(inputs: readonly string[], more: readonly string[] = []): SheetNow {
   return {
     listing: { kind: 'listing', text: 'unit system: SI with prefixes, Digits: 4\n', counts: { elements: 1, lines: inputs.length, texts: 0 }, map },
     elements: [{ name: 'Inputs', lines: inputs.length }],
-    scene: { anchors: [{ id: 'inputs', source: inputs.join('\n') }], texts: [] },
+    // Any anchors an Insert created, by id: the card reads "Inserted" from them.
+    scene: { anchors: [{ id: 'inputs', source: inputs.join('\n') }, ...more.map((id) => ({ id, source: 'x = 1' }))], texts: [] },
     names: new Map([['inputs', 'Inputs']]),
     check: { blocks: [{ id: 'inputs', source: inputs.join('\n') }], settings: DEFAULT_DISPLAY },
   }
@@ -43,7 +46,15 @@ function nowWith(inputs: readonly string[]): SheetNow {
 /** A fake sheet whose `now` can change, telling the tab as App does. */
 function changingSheet() {
   let now = nowWith(INPUTS)
+  let inputs: readonly string[] = INPUTS
+  let more: readonly string[] = []
   const listeners = new Set<() => void>()
+  const tell = () => {
+    now = nowWith(inputs, more)
+    for (const listener of listeners) listener()
+  }
+  const inserts: NewElement[][] = []
+  const shown: (readonly string[])[] = []
   const sheet: AssistantSheet = {
     now: () => now,
     subscribe: (listener) => {
@@ -52,13 +63,28 @@ function changingSheet() {
     },
     leaveLine: () => {},
     jump: () => {},
+    // As App's: the new anchors are on the sheet, and their ids come back.
+    insert: (elements) => {
+      inserts.push([...elements])
+      const ids = elements.map((_, i) => `new-${inserts.length}-${i}`)
+      more = [...more, ...ids]
+      tell()
+      return Promise.resolve(ids)
+    },
+    show: (ids) => shown.push(ids),
   }
-  const change = (inputs: readonly string[]) =>
+  const change = (next: readonly string[]) =>
     act(() => {
-      now = nowWith(inputs)
-      for (const listener of listeners) listener()
+      inputs = next
+      tell()
     })
-  return { sheet, change }
+  /** An undo or a delete: these anchors are gone. */
+  const remove = (ids: readonly string[]) =>
+    act(() => {
+      more = more.filter((id) => !ids.includes(id))
+      tell()
+    })
+  return { sheet, change, remove, inserts, shown }
 }
 
 function draw(request: AssistantRequest) {
@@ -129,14 +155,12 @@ describe('a proposal’s card (section 8, The card)', () => {
     expect(element).toHaveTextContent('= false')
   })
 
-  it('draws its buttons dimmed, never taking the keyboard: Insert and Apply are the next issues’', async () => {
+  it('draws Apply dimmed until its issue, and no button takes the keyboard', async () => {
     draw(fakeRequest('messages/proposal-both.http').request)
     await ask()
-    for (const name of [p.applyAll(1, 0), p.apply(false), p.insertAll(0)]) {
-      const button = within(card()).getByRole('button', { name })
-      expect(button).toBeDisabled()
-      expect(button).toHaveAttribute('tabindex', '-1')
-    }
+    for (const name of [p.applyAll(1, 0), p.apply(false)]) expect(within(card()).getByRole('button', { name })).toBeDisabled()
+    for (const button of within(card()).getAllByRole('button')) expect(button).toHaveAttribute('tabindex', '-1')
+    expect(within(card()).getByRole('button', { name: p.insertAll(0) })).toBeEnabled()
   })
 
   it('counts the lines the engine refused on Insert’s button and marks the element', async () => {
@@ -144,7 +168,7 @@ describe('a proposal’s card (section 8, The card)', () => {
     draw(fakeRequest('messages/proposal-refused.http').request)
     await ask()
     await settled()
-    expect(within(card()).getByRole('button', { name: p.insertAll(7) })).toBeDisabled()
+    expect(within(card()).getByRole('button', { name: p.insertAll(7) })).toBeEnabled()
     expect(within(card()).getByLabelText(en.tools.errors(7))).toBeInTheDocument()
   })
 
@@ -248,5 +272,52 @@ describe('the repair turn, in the list (section 8, Proposals, The check; section
     await waitFor(() => expect(answer()).toHaveTextContent('Corrigindo 7 linhas que o motor recusou…'))
     fireEvent.click(screen.getByRole('button', { name: ptBR.assistant.stop }))
     await waitFor(() => expect(screen.getByRole('button', { name: ptBR.assistant.send })).toBeInTheDocument())
+  })
+})
+
+describe('Insert, and the card later (section 8, Insert and The card later)', () => {
+  it('writes the new elements, each typed format clause moved into its stored format, and then reads Inserted', async () => {
+    const { inserts, shown } = draw(fakeRequest('messages/proposal-both.http').request)
+    await ask()
+    await settled()
+    fireEvent.click(within(card()).getByRole('button', { name: p.insertAll(0) }))
+    await waitFor(() => expect(within(card()).getByTestId('proposal-inserted')).toHaveTextContent(p.inserted))
+    expect(inserts).toHaveLength(1)
+    expect(inserts[0].map(({ title }) => title)).toEqual(['Velocity check'])
+    expect(within(card()).queryByRole('button', { name: p.insertAll(0) })).toBeNull()
+    fireEvent.click(within(card()).getByRole('button', { name: p.showOnSheet }))
+    expect(shown).toEqual([['new-1-0']])
+  })
+
+  it('offers Insert again once an undo or a delete removed all it created; with some left it stays Inserted', async () => {
+    const { remove } = draw(fakeRequest('messages/proposal-elements.http').request)
+    await ask()
+    await settled()
+    fireEvent.click(within(card()).getByRole('button', { name: /^Insert/ }))
+    await waitFor(() => expect(within(card()).getByTestId('proposal-inserted')).toBeInTheDocument())
+    remove(['new-1-0'])
+    expect(within(card()).getByTestId('proposal-inserted')).toBeInTheDocument()
+    remove(['new-1-1'])
+    await waitFor(() => expect(within(card()).queryByTestId('proposal-inserted')).toBeNull())
+    expect(within(card()).getByRole('button', { name: /^Insert/ })).toBeEnabled()
+  })
+
+  it('moves a typed format clause into the stored format, as a line commit does', () => {
+    expect(newElementsOf([{ title: 'Inputs', lines: ['rho = 998 kg/m^3 @yellow # check at its source', '# Pumps', 'Q = 30 L/s'] }])).toEqual([
+      { title: 'Inputs', source: 'rho = 998 kg/m^3 # check at its source\n# Pumps\nQ = 30 L/s', formats: '@yellow\n\n' },
+    ])
+  })
+
+  it('is dimmed while the answer is being repaired', async () => {
+    let calls = 0
+    const first = fakeRequest('messages/proposal-refused.http')
+    const repair = hanging('Title: Fixed')
+    draw((address, init) => (++calls === 1 ? first.request(address, init) : repair.request(address, init)))
+    await ask()
+    await waitFor(() => expect(answer()).toHaveTextContent(p.fixing(7)))
+    expect(within(card()).getByRole('button', { name: p.insertAll(7) })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: w.stop }))
+    await settled()
+    expect(within(card()).getByRole('button', { name: p.insertAll(7) })).toBeEnabled()
   })
 })

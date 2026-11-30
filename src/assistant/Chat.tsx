@@ -4,7 +4,7 @@ import type { Answer, Conversation, SendWith, SentWith } from './conversation.ts
 import { failureLines, QUIET_MS } from './answerWords.ts'
 import { AnswerText } from './AnswerText.tsx'
 import { ProposalCard } from './ProposalCard.tsx'
-import { fencedBlocks, isProposal, PROPOSAL_PARTS, readProposal } from './proposal.ts'
+import { fencedBlocks, isProposal, newElementsOf, PROPOSAL_PARTS, readProposal } from './proposal.ts'
 import { chipOf, type Chip } from './chips.ts'
 import { useHostGate } from './hostGate.tsx'
 import guide from '../../docs/math-guide.md?text'
@@ -174,6 +174,8 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
                 busy={busy}
                 onRetry={retry}
                 onCheckKey={() => checkKey(entry)}
+                sheet={sheet}
+                conversation={conversation}
               />
             )
           })
@@ -269,9 +271,11 @@ interface AnswerViewProps {
   busy: boolean
   onRetry: () => void
   onCheckKey: () => void
+  sheet: AssistantSheet
+  conversation: Conversation
 }
 
-function AnswerView({ answer, sent, now, onJump, setup, last, busy, onRetry, onCheckKey }: AnswerViewProps) {
+function AnswerView({ answer, sent, now, onJump, setup, last, busy, onRetry, onCheckKey, sheet, conversation }: AnswerViewProps) {
   const words = useWords()
   const w = words.assistant
   const host = hostOfSetup(setup)
@@ -302,6 +306,9 @@ function AnswerView({ answer, sent, now, onJump, setup, last, busy, onRetry, onC
           arriving={arriving}
           sent={sent}
           now={now}
+          sheet={sheet}
+          // Insert waits while the answer is being repaired: the second answer may replace it.
+          onInserted={fixing ? undefined : (ids) => conversation.setInserted(answer.id, ids)}
           reference={(label) => <ChipView label={label} chip={chipOf(sent?.map ?? null, label, now, words)} onJump={onJump} />}
         />
       )}
@@ -351,12 +358,17 @@ function AnswerBody({
   arriving,
   sent,
   now,
+  sheet,
+  onInserted,
   reference,
 }: {
   answer: Answer
   arriving: boolean
   sent: SentWith | null
   now: SheetNow
+  sheet: AssistantSheet
+  /** Insert wrote these anchors; absent, Insert is dimmed. */
+  onInserted?: (anchorIds: readonly string[]) => void
   reference: (label: string) => ReactNode
 }) {
   const map = sent?.map ?? null
@@ -366,13 +378,22 @@ function AnswerBody({
     [answer.text, arriving],
   )
   const proposal = useMemo(() => (ended ? readProposal(answer.text, map) : null), [answer.text, ended, map])
+  const live = useMemo(() => new Set(now.scene.anchors.map(({ id }) => id)), [now.scene])
   if (!proposal || !isProposal(proposal)) {
     return <AnswerText text={answer.text} arriving={arriving} reference={reference} marked={marked} />
   }
   return (
     <>
       {proposal.before && <AnswerText text={proposal.before} arriving={false} reference={reference} />}
-      <ProposalCard proposal={proposal} sheet={now.check} names={now.names} />
+      <ProposalCard
+        proposal={proposal}
+        sheet={now.check}
+        names={now.names}
+        inserted={answer.inserted}
+        live={live}
+        onInsert={onInserted && (() => void sheet.insert(newElementsOf(proposal.elements)).then((ids) => ids.length > 0 && onInserted(ids)))}
+        onShow={sheet.show}
+      />
       {proposal.after && <AnswerText text={proposal.after} arriving={false} reference={reference} />}
     </>
   )

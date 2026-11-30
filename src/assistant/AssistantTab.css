@@ -430,6 +430,15 @@
   min-width: 0;
 }
 
+/* "Inserted" and Show on sheet, in Insert's place (section 8, The card later). */
+.assistant-proposal__done {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--color-gray-70, #555);
+}
+
 .assistant-proposal__part-name {
   margin: 0;
   font-size: 12px;

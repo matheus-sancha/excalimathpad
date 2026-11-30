@@ -1,6 +1,7 @@
 import { CaptureUpdateAction, newElementWith } from '@excalidraw/excalidraw'
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import type { AppState, ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
+import { stackColumn } from './insertElements.ts'
 import { isMathAnchor } from './mathAnchor.ts'
 
 /**
@@ -73,11 +74,20 @@ export function writeAnchorSizes(
   sizes: ReadonlyMap<string, ContentSize>,
 ): boolean {
   let wrote = false
-  const elements = api.getSceneElementsIncludingDeleted().map((element) => {
+  const all = api.getSceneElementsIncludingDeleted()
+  // A proposal's Insert left a column (`insertElements.ts`): its anchors go one under another
+  // in this same write, at their new heights.
+  const live = new Map(all.filter((element) => !element.isDeleted && isMathAnchor(element)).map((element) => [element.id, element]))
+  const tops = stackColumn(api, live, new Map([...sizes].map(([id, size]) => [id, size.height])))
+  const elements = all.map((element) => {
+    if (!isMathAnchor(element)) return element
     const size = sizes.get(element.id)
-    if (!size || !isMathAnchor(element) || fitsContent(element, size)) return element
+    const fitted = size && !fitsContent(element, size) ? fitToContent(element, size) : null
+    const top = tops.get(element.id)
+    const moved = top !== undefined && Math.abs(top - element.y) > SIZE_TOLERANCE ? { y: top } : null
+    if (!fitted && !moved) return element
     wrote = true
-    return newElementWith(element, fitToContent(element, size))
+    return newElementWith(element, { ...fitted, ...moved })
   })
   if (wrote) api.updateScene({ elements, captureUpdate: CaptureUpdateAction.NEVER })
   return wrote
