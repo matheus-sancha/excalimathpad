@@ -783,8 +783,12 @@ export const en = {
       assumed: (count: number) => (count === 1 ? '1 assumed input, highlighted.' : `${count} assumed inputs, highlighted.`),
       checkSource: "Check each value you didn't give at its source.",
       notFit: 'This line changed since the answer.',
-      /** After Insert, while any element it created is on the sheet, and the button beside it. */
+      /** Under a change: the results it alone changes below it, and the lines among them it breaks (amber). */
+      changesBelow: (results: number) => `Changes ${results === 1 ? '1 result' : `${results} results`} below`,
+      breaksBelow: (lines: number) => `Breaks ${lines === 1 ? '1 line' : `${lines} lines`} below`,
+      /** After Insert, while any element it created is on the sheet; after Apply, while its lines are; and the button beside each. */
       inserted: 'Inserted',
+      applied: 'Applied',
       showOnSheet: 'Show on sheet',
       /** The repair turn, in the list, while it runs (section 8, Proposals, The check). */
       fixing: (lines: number) => `Fixing ${lines === 1 ? '1 line' : `${lines} lines`} the engine refused…`,

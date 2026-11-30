@@ -6397,7 +6397,8 @@ runs chose the marked text, the drafting rules and the one repair turn.
   each change its fit, its results below and its lines broken. It calls `evaluateSheet` on
   a copy of the blocks and writes nothing. A change's results below are the rename form's
   comparison (`src/panel/renameForm.ts`), moved to where both can call it, not written
-  twice.
+  twice. **Built so (#320):** `sameResult` in `src/math/sameResult.ts`, which a rename calls
+  with its two names made one and a line change with none.
 - **Fits is one pure function** from an element's lines today, the sent line number and the
   sent text to a line index or a refusal. Its unit test holds each row of section 8's list.
 - **The check follows the sheet** as the rename form's follows typing: a key or a drag is

@@ -1,6 +1,6 @@
 import { useDeferredValue, useMemo, useState, type MouseEvent } from 'react'
 import { useWords } from '../text/words.ts'
-import { checkProposal, type CheckedLine, type CheckSheet } from './check.ts'
+import { appliedAt, checkProposal, type AppliedChange, type BelowLine, type CheckedChange, type CheckedLine, type CheckSheet } from './check.ts'
 import { resultRows } from './listing.ts'
 import type { ReadProposal } from './proposal.ts'
 
@@ -16,8 +16,15 @@ import type { ReadProposal } from './proposal.ts'
  *
  * **Insert** (#319) writes the new elements through `onInsert`. Once it has, the part reads
  * "Inserted" with Show on sheet while any anchor it created is on the sheet (`live`, read from the
- * scene, so an undo or a delete of all of them offers Insert again). Apply stays dimmed until
- * #320. Like every chat button they never take the keyboard.
+ * scene, so an undo or a delete of all of them offers Insert again).
+ *
+ * **Apply** (#320) writes one change, and **Apply all** every change that fits and isn't applied,
+ * through `onApply`. A row reads "Applied" with Show on sheet while the lines its Apply wrote are
+ * still in its element (`appliedAt`, read from the sheet), so an undo offers Apply again. A row
+ * that doesn't fit says so, has no Apply, and keeps its lines as source. "Changes 2 results
+ * below" opens to the lines the change alone changes, each with its result before and after;
+ * where one turns into an error it reads "Breaks 2 lines below", in amber. Like every chat button
+ * they never take the keyboard.
  */
 export interface ProposalCardProps {
   proposal: ReadProposal
@@ -33,19 +40,45 @@ export interface ProposalCardProps {
   onInsert?: () => void
   /** Show on sheet: these anchors, the live ones of the last Insert. */
   onShow?: (anchorIds: readonly string[]) => void
+  /** Where each line change was last applied, by index, or null. */
+  applied?: readonly (AppliedChange | null)[] | null
+  /** Apply (one index) or Apply all; absent, both are dimmed (while the answer is being repaired). */
+  onApply?: (indexes: readonly number[]) => void
+  /** An applied row's Show on sheet: the chip's jump to the first of its lines. */
+  onJump?: (anchorId: string, line: number) => void
 }
+
+/** A change's row as the card draws it: applied (its lines are on the sheet, here), fitting, or not. */
+type RowState = { kind: 'applied'; at: number } | { kind: 'fits' } | { kind: 'notFit' }
 
 const keep = (event: MouseEvent) => event.preventDefault()
 
-export function ProposalCard({ proposal, sheet, names, inserted = null, live, onInsert, onShow }: ProposalCardProps) {
+export function ProposalCard({
+  proposal,
+  sheet,
+  names,
+  inserted = null,
+  live,
+  onInsert,
+  onShow,
+  applied = null,
+  onApply,
+  onJump,
+}: ProposalCardProps) {
   const words = useWords()
   const w = words.assistant.proposal
   // The sheet a key or a drag just changed is drawn first; the check follows it.
   const later = useDeferredValue(sheet)
   const check = useMemo(() => checkProposal(later, proposal), [later, proposal])
   const lines = check.elements.reduce((sum, element) => sum + element.lines.length, 0)
-  const fitting = check.changes.filter(({ fit }) => fit !== null)
-  const withErrors = fitting.filter(({ errors }) => errors > 0).length
+  // "Applied" is read from the sheet: the lines Apply wrote are still there. Else the check's fit.
+  const states = check.changes.map(({ fit }, index): RowState => {
+    const record = applied?.[index]
+    const at = record ? appliedAt(later.blocks, record) : null
+    return at !== null ? { kind: 'applied', at } : fit !== null ? { kind: 'fits' } : { kind: 'notFit' }
+  })
+  const toApply = check.changes.flatMap((_, index) => (states[index].kind === 'fits' ? [index] : []))
+  const withErrors = toApply.filter((index) => check.changes[index].errors > 0).length
   const elementErrors = check.elements.reduce((sum, { errors }) => sum + errors, 0)
   // Read from the scene: some of what Insert created is still there.
   const shown = (inserted ?? []).filter((id) => live?.has(id))
@@ -58,32 +91,18 @@ export function ProposalCard({ proposal, sheet, names, inserted = null, live, on
         <div className="assistant-proposal__part" data-part="changes">
           <div className="assistant-proposal__part-head">
             <h4 className="assistant-proposal__part-name">{w.changes}</h4>
-            <Button label={w.applyAll(fitting.length, withErrors)} />
+            {toApply.length > 0 && <Button label={w.applyAll(toApply.length, withErrors)} onPress={onApply && (() => onApply(toApply))} />}
           </div>
-          {check.changes.map(({ change, fit, before, after, errors }, index) => {
-            const name = words.panel.line(names.get(change.anchorId) ?? change.label, (fit ?? change.line) + 1)
-            return (
-              <div key={index} className="assistant-proposal__row" data-testid="proposal-change" data-fits={fit !== null}>
-                <div className="assistant-proposal__row-head">
-                  <span className="assistant-proposal__name">{name}</span>
-                  {fit !== null && <Button label={w.apply(errors > 0)} />}
-                </div>
-                {fit === null ? (
-                  <>
-                    <p className="assistant-proposal__note">{w.notFit}</p>
-                    <code className="assistant-code__source">{change.lines.join('\n')}</code>
-                  </>
-                ) : (
-                  <div className="assistant-proposal__lines">
-                    {before && <Line mark="-" checked={before} />}
-                    {after.map((checked, at) => (
-                      <Line key={at} mark="+" checked={checked} />
-                    ))}
-                  </div>
-                )}
-              </div>
-            )
-          })}
+          {check.changes.map((checked, index) => (
+            <ChangeRow
+              key={index}
+              checked={checked}
+              state={states[index]}
+              names={names}
+              onApply={onApply && (() => onApply([index]))}
+              onJump={onJump}
+            />
+          ))}
         </div>
       )}
 
@@ -127,6 +146,98 @@ function Button({ label, onPress }: { label: string; onPress?: () => void }) {
     <button type="button" className="assistant-card__button" tabIndex={-1} onMouseDown={keep} disabled={!onPress} onClick={onPress}>
       {label}
     </button>
+  )
+}
+
+/** A line change's row: its line in the panel's words, then Apply or Applied, then its lines. */
+function ChangeRow({
+  checked: { change, fit, before, after, errors, below, broken },
+  state,
+  names,
+  onApply,
+  onJump,
+}: {
+  checked: CheckedChange
+  state: RowState
+  names: ReadonlyMap<string, string>
+  onApply?: () => void
+  onJump?: (anchorId: string, line: number) => void
+}) {
+  const words = useWords()
+  const w = words.assistant.proposal
+  const at = state.kind === 'applied' ? state.at : (fit ?? change.line)
+  const name = words.panel.line(names.get(change.anchorId) ?? change.label, at + 1)
+  return (
+    <div className="assistant-proposal__row" data-testid="proposal-change" data-state={state.kind} data-fits={state.kind === 'fits'}>
+      <div className="assistant-proposal__row-head">
+        <span className="assistant-proposal__name">{name}</span>
+        {state.kind === 'fits' && <Button label={w.apply(errors > 0)} onPress={onApply} />}
+        {state.kind === 'applied' && (
+          <span className="assistant-proposal__done" data-testid="proposal-applied">
+            {w.applied}
+            <Button label={w.showOnSheet} onPress={onJump && (() => onJump(change.anchorId, state.at))} />
+          </span>
+        )}
+      </div>
+      {state.kind === 'fits' ? (
+        <>
+          <div className="assistant-proposal__lines">
+            {before && <Line mark="-" checked={before} />}
+            {after.map((line, index) => (
+              <Line key={index} mark="+" checked={line} />
+            ))}
+          </div>
+          {below.length > 0 && <Below lines={below} broken={broken} names={names} />}
+        </>
+      ) : (
+        <>
+          {state.kind === 'notFit' && <p className="assistant-proposal__note">{w.notFit}</p>}
+          <code className="assistant-code__source">{change.lines.join('\n')}</code>
+        </>
+      )}
+    </div>
+  )
+}
+
+/**
+ * "Changes 2 results below", or "Breaks 2 lines below" in amber where a line turns into an error:
+ * a press opens it to those lines, each with its result before (`-`) and after (`+`).
+ */
+function Below({ lines, broken, names }: { lines: readonly BelowLine[]; broken: number; names: ReadonlyMap<string, string> }) {
+  const words = useWords()
+  const w = words.assistant.proposal
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="assistant-proposal__below" data-testid="proposal-below">
+      <button
+        type="button"
+        className={`assistant-proposal__toggle${broken > 0 ? ' is-broken' : ''}`}
+        tabIndex={-1}
+        onMouseDown={keep}
+        aria-expanded={open}
+        onClick={() => setOpen((was) => !was)}
+      >
+        {broken > 0 ? w.breaksBelow(broken) : w.changesBelow(lines.length)}
+      </button>
+      {open && (
+        <div className="assistant-proposal__lines">
+          {lines.map(({ anchorId, line, text, before, after, breaks }) => (
+            <div key={`${anchorId}:${line}`} className="assistant-proposal__line" data-breaks={breaks || undefined}>
+              <span className="assistant-proposal__name">{words.panel.line(names.get(anchorId) ?? '', line + 1)}</span>
+              <code className="assistant-proposal__source">{text}</code>
+              {resultRows(text, before, words).map((row, at) => (
+                <code key={`-${at}`} className="assistant-proposal__result" data-mark="-">{`- ${row}`}</code>
+              ))}
+              {resultRows(text, after, words).map((row, at) => (
+                <code key={`+${at}`} className={`assistant-proposal__result${/^! /.test(row) ? ' is-error' : ''}`} data-mark="+">
+                  {`+ ${row}`}
+                </code>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }
 

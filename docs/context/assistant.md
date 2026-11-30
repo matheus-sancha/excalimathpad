@@ -257,7 +257,7 @@ words, 32 characters). `Chat.tsx`'s `ChipView` draws it: a button that calls `sh
 **Sent with this** (`SentWithView`) opens the sent listing in a `<pre>`, with its heading and
 last line; an empty sheet's is a plain line.
 
-**Proposals** (section 8, Proposals; section 14, 0.9.0; the second slice's first two issues, #317 and #318).
+**Proposals** (section 8, Proposals; section 14, 0.9.0; the second slice's first four issues, #317 to #320).
 **Two build-time switches,** `__PROPOSAL_ELEMENTS__` and `__PROPOSAL_CHANGES__`
 (`featureSwitches.ts`, `EXCALIMATHPAD_PROPOSAL_ELEMENTS` and `…_CHANGES`): off in a release build,
 on in dev and the tests. `PROPOSAL_PARTS` (`proposal.ts`) is the build's pair; with a part off its
@@ -271,16 +271,25 @@ fence, past blank lines (`fencedBlocks`, `markOf`; #318); it is read as the prot
 in bold. **The check** (`check.ts`): `checkProposal(sheet, proposal)`, pure, runs `evaluateSheet` on
 copies of the sheet's blocks: the elements after the sheet, as its last blocks; each change alone,
 where `fitLine(lines, at, sent)` finds its line (the sent number with the sent text, else the one
-line with that text, else none). It gives each proposed line's result, the lines that fail
-(`lineFails`: an error, a list's or a plot's failed point), the names assigned again with both
-values, the assumed inputs (proposed lines whose format's highlight is yellow) and, per change,
-the line before. `SheetNow.check` (`sheet.ts`) is the sheet it runs on: each element's source and
+line with that text, else none; `lines` are the element's lines as `sentLines` gives them, each with
+its stored clause), placed as Apply places it (`applyChanges`, below). It gives each proposed line's
+result, the lines that fail (`lineFails`: an error, a list's or a plot's failed point), the names
+assigned again with both values, the assumed inputs (proposed lines whose format's highlight is
+yellow) and, per change, the line before and **the results below** (`below`, each a `BelowLine`:
+every other line whose result the change alone changes, before and after, in reading order, the
+change's own element's lines below it followed down) with the lines among them that turn into a
+failure (`broken`). The comparison is the rename form's, `sameResult` (`src/math/sameResult.ts`,
+[math](math.md)), called with no names. `SheetNow.check` (`sheet.ts`) is the sheet it runs on: each element's source and
 stored formats in reading order, and the settings. **The card** (`ProposalCard.tsx`, its styles in
 `AssistantTab.css`, its words the text tables' `assistant.proposal`): the heading, the line
 changes, the new elements, the names and the assumed inputs; a line as source with its result
 rows from the listing's own writer (`resultRows`, `listing.ts`: a table as its headers and row
-count). It reads the sheet through `useDeferredValue`, so a key or a drag draws first. Its
-buttons are dimmed until #319 (Insert) and #320 (Apply). **In the chat** (`Chat.tsx`'s
+count). It reads the sheet through `useDeferredValue`, so a key or a drag draws first; the sheet
+runs from the open line's typed text, so a change to the line being typed stops fitting as it is
+typed. A change's row (`ChangeRow`) is in one of three states, `data-state`: `applied` (below),
+`fits` (Apply, before and after, and `Below`: "Changes N results below", or "Breaks N lines below"
+in amber when any of them breaks, a press opening every one with its result rows marked `-` and
+`+`), or `notFit` ("This line changed since the answer.", the new lines as source, no Apply). **In the chat** (`Chat.tsx`'s
 `AnswerBody`): as an answer arrives its marked blocks are plain source (`AnswerText`'s `marked`);
 once it ends with a proposal, the card stands where the first block stood; a stopped or cut-short
 answer keeps its blocks as suggested lines. `proposal.test.ts` and `check.test.ts` hold the
@@ -308,6 +317,27 @@ the answer is being repaired. `ProposalCard.test.tsx` holds it against a fake sh
 assistant run's Insert step, where the build reads new elements, inserts a five-element proposal
 in both homes and reads every painted frame: no overlap, nothing moving, one Ctrl+Z.
 
+**Apply** (#320; section 8, Apply and The card later; section 6). `applyChanges(blocks, changes)`
+(`check.ts`), pure, is where every change goes: per element, each change placed by its own `fitLine`
+from one reading of it (a line two changes fit is the first's), its lines in the line's place and
+the lines below moved down with their stored formats, each new line's typed clause moved into its
+stored format by `commitFormat` and the old line's stored format dropped; it gives the `writes` for
+one `writeAnchorSources` and, per change, an `AppliedChange` (`{ anchorId, at, lines }`, the lines as
+the listing gives them) or `null`. The card's Apply passes one change, Apply all every row that
+`fits`, to `AssistantSheet.apply`, App's: it leaves the open line, asks View mode, runs
+`applyChanges` on the scene's anchors and writes, one undo step with any pending nudge recorded
+first, then gives the keyboard to the canvas. The records go to the conversation (`setApplied`,
+`Answer.applied`, by the change's index; a change not written keeps its earlier record). **"Applied"
+is read from the sheet:** `appliedAt(blocks, record)` finds the written lines at `at`, else where
+they stand exactly once in their element; found, the row reads "Applied" with Show on sheet (the
+chip's jump, `sheet.jump`, to the first of them), which comes before the fit, so a change that adds
+a line above the one it names doesn't offer Apply again. Once an undo takes them back the row is
+judged by its fit again. Apply is dimmed while the answer is being repaired, as Insert is.
+`check.test.ts` holds `applyChanges`, `appliedAt` and the results below; `ProposalCard.test.tsx` the
+rows against a fake sheet that applies; `apply.excalidraw.test.tsx` the one undo step, two changes in
+one element and a pending nudge against the installed Excalidraw; `conversation.app.test.tsx` the
+open line left as its own step first, and the card following it, in the real app.
+
 **What goes with every Send.** `instructions.ts` holds the instructions, the spec's text word
 for word, which `instructions.test.ts` reads from the spec. The Math guide goes as a **second
 copy of the English file** (`docs/math-guide.md?text`, [guide](guide.md)), not rebuilt from
@@ -328,7 +358,9 @@ The second slice may add at most 40,000 (section 14, 0.9.0). After #317, both sw
 **4,235,173** bytes, +10,385 on `0.8.1`'s 4,224,788 (the reader, the check, the card and their
 words, all bundled though no mark is read). After #318: **4,237,200** (+2,027: the repair turn
 and its words); the slice so far, +12,412 of its 40,000. After #319: **4,240,967** (+3,767: the
-creator, the column, Insert and its words, new elements off); the slice so far, +16,179.
+creator, the column, Insert and its words, new elements off); the slice so far, +16,179. After
+#320: **4,245,106** (+4,139: Apply, the results below and their words, line changes off); the slice
+so far, +20,318.
 
 **The assistant run** (`scripts/assistant-run.mjs`, `npm run test:assistant`, section 12a,
 Checked on every pull request; #312). Four passes, each home with the built-in (Anthropic)

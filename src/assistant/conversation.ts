@@ -1,6 +1,6 @@
 import type { Words } from '../text/words.ts'
 import { ask, listModels, type Carried, type Target, type Turn } from './adapters.ts'
-import type { CheckSheet } from './check.ts'
+import type { AppliedChange, CheckSheet } from './check.ts'
 import type { Failure } from './errors.ts'
 import { INSTRUCTIONS } from './instructions.ts'
 import type { ListingCounts, ListingMap } from './listing.ts'
@@ -81,6 +81,11 @@ export interface Answer {
    * card reads from the scene whether any is still there: never a flag an undo would leave wrong.
    */
   inserted: readonly string[] | null
+  /**
+   * Where each of its proposal's line changes was last applied, by the change's index, or null
+   * (section 8, The card later). The card reads from the scene whether its lines are still there.
+   */
+  applied: readonly (AppliedChange | null)[] | null
 }
 
 export type Entry = Message | Answer
@@ -120,6 +125,8 @@ export interface Conversation {
   checkKey: (answerId: number, request: AssistantRequest, target: Target) => void
   /** Insert wrote the proposal of the answer `answerId`: these are its new anchors. */
   setInserted: (answerId: number, anchorIds: readonly string[]) => void
+  /** Apply or Apply all wrote line changes of the answer `answerId`: where each landed, by index (null for one not written). */
+  setApplied: (answerId: number, applied: readonly (AppliedChange | null)[]) => void
   /** Stop or Esc: cancels the request in flight; what arrived stays, marked "Stopped.". */
   stop: () => void
   /** New chat: stops an arriving answer and empties the list. */
@@ -173,6 +180,7 @@ export function createConversation(now: () => number = Date.now, parts: Proposal
       check: null,
       repair: null,
       inserted: null,
+      applied: null,
     }
     const controller = new AbortController()
     flight = controller
@@ -275,6 +283,9 @@ export function createConversation(now: () => number = Date.now, parts: Proposal
       })
     },
     setInserted: (answerId, inserted) => update(answerId, () => ({ inserted })),
+    // A change not written this time keeps where it was applied before.
+    setApplied: (answerId, applied) =>
+      update(answerId, (answer) => ({ applied: applied.map((record, index) => record ?? answer.applied?.[index] ?? null) })),
     stop: () => flight?.abort(),
     clear: () => {
       flight?.abort()

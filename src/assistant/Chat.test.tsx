@@ -46,6 +46,7 @@ function fakeSheet(now: SheetNow = twoElements) {
     leaveLine: vi.fn(),
     jump: vi.fn(),
     insert: vi.fn(() => Promise.resolve<string[]>([])),
+    apply: vi.fn(() => []),
     show: vi.fn(),
   } satisfies AssistantSheet
   return sheet
