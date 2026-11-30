@@ -19,6 +19,9 @@
 //   5. Stop during an answer: the request is aborted.
 //   6. An answer holding an image, a link and a bare address: 0 more requests.
 //   7. A second Send: no confirm. A request to any other host fails the run.
+//   Then, where the build reads a proposal's new elements (`EXCALIMATHPAD_PROPOSAL_ELEMENTS`):
+//   Insert a five-element proposal; every painted frame shows them with no overlap and none
+//   moving, one Ctrl+Z takes them all, and Insert makes no request (section 8, Insert; #319).
 //
 // Stop: Playwright 1.63's `route.fulfill` hands Chromium a body whole, never in pieces, so
 // with the built-in Stop is pressed while the answer is awaited (the stand-in holds it) and
@@ -84,7 +87,21 @@ const IDS = [...SHEET_JSON.elements.map((element) => element.id), ...Object.keys
 const IMAGE = Object.values(SHEET_JSON.files).map((file) => file.dataURL.slice(3000, 3060))
 const GUIDE = await readFile(join(root, 'docs/math-guide.md'), 'utf8')
 
-const MESSAGES = ['Check this sheet', 'Is the pump big enough?', 'Show me a picture of it', 'One more', 'With a key it refuses']
+const MESSAGES = ['Check this sheet', 'Is the pump big enough?', 'Show me a picture of it', 'One more', 'With a key it refuses', 'Draft a pipe sheet']
+/**
+ * The Insert step's answer (section 8, Proposals, Insert; #319): five drafted elements of
+ * different heights, every line one the engine runs, so no repair turn follows.
+ */
+const DRAFT = [
+  'Here is the sheet.',
+  ...[
+    ['Pipe inputs', ['D_p = 102.3 mm @yellow # check at its source', 'L_p = 85 m', 'Q_p = 30 L/s']],
+    ['Velocity', ['A_p = pi D_p^2 / 4 in cm^2', 'v_p = Q_p / A_p in m/s']],
+    ['Head', ['z_h = 12 m', 'k_f = 0.02', 'h_f = k_f * (L_p / D_p) * v_p^2 / (2 * 9.81 m/s^2) in m', 'H_p = z_h + h_f in m']],
+    ['Power', ['eta_p = 0.7', 'P_p = 998 kg/m^3 * 9.81 m/s^2 * Q_p * H_p / eta_p in kW']],
+    ['Check', ['# Velocity under 3 m/s', 'ok_v = v_p < 3 m/s', 'margin_v = 3 m/s - v_p in m/s', 'share_v = v_p / (3 m/s) * 100', 'n_el = 2']],
+  ].flatMap(([title, lines]) => ['', `Title: ${title}`, '```', ...lines, '```']),
+].join('\n')
 /** The answer of step 6: Markdown's and raw HTML's image, link and frame, and a bare address. */
 const HOSTILE = [
   'Here is a chart: ![chart](https://images.example.com/chart.png)',
@@ -128,12 +145,14 @@ const ANSWERS = {
     models: await fixture('messages/models.http'),
     answer: await fixture('messages/answer.http'),
     hostile: { status: 200, headers: { 'content-type': 'text/event-stream' }, body: messagesStream(HOSTILE) },
+    draft: { status: 200, headers: { 'content-type': 'text/event-stream' }, body: messagesStream(DRAFT) },
     refused: { status: 401, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'error', error: { type: 'authentication_error', message: `invalid x-api-key: ${CANARY}` } }) },
   },
   chat: {
     models: await fixture('chat/models.http'),
     answer: await fixture('chat/answer.http'),
     hostile: { status: 200, headers: { 'content-type': 'text/event-stream' }, body: chatStream(HOSTILE) },
+    draft: { status: 200, headers: { 'content-type': 'text/event-stream' }, body: chatStream(DRAFT) },
     refused: { status: 401, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ error: { message: `Incorrect API key provided: ${CANARY}.`, type: 'invalid_request_error', code: 'invalid_api_key' } }) },
   },
 }
@@ -567,6 +586,71 @@ async function pass(home, target) {
     await until(async () => (await lastState()) === 'answer')
     await settle()
     row('7. a second Send: no confirm, 1 request to that host', !asked && made(7).length === 1 && !made(7)[0].other, `${made(7).length} request, confirm ${asked}`)
+
+    // A proposal's Insert (section 8, Proposals, Insert; section 14, 0.9.0, the column; #319),
+    // where the build reads new elements: five elements one under another, with no overlap and
+    // nothing moving once drawn, one Ctrl+Z taking them all.
+    if (featureOn('proposalElements', process.env, true)) {
+      mark('insert')
+      plan.next = 'draft'
+      await ask(MESSAGES[5])
+      await until(async () => (await lastState()) === 'answer')
+      plan.next = 'answer'
+      const card = tab.locator('[data-testid="assistant-proposal"]').last()
+      await card.waitFor({ timeout: 10_000 })
+      const before = new Set(await tab.locator('[data-anchor-id]').evaluateAll((nodes) => nodes.map((node) => node.dataset.anchorId)))
+      // Every painted frame from the press on: each new element's box, read after the paint.
+      await tab.evaluate(() => {
+        window.__frames = []
+        const channel = new MessageChannel()
+        channel.port1.onmessage = () =>
+          window.__frames.push(
+            [...document.querySelectorAll('[data-anchor-id]')].map((node) => {
+              const box = (node.querySelector('.math-element__body') ?? node).getBoundingClientRect()
+              return { id: node.dataset.anchorId, top: box.top, bottom: box.bottom, left: box.left }
+            }),
+          )
+        const tick = () => {
+          channel.port2.postMessage(0)
+          if (window.__frames.length < 90) requestAnimationFrame(tick)
+        }
+        requestAnimationFrame(tick)
+      })
+      await card.getByRole('button', { name: /^Insert/ }).click()
+      await until(() => tab.evaluate(() => window.__frames.length >= 90), 10_000)
+      const frames = (await tab.evaluate(() => window.__frames)).map((boxes) => boxes.filter((box) => !before.has(box.id)))
+      const shown = frames.filter((boxes) => boxes.length > 0)
+      const last = [...(shown.at(-1) ?? [])].sort((a, b) => a.top - b.top)
+      const overlaps = shown.filter((boxes) => {
+        const sorted = [...boxes].sort((a, b) => a.top - b.top)
+        return sorted.some((box, i) => i > 0 && box.top < sorted[i - 1].bottom - 0.5)
+      }).length
+      const tops = new Map()
+      let moves = 0
+      for (const boxes of shown) {
+        for (const box of boxes) {
+          if (tops.has(box.id) && Math.abs(tops.get(box.id) - box.top) > 0.5) moves++
+          tops.set(box.id, box.top)
+        }
+      }
+      const gaps = last.slice(1).map((box, i) => box.top - last[i].bottom)
+      const inserted = await card.locator('[data-testid="proposal-inserted"]').isVisible()
+      row(
+        'Insert: five elements one under another, no overlap in any frame and nothing moving once drawn',
+        last.length === 5 && overlaps === 0 && moves === 0 && gaps.every((gap) => gap > 10) && new Set(last.map((box) => Math.round(box.left))).size === 1 && inserted,
+        `${last.length} elements, ${shown.length} frames, ${overlaps} with an overlap, ${moves} moves, gaps ${gaps.map((gap) => gap.toFixed(1)).join(', ')} px, Inserted ${inserted}`,
+      )
+      await tab.evaluate(() => document.querySelector('.excalidraw')?.focus())
+      await tab.keyboard.press('Control+z')
+      await until(async () => (await tab.locator('[data-anchor-id]').count()) === before.size, 5000)
+      const left = await tab.locator('[data-anchor-id]').count()
+      await until(() => card.getByRole('button', { name: /^Insert/ }).isVisible(), 5000)
+      row('Insert: one Ctrl+Z removes all five, and the card offers Insert again', left === before.size && (await card.getByRole('button', { name: /^Insert/ }).isVisible()), `${left} elements left of ${before.size}`)
+      row('Insert: no request of its own', made('insert').length === 1, `${made('insert').length} request (the Send)`)
+      // Insert scrolled the view to the new elements: the whole sheet again for the steps after.
+      await tab.keyboard.press('Shift+1')
+      await settle()
+    }
 
     // A provider's quoted error: the key it echoes shows as …a1B2.
     mark(8)
