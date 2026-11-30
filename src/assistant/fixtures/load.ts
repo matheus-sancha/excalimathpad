@@ -51,12 +51,15 @@ export interface Sent extends AssistantRequestInit {
 /**
  * The fake `request` port: it records every request and answers with the
  * fixture, `size` bytes at a time; or, with no fixture, rejects, as the
- * browser's own does when nothing readable came back.
+ * browser's own does when nothing readable came back. Given several, the nth
+ * request gets the nth, and every request after the last gets the last.
  */
-export function fakeRequest(path: string | null, size = 7): { request: AssistantRequest; sent: Sent[] } {
+export function fakeRequest(paths: string | null | readonly (string | null)[], size = 7): { request: AssistantRequest; sent: Sent[] } {
   const sent: Sent[] = []
+  const list = typeof paths === 'string' || paths === null ? [paths] : paths
   const request: AssistantRequest = (address, init) => {
     sent.push({ address, ...init })
+    const path = list[Math.min(sent.length, list.length) - 1]
     if (init.signal.aborted) return Promise.reject(new DOMException('Aborted', 'AbortError'))
     if (path === null) return Promise.reject(new TypeError('Failed to load'))
     const { status, headers, body } = fixture(path)

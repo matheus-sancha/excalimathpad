@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Target } from './adapters.ts'
 import { createConversation, turnsOf, type Answer, type SendWith, type SentWith } from './conversation.ts'
-import { fakeRequest, type Sent } from './fixtures/load.ts'
+import { fakeRequest, fixture, type Sent } from './fixtures/load.ts'
 import { INSTRUCTIONS } from './instructions.ts'
+import { REPAIR_MESSAGE } from './repair.ts'
 import type { AssistantRequest } from './ports.ts'
+import { DEFAULT_DISPLAY } from '../math/evaluate.ts'
+import { en } from '../text/en.ts'
 
 /**
  * The conversation (docs/spec-v1.md section 8, Math assistant, The conversation and What a
@@ -23,6 +26,8 @@ const withThis = (request: AssistantRequest, listing: string | null = 'E1  (no t
   model: 'claude-sonnet-5-5',
   guide: '# Math guide',
   sent: sheet(listing),
+  check: () => ({ blocks: [], settings: DEFAULT_DISPLAY }),
+  words: en,
 })
 const body = (sent: Sent) => JSON.parse(sent.body!) as { system: { text: string }[]; messages: { role: string; content: string }[] }
 const answerOf = (conversation: ReturnType<typeof createConversation>) => conversation.state().entries.at(-1) as Answer
@@ -45,6 +50,16 @@ function hanging(first = 'Partial ') {
     return Promise.resolve({ status: 200, headers: { get: () => 'text/event-stream' }, body })
   }
   return { request, sent }
+}
+
+/** A Messages fixture's answer, as the adapter reads it: its text deltas joined. */
+function fixtureText(path: string): string {
+  return fixture(path)
+    .body.split('\n')
+    .filter((line) => line.startsWith('data: '))
+    .map((line) => JSON.parse(line.slice(6)) as { delta?: { type?: string; text?: string } })
+    .map(({ delta }) => (delta?.type === 'text_delta' ? delta.text : ''))
+    .join('')
 }
 
 afterEach(() => vi.useRealTimers())
@@ -197,5 +212,130 @@ describe('no request it was not asked for', () => {
     expect(models.sent.map(({ method, address, body }) => [method, address, body])).toEqual([
       ['GET', 'https://api.anthropic.com/v1/models', undefined],
     ])
+  })
+})
+
+describe('the repair turn (section 8, Proposals, The check; section 12a)', () => {
+  const refused = fixtureText('messages/proposal-refused.http')
+
+  /** The first answer from `first`, then a repair request that waits until it is aborted. */
+  function thenHanging(first: string) {
+    const fake = fakeRequest(first)
+    const waiting = hanging('Title: Fixed')
+    const sent: Sent[] = []
+    const request: AssistantRequest = (address, init) => {
+      sent.push({ address, ...init })
+      return sent.length === 1 ? fake.request(address, init) : waiting.request(address, init)
+    }
+    return { request, sent }
+  }
+
+  it('makes one more request when a proposed line is refused: same host, same signal, the Send, the first answer and the proposal as read', async () => {
+    const fake = fakeRequest(['messages/proposal-refused.http', 'messages/proposal-repair.http'])
+    const conversation = createConversation()
+    conversation.send('Draft a position check', withThis(fake.request))
+    await settled(conversation)
+    expect(fake.sent).toHaveLength(2)
+    const [first, second] = fake.sent
+    expect(second.address).toBe(first.address)
+    expect(second.signal).toBe(first.signal)
+    expect(body(second).system).toEqual(body(first).system)
+    const messages = body(second).messages
+    expect(messages.slice(0, 2)).toEqual([
+      { role: 'user', content: 'Draft a position check' },
+      { role: 'assistant', content: refused },
+    ])
+    expect(messages[2].role).toBe('user')
+    expect(messages[2].content.startsWith(`${REPAIR_MESSAGE}\n\nTitle: Hole Position Check (ASME Y14.5 RFS)\n  1 | dx = 0.08 mm // Measured deviation in X\n    ! error: `)).toBe(true)
+    expect(messages).toHaveLength(3)
+
+    // The second answer replaces the first: one message, one answer, and only it goes with later Sends.
+    expect(conversation.state().entries.map((entry) => entry.kind)).toEqual(['message', 'answer'])
+    expect(answerOf(conversation)).toMatchObject({ state: 'answer', text: fixtureText('messages/proposal-repair.http'), repair: { kind: 'replaced' } })
+    expect(turnsOf(conversation.state().entries)).toEqual([
+      { role: 'user', text: 'Draft a position check' },
+      { role: 'assistant', text: fixtureText('messages/proposal-repair.http') },
+    ])
+  })
+
+  it('says how many lines it fixes while it runs, the first answer still in the list, and Send still Stop', async () => {
+    const fake = thenHanging('messages/proposal-refused.http')
+    const conversation = createConversation()
+    conversation.send('Draft a position check', withThis(fake.request))
+    await vi.waitFor(() => expect(answerOf(conversation).repair).toEqual({ kind: 'fixing', lines: 7 }))
+    expect(answerOf(conversation)).toMatchObject({ state: 'answer', text: refused })
+    expect(conversation.state().busy).toBe(true)
+    conversation.stop()
+    await settled(conversation)
+  })
+
+  it('makes none when the proposal is clean, or the answer holds none', async () => {
+    for (const path of ['messages/proposal-elements.http', 'messages/answer.http']) {
+      const fake = fakeRequest(path)
+      const conversation = createConversation()
+      conversation.send('Draft a sheet', withThis(fake.request))
+      await settled(conversation)
+      expect(fake.sent, path).toHaveLength(1)
+      expect(answerOf(conversation).repair, path).toBeNull()
+    }
+  })
+
+  it('makes none after the second answer, whatever it holds', async () => {
+    vi.useFakeTimers()
+    const fake = fakeRequest('messages/proposal-refused.http')
+    const conversation = createConversation()
+    conversation.send('Draft a position check', withThis(fake.request))
+    await vi.advanceTimersByTimeAsync(10 * 60_000)
+    // The second answer is refused as the first was: still only two requests.
+    expect(fake.sent).toHaveLength(2)
+    expect(conversation.state().busy).toBe(false)
+    expect(answerOf(conversation)).toMatchObject({ text: refused, repair: { kind: 'replaced' } })
+  })
+
+  it('Stop during it cancels it and keeps the first answer', async () => {
+    const fake = thenHanging('messages/proposal-refused.http')
+    const conversation = createConversation()
+    conversation.send('Draft a position check', withThis(fake.request))
+    await vi.waitFor(() => expect(answerOf(conversation).repair?.kind).toBe('fixing'))
+    conversation.stop()
+    await settled(conversation)
+    expect(fake.sent).toHaveLength(2)
+    expect(fake.sent[1].signal.aborted).toBe(true)
+    expect(answerOf(conversation)).toMatchObject({ state: 'answer', text: refused, failure: null, repair: { kind: 'stopped' } })
+    expect(turnsOf(conversation.state().entries).at(-1)).toEqual({ role: 'assistant', text: refused })
+  })
+
+  it('a failed or cut-short repair keeps the first answer, and says how it ended', async () => {
+    const failing = fakeRequest(['messages/proposal-refused.http', null])
+    const conversation = createConversation()
+    conversation.send('Draft a position check', withThis(failing.request))
+    await settled(conversation)
+    expect(answerOf(conversation)).toMatchObject({ state: 'answer', text: refused, failure: null, repair: { kind: 'failed', failure: { kind: 'nothing' } } })
+
+    const cut = fakeRequest(['messages/proposal-refused.http', 'messages/cut-short.http'])
+    const again = createConversation()
+    again.send('Draft a position check', withThis(cut.request))
+    await settled(again)
+    expect(answerOf(again)).toMatchObject({ state: 'answer', text: refused, repair: { kind: 'cut' } })
+  })
+
+  it('New chat during it: nothing of it comes back', async () => {
+    const fake = thenHanging('messages/proposal-refused.http')
+    const conversation = createConversation()
+    conversation.send('Draft a position check', withThis(fake.request))
+    await vi.waitFor(() => expect(answerOf(conversation).repair?.kind).toBe('fixing'))
+    conversation.clear()
+    expect(fake.sent[1].signal.aborted).toBe(true)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(conversation.state()).toMatchObject({ entries: [], busy: false })
+  })
+
+  it('with both switches off, no repair turn is ever made', async () => {
+    const fake = fakeRequest(['messages/proposal-refused.http', 'messages/proposal-repair.http'])
+    const conversation = createConversation(Date.now, { elements: false, changes: false })
+    conversation.send('Draft a position check', withThis(fake.request))
+    await settled(conversation)
+    expect(fake.sent).toHaveLength(1)
+    expect(answerOf(conversation)).toMatchObject({ state: 'answer', text: refused, repair: null })
   })
 })

@@ -1,8 +1,12 @@
+import type { Words } from '../text/words.ts'
 import { ask, listModels, type Carried, type Target, type Turn } from './adapters.ts'
+import type { CheckSheet } from './check.ts'
 import type { Failure } from './errors.ts'
 import { INSTRUCTIONS } from './instructions.ts'
 import type { ListingCounts, ListingMap } from './listing.ts'
 import type { AssistantRequest } from './ports.ts'
+import { PROPOSAL_PARTS, type ProposalParts } from './proposal.ts'
+import { repairOf } from './repair.ts'
 
 /**
  * The conversation (docs/spec-v1.md section 8, Math assistant, The conversation and What a
@@ -12,7 +16,10 @@ import type { AssistantRequest } from './ports.ts'
  * is never saved: it ends when the sheet closes (`end`).
  *
  * It makes a request only when `send`, `retry` or `checkKey` is called, which only a press
- * does, and never by itself: no timer and no retry of its own.
+ * does, and never by itself: no timer and no retry of its own. The one request inside a Send
+ * is its repair turn (section 8, Proposals, The check; section 12a): when the answer's proposal
+ * has a line the engine refuses or warns about, the same Send asks once more, with its own abort
+ * signal, and never a second time.
  */
 
 /** What went with a sent message: its own Send's listing, kept for "Sent with this" and the chips. */
@@ -37,6 +44,18 @@ export interface Message {
  */
 export type AnswerState = 'waiting' | 'arriving' | 'answer' | 'stopped' | 'cut' | 'failed'
 
+/**
+ * An answer's repair turn (section 8, Proposals, The check): `fixing` while it runs ("Fixing 3
+ * lines the engine refused…"), then how it ended. Only `replaced` changes the answer: its text
+ * is then the second answer's. Stopped, cut short or failed, the first answer and its card stay.
+ */
+export type RepairState =
+  | { kind: 'fixing'; lines: number }
+  | { kind: 'replaced' }
+  | { kind: 'stopped' }
+  | { kind: 'cut' }
+  | { kind: 'failed'; failure: Failure }
+
 /** Check key pressed under a failed answer, and what it found. */
 export type AnswerCheck =
   | { kind: 'checking' }
@@ -55,6 +74,8 @@ export interface Answer {
   /** When something last arrived, or the request went: the 30 seconds' hint counts from it. */
   quietSince: number
   check: AnswerCheck | null
+  /** The repair turn, if this answer's Send made one. */
+  repair: RepairState | null
 }
 
 export type Entry = Message | Answer
@@ -76,6 +97,10 @@ export interface SendWith {
   guide: string
   /** The sheet's listing at this Send: null for an empty sheet. */
   sent: SentWith
+  /** The sheet as a proposal's check runs it, as it is when the answer ends: for the repair turn. */
+  check: () => CheckSheet
+  /** The words of the language shown, for the repair turn's results, errors and warnings. */
+  words: Words
 }
 
 export interface Conversation {
@@ -108,7 +133,11 @@ export function turnsOf(entries: readonly Entry[]): Turn[] {
   })
 }
 
-export function createConversation(now: () => number = Date.now): Conversation {
+/**
+ * One conversation. `parts` are the proposal parts this build reads (`PROPOSAL_PARTS`): with
+ * both off no answer holds a proposal, so no repair turn is ever made.
+ */
+export function createConversation(now: () => number = Date.now, parts: ProposalParts = PROPOSAL_PARTS): Conversation {
   let state: ConversationState = { entries: [], busy: false, draft: '' }
   const listeners = new Set<() => void>()
   let nextId = 1
@@ -127,7 +156,16 @@ export function createConversation(now: () => number = Date.now): Conversation {
 
   /** Asks with `before` as the conversation, `message` as the new message, into a new answer. */
   const run = (before: readonly Entry[], message: Message, withThis: SendWith) => {
-    const answer: Answer = { kind: 'answer', id: nextId++, text: '', state: 'waiting', failure: null, quietSince: now(), check: null }
+    const answer: Answer = {
+      kind: 'answer',
+      id: nextId++,
+      text: '',
+      state: 'waiting',
+      failure: null,
+      quietSince: now(),
+      check: null,
+      repair: null,
+    }
     const controller = new AbortController()
     flight = controller
     const mine = generation
@@ -146,9 +184,41 @@ export function createConversation(now: () => number = Date.now): Conversation {
       if (live()) update(answer.id, () => ({ text, state: 'arriving', quietSince: now() }))
     }).then((outcome) => {
       if (!live()) return
-      if (flight === controller) flight = null
       const failure = outcome.kind === 'failed' ? outcome.failure : null
       update(answer.id, () => ({ text: outcome.text, state: outcome.kind, failure }))
+      const repair =
+        outcome.kind === 'answer' && !controller.signal.aborted
+          ? repairOf(outcome.text, message.sent.map, withThis.check(), withThis.words, parts)
+          : null
+      if (repair) {
+        // The repair turn: what the Send carried, the first answer, then the proposal as the
+        // engine read it. Same host, same signal; its answer is never checked for another.
+        update(answer.id, () => ({ repair: { kind: 'fixing', lines: repair.lines }, quietSince: now() }))
+        const again: Carried = {
+          ...carried,
+          conversation: [...carried.conversation, { role: 'user', text: message.text }, { role: 'assistant', text: outcome.text }],
+          message: repair.message,
+        }
+        void ask(withThis.request, withThis.target, again, controller.signal, () => {
+          if (live()) update(answer.id, () => ({ quietSince: now() }))
+        }).then((second) => {
+          if (!live()) return
+          if (flight === controller) flight = null
+          update(answer.id, (): Partial<Answer> => {
+            switch (second.kind) {
+              case 'answer':
+                return { text: second.text, repair: { kind: 'replaced' } }
+              case 'failed':
+                return { repair: { kind: 'failed', failure: second.failure } }
+              default:
+                return { repair: { kind: second.kind } }
+            }
+          })
+          set({ busy: false })
+        })
+        return
+      }
+      if (flight === controller) flight = null
       set({ busy: false })
     })
   }

@@ -783,6 +783,8 @@ export const en = {
       assumed: (count: number) => (count === 1 ? '1 assumed input, highlighted.' : `${count} assumed inputs, highlighted.`),
       checkSource: "Check each value you didn't give at its source.",
       notFit: 'This line changed since the answer.',
+      /** The repair turn, in the list, while it runs (section 8, Proposals, The check). */
+      fixing: (lines: number) => `Fixing ${lines === 1 ? '1 line' : `${lines} lines`} the engine refused…`,
     },
   },
   /** The plugin's own words in Obsidian (section 8, Language: In Obsidian; section 13, In a vault). */

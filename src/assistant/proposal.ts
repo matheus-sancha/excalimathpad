@@ -5,7 +5,8 @@ import type { ListingMap } from './listing.ts'
  * model writes; section 14, 0.9.0: reading an answer is one pure function). From an answer's
  * whole text and the map of the Send it answers, to the new math elements it proposes, the line
  * changes it proposes, and every marked block that is neither, with why. A mark counts only on
- * the line just before a code block: `Title: <title>` makes the block a proposed element,
+ * the line before a code block, blank lines between them allowed (five of Haiku's seven runs
+ * wrote one): `Title: <title>` makes the block a proposed element,
  * `Change [E1:4]:` makes it a line change. A block with neither stays suggested lines.
  *
  * The marks are read as the prototype's runs wrote them (`docs/research/assistant-sheets`): the
@@ -109,7 +110,7 @@ interface Fenced {
   lines: string[]
 }
 
-/** Every code block of an answer, in order, each with the mark on the line before it. */
+/** Every code block of an answer, in order, each with the mark on the line before it, past blank lines. */
 export function fencedBlocks(answer: string, parts: ProposalParts): Fenced[] {
   const lines = answer.replace(/\r\n?/g, '\n').split('\n')
   const found: Fenced[] = []
@@ -123,8 +124,11 @@ export function fencedBlocks(answer: string, parts: ProposalParts): Fenced[] {
     while (end < lines.length && !closes.test(lines[end])) code.push(lines[end++])
     // An unclosed block runs to the end, and a last empty line is no line of it.
     if (end === lines.length && code.length > 0 && code[code.length - 1] === '') code.pop()
-    const blockMark = at > 0 ? markOf(lines[at - 1], parts) : null
-    found.push({ mark: blockMark, from: blockMark ? at - 1 : at, to: Math.min(end, lines.length - 1), lines: code })
+    // The mark's line: the first line above the fence that isn't blank.
+    let above = at - 1
+    while (above >= 0 && lines[above].trim() === '') above--
+    const blockMark = above >= 0 ? markOf(lines[above], parts) : null
+    found.push({ mark: blockMark, from: blockMark ? above : at, to: Math.min(end, lines.length - 1), lines: code })
     at = end
   }
   return found

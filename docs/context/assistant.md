@@ -158,7 +158,10 @@ empty sheet. `sendRequest` and `modelsRequest` build a request; the key goes onl
 - **Messages:** `POST <base>/v1/messages` with `anthropic-version` (`ANTHROPIC_VERSION`,
   `2026-10-21`) and `anthropic-dangerous-direct-browser-access: true`; `{ model, max_tokens,
   stream, system, messages }`, `system` the instructions, the guide with its cache mark and
-  the listing as three text blocks; `MAX_TOKENS` is 32,000. The model list is
+  the listing as three text blocks; `MAX_TOKENS` is 32,000, which `adapters.test.ts` holds
+at least three times the 9,001 output tokens of the longest drafted sheet a Claude model wrote
+(`messages/proposal-long.http`, #318; its blocks have a blank line after their `Title:`, as that
+run wrote them, which the reader allows). The model list is
   `GET <base>/v1/models`, with the same two headers.
 - Either way the body's start, up to the end of the guide, is the same bytes on every Send.
 
@@ -206,7 +209,16 @@ the field's `draft`. `send` runs `ask` with the instructions, the guide, that Se
 the message; `retry` asks the last message again with the sheet as it is now, in place of
 what failed; `checkKey` is `listModels` under a failed answer; `stop` aborts the request's
 signal; `clear` (New chat) and `end` (the sheet closed) abort it and empty the list, and a
-late piece of the old request changes nothing. It has no timer: `quietSince` is when
+late piece of the old request changes nothing. **The repair turn** is in `run`, the Send's own
+path: when the first answer ends whole, `repairOf` reads it against that Send's map, the sheet
+`SendWith.check()` gives now and `SendWith.words`; with a repair it asks again with the same
+`Carried`, the message and the first answer added as turns and the repair's message as the new
+one, through the same port and the same `AbortController`, and never checks the second answer.
+The answer's `repair` (`RepairState`) is `fixing` while it runs, then `replaced` (its text is now
+the second answer's), `stopped`, `cut` or `failed`, each of the last three keeping the first
+answer's text and its `state`. `createConversation(now, parts)` takes the build's
+`PROPOSAL_PARTS`. `conversation.test.ts` holds it against the fake port, which answers a list of
+fixtures in turn (`fakeRequest([...])`). It has no timer: `quietSince` is when
 something last arrived, for the tab's 30-second hint (`QUIET_MS`, `answerWords.ts`).
 
 **The chat** (`Chat.tsx`). The header (New chat, the key button), the list (the empty state
@@ -245,7 +257,7 @@ words, 32 characters). `Chat.tsx`'s `ChipView` draws it: a button that calls `sh
 **Sent with this** (`SentWithView`) opens the sent listing in a `<pre>`, with its heading and
 last line; an empty sheet's is a plain line.
 
-**Proposals** (section 8, Proposals; section 14, 0.9.0; the second slice's first issue, #317).
+**Proposals** (section 8, Proposals; section 14, 0.9.0; the second slice's first two issues, #317 and #318).
 **Two build-time switches,** `__PROPOSAL_ELEMENTS__` and `__PROPOSAL_CHANGES__`
 (`featureSwitches.ts`, `EXCALIMATHPAD_PROPOSAL_ELEMENTS` and `…_CHANGES`): off in a release build,
 on in dev and the tests. `PROPOSAL_PARTS` (`proposal.ts`) is the build's pair; with a part off its
@@ -254,8 +266,8 @@ mark isn't read, so with both off a build is the first slice exactly. **The read
 and lines), the `changes` (label, anchor, line, the line as sent, the new lines), every marked
 block that is neither with why (`refused`: `emptyElement`, `unknownLabel`, `textLabel`,
 `elementLabel`, `emptyChange`, `sameLine`), and the text `before` the first proposed block and
-`after` it with every proposed block taken out. A mark counts only on the line just before a
-fence (`fencedBlocks`, `markOf`); it is read as the prototype's runs wrote it, in either case and
+`after` it with every proposed block taken out. A mark counts only on the line before a
+fence, past blank lines (`fencedBlocks`, `markOf`; #318); it is read as the prototype's runs wrote it, in either case and
 in bold. **The check** (`check.ts`): `checkProposal(sheet, proposal)`, pure, runs `evaluateSheet` on
 copies of the sheet's blocks: the elements after the sheet, as its last blocks; each change alone,
 where `fitLine(lines, at, sent)` finds its line (the sent number with the sent text, else the one
@@ -274,6 +286,15 @@ once it ends with a proposal, the card stands where the first block stood; a sto
 answer keeps its blocks as suggested lines. `proposal.test.ts` and `check.test.ts` hold the
 reader and the check, `ProposalCard.test.tsx` the card in the chat, and `adapters.test.ts` the
 ten fixtures (`fixtures/*/proposal-*.http`, written from the prototype's runs, both adapters).
+**The repair turn** (#318; section 8, The check; section 12a). `repairOf(answer, map, sheet,
+words, parts)` (`repair.ts`), pure: `null` when the answer holds no proposal (a part off reads no
+mark) or every proposed line is clean (`needsRepair`: `lineFails` or a warning, on the proposed
+lines only, never a line below a change), else `{ lines, message }`, the message `REPAIR_MESSAGE`
+(the spec's, which `repair.test.ts` reads from it) and each proposed block under its mark with the
+listing's rows (`listedLine`, `listing.ts`). The conversation makes the request (below); the chat
+draws `repair` under the answer: "Fixing 3 lines…" (`assistant.proposal.fixing`) with the quiet
+hint while it runs, a failure's lines from `failureLines` with no button, or "The answer was cut
+short.". `ProposalCard.test.tsx` holds it in the chat.
 
 **What goes with every Send.** `instructions.ts` holds the instructions, the spec's text word
 for word, which `instructions.test.ts` reads from the spec. The Math guide goes as a **second
@@ -293,7 +314,8 @@ slice so far, +96,395. After #312 (the switch on, `aiEnabled` off): **3,589,415*
 slice's whole growth +96,403 of its 120,000; by the same rule the budget stays 3,595,000.
 The second slice may add at most 40,000 (section 14, 0.9.0). After #317, both switches off:
 **4,235,173** bytes, +10,385 on `0.8.1`'s 4,224,788 (the reader, the check, the card and their
-words, all bundled though no mark is read).
+words, all bundled though no mark is read). After #318: **4,237,200** (+2,027: the repair turn
+and its words); the slice so far, +12,412 of its 40,000.
 
 **The assistant run** (`scripts/assistant-run.mjs`, `npm run test:assistant`, section 12a,
 Checked on every pull request; #312). Four passes, each home with the built-in (Anthropic)
