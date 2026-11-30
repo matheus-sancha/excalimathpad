@@ -2813,6 +2813,8 @@ blocks stay suggested lines, and the instructions don't teach it.
   lines take the place of the named line. Several lines all go in that line's place, in
   order, and the lines below move down. The label is one from that Send's listing; the model
   never writes the old line again.
+- **Blank lines between a mark and its code block don't count:** the mark is the line before
+  the block that isn't blank. A line of text between them leaves the block suggested lines.
 - **A code block with neither mark** stays suggested lines: source with Copy, "not run by
   the app".
 - **Not a change, so its block stays suggested lines:** a label that isn't in that Send's
@@ -6387,7 +6389,7 @@ runs chose the marked text, the drafting rules and the one repair turn.
 - **Reading an answer is one pure function** in `src/assistant/`: from the answer's text and
   that Send's map to its prose, its suggested lines, its proposed elements and its changes,
   with every block that isn't a proposal's said why. It reads a mark only on the line
-  before a code block. Unit tests hold every "not a change" case of section 8.
+  before a code block, past blank lines. Unit tests hold every "not a change" case of section 8.
 - **The check is one pure function** from the sheet's blocks and a proposal to each proposed
   line's result, error and warnings, the names assigned again, the assumed inputs, and for
   each change its fit, its results below and its lines broken. It calls `evaluateSheet` on
@@ -7263,6 +7265,12 @@ The table of the tickets this spec came from, and the sections each fed, is in [
 Each section above ends with its own tickets.
 
 ## Changes since agreed
+
+- 2026-11-30, [section 8](#math-assistant), Proposals, What the model writes (Matheus, on #318):
+  **a mark counts past blank lines.** The rule agreed on 2026-11-22 read a mark only on the line
+  just before a code block. Five of Haiku's seven drafted sheets in the prototype, and one of the
+  floor model's, wrote a blank line between `Title:` and its block, so every block of those
+  answers would have stayed suggested lines. A line of text between still breaks the mark.
 
 - 2026-11-29, [section 16](#the-test-period), `0.7.0`'s row (Matheus, on #314): **`0.7.0` is
   released on 2026-11-29, the day `0.6.0` was,** not by Sunday 2026-12-06. All nine of its issues

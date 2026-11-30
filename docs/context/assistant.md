@@ -161,7 +161,7 @@ empty sheet. `sendRequest` and `modelsRequest` build a request; the key goes onl
   the listing as three text blocks; `MAX_TOKENS` is 32,000, which `adapters.test.ts` holds
 at least three times the 9,001 output tokens of the longest drafted sheet a Claude model wrote
 (`messages/proposal-long.http`, #318; its blocks have a blank line after their `Title:`, as that
-run wrote them, so the reader leaves them suggested lines). The model list is
+run wrote them, which the reader allows). The model list is
   `GET <base>/v1/models`, with the same two headers.
 - Either way the body's start, up to the end of the guide, is the same bytes on every Send.
 
@@ -266,8 +266,8 @@ mark isn't read, so with both off a build is the first slice exactly. **The read
 and lines), the `changes` (label, anchor, line, the line as sent, the new lines), every marked
 block that is neither with why (`refused`: `emptyElement`, `unknownLabel`, `textLabel`,
 `elementLabel`, `emptyChange`, `sameLine`), and the text `before` the first proposed block and
-`after` it with every proposed block taken out. A mark counts only on the line just before a
-fence (`fencedBlocks`, `markOf`); it is read as the prototype's runs wrote it, in either case and
+`after` it with every proposed block taken out. A mark counts only on the line before a
+fence, past blank lines (`fencedBlocks`, `markOf`; #318); it is read as the prototype's runs wrote it, in either case and
 in bold. **The check** (`check.ts`): `checkProposal(sheet, proposal)`, pure, runs `evaluateSheet` on
 copies of the sheet's blocks: the elements after the sheet, as its last blocks; each change alone,
 where `fitLine(lines, at, sent)` finds its line (the sent number with the sent text, else the one

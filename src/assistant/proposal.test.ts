@@ -37,11 +37,15 @@ describe('a proposed math element (Title: on the line before a code block)', () 
     expect(isProposal(proposal)).toBe(false)
   })
 
-  it('reads the mark only on the line just before the fence', () => {
-    // A blank line between: the block stays suggested lines.
-    expect(read(['Title: Head loss', '', fence('x = 1')].join('\n')).elements).toEqual([])
-    // Further up the paragraph: the same.
+  it('reads the mark on the line before the fence, past blank lines, and nowhere else', () => {
+    // Blank lines between, as Haiku wrote them: still the block's mark, and taken out with it.
+    const spaced = read(['Here it is.', '', 'Title: Head loss', '', '', fence('x = 1'), '', 'Done.'].join('\n'))
+    expect(spaced.elements).toEqual([{ title: 'Head loss', lines: ['x = 1'] }])
+    expect([spaced.before, spaced.after]).toEqual(['Here it is.', 'Done.'])
+    expect(read(['Change [E1:2]:', '', fence('v = Q / A_p')].join('\n')).changes).toHaveLength(1)
+    // A line of text between: the block stays suggested lines.
     expect(read(['Title: Head loss', 'the lines:', fence('x = 1')].join('\n')).elements).toEqual([])
+    expect(read(['Title: Head loss', '', 'the lines:', '', fence('x = 1')].join('\n')).elements).toEqual([])
   })
 
   it('reads the marks as the prototype’s runs wrote them: either case, bold, tildes, an unclosed block', () => {

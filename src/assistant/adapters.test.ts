@@ -6,7 +6,7 @@ import type { AssistantRequest } from './ports.ts'
 import { PROVIDERS } from './providers.ts'
 import { readEvents } from './stream.ts'
 import type { ListingMap, MapEntry } from './listing.ts'
-import { fencedBlocks, readProposal } from './proposal.ts'
+import { readProposal } from './proposal.ts'
 
 /** The adapters, the stream reader and the error reader (docs/spec-v1.md section 14, 0.7.0; section 13, Math assistant). */
 
@@ -330,11 +330,18 @@ describe('each adapter on every fixture', () => {
     for (const size of sizes) {
       const { outcome } = await run(anthropic, path, size)
       expect(outcome.kind).toBe('answer')
-      // Seven code blocks, 43 lines, whole. The run wrote a blank line between each `Title:` and
-      // its fence, so the reader leaves them suggested lines: this fixture holds the length only.
-      const blocks = fencedBlocks(outcome.kind === 'answer' ? outcome.text : '', { elements: true, changes: true })
-      expect(blocks).toHaveLength(7)
-      expect(blocks.reduce((sum, { lines }) => sum + lines.length, 0)).toBe(43)
+      // Seven elements, 43 lines, whole; the run wrote a blank line after each `Title:`.
+      const proposal = readProposal(outcome.kind === 'answer' ? outcome.text : '', null, { elements: true, changes: true })
+      expect(proposal.elements.map(({ title }) => title)).toEqual([
+        'Inputs',
+        'Friction and system curve',
+        'Design flow',
+        'Velocity check',
+        'Pump curve and operating point',
+        'Head table',
+        'Curves plot',
+      ])
+      expect(proposal.elements.reduce((sum, { lines }) => sum + lines.length, 0)).toBe(43)
     }
   })
 
