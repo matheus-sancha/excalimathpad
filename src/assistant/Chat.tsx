@@ -3,6 +3,7 @@ import { useWords } from '../text/words.ts'
 import type { Answer, Conversation, SendWith, SentWith } from './conversation.ts'
 import { failureLines, QUIET_MS } from './answerWords.ts'
 import { AnswerText } from './AnswerText.tsx'
+import type { AppliedChange } from './check.ts'
 import { ProposalCard } from './ProposalCard.tsx'
 import { fencedBlocks, isProposal, newElementsOf, PROPOSAL_PARTS, readProposal } from './proposal.ts'
 import { chipOf, type Chip } from './chips.ts'
@@ -309,6 +310,9 @@ function AnswerView({ answer, sent, now, onJump, setup, last, busy, onRetry, onC
           sheet={sheet}
           // Insert waits while the answer is being repaired: the second answer may replace it.
           onInserted={fixing ? undefined : (ids) => conversation.setInserted(answer.id, ids)}
+          // Apply waits as Insert does.
+          onApplied={fixing ? undefined : (applied) => conversation.setApplied(answer.id, applied)}
+          onJump={onJump}
           reference={(label) => <ChipView label={label} chip={chipOf(sent?.map ?? null, label, now, words)} onJump={onJump} />}
         />
       )}
@@ -360,6 +364,8 @@ function AnswerBody({
   now,
   sheet,
   onInserted,
+  onApplied,
+  onJump,
   reference,
 }: {
   answer: Answer
@@ -369,6 +375,10 @@ function AnswerBody({
   sheet: AssistantSheet
   /** Insert wrote these anchors; absent, Insert is dimmed. */
   onInserted?: (anchorIds: readonly string[]) => void
+  /** Apply wrote line changes: where each landed, by the change's index; absent, Apply is dimmed. */
+  onApplied?: (applied: readonly (AppliedChange | null)[]) => void
+  /** Show on sheet under an applied change: the chip's jump. */
+  onJump: (to: JumpTarget) => void
   reference: (label: string) => ReactNode
 }) {
   const map = sent?.map ?? null
@@ -393,6 +403,16 @@ function AnswerBody({
         live={live}
         onInsert={onInserted && (() => void sheet.insert(newElementsOf(proposal.elements)).then((ids) => ids.length > 0 && onInserted(ids)))}
         onShow={sheet.show}
+        applied={answer.applied}
+        onApply={
+          onApplied &&
+          ((indexes) => {
+            const written = sheet.apply(indexes.map((index) => proposal.changes[index]))
+            const applied = proposal.changes.map((_, index) => written[indexes.indexOf(index)] ?? null)
+            if (applied.some((record) => record !== null)) onApplied(applied)
+          })
+        }
+        onJump={(id, line) => onJump({ id, line })}
       />
       {proposal.after && <AnswerText text={proposal.after} arriving={false} reference={reference} />}
     </>

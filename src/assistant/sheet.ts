@@ -4,7 +4,8 @@ import { hostOf } from './address.ts'
 import { readingOrder } from '../overlay/readingOrder.ts'
 import { listSheet, type Listing, type ListingInput, type SceneNow } from './listing.ts'
 import { PROVIDERS } from './providers.ts'
-import type { CheckSheet } from './check.ts'
+import type { AppliedChange, CheckSheet } from './check.ts'
+import type { ProposedChange } from './proposal.ts'
 import type { Setup } from './setup.ts'
 
 /**
@@ -33,6 +34,13 @@ export interface AssistantSheet {
    * ids, or none where nothing may be written (View mode).
    */
   insert: (elements: readonly NewElement[]) => Promise<string[]>
+  /**
+   * A proposal's Apply or Apply all (section 8, Proposals, Apply): leaves the open line, then
+   * writes every one of `changes` that fits after it, in one undo step (`applyChanges`). Gives
+   * where each landed, by index, `null` for one that didn't fit; all `null` where nothing may be
+   * written (View mode).
+   */
+  apply: (changes: readonly ProposedChange[]) => (AppliedChange | null)[]
   /** Show on sheet: scrolls to these anchors and selects them. Nothing opens. */
   show: (anchorIds: readonly string[]) => void
 }

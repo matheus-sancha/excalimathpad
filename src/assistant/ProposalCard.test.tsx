@@ -5,20 +5,22 @@ import { en } from '../text/en.ts'
 import { ptBR } from '../text/ptBR.ts'
 import { showLanguage } from '../text/words.ts'
 import { AssistantTab } from './AssistantTab.tsx'
+import { applyChanges } from './check.ts'
 import { createConversation } from './conversation.ts'
 import { fakeRequest, type Sent } from './fixtures/load.ts'
 import { newElementsOf } from './proposal.ts'
 import type { ListingMap, MapEntry } from './listing.ts'
 import { sessionSetupStore, type AssistantRequest } from './ports.ts'
 import { setupText } from './setup.ts'
-import type { AssistantSheet, SheetNow } from './sheet.ts'
+import type { AssistantSheet, JumpTarget, SheetNow } from './sheet.ts'
+import type { ProposedChange } from './proposal.ts'
 import type { NewElement } from '../canvas/insertElements.ts'
 
 /**
  * A proposal's card in the chat (docs/spec-v1.md section 8, Proposals, While it arrives and The
  * card; section 14, 0.9.0), against the fake port and a fake sheet: the answer folds into one
- * card when it ends, its rows show the engine's results, the buttons are there and dimmed, a
- * stopped answer has no card, and the card follows the sheet.
+ * card when it ends, its rows show the engine's results, a stopped answer has no card, the card
+ * follows the sheet, and Insert and Apply write through the sheet and are read back from it.
  */
 const w = en.assistant
 const p = w.proposal
@@ -55,6 +57,8 @@ function changingSheet() {
   }
   const inserts: NewElement[][] = []
   const shown: (readonly string[])[] = []
+  const applies: ProposedChange[][] = []
+  const jumps: JumpTarget[] = []
   const sheet: AssistantSheet = {
     now: () => now,
     subscribe: (listener) => {
@@ -62,7 +66,7 @@ function changingSheet() {
       return () => listeners.delete(listener)
     },
     leaveLine: () => {},
-    jump: () => {},
+    jump: (to) => jumps.push(to),
     // As App's: the new anchors are on the sheet, and their ids come back.
     insert: (elements) => {
       inserts.push([...elements])
@@ -72,6 +76,14 @@ function changingSheet() {
       return Promise.resolve(ids)
     },
     show: (ids) => shown.push(ids),
+    // As App's: the changes that fit are written to the one element, and where each landed comes back.
+    apply: (changes) => {
+      applies.push([...changes])
+      const { writes, applied } = applyChanges([{ id: 'inputs', source: inputs.join('\n') }], changes)
+      if (writes.length > 0) inputs = writes[0].source.split('\n')
+      tell()
+      return applied
+    },
   }
   const change = (next: readonly string[]) =>
     act(() => {
@@ -84,7 +96,7 @@ function changingSheet() {
       more = more.filter((id) => !ids.includes(id))
       tell()
     })
-  return { sheet, change, remove, inserts, shown }
+  return { sheet, change, remove, inserts, shown, applies, jumps, inputs: () => inputs }
 }
 
 function draw(request: AssistantRequest) {
@@ -155,10 +167,11 @@ describe('a proposal’s card (section 8, The card)', () => {
     expect(element).toHaveTextContent('= false')
   })
 
-  it('draws Apply dimmed until its issue, and no button takes the keyboard', async () => {
+  it('draws Apply, Apply all and Insert ready, and no button takes the keyboard', async () => {
     draw(fakeRequest('messages/proposal-both.http').request)
     await ask()
-    for (const name of [p.applyAll(1, 0), p.apply(false)]) expect(within(card()).getByRole('button', { name })).toBeDisabled()
+    await settled()
+    for (const name of [p.applyAll(1, 0), p.apply(false)]) expect(within(card()).getByRole('button', { name })).toBeEnabled()
     for (const button of within(card()).getAllByRole('button')) expect(button).toHaveAttribute('tabindex', '-1')
     expect(within(card()).getByRole('button', { name: p.insertAll(0) })).toBeEnabled()
   })
@@ -319,5 +332,85 @@ describe('Insert, and the card later (section 8, Insert and The card later)', ()
     fireEvent.click(screen.getByRole('button', { name: w.stop }))
     await settled()
     expect(within(card()).getByRole('button', { name: p.insertAll(7) })).toBeEnabled()
+  })
+})
+
+describe('Apply, and the card later (section 8, Apply and The card later)', () => {
+  const VELOCITY = ['v = Q_d / (pi D^2 / 4) in m/s', 'fast = v > 3.5 m/s', 'u = Q_d > 27 L/s ? 1 m : 1 s', 'len = u + 1 m']
+
+  it('writes the one change, then reads Applied with Show on sheet, the chip’s jump to its first line', async () => {
+    const { applies, jumps, inputs } = draw(fakeRequest('messages/proposal-change.http').request)
+    await ask()
+    await settled()
+    fireEvent.click(within(card()).getByRole('button', { name: p.apply(false) }))
+    expect(applies).toHaveLength(1)
+    expect(applies[0].map(({ label, lines }) => [label, lines])).toEqual([['E1:4', ['Q_d = 25 L/s # design flow']]])
+    expect(inputs()[3]).toBe('Q_d = 25 L/s # design flow')
+    const row = within(card()).getByTestId('proposal-change')
+    await waitFor(() => expect(row.dataset.state).toBe('applied'))
+    expect(within(row).getByTestId('proposal-applied')).toHaveTextContent(p.applied)
+    expect(within(card()).queryByRole('button', { name: p.apply(false) })).toBeNull()
+    expect(within(card()).queryByRole('button', { name: p.applyAll(1, 0) })).toBeNull()
+    fireEvent.click(within(row).getByRole('button', { name: p.showOnSheet }))
+    expect(jumps).toEqual([{ id: 'inputs', line: 3 }])
+  })
+
+  it('offers Apply again once an undo brought the old line back', async () => {
+    const { change } = draw(fakeRequest('messages/proposal-change.http').request)
+    await ask()
+    await settled()
+    fireEvent.click(within(card()).getByRole('button', { name: p.apply(false) }))
+    await waitFor(() => expect(within(card()).getByTestId('proposal-change').dataset.state).toBe('applied'))
+    change(INPUTS)
+    await waitFor(() => expect(within(card()).getByTestId('proposal-change').dataset.state).toBe('fits'))
+    expect(within(card()).getByRole('button', { name: p.apply(false) })).toBeEnabled()
+  })
+
+  it('Apply all writes every change that fits, through one call', async () => {
+    const { applies } = draw(fakeRequest('messages/proposal-change.http').request)
+    await ask()
+    await settled()
+    fireEvent.click(within(card()).getByRole('button', { name: p.applyAll(1, 0) }))
+    expect(applies).toEqual([[expect.objectContaining({ label: 'E1:4' })]])
+    await waitFor(() => expect(within(card()).getByTestId('proposal-change').dataset.state).toBe('applied'))
+  })
+
+  it('says how many results below the change alone changes, and opens to each before and after; a break reads in amber', async () => {
+    const { change } = draw(fakeRequest('messages/proposal-change.http').request)
+    await ask()
+    await settled()
+    change([...INPUTS, ...VELOCITY])
+    const toggle = await within(card()).findByRole('button', { name: p.breaksBelow(1) })
+    expect(toggle).toHaveClass('is-broken')
+    fireEvent.click(toggle)
+    const below = within(card()).getByTestId('proposal-below')
+    expect(below).toHaveTextContent(en.panel.line('Inputs', 5))
+    expect(below).toHaveTextContent('v = Q_d / (pi D^2 / 4) in m/s')
+    expect(below).toHaveTextContent('- = 3.65 m / s')
+    expect(below).toHaveTextContent('+ = 3.042 m / s')
+    // Without the line that breaks, it counts the results that change.
+    change([...INPUTS, ...VELOCITY.slice(0, 3)])
+    expect(await within(card()).findByRole('button', { name: p.changesBelow(3) })).not.toHaveClass('is-broken')
+  })
+
+  it('a change that no longer fits keeps its lines with Copy-able source and has no Apply', async () => {
+    const { change } = draw(fakeRequest('messages/proposal-change.http').request)
+    await ask()
+    await settled()
+    change(['# Inputs', 'D = 102.3 mm', 'v_max = 3 m/s', 'Q_d = 28 L/s # design flow'])
+    await waitFor(() => expect(within(card()).getByTestId('proposal-change').dataset.state).toBe('notFit'))
+    expect(within(card()).queryByRole('button', { name: /^Apply/ })).toBeNull()
+    expect(within(card()).getByTestId('proposal-change')).toHaveTextContent('Q_d = 25 L/s # design flow')
+  })
+
+  it('is worded in Português when the app shows it', async () => {
+    showLanguage('pt-BR')
+    draw(fakeRequest('messages/proposal-change.http').request)
+    fireEvent.change(screen.getByRole('textbox', { name: ptBR.assistant.placeholder }), { target: { value: 'Use 25 L/s' } })
+    fireEvent.keyDown(screen.getByRole('textbox', { name: ptBR.assistant.placeholder }), { key: 'Enter' })
+    await ended()
+    await waitFor(() => expect(screen.getByRole('button', { name: ptBR.assistant.send })).toBeInTheDocument())
+    fireEvent.click(within(card()).getByRole('button', { name: ptBR.assistant.proposal.apply(false) }))
+    await waitFor(() => expect(within(card()).getByTestId('proposal-applied')).toHaveTextContent(ptBR.assistant.proposal.applied))
   })
 })

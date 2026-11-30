@@ -308,7 +308,7 @@ line is in the reach: `target` on the line renamed, `before` below it down
 to the next line that assigns the name, `after` from it down to the line
 before that one. A line that didn't parse reads as the names its text
 assigns and nothing else. "Changes a result" is `evaluateSheet` twice,
-compared by `resultComparer` (a message by its code and arguments, the two names made one). `rename.test.ts` holds it: a test for each
+compared by `sameResult` (`sameResult.ts`, a message by its code and arguments, the two names made one; a proposal's line change calls it with none, [assistant](assistant.md)). `rename.test.ts` holds it: a test for each
 use, each thing left alone, each refusal and each "changes a result", and
 every name of the Math guide's examples (read by
 `src/test/guideExamples.ts`, which `math-guide.test.ts` shares) and of both

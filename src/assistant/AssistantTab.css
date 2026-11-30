@@ -430,7 +430,7 @@
   min-width: 0;
 }
 
-/* "Inserted" and Show on sheet, in Insert's place (section 8, The card later). */
+/* "Inserted" and Show on sheet, in Insert's place; "Applied", in Apply's (section 8, The card later). */
 .assistant-proposal__done {
   display: flex;
   align-items: center;
@@ -472,6 +472,28 @@
   font: inherit;
   text-align: start;
   cursor: pointer;
+}
+
+/* "Changes 2 results below": opens to those lines; "Breaks 2 lines below" in amber. */
+.assistant-proposal__below {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.assistant-proposal__below > .assistant-proposal__toggle {
+  justify-content: flex-start;
+  color: var(--color-gray-70, #555);
+  text-decoration: underline dotted;
+}
+
+.assistant-proposal__below > .assistant-proposal__toggle.is-broken {
+  color: var(--color-warning-text, #8a5a00);
+}
+
+.assistant-proposal__below .assistant-proposal__line + .assistant-proposal__line {
+  margin-top: 4px;
 }
 
 .assistant-proposal__errors {

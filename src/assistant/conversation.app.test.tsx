@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import App from '../App.tsx'
 import { createMathAnchorElements } from '../canvas/mathAnchor.ts'
+import { undoControls } from '../test/excalidraw.ts'
 import { fakeFileAccess, fakeRecovery } from '../test/files.ts'
 import { en } from '../text/en.ts'
 import { fakeRequest, type Sent } from './fixtures/load.ts'
@@ -251,5 +252,69 @@ describe('a chip in the real app', () => {
     fireEvent.keyDown(document.querySelector('.excalidraw')!, { key: 'Delete' })
     await waitFor(() => expect(mathElements()).toHaveLength(0))
     await waitFor(() => expect(answers()[0].querySelector('[data-chip="E1:2"]')?.tagName).toBe('S'))
+  })
+})
+
+describe('Apply in the real app (section 8, Apply; section 6, Apply)', () => {
+  const apply = () =>
+    fireEvent.click(within(screen.getByTestId('assistant-proposal')).getByRole('button', { name: w.proposal.apply(false) }))
+  const row = () => screen.getByTestId('proposal-change')
+
+  /** The app answering one change to `label`'s line first, then the plain answer to every later Send. */
+  async function proposing(label: string, lines: string) {
+    const proposal = slow(['Here is the fix.', '', `Change [${label}]:`, '```', lines, '```', ''].join('\n'))
+    const later = fakeRequest('messages/answer.http')
+    let calls = 0
+    await start((address, init) => (++calls === 1 ? proposal.request(address, init) : later.request(address, init)))
+    await openTab()
+    await send('Fix it')
+    await waitFor(() => expect(answers()[0]?.dataset.state).toBe('arriving'))
+    proposal.finish()
+    await waitFor(() => expect(answers()[0]?.dataset.state).toBe('answer'))
+    return later
+  }
+
+  /** Opens the line edit as a user does (select all, Enter: the last line; ↑ for the first) and types `more` after its text. */
+  async function editLine(more: string, first = false) {
+    const excalidraw = document.querySelector<HTMLElement>('.excalidraw')!
+    fireEvent.keyDown(excalidraw, { key: 'a', code: 'KeyA', ctrlKey: true })
+    await waitFor(() => expect(document.querySelector('[data-math-selection]')).not.toBeNull())
+    fireEvent.keyDown(excalidraw, { key: 'Enter', code: 'Enter' })
+    await waitFor(() => expect(lineField()).not.toBeNull())
+    if (first) {
+      fireEvent.keyDown(lineField()!, { key: 'ArrowUp', code: 'ArrowUp' })
+      await waitFor(() => expect(lineField()?.value).toBe('a = 2'))
+    }
+    const before = lineField()!.value
+    fireEvent.input(lineField()!, { target: { value: `${before}${more}` } })
+    return before
+  }
+
+  it('leaves the open line first, as its own step, then writes the change as one step that one Ctrl+Z takes back', async () => {
+    const later = await proposing('E1:1', 'a = 5\nc = a * 2')
+    const edited = await editLine(' # checked')
+    expect(edited).toBe('b = a + 1')
+    apply()
+    await waitFor(() => expect(lineField()).toBeNull())
+    await waitFor(() => expect(row().dataset.state).toBe('applied'))
+    expect(row()).toHaveTextContent(w.proposal.applied)
+
+    // One Ctrl+Z takes the change back: the old line is there, and Apply is offered again.
+    undoControls(document).undo()
+    await waitFor(() => expect(row().dataset.state).toBe('fits'))
+    await send('And now?')
+    await waitFor(() => expect(answers()[1]?.dataset.state).toBe('answer'))
+    // The line left first is still written: it was its own step, before the change's.
+    expect(listingOf(later.sent[0])).toContain('  1 | a = 2\n')
+    expect(listingOf(later.sent[0])).toContain('  2 | b = a + 1 # checked\n')
+  })
+
+  it('follows the open line as it is typed: a change to that line no longer fits, and has no Apply', async () => {
+    await proposing('E1:1', 'a = 5')
+    expect(row().dataset.state).toBe('fits')
+    await editLine(' # checked', true)
+    await waitFor(() => expect(row().dataset.state).toBe('notFit'))
+    expect(row()).toHaveTextContent(w.proposal.notFit)
+    expect(within(row()).queryByRole('button', { name: /^Apply/ })).toBeNull()
   })
 })

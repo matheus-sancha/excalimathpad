@@ -10,10 +10,10 @@ import {
   splitLines,
   type ParsedLine,
   type SheetBlock,
-  type SheetLine,
 } from './evaluate.ts'
 import { lineFormats, storeFormats } from './lineForm.ts'
 import type { EngineMessage } from './messages.ts'
+import { sameResult } from './sameResult.ts'
 
 /**
  * A rename (docs/spec-v1.md section 4, Renaming a name; section 14, 0.5.0):
@@ -126,7 +126,7 @@ export function planRename(
   // "Changes a result" is the engine run twice (section 14): on the sheet as it is and renamed.
   const before = evaluateSheet(blocks, settings)
   const after = evaluateSheet(applyRename(blocks, lines), settings)
-  const same = resultComparer(target.name, newName)
+  const same = sameResult([target.name, newName])
   const changes = sheet.flatMap(({ id, line }) => {
     const a = before.get(id)?.[line]
     const b = after.get(id)?.[line]
@@ -217,7 +217,7 @@ export function planOffer(
   if (!check) return { lines, refusal: null, warning: null, changes: [] }
   const before = evaluateSheet(asBefore, settings)
   const after = evaluateSheet(applyRename(asBefore, all), settings)
-  const same = resultComparer(from, to)
+  const same = sameResult([from, to])
   const changes = readSheet(asBefore).flatMap(({ id: at, line: index }) => {
     const a = before.get(at)?.[index]
     const b = after.get(at)?.[index]
@@ -361,10 +361,6 @@ function places(text: string, name: string): NameSpan[] {
   return found
 }
 
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
-
 /** A text with each span replaced, the rest kept. */
 function replaceSpans(text: string, spans: readonly NameSpan[], by: string): string {
   let written = ''
@@ -493,42 +489,4 @@ function refusalOf(sheet: readonly Row[], name: string, newName: string): Rename
     return { kind: 'taken', message: { code: 'renameTaken', name: newName } }
   }
   return null
-}
-
-/**
- * Whether two runs of one line show the same (section 14, 0.5.0): the same
- * kind of result, and the same shown value, error or list; for a table or a
- * plot, the same cells or points. An error that names the renamed name is the
- * same error under either name, wherever in the line a syntax error stands.
- */
-function resultComparer(name: string, newName: string): (a: SheetLine, b: SheetLine) => boolean {
-  // Written with no lookbehind, which Obsidian's lint keeps out of the plugin's code (section 12a).
-  const either = new RegExp(`(^|[^\\w$])(?:${escapeRegExp(name)}|${escapeRegExp(newName)})(?![\\w$])`, 'g')
-  // A message compares by its code and arguments, the names in them made one.
-  // A syntax error counts its characters, which a longer name moves: math.js's `(char 12)`.
-  const worded = (message: EngineMessage | null) =>
-    message === null ? null : JSON.stringify(message).replace(either, '$1\u0000').replace(/ \(char \d+\)/g, '')
-  const shown = ({ result, table, plot }: SheetLine) =>
-    JSON.stringify({
-      result:
-        result.kind === 'error'
-          ? { kind: result.kind, message: worded(result.message) }
-          : result.kind === 'list'
-            ? { ...result, failed: worded(result.failed) }
-            : result,
-      table: table && {
-        units: table.columns.map((column) => column.unit),
-        rows: table.rows.map((row) => row.map((cell) => (cell.ok ? cell.text : { failed: worded(cell.message) }))),
-      },
-      plot: plot && {
-        x: [plot.x.values, plot.x.unit, plot.x.domain],
-        y: [plot.series.map((series) => series.values), plot.y.unit, plot.y.domain],
-        marks: plot.marks.map((mark) => mark.x),
-        failed: plot.failed.map((point) => [point.x, worded(point.message)]),
-        dots: plot.dots.map((dot) => [dot.x, dot.y, dot.label]),
-        circles: plot.circles.map((circle) => [circle.cx, circle.cy, circle.rx, circle.ry]),
-        equal: plot.equal,
-      },
-    })
-  return (a, b) => shown(a) === shown(b)
 }

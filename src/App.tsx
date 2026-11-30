@@ -62,6 +62,7 @@ import { printRowNodes, printViews } from './overlay/printRows.ts'
 import type { PageSetting } from './print/pages.ts'
 import { printSheet, type SheetToPrint } from './print/printSheet.ts'
 import { AssistantTab } from './assistant/AssistantTab.tsx'
+import { applyChanges } from './assistant/check.ts'
 import { createConversation } from './assistant/conversation.ts'
 import type { AssistantPorts } from './assistant/ports.ts'
 import { sheetNow, type AssistantSheet, type SheetNow } from './assistant/sheet.ts'
@@ -439,6 +440,16 @@ function Sheet({
         const ids = insertMathElements(api, elements, canvas.root)
         if (!canvas.panelDocks()) canvas.showSheetPanel({ open: false, tab: canvas.sheetPanel().tab })
         return ids
+      },
+      // Apply and Apply all (section 8, Apply; section 6): the open line is left first, as its own
+      // step, and each change's fit is judged after it, from the scene as committed. One write.
+      apply: (changes) => {
+        line.current?.leaveLine()
+        if (inViewMode(api)) return changes.map(() => null)
+        const { writes, applied } = applyChanges(api.getSceneElements().filter(isMathAnchor).map(toMathAnchor), changes)
+        const written = new Set(writeAnchorSources(api, writes))
+        canvas.focusCanvas()
+        return applied.map((record) => (record && written.has(record.anchorId) ? record : null))
       },
       show: (ids) => {
         showAnchors(api, ids)
