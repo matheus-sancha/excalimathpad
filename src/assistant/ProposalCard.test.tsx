@@ -72,6 +72,8 @@ function draw(request: AssistantRequest) {
 const field = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: w.placeholder })
 const answer = () => screen.getAllByTestId('assistant-answer').at(-1)!
 const ended = () => waitFor(() => expect(answer().dataset.state).not.toMatch(/waiting|arriving/))
+/** The Send is over: its answer ended, and a repair turn, if one was made, too. */
+const settled = () => waitFor(() => expect(screen.getByRole('button', { name: w.send })).toBeInTheDocument())
 const card = () => screen.getByTestId('assistant-proposal')
 
 async function ask() {
@@ -138,8 +140,10 @@ describe('a proposal’s card (section 8, The card)', () => {
   })
 
   it('counts the lines the engine refused on Insert’s button and marks the element', async () => {
+    // The repair turn's answer is refused as the first was.
     draw(fakeRequest('messages/proposal-refused.http').request)
     await ask()
+    await settled()
     expect(within(card()).getByRole('button', { name: p.insertAll(7) })).toBeDisabled()
     expect(within(card()).getByLabelText(en.tools.errors(7))).toBeInTheDocument()
   })
@@ -189,5 +193,60 @@ describe('the check follows the sheet (section 14, 0.9.0)', () => {
     // An undo brings the line back, and it fits again.
     change(INPUTS)
     await waitFor(() => expect(within(card()).getByTestId('proposal-change').dataset.fits).toBe('true'))
+  })
+})
+
+describe('the repair turn, in the list (section 8, Proposals, The check; section 13)', () => {
+  /** The refused proposal first, then a repair request from `second`. */
+  function refusedThen(second: AssistantRequest) {
+    const first = fakeRequest('messages/proposal-refused.http')
+    let calls = 0
+    const request: AssistantRequest = (address, init) => (++calls === 1 ? first.request(address, init) : second(address, init))
+    return request
+  }
+
+  it('says how many lines it fixes while it runs, under the first answer’s card, and Stop keeps that card', async () => {
+    const repair = hanging('Title: Fixed')
+    draw(refusedThen(repair.request))
+    await ask()
+    await waitFor(() => expect(answer()).toHaveTextContent(p.fixing(7)))
+    expect(p.fixing(7)).toBe('Fixing 7 lines the engine refused…')
+    expect(within(card()).getByRole('button', { name: p.insertAll(7) })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: w.stop }))
+    await settled()
+    expect(repair.sent[0].signal.aborted).toBe(true)
+    expect(answer()).not.toHaveTextContent(p.fixing(7))
+    expect(answer()).not.toHaveTextContent(w.stopped)
+    expect(within(card()).getByRole('button', { name: p.insertAll(7) })).toBeInTheDocument()
+  })
+
+  it('replaces the first answer with the second, whose card is drawn', async () => {
+    draw(fakeRequest(['messages/proposal-refused.http', 'messages/proposal-repair.http']).request)
+    await ask()
+    await settled()
+    expect(screen.getAllByTestId('assistant-answer')).toHaveLength(1)
+    expect(within(card()).getByRole('button', { name: p.insertAll(0) })).toBeInTheDocument()
+    expect(answer()).toHaveTextContent('inline units and comments are not supported')
+  })
+
+  it('a failed repair keeps the first answer and its card, says so in section 13’s words, and has no Try again', async () => {
+    draw(fakeRequest(['messages/proposal-refused.http', null]).request)
+    await ask()
+    await settled()
+    expect(within(card()).getByRole('button', { name: p.insertAll(7) })).toBeInTheDocument()
+    expect(within(answer()).getByRole('alert')).toHaveTextContent(w.noAnswer(HOST))
+    expect(within(answer()).queryByRole('button', { name: w.tryAgain })).toBeNull()
+    expect(within(answer()).queryByRole('button', { name: w.checkKey })).toBeNull()
+  })
+
+  it('is worded in Português when the app shows it', async () => {
+    showLanguage('pt-BR')
+    draw(refusedThen(hanging('Title: Fixed').request))
+    const field = screen.getByRole('textbox', { name: ptBR.assistant.placeholder })
+    fireEvent.change(field, { target: { value: 'Monte uma folha' } })
+    fireEvent.keyDown(field, { key: 'Enter' })
+    await waitFor(() => expect(answer()).toHaveTextContent('Corrigindo 7 linhas que o motor recusou…'))
+    fireEvent.click(screen.getByRole('button', { name: ptBR.assistant.stop }))
+    await waitFor(() => expect(screen.getByRole('button', { name: ptBR.assistant.send })).toBeInTheDocument())
   })
 })

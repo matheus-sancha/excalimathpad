@@ -6,7 +6,7 @@ import type { AssistantRequest } from './ports.ts'
 import { PROVIDERS } from './providers.ts'
 import { readEvents } from './stream.ts'
 import type { ListingMap, MapEntry } from './listing.ts'
-import { readProposal } from './proposal.ts'
+import { fencedBlocks, readProposal } from './proposal.ts'
 
 /** The adapters, the stream reader and the error reader (docs/spec-v1.md section 14, 0.7.0; section 13, Math assistant). */
 
@@ -272,6 +272,7 @@ describe('each adapter on every fixture', () => {
         'messages/proposal-both.http',
         'messages/proposal-change.http',
         'messages/proposal-elements.http',
+        'messages/proposal-long.http',
         'messages/proposal-refused.http',
         'messages/proposal-repair.http',
         'messages/refused-key.http',
@@ -307,6 +308,33 @@ describe('each adapter on every fixture', () => {
           path,
         ).toEqual(expected)
       }
+    }
+  })
+
+  // The Anthropic adapter's max_tokens (section 14, 0.9.0): thinking counts against it, and at
+  // the prototype's 8,000 a long drafted sheet arrived with no text.
+  it('max_tokens leaves room for the thinking and a long drafted sheet', async () => {
+    const path = 'messages/proposal-long.http'
+    const used = fixture(path)
+      .body.split('\n')
+      .filter((line) => line.startsWith('data: '))
+      .map((line) => (JSON.parse(line.slice(6)) as { usage?: { output_tokens?: number } }).usage?.output_tokens ?? 0)
+      .reduce((most, tokens) => Math.max(most, tokens), 0)
+    // The run's own count, its thinking included: over the cap an answer once arrived empty at.
+    expect(used).toBe(9_001)
+    expect(used).toBeGreaterThan(8_000)
+    // At least three times what the longest drafted sheet took, so a longer sheet or more
+    // thinking still ends with its text.
+    expect(MAX_TOKENS).toBeGreaterThanOrEqual(3 * used)
+    expect(JSON.parse(sendRequest(anthropic, carried).body ?? '')).toMatchObject({ max_tokens: MAX_TOKENS })
+    for (const size of sizes) {
+      const { outcome } = await run(anthropic, path, size)
+      expect(outcome.kind).toBe('answer')
+      // Seven code blocks, 43 lines, whole. The run wrote a blank line between each `Title:` and
+      // its fence, so the reader leaves them suggested lines: this fixture holds the length only.
+      const blocks = fencedBlocks(outcome.kind === 'answer' ? outcome.text : '', { elements: true, changes: true })
+      expect(blocks).toHaveLength(7)
+      expect(blocks.reduce((sum, { lines }) => sum + lines.length, 0)).toBe(43)
     }
   })
 

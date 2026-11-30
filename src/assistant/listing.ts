@@ -165,6 +165,14 @@ export function resultRows(text: string, line: SheetLine | undefined, w: Words):
     .map((row) => row.replace(/^ {4}/, ''))
 }
 
+/**
+ * One line and the rows after it, as the listing writes them (`  3 | text`, then its result,
+ * error, warnings and solve details), for the repair turn's message (`repair.ts`).
+ */
+export function listedLine(number: number, text: string, line: SheetLine | undefined, w: Words): string[] {
+  return lineRows(number, text, line, w)
+}
+
 /** One line of an element and the rows after it: its result, error, warnings and solve details. */
 function lineRows(number: number, text: string, line: SheetLine | undefined, w: Words, tableLimit = TABLE_ROWS): string[] {
   const rows = [text.trim() === '' ? `  ${number} |` : `  ${number} | ${text}`]

@@ -1,0 +1,216 @@
+# written 2026-11-30 from the prototype's recorded runs, docs/research/assistant-sheets/runs/claude-haiku-5-5/pump-whole-1.md, its first answer whole: the longest drafted sheet a Claude model wrote, 9,001 output tokens, its thinking included. A blank line stands between each Title: and its fence, as the run wrote it.
+# At the prototype's cap of 8,000 the same request arrived with no text; the usage below is the run's.
+# Streamed in pieces of about 40 characters, in the adapter's own shape.
+HTTP 200
+content-type: text/event-stream; charset=utf-8
+
+event: message_start
+data: {"type":"message_start","message":{"model":"claude-haiku-5-5","id":"msg_written","type":"message","role":"assistant","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":18490,"output_tokens":1}}}
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Here is the sheet as six math elements. "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Paste each block into its own element, i"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"n order. The inputs marked \"check at sou"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"rce\" are my placeholders, not verified v"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"alues. The pump coefficient `k_p` is als"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"o a placeholder until you take it from y"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"our pump's curve. At 30 L/s in 102.3 mm "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"pipe the velocity check may fail, so wat"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ch that line.\n\nTitle: Inputs\n\n~~~\n# Inpu"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ts: check every value marked \"check at s"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ource\"\nrho = 998 kg/m^3 # water at 20 °C"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":": check at source\nmu_w = 1.002 cP # wate"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"r at 20 °C: check at source\nQ_d = 30 L/s"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" # design flow\nD = 102.3 mm # 4 in sched"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ule 40 inside diameter: check at source\n"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"eps_r = 0.046 mm # steel roughness: chec"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"k at source\nL_p = 85 m # pipe length\nz_h"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" = 12 m # static lift, tank surface to t"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ank surface\neta = 0.7 # pump efficiency "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"at the design point\nN_elb = 2 # 90° elbo"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ws\nK_elb = 0.9 # loss coefficient per el"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"bow: check at source\nK_gv = 0.2 # gate v"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"alve, fully open: check at source\nK_in ="}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" 0.5 # tank entrance: check at source\nK_"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"out = 1.0 # discharge into the tank: che"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ck at source\n~~~\n\nTitle: Friction and sy"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"stem curve\n\n~~~\n# Colebrook friction fac"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"tor, solved implicitly\nfcol(Re, r) = sol"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ve 1/sqrt(f) = -2 log10(r/3.7 + 2.51/(Re"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" sqrt(f))), guess f = 0.02\nrr = eps_r / "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"D\nK_tot = K_in + K_out + N_elb * K_elb +"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" K_gv\nA_p = pi D^2 / 4\nvel(Q) = Q / A_p\n"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Rey(Q) = rho * vel(Q) * D / mu_w\n# At ze"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ro flow there is no friction, so the sol"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ve is skipped\nHsys(Q) = if(Q <= 0 L/s, z"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"_h, z_h + fcol(Rey(Q), rr) * (L_p/D) * v"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"el(Q)^2 / (2 gravity) + K_tot * vel(Q)^2"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" / (2 gravity))\n~~~\n\nTitle: Design flow\n"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\n~~~\nv_d = Q_d / A_p\nRe_d = rho * v_d * "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"D / mu_w\nf_d = fcol(Re_d, rr)\nhf_d = f_d"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" * (L_p/D) * v_d^2 / (2 gravity) in m\nhm"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"_d = K_tot * v_d^2 / (2 gravity) in m\nH_"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"d = Hsys(Q_d) in m\nP_d = rho * gravity *"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" Q_d * H_d / eta in kW\n~~~\n\nTitle: Veloc"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ity check\n\n~~~\n# Limit of 3 m/s: check i"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"t against your own design standard\ncheck"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"_v = if(v_d <= 3 m/s, \"Pass\", \"Fail\") @t"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ext-green if result == \"Pass\" @text-red "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"if result == \"Fail\"\n~~~\n\nTitle: Pump cur"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ve and operating point\n\n~~~\n# Pump curve"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" H = H_0 - k_p (Q/(1 L/s))^2: replace k_"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"p with your pump's data\nH_0 = 28 m\nk_p ="}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" 0.01 m # head lost per (L/s)^2: placeho"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"lder, editable\nHpump(Q) = H_0 - k_p * (Q"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" / (1 L/s))^2\nQ_op = solve Hpump(Q) = Hs"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ys(Q), for Q = 1 L/s .. 40 L/s in L/s\nH_"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"op = Hpump(Q_op) in m\nP_op = rho * gravi"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ty * Q_op * H_op / eta in kW\n~~~\n\nTitle:"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" Head table\n\n~~~\nQ_t = 0 L/s .. 40 L/s s"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"tep 5 L/s\ntable(Q_t in L/s, Hsys(Q_t) in"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" m, Hpump(Q_t) in m)\n~~~\n\nTitle: Curves "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"plot\n\n~~~\nQ_c = 0 L/s .. 40 L/s step 1 L"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"/s\nplot(Q_c, Hsys(Q_c), Hpump(Q_c)), mar"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"k Q_op, labels direct, title \"Pump and s"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ystem curves\"\n~~~"}}
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0}
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},"usage":{"output_tokens":9001}}
+
+event: message_stop
+data: {"type":"message_stop"}
+

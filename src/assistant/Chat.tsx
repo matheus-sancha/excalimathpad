@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { useWords } from '../text/words.ts'
-import type { Answer, Conversation, SentWith } from './conversation.ts'
+import type { Answer, Conversation, SendWith, SentWith } from './conversation.ts'
 import { failureLines, QUIET_MS } from './answerWords.ts'
 import { AnswerText } from './AnswerText.tsx'
 import { ProposalCard } from './ProposalCard.tsx'
@@ -39,7 +39,8 @@ export interface ChatProps {
 const keep = (event: MouseEvent) => event.preventDefault()
 
 export function Chat({ conversation, sheet, setup, keeper, request, onKey, composer }: ChatProps) {
-  const w = useWords().assistant
+  const words = useWords()
+  const w = words.assistant
   const { entries, busy, draft } = useSyncExternalStore(conversation.subscribe, conversation.state)
   // The sheet as it is now, for "Goes with your message": made again only when it may differ.
   const now = useSyncExternalStore(sheet.subscribe, sheet.now)
@@ -60,7 +61,16 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
       ? { counts: null, listing: null, map: null }
       : { counts: listing.counts, listing: listing.text, map: listing.map }
   }
-  const withThis = (sent: SentWith) => ({ request, target: targetOf(setup), model: setup.model, guide, sent })
+  const withThis = (sent: SentWith): SendWith => ({
+    request,
+    target: targetOf(setup),
+    model: setup.model,
+    guide,
+    sent,
+    // The repair turn checks the proposal as the card does: against the sheet when the answer ends.
+    check: () => sheet.now().check,
+    words,
+  })
 
   const send = (text: string, fromButton: boolean) => {
     if (busy || !text.trim()) return
@@ -269,12 +279,23 @@ function AnswerView({ answer, sent, now, onJump, setup, last, busy, onRetry, onC
   const quiet = usePassed(arriving ? answer.quietSince + QUIET_MS : null)
   const failed = answer.state === 'failed' && answer.failure
   const online = navigator.onLine
-  const lines = failed ? failureLines(answer, setup, w, online) : []
+  const { repair } = answer
+  const fixing = repair?.kind === 'fixing'
+  const quietRepair = usePassed(fixing ? answer.quietSince + QUIET_MS : null)
+  // A repair turn that failed keeps the first answer, and says so in section 13's words, with no
+  // Try again of its own; one that was stopped says nothing more.
+  const lines = failed
+    ? failureLines(answer, setup, w, online)
+    : repair?.kind === 'failed'
+      ? failureLines({ ...answer, failure: repair.failure, check: null }, setup, w, online)
+      : repair?.kind === 'cut'
+        ? [w.cutShort]
+        : []
   // "You're offline." has Try again only: the device already said why.
   const canCheck = failed && online && answer.failure?.kind === 'nothing' && answer.check === null
   const canRetry = last && (answer.state === 'failed' || answer.state === 'cut')
   return (
-    <div className="assistant-chat__answer" data-testid="assistant-answer" data-state={answer.state}>
+    <div className="assistant-chat__answer" data-testid="assistant-answer" data-state={answer.state} data-repair={repair?.kind}>
       {answer.text && (
         <AnswerBody
           answer={answer}
@@ -287,6 +308,11 @@ function AnswerView({ answer, sent, now, onJump, setup, last, busy, onRetry, onC
       {arriving && (
         <p className="assistant-chat__status" role="status">
           {answer.state === 'waiting' && w.reading} {quiet && w.stillWaiting(host)}
+        </p>
+      )}
+      {fixing && (
+        <p className="assistant-chat__status" role="status">
+          {w.proposal.fixing(repair.lines)} {quietRepair && w.stillWaiting(host)}
         </p>
       )}
       {answer.state === 'stopped' && <p className="assistant-chat__status">{w.stopped}</p>}

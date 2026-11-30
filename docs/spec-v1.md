@@ -2846,7 +2846,9 @@ blocks stay suggested lines, and the instructions don't teach it.
   not for a line below a change that turns from a result into an error. The list says
   "Fixing 3 lines the engine refused…"; Stop cancels it and keeps the first answer. The
   second answer replaces the first in the list, so only it goes with later Sends. Its labels
-  are read against the same Send's map.
+  are read against the same Send's map. A repair that fails or is cut short keeps the first
+  answer and its card too, and says so under them in [section 13](#13-messages)'s words, with
+  no Try again of its own; a stopped one says nothing more.
 - **Errors left are said, and can be written:** the card lists each refused line with the
   engine's message and each warning.
 
@@ -2991,7 +2993,10 @@ Drafting a sheet. When the user asks for a sheet or a template, write it:
 
 The repair turn's message is fixed too: "The app ran your lines. This is how the engine
 reads them, with each line's result, error and warnings. Fix every line with an error or a
-warning, and write every block again in the same form."
+warning, and write every block again in the same form." After it, each proposed block as the
+engine read it: the line changes, then the new elements, each under the mark the model wrote
+(`Change [E1:4]:`, `Title: Head loss`), its lines numbered from 1 with the rows the listing
+writes under a line. A change that doesn't fit wasn't run, so its lines go with no rows.
 
 **The empty conversation, from the second slice,** has a fourth suggested question, "Draft
 a sheet for…", which puts those words in the field and sends nothing.
