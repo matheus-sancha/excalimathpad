@@ -1,8 +1,10 @@
-import { useEffect, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { useWords } from '../text/words.ts'
 import type { Answer, Conversation, SentWith } from './conversation.ts'
 import { failureLines, QUIET_MS } from './answerWords.ts'
 import { AnswerText } from './AnswerText.tsx'
+import { ProposalCard } from './ProposalCard.tsx'
+import { fencedBlocks, isProposal, PROPOSAL_PARTS, readProposal } from './proposal.ts'
 import { chipOf, type Chip } from './chips.ts'
 import { useHostGate } from './hostGate.tsx'
 import guide from '../../docs/math-guide.md?text'
@@ -274,9 +276,11 @@ function AnswerView({ answer, sent, now, onJump, setup, last, busy, onRetry, onC
   return (
     <div className="assistant-chat__answer" data-testid="assistant-answer" data-state={answer.state}>
       {answer.text && (
-        <AnswerText
-          text={answer.text}
+        <AnswerBody
+          answer={answer}
           arriving={arriving}
+          sent={sent}
+          now={now}
           reference={(label) => <ChipView label={label} chip={chipOf(sent?.map ?? null, label, now, words)} onJump={onJump} />}
         />
       )}
@@ -307,6 +311,44 @@ function AnswerView({ answer, sent, now, onJump, setup, last, busy, onRetry, onC
         </div>
       )}
     </div>
+  )
+}
+
+/**
+ * An answer's text (section 8, Proposals, While it arrives): as it is written, its marked blocks
+ * are plain source under their mark; once it has ended and holds a proposal, the blocks fold into
+ * one card where the first of them stood, the prose before and after kept. A stopped or cut-short
+ * answer never becomes a card: its blocks stay suggested lines, with Copy.
+ */
+function AnswerBody({
+  answer,
+  arriving,
+  sent,
+  now,
+  reference,
+}: {
+  answer: Answer
+  arriving: boolean
+  sent: SentWith | null
+  now: SheetNow
+  reference: (label: string) => ReactNode
+}) {
+  const map = sent?.map ?? null
+  const ended = answer.state === 'answer'
+  const marked = useMemo(
+    () => (arriving ? fencedBlocks(answer.text, PROPOSAL_PARTS).map(({ mark }) => mark !== null) : undefined),
+    [answer.text, arriving],
+  )
+  const proposal = useMemo(() => (ended ? readProposal(answer.text, map) : null), [answer.text, ended, map])
+  if (!proposal || !isProposal(proposal)) {
+    return <AnswerText text={answer.text} arriving={arriving} reference={reference} marked={marked} />
+  }
+  return (
+    <>
+      {proposal.before && <AnswerText text={proposal.before} arriving={false} reference={reference} />}
+      <ProposalCard proposal={proposal} sheet={now.check} names={now.names} />
+      {proposal.after && <AnswerText text={proposal.after} arriving={false} reference={reference} />}
+    </>
   )
 }
 

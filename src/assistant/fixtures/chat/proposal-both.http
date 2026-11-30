@@ -1,0 +1,21 @@
+# written 2026-11-30 from the prototype's recorded runs, docs/research/assistant-sheets/runs/claude-sonnet-5-5/pump-whole-1.md, its listing's labels and names; a Change and a titled block in section 8's form.
+# Streamed in pieces of about 40 characters, in the adapter's own shape.
+HTTP 200
+content-type: text/event-stream
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"I changed the design flow and added a ch"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"eck of the velocity limit.\n\nChange [E1:4"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"]:\n```\nQ_d = 25 L/s # design flow\n```\n\nT"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"itle: Velocity check\n```\nv_d = Q_d / (pi"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":" D^2 / 4) in m/s\nv_ok = v_d < v_max\n```"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}
+
+data: [DONE]
+

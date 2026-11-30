@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { DEFAULT_DISPLAY } from '../math/evaluate.ts'
 import { en } from '../text/en.ts'
 import { ptBR } from '../text/ptBR.ts'
 import { showLanguage } from '../text/words.ts'
@@ -35,6 +36,7 @@ const twoElements: SheetNow = {
   ],
   scene: { anchors: [], texts: [] },
   names: new Map(),
+  check: { blocks: [], settings: DEFAULT_DISPLAY },
 }
 
 function fakeSheet(now: SheetNow = twoElements) {
@@ -128,7 +130,7 @@ describe('the tab with a setup saved', () => {
 
   it('on an empty sheet says so, and the message still goes', async () => {
     const fake = fakeRequest('messages/answer.http')
-    draw(fake.request, { now: { listing: { kind: 'empty' }, elements: [], scene: twoElements.scene, names: twoElements.names } })
+    draw(fake.request, { now: { listing: { kind: 'empty' }, elements: [], scene: twoElements.scene, names: twoElements.names, check: twoElements.check } })
     expect(screen.getByText(w.goesWithEmpty(HOST))).toBeInTheDocument()
     typeIn('How do I write a range?')
     fireEvent.keyDown(field(), { key: 'Enter' })
@@ -139,7 +141,7 @@ describe('the tab with a setup saved', () => {
   it('a sheet over the cap refuses the Send in section 13’s words, and nothing is sent', () => {
     const fake = fakeRequest('messages/answer.http')
     const message = en.assistant.tooLong(412_300, 200_000)
-    draw(fake.request, { now: { listing: { kind: 'tooLong', length: 412_300, limit: 200_000, message }, elements: [], scene: twoElements.scene, names: twoElements.names } })
+    draw(fake.request, { now: { listing: { kind: 'tooLong', length: 412_300, limit: 200_000, message }, elements: [], scene: twoElements.scene, names: twoElements.names, check: twoElements.check } })
     typeIn('Check it')
     fireEvent.keyDown(field(), { key: 'Enter' })
     expect(screen.getByRole('alert')).toHaveTextContent(message)

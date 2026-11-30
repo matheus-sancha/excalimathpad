@@ -630,6 +630,30 @@ export const ptBR: Words = {
     sentWithEmpty: 'Enviado com esta mensagem: uma folha vazia',
     sentHeading: 'A folha como foi enviada',
     sentLast: 'O Guia de cálculo e as instruções do assistente foram junto.',
+    proposal: {
+      heading: (changes, elements, lines) =>
+        `Proposta: ${[
+          changes > 0 ? (changes === 1 ? '1 alteração de linha' : `${changes} alterações de linha`) : null,
+          elements > 0 ? (elements === 1 ? '1 bloco' : `${elements} blocos`) : null,
+          elements > 0 && changes === 0 ? (lines === 1 ? '1 linha' : `${lines} linhas`) : null,
+        ]
+          .filter((part) => part !== null)
+          .join(', ')}`,
+      changes: 'Alterações de linha',
+      elements: 'Novos blocos',
+      insertAll: (errors) => (errors === 0 ? 'Inserir tudo' : `Inserir com ${errors === 1 ? '1 erro' : `${errors} erros`}`),
+      apply: (error) => (error ? 'Aplicar com erro' : 'Aplicar'),
+      applyAll: (count, withErrors) =>
+        withErrors === 0 ? `Aplicar as ${count}` : `Aplicar as ${count}, ${withErrors} com ${withErrors === 1 ? 'erro' : 'erros'}`,
+      elementRow: (name, lines) => `${name} · ${lines === 1 ? '1 linha' : `${lines} linhas`}`,
+      reassigned: (names) =>
+        `Atribui de novo nomes que a folha já tem: ${names
+          .map(({ name, sheet, here }) => (sheet !== null && here !== null ? `${name} (folha: ${sheet}, aqui: ${here})` : name))
+          .join(', ')}`,
+      assumed: (count) => (count === 1 ? '1 entrada presumida, destacada.' : `${count} entradas presumidas, destacadas.`),
+      checkSource: 'Confira na fonte cada valor que você não informou.',
+      notFit: 'Esta linha mudou desde a resposta.',
+    },
   },
   vault: {
     newSheet: 'Nova folha',

@@ -1,0 +1,37 @@
+# written 2026-11-30 from the prototype's recorded runs, docs/research/assistant-sheets/runs/gemini-3.5-flash-lite/position-none-1.md, its answer after the one repair turn.
+# Streamed in pieces of about 40 characters, in the adapter's own shape.
+HTTP 200
+content-type: text/event-stream
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"Title: Hole Position Check (ASME Y14.5 R"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"FS)\n~~~\ndx = 0.08\ndy = -0.05\ntol = 0.25\n"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"pos = 2 * sqrt(dx^2 + dy^2)\npct = (pos /"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":" tol) * 100\nmargin = tol - pos\nstatus = "},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"if(pos <= tol, 1, 0)\n~~~\n\nThe errors in "},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"[E1:1] through [E1:7] occurred because i"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"nline units and comments are not support"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"ed in the math syntax. I removed the uni"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"ts and comments from the lines so the en"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"gine can evaluate them correctly. You ca"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"n keep your input units and descriptions"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":" as separate text elements on the whiteb"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"oard."},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}
+
+data: [DONE]
+

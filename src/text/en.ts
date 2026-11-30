@@ -756,6 +756,34 @@ export const en = {
     sentWithEmpty: 'Sent with this: an empty sheet',
     sentHeading: 'The sheet as it was sent',
     sentLast: "The Math guide and the assistant's instructions went with it.",
+    /** A proposal's card (section 8, Proposals, The card; section 13, Math assistant: Proposals). */
+    proposal: {
+      /** Its heading: the line changes, then the new math elements (with their lines when there are no changes). */
+      heading: (changes: number, elements: number, lines: number) =>
+        `Proposal: ${[
+          changes > 0 ? (changes === 1 ? '1 line change' : `${changes} line changes`) : null,
+          elements > 0 ? (elements === 1 ? '1 math element' : `${elements} math elements`) : null,
+          elements > 0 && changes === 0 ? (lines === 1 ? '1 line' : `${lines} lines`) : null,
+        ]
+          .filter((part) => part !== null)
+          .join(', ')}`,
+      changes: 'Line changes',
+      elements: 'New math elements',
+      insertAll: (errors: number) => (errors === 0 ? 'Insert all' : `Insert with ${errors === 1 ? '1 error' : `${errors} errors`}`),
+      apply: (error: boolean): string => (error ? 'Apply with error' : 'Apply'),
+      applyAll: (count: number, withErrors: number) =>
+        withErrors === 0 ? `Apply all ${count}` : `Apply all ${count}, ${withErrors} with ${withErrors === 1 ? 'an error' : 'errors'}`,
+      /** A new element's row: its title (or its position, as the panel names it) and its line count. */
+      elementRow: (name: string, lines: number) => `${name} · ${lines === 1 ? '1 line' : `${lines} lines`}`,
+      /** Each name a new element assigns again, with both values where they are values. */
+      reassigned: (names: readonly { name: string; sheet: string | null; here: string | null }[]) =>
+        `Assigns again names the sheet has: ${names
+          .map(({ name, sheet, here }) => (sheet !== null && here !== null ? `${name} (sheet: ${sheet}, here: ${here})` : name))
+          .join(', ')}`,
+      assumed: (count: number) => (count === 1 ? '1 assumed input, highlighted.' : `${count} assumed inputs, highlighted.`),
+      checkSource: "Check each value you didn't give at its source.",
+      notFit: 'This line changed since the answer.',
+    },
   },
   /** The plugin's own words in Obsidian (section 8, Language: In Obsidian; section 13, In a vault). */
   vault: {

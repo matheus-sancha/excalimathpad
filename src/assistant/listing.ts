@@ -154,8 +154,19 @@ function oneRow(text: string): string {
   return text.replace(/\s*(?:\r\n|\r|\n)\s*/g, ' ')
 }
 
+/**
+ * A line's rows after its text, as the listing writes them, for a proposal's card (section 8,
+ * The card: a table as its headers and row count, a plot as its line), the listing's indent
+ * taken off.
+ */
+export function resultRows(text: string, line: SheetLine | undefined, w: Words): string[] {
+  return lineRows(0, text, line, w, 0)
+    .slice(1)
+    .map((row) => row.replace(/^ {4}/, ''))
+}
+
 /** One line of an element and the rows after it: its result, error, warnings and solve details. */
-function lineRows(number: number, text: string, line: SheetLine | undefined, w: Words): string[] {
+function lineRows(number: number, text: string, line: SheetLine | undefined, w: Words, tableLimit = TABLE_ROWS): string[] {
   const rows = [text.trim() === '' ? `  ${number} |` : `  ${number} | ${text}`]
   if (!line) return rows
   const word = (message: EngineMessage) => oneRow(wordMessage(w.engine, message))
@@ -184,7 +195,7 @@ function lineRows(number: number, text: string, line: SheetLine | undefined, w: 
       }
       break
   }
-  if (line.table !== null) rows.push(...tableRows(text, line.table, w))
+  if (line.table !== null) rows.push(...tableRows(text, line.table, w, tableLimit))
   if (line.plot !== null) {
     const points = line.plot.x.values.length
     const failed = line.plot.failed.length
@@ -195,19 +206,21 @@ function lineRows(number: number, text: string, line: SheetLine | undefined, w: 
   return rows
 }
 
-/** A table as its headers, its first rows and its row count. */
-function tableRows(text: string, table: TableView, w: Words): string[] {
+/** A table as its headers, its first rows (at most `limit`) and its row count. */
+function tableRows(text: string, table: TableView, w: Words, limit: number): string[] {
   const args = readTable(text)?.args ?? []
   const headers = table.columns.map((column, i) => {
     const expression = args[i]?.expression ?? `column ${i + 1}`
     return column.unit === '' ? expression : `${expression} (${column.unit})`
   })
   const count = table.rows.length
-  const shown = table.rows.slice(0, TABLE_ROWS)
+  const shown = table.rows.slice(0, limit)
   const head =
-    count > TABLE_ROWS
-      ? `    = table, ${count} rows; first ${TABLE_ROWS}:`
-      : `    = table, ${count} ${count === 1 ? 'row' : 'rows'}:`
+    limit === 0
+      ? `    = table, ${count} ${count === 1 ? 'row' : 'rows'}:`
+      : count > limit
+        ? `    = table, ${count} rows; first ${limit}:`
+        : `    = table, ${count} ${count === 1 ? 'row' : 'rows'}:`
   return [
     head,
     `      ${headers.join(' | ')}`,
