@@ -314,7 +314,8 @@ slice so far, +96,395. After #312 (the switch on, `aiEnabled` off): **3,589,415*
 slice's whole growth +96,403 of its 120,000; by the same rule the budget stays 3,595,000.
 The second slice may add at most 40,000 (section 14, 0.9.0). After #317, both switches off:
 **4,235,173** bytes, +10,385 on `0.8.1`'s 4,224,788 (the reader, the check, the card and their
-words, all bundled though no mark is read).
+words, all bundled though no mark is read). After #318: **4,237,200** (+2,027: the repair turn
+and its words); the slice so far, +12,412 of its 40,000.
 
 **The assistant run** (`scripts/assistant-run.mjs`, `npm run test:assistant`, section 12a,
 Checked on every pull request; #312). Four passes, each home with the built-in (Anthropic)
