@@ -1,0 +1,38 @@
+# written 2026-11-30 from the prototype's recorded runs, docs/research/assistant-sheets/runs/claude-sonnet-5-5/pump-whole-1.md, its listing's labels (E1:4 is "Q_d = 30 L/s # design flow"); the runs held no Change, so its block is written in section 8's form.
+# Streamed in pieces of about 40 characters, in the adapter's own shape.
+HTTP 200
+content-type: text/event-stream; charset=utf-8
+
+event: message_start
+data: {"type":"message_start","message":{"model":"claude-sonnet-5-5","id":"msg_written","type":"message","role":"assistant","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":1200,"output_tokens":1}}}
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"The design flow in [E1:4] is 30 L/s; you"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" asked for 25 L/s, so I changed that lin"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e only.\n\nChange [E1:4]:\n```\nQ_d = 25 L/s"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" # design flow\n```\n\nEvery result below i"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"t follows; check the velocity limit in ["}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"E2] afterwards."}}
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0}
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},"usage":{"output_tokens":400}}
+
+event: message_stop
+data: {"type":"message_stop"}
+

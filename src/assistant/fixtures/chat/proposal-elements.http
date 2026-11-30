@@ -1,0 +1,93 @@
+# written 2026-11-30 from the prototype's recorded runs, docs/research/assistant-sheets/runs/claude-haiku-5-5/hydro-whole-1.md, its first answer: the prose, its first two elements and a last line.
+# Streamed in pieces of about 40 characters, in the adapter's own shape.
+HTTP 200
+content-type: text/event-stream
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"Below is the draft as five math elements"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":". Replace the two placeholder values in "},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"the Inputs element (`dP_allow` and `dP_m"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"eas`) and set `f_allow` from your govern"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"ing code. The 1.5 factor, the hold times"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":" and the table's 1/10 steps are also ass"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"umptions to confirm at their source.\n\nTi"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"tle: Inputs\n~~~\n# Hydrostatic body test:"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":" inputs\nP_rated = 10000 psi             "},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"     # rated working pressure\nk_test = 1"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":".5                         # test factor"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":" on rated pressure (assumption, confirm "},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"at source)\nd_bore = 5.125 in            "},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"        # bore diameter\nD_od = 9 in     "},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"                     # outside diameter\n"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"S_y = 75 ksi                         # y"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"ield strength\nf_allow = 0.9             "},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"           # allowable fraction of yield"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":" (placeholder, set from code)\nt_hold1 = "},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"10 minute                  # hold period"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":" 1 (placeholder)\nt_hold2 = 10 minute    "},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"              # hold period 2 (placehold"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"er)\ndP_allow = 5 psi                    "},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":" # allowed pressure drop over the hold ("},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"placeholder)\ndP_meas = 2 psi            "},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"          # measured pressure drop over "},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"the hold (placeholder, enter reading)\n~~"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"~\n\nTitle: Test pressure and geometry\n~~~"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"\n# Test pressure and geometry\nP_test = k"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"_test * P_rated\nP_test_psi = P_test in p"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"si           # test pressure, psi\nP_test"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"_MPa = P_test in MPa           # test pr"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"essure, MPa\nr_i = d_bore / 2            "},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"         # inside radius\nr_o = D_od / 2 "},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"                      # outside radius\nt"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"_w = r_o - r_i                      # wa"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"ll thickness\nwall_ratio = t_w / r_i     "},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"          # wall to inside radius, for t"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"he thin-wall validity check\n~~~\n\nThe res"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"t follows the same pattern; check every "},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"placeholder at its source."},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}
+
+data: [DONE]
+

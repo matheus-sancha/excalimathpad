@@ -104,4 +104,6 @@ first issue (#306). The setup card's words are the `assistant` group (#307): its
 buttons, refusals, each provider's cost line and the lines that name a host. The Send (#310)
 adds the conversation's: the first request's confirm (`first`), the empty state, the
 suggested questions, the field, "Goes with your message", waiting, Stop and every failure,
-and Check key's and Show models' answers.
+and Check key's and Show models' answers. The second slice's card (0.9.0, #317) is
+`assistant.proposal`: its heading, its two parts, the buttons, an element's row, the names
+assigned again, the assumed inputs and their sentence, and a change that no longer fits.

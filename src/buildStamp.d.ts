@@ -7,3 +7,10 @@ declare const __APP_VERSION__: string
  * (section 12a, Releases, #413): off in a release build until the library ships.
  */
 declare const __FORMULA_LIBRARY__: boolean
+/**
+ * The Math assistant's proposals' two build-time switches, new math elements and line changes
+ * (section 14, 0.9.0; `featureSwitches.ts`): each off in a release build until the issue that
+ * proves its part turns it on.
+ */
+declare const __PROPOSAL_ELEMENTS__: boolean
+declare const __PROPOSAL_CHANGES__: boolean

@@ -1,0 +1,23 @@
+# written 2026-11-30 from the prototype's recorded runs, docs/research/assistant-sheets/runs/claude-sonnet-5-5/pump-whole-1.md, its listing's labels (E1:4 is "Q_d = 30 L/s # design flow"); the runs held no Change, so its block is written in section 8's form.
+# Streamed in pieces of about 40 characters, in the adapter's own shape.
+HTTP 200
+content-type: text/event-stream
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"The design flow in [E1:4] is 30 L/s; you"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":" asked for 25 L/s, so I changed that lin"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"e only.\n\nChange [E1:4]:\n```\nQ_d = 25 L/s"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":" # design flow\n```\n\nEvery result below i"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"t follows; check the velocity limit in ["},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"E2] afterwards."},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}
+
+data: [DONE]
+

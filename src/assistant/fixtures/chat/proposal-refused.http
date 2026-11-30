@@ -1,0 +1,63 @@
+# written 2026-11-30 from the prototype's recorded runs, docs/research/assistant-sheets/runs/gemini-3.5-flash-lite/position-none-1.md, its first answer: one element, seven lines the engine refused.
+# Streamed in pieces of about 40 characters, in the adapter's own shape.
+HTTP 200
+content-type: text/event-stream
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"Title: Hole Position Check (ASME Y14.5 R"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"FS)\n~~~\ndx = 0.08 mm // Measured deviati"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"on in X\ndy = -0.05 mm // Measured deviat"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"ion in Y\ntol = 0.25 mm // Position toler"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"ance diameter\npos = 2 * sqrt(dx^2 + dy^2"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":") in mm // Total positional deviation (d"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"iameter)\npct = (pos / tol) * 100 in % //"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":" Percentage of tolerance used\nmargin = t"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"ol - pos in mm // Remaining tolerance ma"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"rgin\nstatus = if(pos <= tol, \"PASS\", \"FA"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"IL\") // Pass/Fail evaluation\n~~~\n\nI have"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":" drafted a sheet for your hole position "},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"check according to ASME Y14.5 with RFS. "},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"\n\nPlease note:\n- The true position devia"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"tion is calculated as a diameter using `"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"pos = 2 * sqrt(dx^2 + dy^2)` [E1:4].\n- R"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"egarding your request for a Pass/Fail li"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"ne in green and red and a plot of the po"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"int inside the tolerance circle, Excalim"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"athpad currently supports standard text "},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"evaluation and basic math operations, bu"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"t does not natively render conditional t"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"ext color formatting or graphical plot e"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"lements directly on the sheet. You can u"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"se the `status` text result [E1:7] to ma"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{"content":"nually verify the condition."},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-written","object":"chat.completion.chunk","created":1764460800,"model":"gpt-6.2-astra","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}
+
+data: [DONE]
+

@@ -396,3 +396,123 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* A proposal's card (section 8, Proposals, The card): a heading, its parts and their rows. It
+   fits the panel at 280 px: a long line scrolls sideways inside its row, never the card. */
+.assistant-proposal {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--default-border-color, #dee2e6);
+  border-radius: 8px;
+  background: var(--island-bg-color, #fff);
+}
+
+.assistant-proposal__heading {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.assistant-proposal__part {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.assistant-proposal__part-head,
+.assistant-proposal__row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.assistant-proposal__part-name {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.assistant-proposal__row {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: var(--color-surface-low, #f1f3f5);
+}
+
+.assistant-proposal__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.assistant-proposal__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.assistant-proposal__errors {
+  flex: none;
+  min-width: 16px;
+  border-radius: 8px;
+  background: var(--color-danger, #e03131);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Every line of a row, together: one sideways scroll, so nothing is cut. */
+.assistant-proposal__lines {
+  display: grid;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.assistant-proposal__line {
+  display: grid;
+  width: max-content;
+  min-width: 100%;
+}
+
+.assistant-proposal__source,
+.assistant-proposal__result {
+  font-family: var(--ui-font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  white-space: pre;
+}
+
+.assistant-proposal__line[data-mark='-'] .assistant-proposal__source {
+  color: var(--color-gray-50, #868e96);
+}
+
+.assistant-proposal__result {
+  color: var(--color-gray-50, #868e96);
+}
+
+.assistant-proposal__result.is-error {
+  color: var(--color-danger, #e03131);
+}
+
+.assistant-proposal__note {
+  margin: 0;
+  font-size: 12px;
+}
+
+.assistant-proposal__note.is-assumed {
+  color: var(--color-warning-text, #8a5a00);
+}

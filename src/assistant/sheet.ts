@@ -3,6 +3,7 @@ import { hostOf } from './address.ts'
 import { readingOrder } from '../overlay/readingOrder.ts'
 import { listSheet, type Listing, type ListingInput, type SceneNow } from './listing.ts'
 import { PROVIDERS } from './providers.ts'
+import type { CheckSheet } from './check.ts'
 import type { Setup } from './setup.ts'
 
 /**
@@ -41,6 +42,11 @@ export interface SheetNow {
   scene: SceneNow
   /** Each math element's name, by its anchor's id: its title, else its position in reading order. */
   names: ReadonlyMap<string, string>
+  /**
+   * The sheet as a proposal's check runs it (section 8, Proposals, The check): each math
+   * element's source and stored formats, in reading order, and the unit system and Digits.
+   */
+  check: CheckSheet
 }
 
 /**
@@ -60,7 +66,15 @@ export function sheetNow(input: ListingInput): SheetNow {
   const placed = new Set(order)
   for (const { anchorId } of input.elements) if (!placed.has(anchorId)) order.push(anchorId)
   order.forEach((id, index) => names.set(id, titles.get(id) ?? input.words.panel.element(index + 1)))
-  if (listing.kind !== 'listing') return { listing, elements: [], scene, names }
+  const byId = new Map(input.elements.map((element) => [element.anchorId, element]))
+  const check: CheckSheet = {
+    blocks: order.flatMap((id) => {
+      const element = byId.get(id)
+      return element ? [{ id, source: element.source, formats: element.formats }] : []
+    }),
+    settings: input.settings,
+  }
+  if (listing.kind !== 'listing') return { listing, elements: [], scene, names, check }
   const elements: { name: string; lines: number }[] = []
   const at = new Map<string, number>()
   for (const entry of listing.map.values()) {
@@ -72,7 +86,7 @@ export function sheetNow(input: ListingInput): SheetNow {
       if (index !== undefined) elements[index].lines++
     }
   }
-  return { listing, elements, scene, names }
+  return { listing, elements, scene, names, check }
 }
 
 /** The built-in a setup names, or undefined for a typed address. */

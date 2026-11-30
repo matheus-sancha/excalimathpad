@@ -245,6 +245,36 @@ words, 32 characters). `Chat.tsx`'s `ChipView` draws it: a button that calls `sh
 **Sent with this** (`SentWithView`) opens the sent listing in a `<pre>`, with its heading and
 last line; an empty sheet's is a plain line.
 
+**Proposals** (section 8, Proposals; section 14, 0.9.0; the second slice's first issue, #317).
+**Two build-time switches,** `__PROPOSAL_ELEMENTS__` and `__PROPOSAL_CHANGES__`
+(`featureSwitches.ts`, `EXCALIMATHPAD_PROPOSAL_ELEMENTS` and `…_CHANGES`): off in a release build,
+on in dev and the tests. `PROPOSAL_PARTS` (`proposal.ts`) is the build's pair; with a part off its
+mark isn't read, so with both off a build is the first slice exactly. **The reader**
+(`proposal.ts`): `readProposal(answer, map, parts)`, pure, gives the proposed `elements` (title
+and lines), the `changes` (label, anchor, line, the line as sent, the new lines), every marked
+block that is neither with why (`refused`: `emptyElement`, `unknownLabel`, `textLabel`,
+`elementLabel`, `emptyChange`, `sameLine`), and the text `before` the first proposed block and
+`after` it with every proposed block taken out. A mark counts only on the line just before a
+fence (`fencedBlocks`, `markOf`); it is read as the prototype's runs wrote it, in either case and
+in bold. **The check** (`check.ts`): `checkProposal(sheet, proposal)`, pure, runs `evaluateSheet` on
+copies of the sheet's blocks: the elements after the sheet, as its last blocks; each change alone,
+where `fitLine(lines, at, sent)` finds its line (the sent number with the sent text, else the one
+line with that text, else none). It gives each proposed line's result, the lines that fail
+(`lineFails`: an error, a list's or a plot's failed point), the names assigned again with both
+values, the assumed inputs (proposed lines whose format's highlight is yellow) and, per change,
+the line before. `SheetNow.check` (`sheet.ts`) is the sheet it runs on: each element's source and
+stored formats in reading order, and the settings. **The card** (`ProposalCard.tsx`, its styles in
+`AssistantTab.css`, its words the text tables' `assistant.proposal`): the heading, the line
+changes, the new elements, the names and the assumed inputs; a line as source with its result
+rows from the listing's own writer (`resultRows`, `listing.ts`: a table as its headers and row
+count). It reads the sheet through `useDeferredValue`, so a key or a drag draws first. Its
+buttons are dimmed until #319 (Insert) and #320 (Apply). **In the chat** (`Chat.tsx`'s
+`AnswerBody`): as an answer arrives its marked blocks are plain source (`AnswerText`'s `marked`);
+once it ends with a proposal, the card stands where the first block stood; a stopped or cut-short
+answer keeps its blocks as suggested lines. `proposal.test.ts` and `check.test.ts` hold the
+reader and the check, `ProposalCard.test.tsx` the card in the chat, and `adapters.test.ts` the
+ten fixtures (`fixtures/*/proposal-*.http`, written from the prototype's runs, both adapters).
+
 **What goes with every Send.** `instructions.ts` holds the instructions, the spec's text word
 for word, which `instructions.test.ts` reads from the spec. The Math guide goes as a **second
 copy of the English file** (`docs/math-guide.md?text`, [guide](guide.md)), not rebuilt from
@@ -261,6 +291,9 @@ guide's copy, the rest the conversation, the chat and their words); the slice so
 this, their words and styles), over 3,585,000, so `BUDGET` is 3,595,000 by #310's rule; the
 slice so far, +96,395. After #312 (the switch on, `aiEnabled` off): **3,589,415**, the
 slice's whole growth +96,403 of its 120,000; by the same rule the budget stays 3,595,000.
+The second slice may add at most 40,000 (section 14, 0.9.0). After #317, both switches off:
+**4,235,173** bytes, +10,385 on `0.8.1`'s 4,224,788 (the reader, the check, the card and their
+words, all bundled though no mark is read).
 
 **The assistant run** (`scripts/assistant-run.mjs`, `npm run test:assistant`, section 12a,
 Checked on every pull request; #312). Four passes, each home with the built-in (Anthropic)

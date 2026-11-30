@@ -5,6 +5,8 @@ import { fakeRequest, FIXTURES, fixture, piecesOf } from './fixtures/load.ts'
 import type { AssistantRequest } from './ports.ts'
 import { PROVIDERS } from './providers.ts'
 import { readEvents } from './stream.ts'
+import type { ListingMap, MapEntry } from './listing.ts'
+import { readProposal } from './proposal.ts'
 
 /** The adapters, the stream reader and the error reader (docs/spec-v1.md section 14, 0.7.0; section 13, Math assistant). */
 
@@ -238,7 +240,9 @@ describe('each adapter on every fixture', () => {
 
   it('every fixture is read by a case here, and says where it is from', () => {
     for (const [path] of Object.entries(FIXTURES)) {
-      expect(fixture(path).from[0], path).toMatch(/^(from documentation, \d{4}-\d\d-\d\d, https:\/\/\S+|recorded \d{4}-\d\d-\d\d from \S+)/)
+      expect(fixture(path).from[0], path).toMatch(
+        /^(from documentation, \d{4}-\d\d-\d\d, https:\/\/\S+|recorded \d{4}-\d\d-\d\d from \S+|written \d{4}-\d\d-\d\d from the prototype's recorded runs, docs\/research\/assistant-sheets\/runs\/\S+)/,
+      )
       expect(fixture(path).status, path).toBeGreaterThan(0)
     }
     expect(Object.keys(FIXTURES).sort()).toEqual(
@@ -252,6 +256,11 @@ describe('each adapter on every fixture', () => {
         'chat/openrouter-answer.http',
         'chat/openrouter-no-credit.http',
         'chat/openrouter-stream-error.http',
+        'chat/proposal-both.http',
+        'chat/proposal-change.http',
+        'chat/proposal-elements.http',
+        'chat/proposal-refused.http',
+        'chat/proposal-repair.http',
         'chat/refused-key.http',
         'chat/unknown-model.http',
         'messages/answer.http',
@@ -260,11 +269,45 @@ describe('each adapter on every fixture', () => {
         'messages/max-tokens.http',
         'messages/models.http',
         'messages/no-credit.http',
+        'messages/proposal-both.http',
+        'messages/proposal-change.http',
+        'messages/proposal-elements.http',
+        'messages/proposal-refused.http',
+        'messages/proposal-repair.http',
         'messages/refused-key.http',
         'messages/stream-error.http',
         'messages/unknown-model.http',
       ].sort(),
     )
+  })
+
+  // The second slice's fixtures (section 14, 0.9.0): each an answer, read as its proposal
+  // against the pump run's labels.
+  const pump: ListingMap = new Map<string, MapEntry>([
+    ['E1:4', { kind: 'line', anchorId: 'inputs', line: 3, text: 'Q_d = 30 L/s # design flow' }],
+    ['E2', { kind: 'element', anchorId: 'design', title: 'Design point' }],
+  ])
+  it.each<[string, { elements: number; changes: number; lines: number }]>([
+    ['proposal-elements', { elements: 2, changes: 0, lines: 19 }],
+    ['proposal-change', { elements: 0, changes: 1, lines: 0 }],
+    ['proposal-both', { elements: 1, changes: 1, lines: 2 }],
+    ['proposal-refused', { elements: 1, changes: 0, lines: 7 }],
+    ['proposal-repair', { elements: 1, changes: 0, lines: 7 }],
+  ])('%s, for each adapter, is an answer holding its proposal', async (name, expected) => {
+    for (const [target, path] of [
+      [anthropic, `messages/${name}.http`],
+      [openai, `chat/${name}.http`],
+    ] as const) {
+      for (const size of sizes) {
+        const { outcome } = await run(target, path, size)
+        expect(outcome.kind, path).toBe('answer')
+        const proposal = readProposal(outcome.kind === 'answer' ? outcome.text : '', pump, { elements: true, changes: true })
+        expect(
+          { elements: proposal.elements.length, changes: proposal.changes.length, lines: proposal.elements.reduce((sum, { lines }) => sum + lines.length, 0) },
+          path,
+        ).toEqual(expected)
+      }
+    }
   })
 
   it('no fixture holds text shaped like a key', () => {

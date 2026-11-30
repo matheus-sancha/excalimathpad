@@ -17,23 +17,30 @@ export interface AnswerTextProps {
   /** Still being written: what may yet turn into something else waits (`readAnswer`). */
   arriving: boolean
   reference: (label: string) => ReactNode
+  /**
+   * Each code block's mark, in order (section 8, Proposals, While it arrives): a marked block is
+   * drawn as plain source under its mark, with no "not run" and no Copy, until the answer ends
+   * and folds it into the card. Unset, every block is suggested lines.
+   */
+  marked?: readonly boolean[]
 }
 
 /** A chat button: never takes the keyboard, so a line stays open under it. */
 const keep = (event: MouseEvent) => event.preventDefault()
 
-export function AnswerText({ text, arriving, reference }: AnswerTextProps) {
+export function AnswerText({ text, arriving, reference, marked }: AnswerTextProps) {
   const blocks = useMemo(() => readAnswer(text, arriving), [text, arriving])
+  let code = 0
   return (
     <div className="assistant-answer">
       {blocks.map((block, index) => (
-        <BlockView key={index} block={block} reference={reference} />
+        <BlockView key={index} block={block} reference={reference} plain={block.kind === 'code' && marked?.[code++] === true} />
       ))}
     </div>
   )
 }
 
-function BlockView({ block, reference }: { block: Block; reference: (label: string) => ReactNode }) {
+function BlockView({ block, reference, plain }: { block: Block; reference: (label: string) => ReactNode; plain: boolean }) {
   const w = useWords().assistant
   switch (block.kind) {
     case 'paragraph':
@@ -57,6 +64,13 @@ function BlockView({ block, reference }: { block: Block; reference: (label: stri
       )
     }
     case 'code':
+      if (plain) {
+        return (
+          <div className="assistant-code is-marked" data-testid="assistant-code-marked">
+            <code className="assistant-code__source">{block.lines.join('\n')}</code>
+          </div>
+        )
+      }
       return (
         <div className="assistant-code" data-testid="assistant-code">
           <div className="assistant-code__head">
