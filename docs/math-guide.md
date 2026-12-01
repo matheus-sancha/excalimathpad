@@ -611,7 +611,7 @@ Messages say what is wrong in plain words, in the result cell and in the Problem
 
 ## 18. The Math assistant
 
-On a computer, the panel's last tab, **Math assistant**, is a chat beside the sheet. Ask it whether a formula, a unit or an input looks right, what a line does, or how to write something in this app. It answers in the language you write in. **It writes nothing to the sheet:** you type or paste what it suggests. It isn't on a phone or a tablet yet.
+On a computer, the panel's last tab, **Math assistant**, is a chat beside the sheet. Ask it whether a formula, a unit or an input looks right, what a line does, or how to write something in this app. It answers in the language you write in. **It writes to the sheet only when you press Insert or Apply** on a **proposal** it made (below); anything else it suggests, you type or paste. It isn't on a phone or a tablet yet.
 
 **Setting it up.** It uses your own AI key, and until you save one the app sends nothing. Open the tab (or More tools → **Math assistant**), choose a provider, paste the key and press **Save**. **Check key** asks the provider whether it takes the key.
 
@@ -637,3 +637,20 @@ On a computer, the panel's last tab, **Math assistant**, is a chat beside the sh
 - Suggested lines come in a block marked "not run by the app", with one **Copy**. **Ctrl+V** in a line pastes them as lines.
 - The results are the engine's, so it doesn't redo the arithmetic. It can be wrong about a formula, a standard or a value: check those at their source.
 - **Enter** sends and **Shift+Enter** starts a new line. **New chat** empties the conversation, which is never saved: it lasts while the sheet is open.
+
+**Proposals.** Ask it for a sheet ("Draft a sheet for sizing a pump", or the empty conversation's **Draft a sheet for…**) or for a fix ("Fix line 4", or yes when a review offers to write the fixes), and the answer ends in a **proposal**: one card with **new math elements**, **line changes**, or both. **Nothing is written until you press Insert or Apply**, and the card shows every line first.
+
+- **The card runs every line** with the engine and shows it as source with its result: new elements as if placed after your sheet, each change as if it alone were made. It checks again whenever the sheet changes. It lists each line the engine refuses, with its message, and each warning, and the buttons count them: "Insert with 2 errors". "Assigns again names the sheet has: Q (sheet: 30 L/s, here: 25 L/s)" points out a name used twice.
+- **Assumed inputs.** A drafted sheet never asks first: every value you didn't give is an input line highlighted `@yellow`, with a note saying what to check, and the card counts them ("2 assumed inputs, highlighted"). Check each at its source, then take the highlight off in the Format tab.
+
+| Write | Shows | Note |
+|---|---|---|
+| `Q = 25 L/s @yellow # assumed: check the design flow` | — | An assumed input, as a drafted sheet writes it |
+| `D = 100 mm @yellow # assumed: check the inside diameter` | — | |
+| `v = Q / (pi * D^2 / 4) in m/s` | `3.183 m/s` | No result is written in a proposal: the app computes it |
+
+- **Insert all** puts the new elements one under another below everything on the canvas, their left edge on your leftmost element, then scrolls to them and selects them, so one drag moves them all. The part then reads **Inserted**, with **Show on sheet**.
+- **A line change** shows the line before (`-`) and after (`+`). **Changes 6 results below** opens to the results it alters, before and after; **Breaks 2 lines below**, in amber, names lines it turns into errors. **Apply** writes that change, **Apply all** every change that still fits; the new line's format replaces the old one's. A line you edited since the answer reads "This line changed since the answer.", with no Apply.
+- **Undo.** Insert all, each Apply and Apply all are one step each: **Ctrl+Z** takes it back, and the card offers Insert or Apply again.
+- **One repair.** When the engine refuses a proposed line or warns about it, the app asks the same provider once more, with how the engine read the lines: the list says "Fixing 3 lines the engine refused…", and the fixed answer takes the first one's place. Never twice; **Stop** keeps the first. A drafted sheet costs more than a question: about 3 to 14 US cents, and more with the repair.
+- A proposal never removes a line or an element, changes a title or a text, or changes a setting: the assistant says what to do instead.

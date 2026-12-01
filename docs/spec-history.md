@@ -723,6 +723,10 @@ The items with a recorded result. Those still open are in
   by up to 11 px a frame later. With KaTeX's twelve faces loaded before the write (`mathReady`,
   at most a second) nothing moved in about 140 frames. The assistant run holds it in both homes
   with a five-element proposal, where the build reads new elements.
+- The second slice's 40,000 bytes: an estimate. **Measured (2026-12-01, #322):** with both
+  parts on and the Math guide's part on proposals, `main.js` is 4,259,653 bytes, 34,865 more
+  than `0.8.1`'s 4,224,788: 23,106 for the code and its words (#317 to #321) and 11,759 for the
+  guide's 17 lines in two languages, carried three times.
 
 **The Excalidraw upgrade**
 
