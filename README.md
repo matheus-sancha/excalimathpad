@@ -39,7 +39,7 @@ Two complete worked examples are the [pump-sizing sheet](docs/acceptance/pump-si
 
 - **No network requests until you set up the Math assistant.** Until then, the plugin loads nothing from the internet and sends nothing to it. Every font is inside the plugin, embeds are off, and a link on the sheet opens your browser only when you click it.
 - **The Math assistant, if you set it up,** sends to one place: the AI provider you choose in its tab, at the address shown there, with your own key.
-  - **When:** only when you press Send, Show models or Check key. The first time it sends to an address on this device, it asks you.
+  - **When:** only when you press Send, Show models or Check key. The first time it sends to an address on this device, it asks you. When the assistant proposes lines for your sheet and Excalimathpad's own check finds an error in them, that Send asks the provider once more to fix them. Never twice.
   - **What Send gives the provider:** your message, the conversation so far, your whole sheet as text (lines, results and the sheet's texts; never images, drawings, the file's name or any other note) and the Math guide. Show models and Check key send only your key. The provider also sees your IP address, as any website does.
   - **What the provider keeps** is under its own terms. Some providers use what you send to train their models on a free tier or with free credits; read your provider's terms before you send a sheet.
   - **Confidential sheets:** each Send gives the provider your whole sheet. Send only what you're allowed to share with an outside AI service.

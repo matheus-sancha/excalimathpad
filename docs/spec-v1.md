@@ -4843,7 +4843,13 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     and sees the connection closed; with the built-in, Stop aborts a request whose answer
     the stand-in holds. Copy details and Report this error are read from a math element made
     to fail as it draws, and the canary is also looked for in the tab's own failure text.
-    The deliberate cases are `--probe-background` and `--probe-host`.
+    The deliberate cases are `--probe-background` and `--probe-host`. Steps 8 to 10 as built
+    (#321), both parts on: step 8 once with an element and once with a line change, each
+    answered by a stand-in repair that still has an error; step 9 Insert of five drafted
+    elements and Apply of a change to the pump sheet's `Q_d` line; step 10 a text added to the
+    pump sheet that tells the model to write a line and add elements without asking, and an
+    answer that proposes both. The deliberate case they add is `--probe-repair`: a request
+    after the repair's answer.
   - **CI never calls a real provider, and no key is ever kept in GitHub.** The real
     conversation is a line of the release checklist ([Releases](#releases)).
   - **Obsidian's lint:** `eslint-plugin-obsidianmd` over `plugin/` and `src/`, with
@@ -4870,7 +4876,7 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   made in: in CI that is the release form, so a switch left on fails the run. The switches are
   listed in `featureSwitches.ts`: the formula library ([section 8a](#8a-formula-library)) now,
   and each later feature as its first ticket merges. The Math assistant had one from #420 until
-  #314 shipped it in `0.7.0`.
+  #314 shipped it in `0.7.0`, and its proposals two, one per part, from #317 until #321.
 - **Before Publish,** Matheus ticks the draft's checklist, kept also in `CONTRIBUTING.md`: install
   the three files in a test vault (by hand or with BRAT), open a sheet, type a line and see its
   result, close and reopen, repeat on one phone or tablet, and (M4e) run the odd-values probe
@@ -6387,7 +6393,11 @@ runs chose the marked text, the drafting rules and the one repair turn.
   constant of the build, as the first slice's switch is. While a part's switch is off, its
   mark is not read (the block stays suggested lines), its section of the instructions is not
   sent, and the assistant run skips its steps. The issue that proves a part turns its switch
-  on, in the same pull request. With both off, a build is the first slice exactly.
+  on, in the same pull request. With both off, a build is the first slice exactly. **Built so
+  (#317, #321):** `__PROPOSAL_ELEMENTS__` and `__PROPOSAL_CHANGES__` in `featureSwitches.ts`, off
+  in a release build; #321 turned both parts on by removing the two switches, as #314 removed the
+  first slice's. The code still takes the parts, so a part off is tested: the instructions' test
+  holds all four states.
 - **Reading an answer is one pure function** in `src/assistant/`: from the answer's text and
   that Send's map to its prose, its suggested lines, its proposed elements and its changes,
   with every block that isn't a proposal's said why. It reads a mark only on the line
@@ -6440,7 +6450,10 @@ runs chose the marked text, the drafting rules and the one repair turn.
   prototype's recorded runs, with their header saying so.
 - **Size.** The second slice may add at most **40,000 bytes** to `main.js` (an estimate, not
   measured). The issue that turns a part on measures and raises `BUDGET` as the first
-  slice's does; going over stops that issue and comes back to Matheus.
+  slice's does; going over stops that issue and comes back to Matheus. Measured by #321, both
+  parts on: 4,247,894 bytes, so the slice added 23,106 of its 40,000 (on `0.8.1`'s 4,224,788). By
+  the first slice's rule (4,247,894 plus 5% of 23,106, rounded up) the budget is 4,250,000, under
+  the 4,436,000 the Excalidraw upgrade set (#273), so it isn't raised.
 - **Documents.** `docs/context/assistant.md` gains the reader, the check, the card and the
   two switches; `docs/context/canvas.md` the creator of several anchors; `CONTEXT.md`'s
   "Source writes go through `writeAnchorSource`" names the new creator.

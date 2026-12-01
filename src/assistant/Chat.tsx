@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { useWords } from '../text/words.ts'
 import type { Answer, Conversation, SendWith, SentWith } from './conversation.ts'
 import { failureLines, QUIET_MS } from './answerWords.ts'
@@ -47,6 +47,7 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
   const now = useSyncExternalStore(sheet.subscribe, sheet.now)
   const [opened, setOpened] = useState(false)
   const [refusal, setRefusal] = useState<string | null>(null)
+  const field = useRef<HTMLTextAreaElement>(null)
   const gate = useHostGate(keeper.confirmHost)
   const host = hostOfSetup(setup)
 
@@ -91,6 +92,19 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
     gate.ask('send', setup, () => {
       const sent = sentNow()
       if (sent) conversation.retry(withThis(sent))
+    })
+  }
+  /**
+   * The fourth suggested question (section 8, Proposals): its words go in the field, without
+   * the "…", for the user to finish, and nothing is sent. The field takes the keyboard, which
+   * leaves the open line as any panel field does.
+   */
+  const startDraft = () => {
+    const text = `${w.suggestedDraft.replace(/…$/, '')} `
+    conversation.setDraft(text)
+    requestAnimationFrame(() => {
+      field.current?.focus()
+      field.current?.setSelectionRange(text.length, text.length)
     })
   }
   const checkKey = (answer: Answer) =>
@@ -147,6 +161,11 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
                   {question}
                 </button>
               ))}
+              {PROPOSAL_PARTS.elements && (
+                <button type="button" className="assistant-card__button" tabIndex={-1} onMouseDown={keep} disabled={busy} onClick={startDraft}>
+                  {w.suggestedDraft}
+                </button>
+              )}
             </div>
           </div>
         ) : (
@@ -216,6 +235,7 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
 
           <div className="assistant-chat__compose">
             <textarea
+              ref={field}
               className="assistant-chat__field"
               aria-label={w.placeholder}
               placeholder={w.placeholder}

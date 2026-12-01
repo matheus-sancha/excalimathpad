@@ -4,6 +4,7 @@ import { checkAddress, hostOf, type AddressRefusal } from './address.ts'
 import { listModels, type Target } from './adapters.ts'
 import { useHostGate, type GateReason } from './hostGate.tsx'
 import type { AssistantRequest } from './ports.ts'
+import { PROPOSAL_PARTS } from './proposal.ts'
 import { PROVIDERS, type ProviderId } from './providers.ts'
 import { keyEnding, type SetupKeeper } from './setup.ts'
 
@@ -320,6 +321,7 @@ export function SetupCard({ keeper, request, vault }: SetupCardProps) {
 
       <ul className="assistant-card__lines">
         <li>{w.cost[provider]}</li>
+        {PROPOSAL_PARTS.elements && provider !== 'other' && <li>{w.costDrafted}</li>}
         {host && <li>{w.keeps(host)}</li>}
         <li>{vault ? w.keptVault : w.keptWeb}</li>
         {host && <li>{w.confidential(host)}</li>}

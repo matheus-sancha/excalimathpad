@@ -563,6 +563,7 @@ export const ptBR: Words = {
         'Requer uma chave de API de openrouter.ai/settings/keys com créditos comprados, sobre os quais o OpenRouter cobra 5,5%. Cerca de 4 a 5 centavos de dólar por mensagem com o Sonnet 5.5.',
       other: 'O seu provedor define o preço. Cada mensagem envia o Guia de cálculo e a sua folha inteira.',
     },
+    costDrafted: 'Uma folha montada custa mais: cerca de 3 a 14 centavos de dólar, e mais quando o app pede um reparo.',
     keeps: (host: string) => `${host} guarda o que você envia de acordo com os próprios termos.`,
     keptWeb:
       'Guardada somente neste navegador. Qualquer pessoa que use este perfil do navegador pode enviar com ela; remova-a ao sair de um computador compartilhado.',
@@ -594,6 +595,7 @@ export const ptBR: Words = {
     emptyAbout: 'Pergunte sobre esta folha. O assistente a lê e responde; ele não escreve nada na folha por conta própria.',
     emptySaved: 'Esta conversa não é salva: ela termina quando a folha é fechada.',
     suggested: ['Verifique esta folha', 'O que está faltando?', 'Explique esta folha'],
+    suggestedDraft: 'Monte uma folha para…',
     placeholder: 'Pergunte sobre esta folha',
     fieldHint: 'Enter envia · Shift+Enter começa uma nova linha',
     send: 'Enviar',
