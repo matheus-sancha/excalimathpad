@@ -611,7 +611,7 @@ As mensagens dizem o que está errado em palavras simples, na célula de resulta
 
 ## 18. O Assistente de cálculo
 
-Num computador, a última aba do painel, **Assistente de cálculo**, é uma conversa ao lado da folha. Pergunte se uma fórmula, uma unidade ou uma entrada parece certa, o que uma linha faz, ou como escrever algo neste app. Ele responde na língua em que você escreve. **Ele não escreve nada na folha:** você digita ou cola o que ele sugere. Ainda não existe num celular ou num tablet.
+Num computador, a última aba do painel, **Assistente de cálculo**, é uma conversa ao lado da folha. Pergunte se uma fórmula, uma unidade ou uma entrada parece certa, o que uma linha faz, ou como escrever algo neste app. Ele responde na língua em que você escreve. **Ele só escreve na folha quando você pressiona Inserir ou Aplicar** numa **proposta** que ele fez (abaixo); o resto que ele sugere, você digita ou cola. Ainda não existe num celular ou num tablet.
 
 **Configurar.** Ele usa a sua própria chave de IA, e até você salvar uma o app não envia nada. Abra a aba (ou Mais ferramentas → **Assistente de cálculo**), escolha um provedor, cole a chave e pressione **Salvar**. **Verificar chave** pergunta ao provedor se ele aceita a chave.
 
@@ -637,3 +637,20 @@ Num computador, a última aba do painel, **Assistente de cálculo**, é uma conv
 - Linhas sugeridas vêm num bloco marcado "não executado pelo app", com um só **Copiar**. **Ctrl+V** numa linha as cola como linhas.
 - Os resultados são os do motor, então ele não refaz as contas. Ele pode errar uma fórmula, uma norma ou um valor: confira esses na fonte.
 - **Enter** envia e **Shift+Enter** começa uma nova linha. **Nova conversa** esvazia a conversa, que nunca é salva: ela dura enquanto a folha está aberta.
+
+**Propostas.** Peça uma folha ("Monte uma folha para dimensionar uma bomba", ou o **Monte uma folha para…** da conversa vazia) ou uma correção ("Corrija a linha 4", ou sim quando uma revisão oferece escrever as correções), e a resposta termina numa **proposta**: um cartão com **novos blocos**, **alterações de linha**, ou os dois. **Nada é escrito até você pressionar Inserir ou Aplicar**, e o cartão mostra cada linha antes.
+
+- **O cartão executa cada linha** no motor e a mostra como código com o seu resultado: os novos blocos como se estivessem depois da sua folha, cada alteração como se só ela fosse feita. Ele confere de novo sempre que a folha muda. Ele lista cada linha que o motor recusa, com a mensagem, e cada aviso, e os botões os contam: "Inserir com 2 erros". "Atribui de novo nomes que a folha já tem: Q (folha: 30 L/s, aqui: 25 L/s)" aponta um nome usado duas vezes.
+- **Entradas presumidas.** Uma folha montada nunca pergunta antes: cada valor que você não informou é uma linha de entrada realçada com `@yellow`, com uma nota dizendo o que conferir, e o cartão as conta ("2 entradas presumidas, destacadas."). Confira cada uma na fonte, depois tire o realce na aba Formato.
+
+| Escreva | Mostra | Nota |
+|---|---|---|
+| `Q = 25 L/s @yellow # assumed: check the design flow` | — | Uma entrada presumida, como uma folha montada a escreve |
+| `D = 100 mm @yellow # assumed: check the inside diameter` | — | |
+| `v = Q / (pi * D^2 / 4) in m/s` | `3.183 m/s` | Uma proposta não traz resultados: o app os calcula |
+
+- **Inserir tudo** põe os novos blocos um abaixo do outro, abaixo de tudo o que há no quadro, com a borda esquerda no seu bloco mais à esquerda, e então rola até eles e os seleciona, para que um só arraste mova todos. A parte passa a dizer **Inserido**, com **Mostrar na folha**.
+- **Uma alteração de linha** mostra a linha antes (`-`) e depois (`+`). **Altera 6 resultados abaixo** abre os resultados que ela muda, antes e depois; **Quebra 2 linhas abaixo**, em âmbar, aponta as linhas que ela transforma em erros. **Aplicar** escreve essa alteração, **Aplicar as 2** todas as que ainda cabem; o formato da linha nova substitui o da antiga. Uma linha que você editou depois da resposta diz "Esta linha mudou desde a resposta.", sem Aplicar.
+- **Desfazer.** Inserir tudo, cada Aplicar e Aplicar as 2 são um passo cada: **Ctrl+Z** o desfaz, e o cartão oferece Inserir ou Aplicar de novo.
+- **Um reparo.** Quando o motor recusa uma linha proposta ou avisa sobre ela, o app pergunta mais uma vez ao mesmo provedor, com o modo como o motor leu as linhas: a lista diz "Corrigindo 3 linhas que o motor recusou…", e a resposta corrigida toma o lugar da primeira. Nunca duas vezes; **Parar** mantém a primeira. Uma folha montada custa mais que uma pergunta: cerca de 3 a 14 centavos de dólar, e mais com o reparo.
+- Uma proposta nunca remove uma linha ou um bloco, nunca muda um título ou um texto, nem uma configuração: o assistente diz o que fazer.

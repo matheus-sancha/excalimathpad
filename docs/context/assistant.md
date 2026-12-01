@@ -370,7 +370,9 @@ creator, the column, Insert and its words, new elements off); the slice so far, 
 so far, +20,318. After #321, both parts on: **4,247,894** (+2,788: the instructions' sections, the
 fourth question and the cost line), the slice's whole growth **+23,106** of its 40,000. By the first
 slice's rule (the build plus 5% of the growth, rounded up) the budget is 4,250,000, under the
-upgrade's 4,436,000 (#273), so it isn't raised.
+upgrade's 4,436,000 (#273), so it isn't raised. After #322 (the Math guide's part on proposals, in both
+languages): **4,259,653** (+11,759), the slice's whole growth **+34,865** of its 40,000; by the
+same rule 4,262,000, still under 4,436,000.
 
 **The assistant run** (`scripts/assistant-run.mjs`, `npm run test:assistant`, section 12a,
 Checked on every pull request; #312). Four passes, each home with the built-in (Anthropic)
