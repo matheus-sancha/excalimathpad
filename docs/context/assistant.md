@@ -17,7 +17,8 @@ listing (#308), the two adapters, their readers, the fixtures and the default mo
 and Check key (#310), and the answer's form: the small Markdown, the chips, suggested lines
 and Sent with this (#311). **It is on since #312,** which added the assistant run and turned
 the switch on. Only a press makes a request: Send, Show models, Check key, and Try again or
-Check key under a failed answer; a Send may hold one repair turn (#318).
+Check key under a failed answer; a Send may hold one repair turn (#318). The third slice,
+attachments (#326 to #330), is behind its build-time switch: files up to Send are built (#326).
 
 **The ports** (`ports.ts`). `AssistantPorts` is `{ request, store }`, App's `assistant` prop:
 
@@ -126,7 +127,9 @@ closed, the keyboard to the canvas).
 
 **The provider constants** (`providers.ts`, section 14, 0.7.0): `PROVIDERS`, the four
 built-ins in the setup card's order, each `{ id, name, address, adapter, defaultModel,
-retires, checked, deprecations }`: `adapter` is `messages` (Anthropic) or `chat`; `retires`
+retires, checked, deprecations, pdf }`: `adapter` is `messages` (Anthropic) or `chat`; `pdf`
+the PDF fact of section 8's Per provider (`document`, `file` or `image_url`; a typed address has
+none, so `pdfOf(setup)` in `sheet.ts` is null for it); `retires`
 is the default's retirement date or `null`, `checked` the day its provider's deprecations
 page was last read, `deprecations` where, as plain text. OpenRouter's default is its own
 name for Sonnet 5.5, `anthropic/claude-sonnet-5.5`, from its keyless `GET /models`. The
@@ -339,6 +342,46 @@ rows against a fake sheet that applies; `apply.excalidraw.test.tsx` the one undo
 one element and a pending nudge against the installed Excalidraw; `conversation.app.test.tsx` the
 open line left as its own step first, and the card following it, in the real app.
 
+**Attachments** (section 8, Attachments; section 14, 0.10.0; the third slice, #326 to #330).
+**One build-time switch,** `__ATTACHMENTS__` (`featureSwitches.ts`'s `attachments`, typed in
+`src/buildStamp.d.ts`), off in a release build and on in dev and the tests; `AssistantTab` reads
+it, as its `attachments` prop's default, and nowhere else reads it. Off, the tab hands the chat no
+drop target (`dropTo` null): no paperclip, no input, no paste taken, no chips, no drop listener,
+and the assistant run checks there is none; the second slice exactly, but for the words and code
+in `main.js`. **What is taken** (`attachments.ts`): `takeFile(file, { message, conversation, pdf
+})`, pure, from the reported type (`kindOf`: the type, else the extension when there is none), the
+size, the message's file count, the size of the conversation's files that still go and the PDF
+fact, to `taken` or a `Refusal` with its numbers (`type`, `noPdf`, `tooMany`, `tooBig`,
+`conversationFull`, in that order; `unreadable` comes from the read). `attachFiles(files, to,
+pdf)` judges each file in order against what is attached by then, reads only the taken ones
+(`arrayBuffer()`), judges again once read, and hands each to the conversation as a `Blob` of the
+code's own window made from the bytes; it gives the refusals in the files' order. A file is a
+`FileLike` (`name`, `type`, `size`, `arrayBuffer()`): nothing tests `instanceof File`.
+`attachments.test.ts` holds every cap and refusal, the words in both languages, and a file made
+by a jsdom iframe's `File`. **Held with the conversation** (`conversation.ts`): `attached`, the
+next message's files, and each `Message`'s `files`, moved there by its Send (Try again keeps
+them); each `Attachment` is `{ number, name, kind, size, blob, url, goes }`, numbered by
+`nextFile` in order of attaching and never reused; `goingFiles(state)` is what will go;
+`takeContext()` what `takeFile` reads. `url` is a picture's object URL, made by the
+`ObjectUrls` the conversation is given (the page's own by default; none in jsdom) and revoked by
+`detach`, `clear` and `end`. **Until #327 the request carries no file:** a Send moves the field's
+files onto its message, where they wait, counted as still going. **The three ways in:** the
+paperclip in `Chat.tsx` clicks a hidden `<input type="file">` in the tab (`ACCEPT`, `multiple`,
+emptied after each pick); `onPaste` on the field takes `clipboardData.files`' pictures, named
+`files.pasted`, only when the clipboard has no `text/plain`, and never a PDF; the drop is
+`keepDrops` (`tabDrop.ts`), plain listeners on the tab's body that prevent and stop `dragover`
+and `drop` and stop `dragenter` and `dragleave` (section 14, 0.10.0), with or without a setup,
+and hand the files to the chat's attach while the chat is drawn (`DropTo`), which also shows
+`files.dropHere` over the tab while a file is dragged there. **The chips** (`FileChip`): the
+words `files.chip`, a picture's thumbnail button (a press shows it larger inside the tab,
+`assistant-chat__view`, and a press puts it away) and, before Send, ✕ (`detach`); under a sent
+message, the same without ✕. "Goes with your message" adds `goingFiles`' count and size. The
+refusals stand above the field until the next attach, Send or New chat. `attachments.chat.test.tsx`
+holds the tab against a fake sheet, `attachDrop.excalidraw.test.tsx` the drop against the
+installed Excalidraw with its controls (a picture lands on the canvas, a PDF opens Excalidraw's
+error, a PDF dragged over shows its overlay), `attachments.app.test.tsx` the paperclip under an
+open line and the web home's stores, and `plugin/test/assistant.test.ts` the vault's.
+
 **What goes with every Send.** `instructions.ts` holds the instructions, the spec's text word
 for word: `FIRST_SLICE`, and `instructionsFor(parts)`, which with either part on changes the "Do
 not" line and the last "How to write" line and adds each part's section at the end (section 8,
@@ -372,7 +415,9 @@ fourth question and the cost line), the slice's whole growth **+23,106** of its 
 slice's rule (the build plus 5% of the growth, rounded up) the budget is 4,250,000, under the
 upgrade's 4,436,000 (#273), so it isn't raised. After #322 (the Math guide's part on proposals, in both
 languages): **4,259,653** (+11,759), the slice's whole growth **+34,865** of its 40,000; by the
-same rule 4,262,000, still under 4,436,000.
+same rule 4,262,000, still under 4,436,000. The third slice may add at most 15,000 (section 14,
+0.10.0). After #326, its switch off: **4,268,485** (+8,832 on `0.9.0`'s 4,259,653: the rule, the
+three ways in, the chips and their words in both tables, all bundled though the switch is off).
 
 **The assistant run** (`scripts/assistant-run.mjs`, `npm run test:assistant`, section 12a,
 Checked on every pull request; #312). Four passes, each home with the built-in (Anthropic)

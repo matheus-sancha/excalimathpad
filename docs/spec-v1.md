@@ -6496,7 +6496,10 @@ Google, the drop and the paste on the Sheet panel, and the file dialog inside Ob
   canvas stayed unchanged in the web app, the plugin's main window and a pop-out
   (observed). The app's file routes listen higher, in capture, and still take a sheet file
   first (`fileRoutes.ts`). A contract test against the installed Excalidraw holds both,
-  with the control: a picture dropped on a tab with no listener lands on the canvas.
+  with the control: a picture dropped on a tab with no listener lands on the canvas. It
+  stops `dragenter` and `dragleave` too: the pinned Excalidraw's file-drop overlay counts
+  them on its container, and without that a PDF dragged over the tab shows its "replace the
+  scene" overlay over the editor (found by #326, in the same test, with its control).
 - **The paste is a listener on the field.** It takes the event when `clipboardData.files`
   holds a picture and there is no `text/plain`, and prevents it then. Excalidraw leaves a
   paste alone while a text field has the focus, and in a pop-out the bridge copies no paste
@@ -7230,12 +7233,9 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
   ([the prototype's notes](research/assistant-sheets/NOTES.md)).
 - The card following a slow sheet: the check re-runs on every change, and no sheet near the
   engine's limits was tried.
-- **The third slice.** In Obsidian, with the sheet's tab in a pop-out window: the
-  paperclip's dialog, a drop on the tab and a paste in the field. Only the main window was
-  run there; in Chromium with a mock the pop-out behaved the same (#326 checks it by hand
-  before it merges).
-- In Obsidian, a dialog closed with nothing chosen, a paste of a file copied in Explorer,
-  and a file dragged from Obsidian's own file list onto the tab.
+- **The third slice.** In Obsidian, a file dragged from Obsidian's own file list onto the tab
+  (the pop-out, the dialog and a paste from Explorer passed by hand: [the
+  history](spec-history.md#17-verify-first)).
 - The drop stopped by React's handler: the runs used a plain listener on the tab's body.
 - Google's PDF as an `image_url` part: seen to work on 2026-11-22 on two models, and in no
   reference of Google's. The release checklist tries it at each release.

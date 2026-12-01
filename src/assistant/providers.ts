@@ -25,10 +25,17 @@ export interface Provider {
   checked: string
   /** Where `retires` is read. */
   deprecations: string
+  /**
+   * How a PDF goes to it (section 8, Attachments, Per provider; section 14, 0.10.0): Anthropic's
+   * `document` block, Chat Completions' `file` part, or Google's `image_url` part with a PDF's
+   * `data:` address. A typed address has none: it takes no PDF. #327 reads each shape again.
+   */
+  pdf: PdfShape
 }
 
 export type ProviderId = 'anthropic' | 'openai' | 'google' | 'openrouter'
 export type AdapterId = 'messages' | 'chat'
+export type PdfShape = 'document' | 'file' | 'image_url'
 
 export const PROVIDERS: readonly Provider[] = [
   {
@@ -41,6 +48,7 @@ export const PROVIDERS: readonly Provider[] = [
     retires: null,
     checked: '2026-11-29',
     deprecations: 'platform.claude.com/docs/en/about-claude/model-deprecations',
+    pdf: 'document',
   },
   {
     id: 'openai',
@@ -51,6 +59,7 @@ export const PROVIDERS: readonly Provider[] = [
     retires: null,
     checked: '2026-11-22',
     deprecations: 'platform.openai.com/docs/deprecations',
+    pdf: 'file',
   },
   {
     id: 'google',
@@ -62,6 +71,7 @@ export const PROVIDERS: readonly Provider[] = [
     retires: null,
     checked: '2026-11-22',
     deprecations: 'ai.google.dev/gemini-api/docs/deprecations',
+    pdf: 'image_url',
   },
   {
     id: 'openrouter',
@@ -74,5 +84,6 @@ export const PROVIDERS: readonly Provider[] = [
     retires: null,
     checked: '2026-11-22',
     deprecations: 'openrouter.ai/api/v1/models (expiration_date), and Anthropic’s page',
+    pdf: 'file',
   },
 ]

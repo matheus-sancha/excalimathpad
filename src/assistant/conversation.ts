@@ -1,5 +1,6 @@
 import type { Words } from '../text/words.ts'
 import { ask, listModels, type Carried, type Target, type Turn } from './adapters.ts'
+import { isPicture, type FileKind, type NewAttachment, type TakeContext } from './attachments.ts'
 import type { AppliedChange, CheckSheet } from './check.ts'
 import type { Failure } from './errors.ts'
 import { INSTRUCTIONS } from './instructions.ts'
@@ -31,12 +32,45 @@ export interface SentWith {
   map: ListingMap | null
 }
 
+/**
+ * A file attached in this conversation (section 8, Attachments; section 14, 0.10.0): held here
+ * and nowhere else, in memory, and gone with the conversation.
+ */
+export interface Attachment {
+  /** By order of attaching in the conversation, from 1; never changes and never comes back. */
+  number: number
+  /** The name shown on its chip; never sent. */
+  name: string
+  kind: FileKind
+  size: number
+  blob: Blob
+  /** A picture's thumbnail: an object URL of `blob`, revoked when the file leaves the conversation. */
+  url: string | null
+  /** Whether it still goes with a Send. */
+  goes: boolean
+}
+
 export interface Message {
   kind: 'message'
   id: number
   text: string
   sent: SentWith
+  /**
+   * The files that went with it, moved from the field by its Send. They are held for later
+   * Sends; the request carries none of them yet (#327 sends them).
+   */
+  files: readonly Attachment[]
 }
+
+/** Where a picture's thumbnail is drawn from: an object URL of the file in memory, and its end. */
+export interface ObjectUrls {
+  create: (blob: Blob) => string
+  revoke: (url: string) => void
+}
+
+/** The page's own, where it has them (jsdom has none: a picture then has no thumbnail). */
+const pageUrls = (): ObjectUrls | null =>
+  typeof URL.createObjectURL === 'function' ? { create: (blob) => URL.createObjectURL(blob), revoke: (url) => URL.revokeObjectURL(url) } : null
 
 /**
  * An answer's state: `waiting` before anything arrived ("Reading the sheet…"), `arriving`
@@ -96,6 +130,8 @@ export interface ConversationState {
   busy: boolean
   /** The field's text, kept here so it outlives the tab's content. */
   draft: string
+  /** The files attached to the next message, above the field (the third slice). */
+  attached: readonly Attachment[]
 }
 
 /** What a Send needs besides the message: where it goes, and the sheet as it is now. */
@@ -133,7 +169,25 @@ export interface Conversation {
   clear: () => void
   /** The sheet closed: the request in flight is cancelled and the conversation is gone. */
   end: () => void
+  /** Attaches a file read and taken to the next message, with the next number. */
+  attach: (file: NewAttachment) => void
+  /** A chip's ✕ before Send: the file leaves the conversation. */
+  detach: (number: number) => void
+  /** What `takeFile` reads of the conversation: the next message's files, and the size of every file that still goes. */
+  takeContext: () => Omit<TakeContext, 'pdf'>
 }
+
+/** Every file of the conversation that will go with the next Send: the earlier messages' that still go, then the field's. */
+export function goingFiles(state: ConversationState): Attachment[] {
+  const earlier = state.entries.flatMap((entry) => (entry.kind === 'message' ? entry.files.filter(({ goes }) => goes) : []))
+  return [...earlier, ...state.attached]
+}
+
+/** Every file the conversation holds, gone or going. */
+const allFiles = (state: ConversationState) => [
+  ...state.entries.flatMap((entry) => (entry.kind === 'message' ? entry.files : [])),
+  ...state.attached,
+]
 
 /**
  * The earlier messages and answers, as their text, exactly as the list shows them (section 8,
@@ -151,13 +205,23 @@ export function turnsOf(entries: readonly Entry[]): Turn[] {
  * One conversation. `parts` are the proposal parts this build reads (`PROPOSAL_PARTS`): with
  * both off no answer holds a proposal, so no repair turn is ever made.
  */
-export function createConversation(now: () => number = Date.now, parts: ProposalParts = PROPOSAL_PARTS): Conversation {
-  let state: ConversationState = { entries: [], busy: false, draft: '' }
+export function createConversation(
+  now: () => number = Date.now,
+  parts: ProposalParts = PROPOSAL_PARTS,
+  urls: ObjectUrls | null = pageUrls(),
+): Conversation {
+  let state: ConversationState = { entries: [], busy: false, draft: '', attached: [] }
   const listeners = new Set<() => void>()
   let nextId = 1
+  let nextFile = 1
   /** The request in flight, and the conversation it belongs to (New chat and `end` start another). */
   let flight: AbortController | null = null
   let generation = 0
+
+  /** Files leaving the conversation: their thumbnails' object URLs are revoked. */
+  const forget = (files: readonly Attachment[]) => {
+    for (const { url } of files) if (url !== null) urls?.revoke(url)
+  }
 
   const set = (next: Partial<ConversationState>) => {
     state = { ...state, ...next }
@@ -250,7 +314,10 @@ export function createConversation(now: () => number = Date.now, parts: Proposal
     setDraft: (draft) => set({ draft }),
     send: (text, withThis) => {
       if (state.busy || !text.trim()) return
-      run(state.entries, { kind: 'message', id: nextId++, text, sent: withThis.sent }, withThis)
+      // The field's files go with the message, and stay with it in the list.
+      const files = state.attached
+      state = { ...state, attached: [] }
+      run(state.entries, { kind: 'message', id: nextId++, text, sent: withThis.sent, files }, withThis)
     },
     retry: (withThis) => {
       const { entries } = state
@@ -291,14 +358,33 @@ export function createConversation(now: () => number = Date.now, parts: Proposal
       flight?.abort()
       flight = null
       generation++
-      set({ entries: [], busy: false })
+      // A new conversation: its files are gone, and numbering starts again.
+      forget(allFiles(state))
+      nextFile = 1
+      set({ entries: [], busy: false, attached: [] })
     },
     end: () => {
       flight?.abort()
       flight = null
       generation++
-      state = { entries: [], busy: false, draft: '' }
+      forget(allFiles(state))
+      nextFile = 1
+      state = { entries: [], busy: false, draft: '', attached: [] }
       for (const listener of [...listeners]) listener()
     },
+    attach: ({ name, kind, blob }) => {
+      const url = urls && isPicture(kind) ? urls.create(blob) : null
+      set({ attached: [...state.attached, { number: nextFile++, name, kind, size: blob.size, blob, url, goes: true }] })
+    },
+    detach: (number) => {
+      const leaving = state.attached.filter((file) => file.number === number)
+      if (leaving.length === 0) return
+      forget(leaving)
+      set({ attached: state.attached.filter((file) => file.number !== number) })
+    },
+    takeContext: () => ({
+      message: state.attached.length,
+      conversation: goingFiles(state).reduce((total, { size }) => total + size, 0),
+    }),
   }
 }

@@ -734,6 +734,18 @@ The items with a recorded result. Those still open are in
   and a hand edit behaved as section 8 says. One request in each home: a first look, not a rate.
   Whether it writes the whole line again stays in section 17.
 
+**0.10.0**
+
+- The third slice in Obsidian, with the sheet's tab in a pop-out window: the paperclip's dialog,
+  a drop on the tab and a paste in the field; and a dialog closed with nothing chosen and a paste
+  of a file copied in Explorer. Only the main window had been run there, and in Chromium with a
+  mock. **Passed (2026-12-01, #326, Matheus, on the Windows PC, in Obsidian, on a plugin build of
+  the branch with the switch on):** in a pop-out, the paperclip, a drop and Ctrl+V each attached
+  a chip (a pasted picture as "Pasted picture", with its thumbnail drawn); the dialog closed with
+  nothing chosen did nothing and showed no error; a picture file copied in Explorer and pasted in
+  the field attached as a chip. Its Sends carried no file, as #326 builds none (#327 does). A
+  file dragged from Obsidian's own file list stays in section 17.
+
 **The Excalidraw upgrade**
 
 - Whether CodeMirror and Mermaid to Excalidraw 3.6.0 can be trimmed from the plugin, and the two

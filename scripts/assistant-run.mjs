@@ -72,6 +72,9 @@ import { INSTRUCTIONS } from '../src/assistant/instructions.ts'
 import { featureOn } from '../featureSwitches.ts'
 import { PROPOSAL_PARTS } from '../src/assistant/parts.ts'
 
+/** The third slice's switch as this build was made (section 14, 0.10.0); steps 11 to 14 come with #329. */
+const ATTACHMENTS = featureOn('attachments', process.env, true)
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const dist = join(root, 'dist-plugin')
 const web = join(root, 'dist')
@@ -552,6 +555,11 @@ async function pass(home, target) {
     await field().fill(`${'A long question about the true position calculation, '.repeat(4)}and its deviation for 4 holes`)
     const wraps = await field().evaluate((f) => ({ white: getComputedStyle(f).whiteSpace, over: f.scrollWidth - f.clientWidth }))
     row('the message field wraps a long message, nothing scrolls sideways', wraps.white === 'pre-wrap' && wraps.over <= 1, `white-space ${wraps.white}, ${wraps.over} px past its edge`)
+    if (!ATTACHMENTS) {
+      // The third slice's switch off (a release build, section 14, 0.10.0): the second slice exactly.
+      const clips = await tab.locator('[data-testid="assistant-tab"] :is(input[type="file"], [data-testid="assistant-file"], button[title="Attach a picture or a PDF"])').count()
+      row('attachments off: no paperclip, no file input and no chip in the tab', clips === 0, `${clips} found`)
+    }
     await field().fill(MESSAGES[0])
     if (probeBackground) await tab.evaluate((address) => window.fetch(`${address}/v1/models`).catch(() => {}), target.address)
     await settle()

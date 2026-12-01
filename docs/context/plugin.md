@@ -139,3 +139,9 @@ Obsidian the store is `null` and the storage is never called. There is one store
 delete: `remove` writes the entry empty, which reads back as no setup. The fake `obsidian`
 has `SecretStorage` (its `calls`, `secrets` and `failNext`), `requireApiVersion` and
 `obsidian.apiVersion`, which a test lowers.
+
+**Reach, from the third slice** (section 12a, Reach; section 14, 0.10.0; behind its switch, #326):
+a file the user attaches comes only through the tab's own DOM (its hidden file input, a drop on
+its body, a paste in its field), is held in memory by the conversation, and is written nowhere:
+`test/assistant.test.ts` attaches one each way and reads the sheet, the vault's files and writes,
+the secret storage and `data.json` after the tab closes.

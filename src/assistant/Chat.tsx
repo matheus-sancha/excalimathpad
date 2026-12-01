@@ -1,6 +1,18 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
-import { useWords } from '../text/words.ts'
-import type { Answer, Conversation, SendWith, SentWith } from './conversation.ts'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ClipboardEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+} from 'react'
+import { useWords, type Words } from '../text/words.ts'
+import { ACCEPT, attachFiles, type FileLike, type Refusal } from './attachments.ts'
+import type { DropTo } from './AssistantTab.tsx'
+import { goingFiles, type Answer, type Attachment, type Conversation, type SendWith, type SentWith } from './conversation.ts'
 import { failureLines, QUIET_MS } from './answerWords.ts'
 import { AnswerText } from './AnswerText.tsx'
 import type { AppliedChange } from './check.ts'
@@ -11,7 +23,7 @@ import { useHostGate } from './hostGate.tsx'
 import guide from '../../docs/math-guide.md?text'
 import type { AssistantRequest } from './ports.ts'
 import type { SetupKeeper, Setup } from './setup.ts'
-import { hostOfSetup, targetOf, type AssistantSheet, type JumpTarget, type SheetNow } from './sheet.ts'
+import { hostOfSetup, pdfOf, targetOf, type AssistantSheet, type JumpTarget, type SheetNow } from './sheet.ts'
 
 /**
  * The conversation in the Math assistant's tab (docs/spec-v1.md section 8, Math assistant,
@@ -34,15 +46,39 @@ export interface ChatProps {
   onKey: () => void
   /** The setup card, in the field's place: opened by the key button, or after Remove. */
   composer?: ReactNode
+  /**
+   * Where the tab's drop goes (section 8, Attachments), which the chat fills while it is drawn;
+   * null with attachments off: no paperclip, no picture taken by a paste, no chips.
+   */
+  dropTo?: DropTo | null
 }
 
 /** A chat button: never takes the keyboard, so a line stays open under it. */
 const keep = (event: MouseEvent) => event.preventDefault()
 
-export function Chat({ conversation, sheet, setup, keeper, request, onKey, composer }: ChatProps) {
+/** A refusal in the language shown (section 13, Math assistant: Attachments). */
+function refusalWords(refusal: Refusal, w: Words['assistant']['files'], host: string): string {
+  switch (refusal.kind) {
+    case 'type':
+      return w.notType(refusal.name)
+    case 'noPdf':
+      return w.noPdf(host)
+    case 'tooMany':
+      return w.tooMany(refusal.most)
+    case 'tooBig':
+      return w.tooBig(refusal.name, refusal.size, refusal.most, refusal.picture)
+    case 'conversationFull':
+      return w.conversationFull(refusal.name, refusal.size, refusal.most, refusal.now)
+    case 'unreadable':
+      return w.unreadable(refusal.name)
+  }
+}
+
+export function Chat({ conversation, sheet, setup, keeper, request, onKey, composer, dropTo = null }: ChatProps) {
   const words = useWords()
   const w = words.assistant
-  const { entries, busy, draft } = useSyncExternalStore(conversation.subscribe, conversation.state)
+  const state = useSyncExternalStore(conversation.subscribe, conversation.state)
+  const { entries, busy, draft, attached } = state
   // The sheet as it is now, for "Goes with your message": made again only when it may differ.
   const now = useSyncExternalStore(sheet.subscribe, sheet.now)
   const [opened, setOpened] = useState(false)
@@ -50,6 +86,57 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
   const field = useRef<HTMLTextAreaElement>(null)
   const gate = useHostGate(keeper.confirmHost)
   const host = hostOfSetup(setup)
+
+  // Attachments (section 8, Attachments): the paperclip's hidden input, the refusals of the last
+  // files given, and the picture shown larger, by its number.
+  const attachments = dropTo !== null
+  const picker = useRef<HTMLInputElement>(null)
+  const [refused, setRefused] = useState<readonly string[]>([])
+  const [viewing, setViewing] = useState<number | null>(null)
+  const attach = (files: readonly FileLike[]) => {
+    if (files.length === 0) return
+    void attachFiles(files, { context: conversation.takeContext, attach: conversation.attach }, pdfOf(setup)).then((refusals) =>
+      setRefused(refusals.map((refusal) => refusalWords(refusal, w.files, host))),
+    )
+  }
+  // The tab's drop comes here while the chat is drawn.
+  useEffect(() => {
+    if (!dropTo) return
+    dropTo(attach)
+    return () => dropTo(null)
+  })
+  /**
+   * Ctrl+V in the field (section 8, Three ways in): a picture with no plain text is attached as
+   * "Pasted picture"; plain text pastes as text, and a PDF is never attached by a paste.
+   */
+  const onPaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
+    const data = event.clipboardData
+    if (Array.from(data.types).includes('text/plain')) return
+    const pictures = Array.from(data.files).filter(({ type }) => type.startsWith('image/'))
+    if (pictures.length === 0) return
+    event.preventDefault()
+    attach(pictures.map((file): FileLike => ({ name: w.files.pasted, type: file.type, size: file.size, arrayBuffer: () => file.arrayBuffer() })))
+  }
+  const going = goingFiles(state)
+  const files = going.length > 0 ? { count: going.length, size: going.reduce((total, { size }) => total + size, 0) } : null
+  const viewed =
+    viewing === null
+      ? null
+      : ([...entries.flatMap((entry) => (entry.kind === 'message' ? entry.files : [])), ...attached].find(({ number }) => number === viewing) ?? null)
+  const fileChips = (list: readonly Attachment[], removable: boolean) =>
+    list.length > 0 && (
+      <div className="assistant-chat__files">
+        {list.map((file) => (
+          <FileChip
+            key={file.number}
+            file={file}
+            viewing={viewing === file.number}
+            onView={() => setViewing(viewing === file.number ? null : file.number)}
+            onRemove={removable ? () => conversation.detach(file.number) : undefined}
+          />
+        ))}
+      </div>
+    )
 
   /** The sheet at this moment, as a Send carries it; null after saying it is too long. */
   const sentNow = (): SentWith | null => {
@@ -84,6 +171,7 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
       if (!sent) return
       conversation.send(text, withThis(sent))
       if (!fromButton) conversation.setDraft('')
+      setRefused([])
     })
   }
   const retry = () => {
@@ -133,6 +221,7 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
           onClick={() => {
             conversation.clear()
             setRefusal(null)
+            setRefused([])
           }}
         >
           {w.newChat}
@@ -176,6 +265,7 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
                   <p className="assistant-chat__message" data-testid="assistant-message">
                     {entry.text}
                   </p>
+                  {fileChips(entry.files, false)}
                   <SentWithView sent={entry.sent} />
                 </div>
               )
@@ -202,6 +292,21 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
         )}
       </div>
 
+      {viewed?.url && (
+        // The picture larger, inside the tab, from memory; a press puts it away.
+        <button
+          type="button"
+          className="assistant-chat__view"
+          data-testid="assistant-view"
+          tabIndex={-1}
+          onMouseDown={keep}
+          aria-label={w.files.chip(viewed.number, viewed.name, viewed.size)}
+          onClick={() => setViewing(null)}
+        >
+          <img src={viewed.url} alt="" />
+        </button>
+      )}
+
       {gate.prompt}
       {refusal && (
         <p className="assistant-card__problem" role="alert">
@@ -214,9 +319,9 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
           <div className="assistant-chat__goes">
             <button type="button" className="assistant-card__link" tabIndex={-1} onMouseDown={keep} aria-expanded={opened} onClick={() => setOpened(!opened)}>
               {now.listing.kind === 'listing'
-                ? w.goesWith(now.listing.counts.elements, now.listing.counts.lines, now.listing.counts.texts, host)
+                ? w.goesWith(now.listing.counts.elements, now.listing.counts.lines, now.listing.counts.texts, host, files)
                 : now.listing.kind === 'empty'
-                  ? w.goesWithEmpty(host)
+                  ? w.goesWithEmpty(host, files)
                   : now.listing.message}
             </button>
             {opened && (
@@ -233,6 +338,12 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
             )}
           </div>
 
+          {attachments && fileChips(attached, true)}
+          {refused.map((line, index) => (
+            <p key={index} className="assistant-card__problem" role={index === 0 ? 'alert' : undefined}>
+              {line}
+            </p>
+          ))}
           <div className="assistant-chat__compose">
             <textarea
               ref={field}
@@ -244,7 +355,40 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
               spellCheck
               onChange={(event) => conversation.setDraft(event.target.value)}
               onKeyDown={onKeyDown}
+              onPaste={attachments ? onPaste : undefined}
             />
+            {attachments && (
+              <>
+                {/* The paperclip's own Open dialog: the five types, one file or several (section 14, 0.10.0). */}
+                <input
+                  ref={picker}
+                  type="file"
+                  accept={ACCEPT}
+                  multiple
+                  hidden
+                  tabIndex={-1}
+                  data-testid="assistant-picker"
+                  onChange={(event) => {
+                    const input = event.currentTarget
+                    const picked = Array.from(input.files ?? [])
+                    // Emptied, so picking the same file again is a change.
+                    input.value = ''
+                    attach(picked)
+                  }}
+                />
+                <button
+                  type="button"
+                  className="assistant-card__button is-eye"
+                  tabIndex={-1}
+                  onMouseDown={keep}
+                  aria-label={w.files.attach}
+                  title={w.files.attach}
+                  onClick={() => picker.current?.click()}
+                >
+                  <PaperclipIcon />
+                </button>
+              </>
+            )}
             {busy ? (
               <button type="button" className="assistant-card__button" tabIndex={-1} onMouseDown={keep} onClick={() => conversation.stop()}>
                 {w.stop}
@@ -486,6 +630,39 @@ function SentWithView({ sent }: { sent: SentWith }) {
         </div>
       )}
     </div>
+  )
+}
+
+/**
+ * A file's chip (section 8, Attachments, The chips): its number, name and size; a picture's
+ * thumbnail, drawn from memory, which a press shows larger; before Send, ✕ removes the file.
+ * A PDF shows its words only.
+ */
+function FileChip({ file, viewing, onView, onRemove }: { file: Attachment; viewing: boolean; onView: () => void; onRemove?: () => void }) {
+  const w = useWords().assistant.files
+  const words = w.chip(file.number, file.name, file.size)
+  return (
+    <span className="assistant-file" data-testid="assistant-file" data-file={file.number} data-kind={file.kind}>
+      {file.url !== null && (
+        <button type="button" className="assistant-file__thumb" tabIndex={-1} onMouseDown={keep} aria-label={words} aria-pressed={viewing} onClick={onView}>
+          <img src={file.url} alt="" />
+        </button>
+      )}
+      <span className="assistant-file__words">{words}</span>
+      {onRemove && (
+        <button type="button" className="assistant-file__remove" tabIndex={-1} onMouseDown={keep} aria-label={w.remove} title={w.remove} onClick={onRemove}>
+          ✕
+        </button>
+      )}
+    </span>
+  )
+}
+
+function PaperclipIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M20 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8" />
+    </svg>
   )
 }
 
