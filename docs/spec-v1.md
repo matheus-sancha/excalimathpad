@@ -7233,12 +7233,9 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
   ([the prototype's notes](research/assistant-sheets/NOTES.md)).
 - The card following a slow sheet: the check re-runs on every change, and no sheet near the
   engine's limits was tried.
-- **The third slice.** In Obsidian, with the sheet's tab in a pop-out window: the
-  paperclip's dialog, a drop on the tab and a paste in the field. Only the main window was
-  run there; in Chromium with a mock the pop-out behaved the same (#326 checks it by hand
-  before it merges).
-- In Obsidian, a dialog closed with nothing chosen, a paste of a file copied in Explorer,
-  and a file dragged from Obsidian's own file list onto the tab.
+- **The third slice.** In Obsidian, a file dragged from Obsidian's own file list onto the tab
+  (the pop-out, the dialog and a paste from Explorer passed by hand: [the
+  history](spec-history.md#17-verify-first)).
 - The drop stopped by React's handler: the runs used a plain listener on the tab's body.
 - Google's PDF as an `image_url` part: seen to work on 2026-11-22 on two models, and in no
   reference of Google's. The release checklist tries it at each release.
