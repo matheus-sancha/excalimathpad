@@ -12,4 +12,13 @@ describe('buildStamp', () => {
     expect(buildStamp(undefined, now)).toBe('dev')
     expect(buildStamp('  ', now)).toBe('dev')
   })
+
+  it('is dev when the commit is too short to fill the 7-character slot', () => {
+    expect(buildStamp('389dd5', now)).toBe('dev')
+    expect(buildStamp('  389dd5  ', now)).toBe('dev')
+  })
+
+  it('names a commit of exactly 7 characters, trimmed', () => {
+    expect(buildStamp(' 389dd51 ', now)).toBe('389dd51 · 2026-11-12')
+  })
 })
