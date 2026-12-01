@@ -22,3 +22,22 @@ export function regroup(text: string, language: SheetLanguage): string {
   const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, GROUP_SEPARATOR[language])
   return [grouped, ...rest].join('.')
 }
+
+/** The decimal mark of a size in the app's own words: `8.2 MB` in English, `8,2 MB` in Português. */
+export const SIZE_DECIMAL: Readonly<Record<SheetLanguage, string>> = { en: '.', 'pt-BR': ',' }
+
+/**
+ * A file's size (docs/spec-v1.md section 13, Math assistant: Attachments): in MB with one
+ * decimal, and in kB below 0.1 MB, with the decimal mark of the language. A megabyte is
+ * 1,000,000 bytes and a kilobyte 1,000, as the caps are written. Both round up, so a file over
+ * a cap never reads as the cap itself (5,000,001 bytes is `5.1 MB`, never `5.0 MB`).
+ */
+export function fileSize(bytes: number, language: SheetLanguage): string {
+  const size = Math.max(0, bytes)
+  if (size < 100_000) return `${Math.ceil(size / 1_000)} kB`
+  const tenths = Math.ceil(size / 100_000)
+  return `${regroup(String(Math.floor(tenths / 10)), language)}${SIZE_DECIMAL[language]}${tenths % 10} MB`
+}
+
+/** A cap, which is a whole number of megabytes: `5 MB`. */
+export const megabytes = (bytes: number) => `${Math.round(bytes / 1_000_000)} MB`

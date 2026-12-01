@@ -1,5 +1,5 @@
 import { engineEn, listCountEn } from './engine.en.ts'
-import { groupedNumber } from './grouped.ts'
+import { fileSize, groupedNumber, megabytes } from './grouped.ts'
 
 /**
  * The English text table (docs/spec-v1.md section 14, 0.6.0: two text tables,
@@ -722,9 +722,10 @@ export const en = {
     tryAgain: 'Try again',
     keyButton: 'Provider and key',
     /** Above the field: what Send will carry, and to whom. */
-    goesWith: (elements: number, lines: number, texts: number, host: string) =>
-      `Goes with your message: the sheet (${elements === 1 ? '1 math element' : `${elements} math elements`}, ${lines === 1 ? '1 line' : `${lines} lines`}, ${texts === 1 ? '1 text' : `${texts} texts`}), the Math guide and this conversation, to ${host}.`,
-    goesWithEmpty: (host: string) => `Goes with your message: the Math guide and this conversation, to ${host}. The sheet is empty.`,
+    goesWith: (elements: number, lines: number, texts: number, host: string, files: FilesGoing | null = null) =>
+      `Goes with your message: the sheet (${elements === 1 ? '1 math element' : `${elements} math elements`}, ${lines === 1 ? '1 line' : `${lines} lines`}, ${texts === 1 ? '1 text' : `${texts} texts`}), the Math guide${files ? `, this conversation and ${filesEn(files)}` : ' and this conversation'}, to ${host}.`,
+    goesWithEmpty: (host: string, files: FilesGoing | null = null) =>
+      `Goes with your message: the Math guide${files ? `, this conversation and ${filesEn(files)}` : ' and this conversation'}, to ${host}. The sheet is empty.`,
     /** One math element in that line's list, when pressed. */
     goesElement: (name: string, lines: number) => `${name} · ${lines === 1 ? '1 line' : `${lines} lines`}`,
     goesNote: 'Sent to the provider only when you press Send.',
@@ -760,6 +761,31 @@ export const en = {
     sentWithEmpty: 'Sent with this: an empty sheet',
     sentHeading: 'The sheet as it was sent',
     sentLast: "The Math guide and the assistant's instructions went with it.",
+    /**
+     * Attachments, the third slice (section 8, Attachments; section 13, Math assistant:
+     * Attachments). A size is worded by `fileSize`, with the language's decimal mark.
+     */
+    files: {
+      /** The paperclip's name. */
+      attach: 'Attach a picture or a PDF',
+      /** While a file is dragged over the tab. */
+      dropHere: 'Drop a picture or a PDF here',
+      /** A pasted picture's name. */
+      pasted: 'Pasted picture',
+      /** A chip: its number, its name and its size. */
+      chip: (number: number, name: string, size: number) => `${number} · ${name} · ${fileSize(size, 'en')}`,
+      /** A chip's ✕ before Send. */
+      remove: 'Remove',
+      /** Why a file isn't attached. */
+      tooBig: (name: string, size: number, most: number, picture: boolean) =>
+        `${name} is ${fileSize(size, 'en')}, and ${picture ? 'a picture' : 'a PDF'} can be ${megabytes(most)} at most.`,
+      notType: (name: string) => `${name} isn't a type the Math assistant takes: PNG, JPEG, WebP, GIF or PDF.`,
+      tooMany: (most: number) => `A message takes ${most} files at most.`,
+      conversationFull: (name: string, size: number, most: number, now: number) =>
+        `${name} is ${fileSize(size, 'en')}, and this conversation's files can be ${megabytes(most)} at most together (${fileSize(now, 'en')} now). Take one off, or start a new chat.`,
+      noPdf: (host: string) => `${host} takes no PDF here. Attach pictures of the pages instead.`,
+      unreadable: (name: string) => `Couldn't read ${name}.`,
+    },
     /** A proposal's card (section 8, Proposals, The card; section 13, Math assistant: Proposals). */
     proposal: {
       /** Its heading: the line changes, then the new math elements (with their lines when there are no changes). */
@@ -825,6 +851,14 @@ export const en = {
     orientation: { portrait: 'portrait', landscape: 'landscape' },
   },
 }
+
+/** The files that go with a message, for "Goes with your message": how many, and their size together. */
+export interface FilesGoing {
+  count: number
+  size: number
+}
+
+const filesEn = ({ count, size }: FilesGoing) => `${count === 1 ? '1 file' : `${count} files`} (${fileSize(size, 'en')})`
 
 /** The shape every text table has: the English table's keys, each word a string or a function of its arguments. */
 export type Words = typeof en

@@ -175,7 +175,102 @@ describe('Stop, New chat and a closed sheet', () => {
     conversation.send('Check this sheet', withThis(fake.request))
     conversation.end()
     expect(fake.sent[0].signal.aborted).toBe(true)
-    expect(conversation.state()).toEqual({ entries: [], busy: false, draft: '' })
+    expect(conversation.state()).toEqual({ entries: [], busy: false, draft: '', attached: [] })
+  })
+})
+
+/**
+ * Files in a conversation (section 8, Attachments: The chips, What goes, and when, Where a file
+ * lives; section 14, 0.10.0): numbered by order of attaching, held in memory with the
+ * conversation, a picture's thumbnail an object URL revoked when the file leaves it.
+ */
+describe('files in a conversation', () => {
+  function urls() {
+    let next = 0
+    const live = new Set<string>()
+    return {
+      live,
+      urls: {
+        create: (blob: Blob) => {
+          const url = `blob:test/${++next}-${blob.type}`
+          live.add(url)
+          return url
+        },
+        revoke: (url: string) => void live.delete(url),
+      },
+    }
+  }
+  const picture = (name: string, size = 10) => ({ name, kind: 'png' as const, blob: new Blob([new Uint8Array(size)], { type: 'image/png' }) })
+  const pdf = (name: string, size = 10) => ({ name, kind: 'pdf' as const, blob: new Blob([new Uint8Array(size)], { type: 'application/pdf' }) })
+
+  it('numbers files by order of attaching, never again after one is removed', () => {
+    const { live, urls: made } = urls()
+    const conversation = createConversation(Date.now, undefined, made)
+    conversation.attach(picture('one.png'))
+    conversation.attach(pdf('two.pdf'))
+    conversation.detach(1)
+    conversation.attach(picture('three.png'))
+    expect(conversation.state().attached.map(({ number, name }) => [number, name])).toEqual([
+      [2, 'two.pdf'],
+      [3, 'three.png'],
+    ])
+    // A picture has a thumbnail, a PDF none; the removed picture's is revoked.
+    expect(conversation.state().attached.map(({ url }) => url)).toEqual([null, 'blob:test/2-image/png'])
+    expect([...live]).toEqual(['blob:test/2-image/png'])
+  })
+
+  it('a Send takes the field’s files with its message; they still go, and count for the next', async () => {
+    const conversation = createConversation(Date.now, undefined, urls().urls)
+    conversation.attach(picture('one.png', 1_000))
+    conversation.attach(pdf('two.pdf', 2_000))
+    expect(conversation.takeContext()).toEqual({ message: 2, conversation: 3_000 })
+    const fake = fakeRequest('messages/answer.http')
+    conversation.send('Check this sheet', withThis(fake.request))
+    await settled(conversation)
+    const [message] = conversation.state().entries
+    expect(message.kind === 'message' && message.files.map(({ number, goes }) => [number, goes])).toEqual([
+      [1, true],
+      [2, true],
+    ])
+    expect(conversation.state().attached).toEqual([])
+    // The next message starts with none, and the conversation's files that still go count.
+    expect(conversation.takeContext()).toEqual({ message: 0, conversation: 3_000 })
+    conversation.attach(picture('three.png', 500))
+    expect(conversation.state().attached.map(({ number }) => number)).toEqual([3])
+    expect(conversation.takeContext()).toEqual({ message: 1, conversation: 3_500 })
+    // Nothing of a file goes yet: #327 sends them.
+    expect(fake.sent[0].body).not.toContain('one.png')
+  })
+
+  it('Try again keeps the message’s files', async () => {
+    const conversation = createConversation(Date.now, undefined, urls().urls)
+    conversation.attach(picture('one.png'))
+    conversation.send('Check this sheet', withThis(fakeRequest('messages/refused-key.http').request))
+    await settled(conversation)
+    conversation.retry(withThis(fakeRequest('messages/answer.http').request))
+    await settled(conversation)
+    const [message] = conversation.state().entries
+    expect(message.kind === 'message' && message.files.map(({ name }) => name)).toEqual(['one.png'])
+    expect(answerOf(conversation).state).toBe('answer')
+  })
+
+  it('New chat and a closed sheet drop every file and revoke every thumbnail; numbering starts again', () => {
+    const { live, urls: made } = urls()
+    const conversation = createConversation(Date.now, undefined, made)
+    conversation.attach(picture('one.png'))
+    conversation.send('Check this sheet', withThis(hanging().request))
+    // Attached while the answer arrives: it goes with the next message.
+    conversation.attach(picture('two.png'))
+    expect(conversation.state().attached.map(({ number }) => number)).toEqual([2])
+    expect(live.size).toBe(2)
+    conversation.clear()
+    expect(live.size).toBe(0)
+    expect(conversation.state()).toMatchObject({ entries: [], attached: [] })
+    conversation.attach(picture('again.png'))
+    expect(conversation.state().attached[0].number).toBe(1)
+    conversation.end()
+    expect(live.size).toBe(0)
+    expect(conversation.state().attached).toEqual([])
   })
 })
 

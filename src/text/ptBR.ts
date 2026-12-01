@@ -1,6 +1,6 @@
-import type { Words } from './en.ts'
+import type { FilesGoing, Words } from './en.ts'
 import { enginePtBR, listCountPtBR } from './engine.ptBR.ts'
-import { groupedNumber } from './grouped.ts'
+import { fileSize, groupedNumber, megabytes } from './grouped.ts'
 
 /**
  * The Português (Brasil) text table (docs/spec-v1.md section 14, 0.6.0): the
@@ -603,9 +603,10 @@ export const ptBR: Words = {
     newChat: 'Nova conversa',
     tryAgain: 'Tentar de novo',
     keyButton: 'Provedor e chave',
-    goesWith: (elements: number, lines: number, texts: number, host: string) =>
-      `Vai com a sua mensagem: a folha (${elements === 1 ? '1 bloco' : `${elements} blocos`}, ${lines === 1 ? '1 linha' : `${lines} linhas`}, ${texts === 1 ? '1 texto' : `${texts} textos`}), o Guia de cálculo e esta conversa, para ${host}.`,
-    goesWithEmpty: (host: string) => `Vai com a sua mensagem: o Guia de cálculo e esta conversa, para ${host}. A folha está vazia.`,
+    goesWith: (elements: number, lines: number, texts: number, host: string, files: FilesGoing | null = null) =>
+      `Vai com a sua mensagem: a folha (${elements === 1 ? '1 bloco' : `${elements} blocos`}, ${lines === 1 ? '1 linha' : `${lines} linhas`}, ${texts === 1 ? '1 texto' : `${texts} textos`}), o Guia de cálculo${files ? `, esta conversa e ${filesPtBR(files)}` : ' e esta conversa'}, para ${host}.`,
+    goesWithEmpty: (host: string, files: FilesGoing | null = null) =>
+      `Vai com a sua mensagem: o Guia de cálculo${files ? `, esta conversa e ${filesPtBR(files)}` : ' e esta conversa'}, para ${host}. A folha está vazia.`,
     goesElement: (name: string, lines: number) => `${name} · ${lines === 1 ? '1 linha' : `${lines} linhas`}`,
     goesNote: 'Enviado ao provedor somente quando você pressiona Enviar.',
     reading: 'Lendo a folha…',
@@ -632,6 +633,21 @@ export const ptBR: Words = {
     sentWithEmpty: 'Enviado com esta mensagem: uma folha vazia',
     sentHeading: 'A folha como foi enviada',
     sentLast: 'O Guia de cálculo e as instruções do assistente foram junto.',
+    files: {
+      attach: 'Anexar uma imagem ou um PDF',
+      dropHere: 'Solte uma imagem ou um PDF aqui',
+      pasted: 'Imagem colada',
+      chip: (number: number, name: string, size: number) => `${number} · ${name} · ${fileSize(size, 'pt-BR')}`,
+      remove: 'Remover',
+      tooBig: (name: string, size: number, most: number, picture: boolean) =>
+        `${name} tem ${fileSize(size, 'pt-BR')}, e ${picture ? 'uma imagem' : 'um PDF'} pode ter no máximo ${megabytes(most)}.`,
+      notType: (name: string) => `${name} não é um tipo que o Assistente de cálculo aceita: PNG, JPEG, WebP, GIF ou PDF.`,
+      tooMany: (most: number) => `Uma mensagem aceita no máximo ${most} arquivos.`,
+      conversationFull: (name: string, size: number, most: number, now: number) =>
+        `${name} tem ${fileSize(size, 'pt-BR')}, e os arquivos desta conversa podem ter no máximo ${megabytes(most)} juntos (${fileSize(now, 'pt-BR')} agora). Retire um, ou comece uma nova conversa.`,
+      noPdf: (host: string) => `${host} não aceita PDF aqui. Anexe imagens das páginas.`,
+      unreadable: (name: string) => `Não foi possível ler ${name}.`,
+    },
     proposal: {
       heading: (changes, elements, lines) =>
         `Proposta: ${[
@@ -681,3 +697,5 @@ export const ptBR: Words = {
     orientation: { portrait: 'retrato', landscape: 'paisagem' },
   },
 }
+
+const filesPtBR = ({ count, size }: FilesGoing) => `${count === 1 ? '1 arquivo' : `${count} arquivos`} (${fileSize(size, 'pt-BR')})`
