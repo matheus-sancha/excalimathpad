@@ -102,7 +102,7 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
   const startDraft = () => {
     const text = `${w.suggestedDraft.replace(/…$/, '')} `
     conversation.setDraft(text)
-    requestAnimationFrame(() => {
+    window.requestAnimationFrame(() => {
       field.current?.focus()
       field.current?.setSelectionRange(text.length, text.length)
     })
