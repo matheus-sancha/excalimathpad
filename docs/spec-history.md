@@ -727,6 +727,12 @@ The items with a recorded result. Those still open are in
   parts on and the Math guide's part on proposals, `main.js` is 4,259,653 bytes, 34,865 more
   than `0.8.1`'s 4,224,788: 23,106 for the code and its words (#317 to #321) and 11,759 for the
   guide's 17 lines in two languages, carried three times.
+- Whether a model keeps to `Change [E1:4]:` with a label from the listing. The prototype's 28
+  runs tried `Title:` blocks only. **Seen (2026-12-01, `0.9.0`'s hand check, Matheus, with
+  Anthropic, in the test vault and in the web app):** asked to fix a line, it wrote a change the
+  card fitted and offered Apply on, so its label was one from that Send's listing; Apply, Ctrl+Z
+  and a hand edit behaved as section 8 says. One request in each home: a first look, not a rate.
+  Whether it writes the whole line again stays in section 17.
 
 **The Excalidraw upgrade**
 
