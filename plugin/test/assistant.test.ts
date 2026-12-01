@@ -4,6 +4,7 @@ import { App, notices, obsidian, Platform, type WorkspaceLeaf } from './obsidian
 import { assistantPorts, SETUP_ENTRY } from '../assistant.ts'
 import { SheetView, VIEW_TYPE } from '../SheetView.ts'
 import { pumpSheet, vaultWith } from './harness.ts'
+import { setupText } from '../../src/assistant/setup.ts'
 
 /**
  * The Math assistant's ports in a vault (docs/spec-v1.md section 14, 0.7.0):
@@ -207,5 +208,50 @@ describe('the Math assistant in a sheet tab', () => {
     expect(again).toHaveTextContent('Key removed from this device.')
     fireEvent.click(within(again).getByRole('button', { name: 'Forget this setup' }))
     expect([...secrets]).toEqual([['excalimathpad-assistant', '']])
+  })
+
+  /**
+   * Where a file lives (section 8, Attachments; section 12a, Reach): in memory with its
+   * conversation, and never in the sheet, the vault, the setup or `data.json`.
+   */
+  it('a file attached by the paperclip, a drop and a paste is written to none of the sheet, the vault, the setup or data.json', async () => {
+    const CANARY = 'attachment-canary-7d1e40'
+    const fetched = vi.fn<typeof window.fetch>(() => Promise.reject(new Error('no request is made')))
+    vi.stubGlobal('fetch', fetched)
+    await openPump(true)
+    const saved = setupText({ provider: 'anthropic', address: 'https://api.anthropic.com', model: 'claude-sonnet-5-5', key: 'sk-test-0000', hosts: [] })
+    vault.app.secretStorage.setSecret('excalimathpad-assistant', saved)
+    const tab = await openTab()
+    const before = { files: [...vault.app.vault.files.keys()], calls: vault.app.secretStorage.calls.length }
+
+    const bytes = (name: string, type: string) => new File([`${CANARY} ${name}`], `${CANARY}-${name}`, { type })
+    fireEvent.change(within(tab).getByTestId('assistant-picker'), { target: { files: [bytes('photo.png', 'image/png')] } })
+    const dropped = new Event('drop', { bubbles: true, cancelable: true })
+    Object.defineProperty(dropped, 'dataTransfer', { value: { files: [bytes('calc.pdf', 'application/pdf')], types: ['Files'] } })
+    act(() => void tab.dispatchEvent(dropped))
+    fireEvent.paste(within(tab).getByRole('textbox', { name: 'Ask about this sheet' }), {
+      clipboardData: { types: ['Files'], files: [bytes('screen.png', 'image/png')] },
+    })
+    await waitFor(() => expect(within(tab).getAllByTestId('assistant-file')).toHaveLength(3))
+    expect(within(tab).getAllByTestId('assistant-file').map((chip) => chip.textContent)).toEqual([
+      `1 · ${CANARY}-photo.png · 1 kB✕`,
+      `2 · ${CANARY}-calc.pdf · 1 kB✕`,
+      '3 · Pasted picture · 1 kB✕',
+    ])
+
+    // Close the sheet tab and quit: its last save and the plugin's memory are written.
+    for (const leaf of open.splice(0)) await act(() => leaf.detach())
+    await act(() => vault.app.workspace.quit())
+    // The sheet, and the vault: no file added, and nothing written holds the files.
+    expect(vault.app.vault.files.get(PUMP)).not.toContain(CANARY)
+    expect([...vault.app.vault.files.keys()]).toEqual(before.files)
+    expect(JSON.stringify({ writes: vault.app.vault.writes, creates: vault.app.vault.creates })).not.toContain(CANARY)
+    // The setup: its one entry as it was saved, never written again.
+    expect([...vault.app.secretStorage.secrets]).toEqual([['excalimathpad-assistant', saved]])
+    expect(vault.app.secretStorage.calls.slice(before.calls).filter((call) => call.startsWith('setSecret'))).toEqual([])
+    // Any store: the plugin's data.json.
+    expect(JSON.stringify((vault.recorded as unknown as { dataJson: unknown }).dataJson ?? null)).not.toContain(CANARY)
+    expect(fetched).not.toHaveBeenCalled()
+    vi.unstubAllGlobals()
   })
 })

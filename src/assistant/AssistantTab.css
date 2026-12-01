@@ -547,3 +547,93 @@
 .assistant-proposal__note.is-assumed {
   color: var(--color-warning-text, #8a5a00);
 }
+
+/* Attachments, the third slice (section 8, Attachments). The tab's body is where a drop falls;
+   while a file is dragged over it, one line covers it, letting every event through. */
+.assistant-tab {
+  position: relative;
+}
+
+.assistant-tab__drop {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 16px;
+  border: 2px dashed var(--color-primary, #6965db);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--island-bg-color, #fff) 88%, transparent);
+  color: var(--color-primary, #6965db);
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* The chips: above the field before Send, under their message after it. A long name wraps. */
+.assistant-chat__files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.assistant-chat__sent-message .assistant-chat__files {
+  justify-content: end;
+}
+
+.assistant-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 2px 4px;
+  border: 1px solid var(--default-border-color, #dee2e6);
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.assistant-file__words {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.assistant-file__thumb,
+.assistant-file__remove,
+.assistant-chat__view {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.assistant-file__thumb img {
+  display: block;
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.assistant-file__remove {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+}
+
+.assistant-file__remove:hover {
+  background: var(--color-surface-low, #f1f3f5);
+}
+
+.assistant-chat__view img {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+  margin: 0 auto;
+  border-radius: 6px;
+}

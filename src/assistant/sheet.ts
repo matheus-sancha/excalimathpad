@@ -109,6 +109,9 @@ export function sheetNow(input: ListingInput): SheetNow {
 /** The built-in a setup names, or undefined for a typed address. */
 export const builtInOf = (setup: Setup) => PROVIDERS.find(({ id }) => id === setup.provider)
 
+/** The provider's PDF fact (section 8, Attachments, Per provider): null for a typed address, which takes no PDF. */
+export const pdfOf = (setup: Setup) => builtInOf(setup)?.pdf ?? null
+
 /** Where a setup's requests go, and with what key. */
 export function targetOf(setup: Setup): Target {
   const builtIn = builtInOf(setup)
