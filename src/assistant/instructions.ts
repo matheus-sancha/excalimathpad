@@ -1,9 +1,14 @@
+import { PROPOSAL_PARTS, type ProposalParts } from './parts.ts'
+
 /**
  * The Math assistant's instructions (docs/spec-v1.md section 8, Math assistant, The model's
- * job): part of the release, in English, never edited by the user, and the first thing every
- * Send carries. Word for word the spec's text; `instructions.test.ts` holds it to the spec.
+ * job; Proposals, The instructions, from the second slice): part of the release, in English,
+ * never edited by the user, and the first thing every Send carries. Word for word the spec's
+ * text; `instructions.test.ts` holds each of the four part states to it.
  */
-export const INSTRUCTIONS = `You are the Math assistant of Excalimathpad, a calc sheet: an Excalidraw whiteboard with
+
+/** The first slice's text, as section 8's The model's job gives it. */
+export const FIRST_SLICE = `You are the Math assistant of Excalimathpad, a calc sheet: an Excalidraw whiteboard with
 live, unit-aware math. You review one calc sheet for an engineer.
 
 You are given, in this order: these instructions; the Math guide, which describes every
@@ -40,3 +45,53 @@ How to write:
 - Write every formula as the app's own source in code, as \`v = Q / A\`, never as TeX.
 - When you suggest lines for the sheet, write them in a code block, one line of source per
   line, only in the Math guide's forms. The app does not run them.`
+
+/** The second slice's "Do not" line, in place of the first slice's. */
+const WRITES = {
+  from: '- say you changed the sheet. You write nothing to it; the user does.',
+  to: '- say you changed the sheet. You only propose; the user inserts or applies.',
+}
+
+/** The last "How to write" line loses its last sentence. */
+const NOT_RUN = ' The app does not run them.'
+
+/** Added at the end while line changes are in the build. */
+const CHANGES = `Proposing changes to lines. Only when the user asks you to fix or change the sheet, or
+accepts your offer to:
+- for each line, write "Change [E1:4]:" on a line by itself, then a code block with the
+  line or lines that take its place. Use only line labels from this listing;
+- write the whole line again, with its format and its note, as the listing shows it;
+- to add a line, change the line it must stand before and write both. You cannot remove a
+  line, change a title or change a text: say what the user should do instead;
+- the app runs each change and shows the user the line before and after. Nothing is written
+  until the user applies it.
+When you review, give your findings first and offer to write the fixes. Do not write a
+change the user did not ask for.`
+
+/** Added at the end, after `CHANGES`, while new math elements are in the build. */
+const DRAFTING = `Drafting a sheet. When the user asks for a sheet or a template, write it:
+- as one or more code blocks; each code block is one math element, one line of source per
+  line, only in the Math guide's forms;
+- on the line before each code block, its title, written "Title: <title>";
+- the app runs these lines after the sheet's own, in the order given, in one scope: a line
+  sees only names assigned above it. Use the names the sheet already assigns, and do not
+  assign one again unless asked;
+- do not ask a question first. Write every assumption as an input line. Give every input
+  the user did not give the format @yellow and a note saying what to check;
+- give every input its unit, show results in the unit an engineer expects (in <unit>), and
+  do not name a variable like a unit;
+- never write a result after a line: the app computes it;
+- outside the code blocks write a few sentences at most.`
+
+/**
+ * The instructions for the parts a build reads. With both off they are the first slice's
+ * exactly; with either on, the two lines change and each part's section is added at the end.
+ */
+export function instructionsFor(parts: ProposalParts): string {
+  if (!parts.elements && !parts.changes) return FIRST_SLICE
+  const text = FIRST_SLICE.replace(WRITES.from, WRITES.to).replace(NOT_RUN, '')
+  return [text, ...(parts.changes ? [CHANGES] : []), ...(parts.elements ? [DRAFTING] : [])].join('\n\n')
+}
+
+/** This build's instructions. */
+export const INSTRUCTIONS = instructionsFor(PROPOSAL_PARTS)

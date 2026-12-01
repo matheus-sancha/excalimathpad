@@ -11,13 +11,6 @@
 export const FEATURES = {
   /** The formula library (section 8a): the Formulas tab. */
   formulaLibrary: { variable: 'EXCALIMATHPAD_FORMULA_LIBRARY', define: '__FORMULA_LIBRARY__' },
-  /**
-   * The Math assistant's proposals, one switch per part (section 8, Proposals; section 14,
-   * 0.9.0): new math elements (`Title:` blocks) and line changes (`Change [E1:4]:` blocks).
-   * Off, a part's mark isn't read and its blocks stay suggested lines.
-   */
-  proposalElements: { variable: 'EXCALIMATHPAD_PROPOSAL_ELEMENTS', define: '__PROPOSAL_ELEMENTS__' },
-  proposalChanges: { variable: 'EXCALIMATHPAD_PROPOSAL_CHANGES', define: '__PROPOSAL_CHANGES__' },
 } as const
 
 export type Feature = keyof typeof FEATURES

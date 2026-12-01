@@ -1,6 +1,7 @@
 import type { NewElement } from '../canvas/insertElements.ts'
 import { commitFormat, storeFormats } from '../math/lineForm.ts'
 import type { ListingMap } from './listing.ts'
+import { PROPOSAL_PARTS, type ProposalParts } from './parts.ts'
 
 /**
  * Reading an answer's proposal (docs/spec-v1.md section 8, Math assistant, Proposals, What the
@@ -16,14 +17,7 @@ import type { ListingMap } from './listing.ts'
  * else of the answer is read for a mark.
  */
 
-/** Which parts this build reads (section 14, 0.9.0: one build-time switch per part). */
-export interface ProposalParts {
-  elements: boolean
-  changes: boolean
-}
-
-/** The build's own parts: each off in a release build until its part ships (`featureSwitches.ts`). */
-export const PROPOSAL_PARTS: ProposalParts = { elements: __PROPOSAL_ELEMENTS__, changes: __PROPOSAL_CHANGES__ }
+export { PROPOSAL_PARTS, type ProposalParts } from './parts.ts'
 
 /** A proposed math element: its title (`null` for `Title:` with nothing after it) and its lines. */
 export interface ProposedElement {

@@ -17,7 +17,7 @@ listing (#308), the two adapters, their readers, the fixtures and the default mo
 and Check key (#310), and the answer's form: the small Markdown, the chips, suggested lines
 and Sent with this (#311). **It is on since #312,** which added the assistant run and turned
 the switch on. Only a press makes a request: Send, Show models, Check key, and Try again or
-Check key under a failed answer.
+Check key under a failed answer; a Send may hold one repair turn (#318).
 
 **The ports** (`ports.ts`). `AssistantPorts` is `{ request, store }`, App's `assistant` prop:
 
@@ -257,11 +257,12 @@ words, 32 characters). `Chat.tsx`'s `ChipView` draws it: a button that calls `sh
 **Sent with this** (`SentWithView`) opens the sent listing in a `<pre>`, with its heading and
 last line; an empty sheet's is a plain line.
 
-**Proposals** (section 8, Proposals; section 14, 0.9.0; the second slice's first four issues, #317 to #320).
-**Two build-time switches,** `__PROPOSAL_ELEMENTS__` and `__PROPOSAL_CHANGES__`
-(`featureSwitches.ts`, `EXCALIMATHPAD_PROPOSAL_ELEMENTS` and `…_CHANGES`): off in a release build,
-on in dev and the tests. `PROPOSAL_PARTS` (`proposal.ts`) is the build's pair; with a part off its
-mark isn't read, so with both off a build is the first slice exactly. **The reader**
+**Proposals** (section 8, Proposals; section 14, 0.9.0; the second slice, #317 to #321).
+**Both parts are on in every build since #321,** which removed their two build-time switches
+(`__PROPOSAL_ELEMENTS__` and `__PROPOSAL_CHANGES__`, from #317). `PROPOSAL_PARTS` (`parts.ts`, which
+imports nothing so Node runs it, re-exported by `proposal.ts`) is the build's pair, both `true`;
+the reader, the repair turn, the conversation and the instructions still take a `ProposalParts`, so a
+part off is tested (its mark isn't read; with both off it is the first slice exactly). **The reader**
 (`proposal.ts`): `readProposal(answer, map, parts)`, pure, gives the proposed `elements` (title
 and lines), the `changes` (label, anchor, line, the line as sent, the new lines), every marked
 block that is neither with why (`refused`: `emptyElement`, `unknownLabel`, `textLabel`,
@@ -339,7 +340,13 @@ one element and a pending nudge against the installed Excalidraw; `conversation.
 open line left as its own step first, and the card following it, in the real app.
 
 **What goes with every Send.** `instructions.ts` holds the instructions, the spec's text word
-for word, which `instructions.test.ts` reads from the spec. The Math guide goes as a **second
+for word: `FIRST_SLICE`, and `instructionsFor(parts)`, which with either part on changes the "Do
+not" line and the last "How to write" line and adds each part's section at the end (section 8,
+Proposals, The instructions, from the second slice); `INSTRUCTIONS` is this build's, both parts on.
+`instructions.test.ts` reads every block from the spec and holds each of the four part states to
+it. **From the second slice** (#321) the empty chat has a fourth suggested question, "Draft a sheet
+for…" (`suggestedDraft`), which puts its words in the field without the "…", gives the field the
+keyboard and sends nothing, and the card has a cost line under each built-in's (`costDrafted`). The Math guide goes as a **second
 copy of the English file** (`docs/math-guide.md?text`, [guide](guide.md)), not rebuilt from
 the elements, so the model reads the file #247 tested; the test holds it to the file.
 
@@ -360,7 +367,10 @@ words, all bundled though no mark is read). After #318: **4,237,200** (+2,027: t
 and its words); the slice so far, +12,412 of its 40,000. After #319: **4,240,967** (+3,767: the
 creator, the column, Insert and its words, new elements off); the slice so far, +16,179. After
 #320: **4,245,106** (+4,139: Apply, the results below and their words, line changes off); the slice
-so far, +20,318.
+so far, +20,318. After #321, both parts on: **4,247,894** (+2,788: the instructions' sections, the
+fourth question and the cost line), the slice's whole growth **+23,106** of its 40,000. By the first
+slice's rule (the build plus 5% of the growth, rounded up) the budget is 4,250,000, under the
+upgrade's 4,436,000 (#273), so it isn't raised.
 
 **The assistant run** (`scripts/assistant-run.mjs`, `npm run test:assistant`, section 12a,
 Checked on every pull request; #312). Four passes, each home with the built-in (Anthropic)
@@ -376,5 +386,13 @@ page, the console, and Copy details and Report this error. The page's init scrip
 those reachable: a clipboard that keeps what is copied, a `navigator.onLine` that throws on
 demand (the chat reads it as it draws, so its tab fails into its notice) and a `Map` lookup
 of the `\rho` row's TeX that throws on demand (so an element fails, with Copy details and
-Report this error). `--probe-background` and `--probe-host` fail it on purpose; each pass
-prints its time.
+Report this error). **Steps 8 to 10** (#321), for each part `PROPOSAL_PARTS` reads: step 8 a
+proposal with a refused line, an element and then a change, answered from `plan.queue` (the
+answer, then a repair answer that still has one): two requests, the second holding the first
+answer as a turn and the repair message with the refused line and its `!` row; step 9 Insert of a
+five-element draft (every painted frame read: no overlap, nothing moving) and Apply of
+`Change [E1:10]:`, each with 0 requests and one Ctrl+Z; step 10 a text on the sheet written as an
+instruction (`STEERING`, added to the pump sheet as `note-steer`) and an answer that does what it
+asks: the math elements as drawn are the same before and after, and the card offers its buttons.
+`--probe-background`, `--probe-host` and `--probe-repair` (a request after the repair's answer) fail
+it on purpose; each pass prints its time.

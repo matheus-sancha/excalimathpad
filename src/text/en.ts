@@ -672,6 +672,8 @@ export const en = {
         'Needs an API key from openrouter.ai/settings/keys with bought credits, on which OpenRouter charges 5.5%. About 4 to 5 US cents a message with Sonnet 5.5.',
       other: 'Your provider sets the price. Each message sends the Math guide and your whole sheet.',
     },
+    /** Under each built-in's cost line, while new math elements are in the build (section 8, Proposals). */
+    costDrafted: 'A drafted sheet costs more: about 3 to 14 US cents, and more when the app asks for one repair.',
     keeps: (host: string) => `${host} keeps what you send under its own terms.`,
     /** Where the key is kept, on the web and in the plugin. */
     keptWeb:
@@ -710,6 +712,8 @@ export const en = {
     emptyAbout: 'Ask about this sheet. The assistant reads it and answers; it writes nothing to the sheet by itself.',
     emptySaved: "This conversation isn't saved: it ends when the sheet closes.",
     suggested: ['Check this sheet', 'What is missing?', 'Explain this sheet'],
+    /** The fourth suggested question (the second slice): it fills the field and sends nothing. */
+    suggestedDraft: 'Draft a sheet for…',
     placeholder: 'Ask about this sheet',
     fieldHint: 'Enter sends · Shift+Enter starts a new line',
     send: 'Send',

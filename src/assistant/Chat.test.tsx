@@ -111,7 +111,7 @@ describe('the tab with a setup saved', () => {
     const list = screen.getByTestId('assistant-list')
     expect(list).toHaveTextContent(w.emptyAbout)
     expect(list).toHaveTextContent(w.emptySaved)
-    for (const question of w.suggested) expect(within(list).getByRole('button', { name: question })).toBeEnabled()
+    for (const question of [...w.suggested, w.suggestedDraft]) expect(within(list).getByRole('button', { name: question })).toBeEnabled()
     expect(screen.getByText(w.goesWith(2, 5, 1, HOST))).toBeInTheDocument()
     expect(field().tagName).toBe('TEXTAREA')
     expect(screen.getByText(w.fieldHint)).toBeInTheDocument()
@@ -125,6 +125,8 @@ describe('the tab with a setup saved', () => {
     draw(fakeRequest('messages/answer.http').request)
     expect(screen.getByText(ptBR.assistant.goesWith(2, 5, 1, HOST))).toBeInTheDocument()
     expect(screen.getByRole('button', { name: ptBR.assistant.suggested[0] })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: ptBR.assistant.suggestedDraft }))
+    expect(screen.getByRole('textbox', { name: ptBR.assistant.placeholder })).toHaveValue('Monte uma folha para ')
     expect(screen.getByRole('textbox', { name: ptBR.assistant.placeholder })).toBeInTheDocument()
   })
 
@@ -186,6 +188,18 @@ describe('the field and Send', () => {
     expect(sheet.leaveLine.mock.invocationCallOrder[0]).toBeLessThan(sheet.now.mock.invocationCallOrder[drawn])
     await ended()
     expect(JSON.parse(fake.sent[0].body!).messages).toEqual([{ role: 'user', content: 'What is missing?' }])
+  })
+
+  it('the fourth suggested question puts its words in the field and sends nothing (section 8, Proposals)', async () => {
+    const fake = fakeRequest('messages/answer.http')
+    const { sheet } = draw(fake.request)
+    fireEvent.click(button(w.suggestedDraft))
+    expect(field().value).toBe('Draft a sheet for ')
+    await waitFor(() => expect(document.activeElement).toBe(field()))
+    expect(field().selectionStart).toBe('Draft a sheet for '.length)
+    expect(fake.sent).toHaveLength(0)
+    expect(sheet.leaveLine).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('assistant-message')).toBeNull()
   })
 
   it('the first Send to an unconfirmed host asks once; Cancel sends nothing, Send confirms the host', async () => {
