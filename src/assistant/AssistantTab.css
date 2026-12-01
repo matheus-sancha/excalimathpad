@@ -630,10 +630,16 @@
   background: var(--color-surface-low, #f1f3f5);
 }
 
+/* The picture larger: the tab's width, or less when it is tall, never cut. */
+.assistant-chat__view {
+  width: 100%;
+}
+
 .assistant-chat__view img {
   display: block;
-  max-width: 100%;
+  width: 100%;
+  height: auto;
   max-height: 60vh;
-  margin: 0 auto;
+  object-fit: contain;
   border-radius: 6px;
 }
