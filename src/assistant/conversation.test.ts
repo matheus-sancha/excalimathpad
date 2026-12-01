@@ -295,7 +295,10 @@ describe('files in a conversation', () => {
     const fake = fakeRequest('messages/answer.http')
     conversation.attach(pdf('a.pdf', 15_000_000))
     conversation.send('One', withThis(fake.request))
+    // Only the file on a sent message matters here: Stop ends the Send before 15 MB is encoded.
+    conversation.stop()
     await settled(conversation)
+    expect(fake.sent).toHaveLength(0)
     conversation.setGoes(1, false)
     conversation.attach(pdf('b.pdf', 15_000_000))
     conversation.attach(pdf('c.pdf', 15_000_000))
@@ -305,7 +308,7 @@ describe('files in a conversation', () => {
     // A file still on the field has no such control.
     expect(conversation.setGoes(2, false)).toBeNull()
     expect(conversation.state().attached.every(({ goes }) => goes)).toBe(true)
-  }, 30_000)
+  })
 
   it('Try again keeps the message’s files', async () => {
     const conversation = createConversation(Date.now, undefined, urls().urls)
