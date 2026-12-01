@@ -1,0 +1,18 @@
+# from documentation, 2026-11-20, https://developers.openai.com/api/docs/guides/images-vision
+# An answer to a message with a picture, sent as an image_url part with a data: address (read on
+# 2026-11-20, docs/research/provider-apis.md; the page could not be reached from #327's session).
+# The request's shape is that page's. Its answers are not streamed there, so the stream is shaped
+# as chat/answer.http's, and its words are written for the test: a datasheet whose rated head is 61.3 m.
+HTTP 200
+content-type: text/event-stream
+
+data: {"id":"chatcmpl-documented","object":"chat.completion.chunk","created":1764547200,"model":"gpt-6.2-sol","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-documented","object":"chat.completion.chunk","created":1764547200,"model":"gpt-6.2-sol","choices":[{"index":0,"delta":{"content":"The datasheet [file 1] gives"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-documented","object":"chat.completion.chunk","created":1764547200,"model":"gpt-6.2-sol","choices":[{"index":0,"delta":{"content":" a rated head of 61.3 m."},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-documented","object":"chat.completion.chunk","created":1764547200,"model":"gpt-6.2-sol","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}
+
+data: [DONE]
+

@@ -585,7 +585,10 @@ export const ptBR: Words = {
     refusedThis: (host: string) => `${host} recusou esta chave.`,
     modelsFailed: (host: string) => `Não foi possível listar os modelos de ${host}. Digite o nome do modelo.`,
     first: {
-      send: (host: string) => `Sua mensagem, a conversa e esta folha inteira vão para ${host}.`,
+      send: (host: string, files = 0) =>
+        files > 0
+          ? `Sua mensagem, a conversa, esta folha inteira e ${files === 1 ? '1 arquivo' : `${files} arquivos`} vão para ${host}.`
+          : `Sua mensagem, a conversa e esta folha inteira vão para ${host}.`,
       models: (host: string) => `Sua chave vai para ${host} para listar os modelos.`,
       check: (host: string) => `Sua chave vai para ${host} para ser verificada.`,
       unknown: 'O Excalimathpad não sabe nada sobre este endereço.',
@@ -628,9 +631,10 @@ export const ptBR: Words = {
     notRun: 'não executado pelo app',
     copy: 'Copiar',
     copied: 'Copiado',
-    sentWith: (elements: number, lines: number, texts: number) =>
-      `Enviado com esta mensagem: ${elements === 1 ? '1 bloco' : `${elements} blocos`}, ${lines === 1 ? '1 linha' : `${lines} linhas`}, ${texts === 1 ? '1 texto' : `${texts} textos`}`,
+    sentWith: (elements: number, lines: number, texts: number, files: FilesGoing | null = null) =>
+      `Enviado com esta mensagem: ${elements === 1 ? '1 bloco' : `${elements} blocos`}, ${lines === 1 ? '1 linha' : `${lines} linhas`}, ${texts === 1 ? '1 texto' : `${texts} textos`}${files ? `, ${filesPtBR(files)}` : ''}`,
     sentWithEmpty: 'Enviado com esta mensagem: uma folha vazia',
+    sentWithEmptyFiles: (files: FilesGoing) => `Enviado com esta mensagem: uma folha vazia, ${filesPtBR(files)}`,
     sentHeading: 'A folha como foi enviada',
     sentLast: 'O Guia de cálculo e as instruções do assistente foram junto.',
     files: {
@@ -647,6 +651,11 @@ export const ptBR: Words = {
         `${name} tem ${fileSize(size, 'pt-BR')}, e os arquivos desta conversa podem ter no máximo ${megabytes(most)} juntos (${fileSize(now, 'pt-BR')} agora). Retire um, ou comece uma nova conversa.`,
       noPdf: (host: string) => `${host} não aceita PDF aqui. Anexe imagens das páginas.`,
       unreadable: (name: string) => `Não foi possível ler ${name}.`,
+      dontSend: 'Não enviar de novo',
+      sendAgain: 'Enviar de novo',
+      notSent: 'não será enviado de novo',
+      sentAs: (name: string, size: number, sent: string) => `${name}, ${fileSize(size, 'pt-BR')}, enviado como ${sent}`,
+      noPictures: 'Este modelo talvez não aceite imagens.',
     },
     proposal: {
       heading: (changes, elements, lines) =>

@@ -1,0 +1,18 @@
+# from documentation, 2026-11-20, https://developers.openai.com/api/docs/guides/file-inputs
+# An answer to a message with a PDF, sent as a file part with file_data a data: address, at OpenAI
+# and OpenRouter (read on 2026-11-20; the page could not be reached from #327's session).
+# The request's shape is that page's. Its answers are not streamed there, so the stream is shaped
+# as chat/answer.http's, and its words are written for the test: a datasheet whose rated head is 61.3 m.
+HTTP 200
+content-type: text/event-stream
+
+data: {"id":"chatcmpl-documented","object":"chat.completion.chunk","created":1764547200,"model":"gpt-6.2-sol","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-documented","object":"chat.completion.chunk","created":1764547200,"model":"gpt-6.2-sol","choices":[{"index":0,"delta":{"content":"The PDF [file 1] gives"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-documented","object":"chat.completion.chunk","created":1764547200,"model":"gpt-6.2-sol","choices":[{"index":0,"delta":{"content":" a rated head of 61.3 m."},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-documented","object":"chat.completion.chunk","created":1764547200,"model":"gpt-6.2-sol","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}
+
+data: [DONE]
+

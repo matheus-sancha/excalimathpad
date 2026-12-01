@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { ANTHROPIC_VERSION, ask, listModels, MAX_TOKENS, modelsRequest, sendRequest, type Carried, type Outcome, type Target } from './adapters.ts'
+import {
+  ANTHROPIC_VERSION,
+  ask,
+  encodeFiles,
+  listModels,
+  MAX_TOKENS,
+  modelsRequest,
+  sendRequest,
+  type Carried,
+  type FileOut,
+  type Outcome,
+  type Target,
+} from './adapters.ts'
+import { sentName } from './attachments.ts'
 import { readFailure } from './errors.ts'
 import { fakeRequest, FIXTURES, fixture, piecesOf } from './fixtures/load.ts'
 import type { AssistantRequest } from './ports.ts'
@@ -241,7 +254,7 @@ describe('each adapter on every fixture', () => {
   it('every fixture is read by a case here, and says where it is from', () => {
     for (const [path] of Object.entries(FIXTURES)) {
       expect(fixture(path).from[0], path).toMatch(
-        /^(from documentation, \d{4}-\d\d-\d\d, https:\/\/\S+|recorded \d{4}-\d\d-\d\d from \S+|written \d{4}-\d\d-\d\d from the prototype's recorded runs, docs\/research\/assistant-sheets\/runs\/\S+)/,
+        /^(from documentation, \d{4}-\d\d-\d\d, https:\/\/\S+|from the run of \d{4}-\d\d-\d\d, docs\/research\/\S+|recorded \d{4}-\d\d-\d\d from \S+|written \d{4}-\d\d-\d\d from the prototype's recorded runs, docs\/research\/assistant-sheets\/runs\/\S+)/,
       )
       expect(fixture(path).status, path).toBeGreaterThan(0)
     }
@@ -249,6 +262,7 @@ describe('each adapter on every fixture', () => {
       [
         'chat/answer.http',
         'chat/cut-short.http',
+        'chat/google-pdf.http',
         'chat/google-refused-key.http',
         'chat/length.http',
         'chat/models.http',
@@ -256,6 +270,8 @@ describe('each adapter on every fixture', () => {
         'chat/openrouter-answer.http',
         'chat/openrouter-no-credit.http',
         'chat/openrouter-stream-error.http',
+        'chat/pdf.http',
+        'chat/picture.http',
         'chat/proposal-both.http',
         'chat/proposal-change.http',
         'chat/proposal-elements.http',
@@ -269,6 +285,8 @@ describe('each adapter on every fixture', () => {
         'messages/max-tokens.http',
         'messages/models.http',
         'messages/no-credit.http',
+        'messages/pdf.http',
+        'messages/picture.http',
         'messages/proposal-both.http',
         'messages/proposal-change.http',
         'messages/proposal-elements.http',
@@ -534,4 +552,195 @@ describe('the canary key', () => {
     }
     expect(JSON.stringify(readFailure(401, reflected, 'anthropic', CANARY))).not.toContain(CANARY)
   })
+})
+
+describe('files in a request (the third slice, #327; section 14, 0.10.0, The request)', () => {
+  const bytes = (length: number, seed: number) => Uint8Array.from({ length }, (_, at) => (at * 31 + seed) & 255)
+  const pictureBytes = bytes(3_000, 1)
+  const pdfBytes = bytes(5_000, 7)
+  const picture: FileOut = { number: 1, kind: 'png', blob: new Blob([pictureBytes], { type: 'image/png' }) }
+  const pdf: FileOut = { number: 2, kind: 'pdf', blob: new Blob([pdfBytes], { type: 'application/pdf' }) }
+  const withFiles: Carried = {
+    ...carried,
+    conversation: [
+      { role: 'user', text: 'Check this sheet', files: [picture] },
+      { role: 'assistant', text: 'It reads well.' },
+    ],
+    message: 'And this one?',
+    files: [pdf],
+  }
+  const base64 = (of: Uint8Array) => Buffer.from(of).toString('base64')
+  const bodyOf = async (target: Target, sending: Carried = withFiles) => {
+    const { request, sent } = fakeRequest(target.adapter === 'messages' ? 'messages/answer.http' : 'chat/answer.http')
+    expect((await ask(request, target, sending, new AbortController().signal, () => {})).kind).toBe('answer')
+    expect(sent).toHaveLength(1)
+    return sent[0].body ?? ''
+  }
+  const label = (number: number) => ({ type: 'text', text: `file ${number}:` })
+
+  it('Messages: each file before its message’s text, after a part naming it; a picture an image block, a PDF a document block', async () => {
+    const body = JSON.parse(await bodyOf(anthropic))
+    expect(body.messages).toEqual([
+      {
+        role: 'user',
+        content: [
+          label(1),
+          { type: 'image', source: { type: 'base64', media_type: 'image/png', data: base64(pictureBytes) } },
+          { type: 'text', text: 'Check this sheet' },
+        ],
+      },
+      { role: 'assistant', content: 'It reads well.' },
+      {
+        role: 'user',
+        content: [
+          label(2),
+          { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: base64(pdfBytes) } },
+          { type: 'text', text: 'And this one?' },
+        ],
+      },
+    ])
+  })
+
+  it.each([
+    ['OpenAI', openai],
+    ['OpenRouter', openrouter],
+  ])('Chat Completions at %s: a picture an image_url part, a PDF a file part named file-2.pdf', async (_, target) => {
+    const { messages } = JSON.parse(await bodyOf(target))
+    expect(messages.slice(1)).toEqual([
+      {
+        role: 'user',
+        content: [
+          label(1),
+          { type: 'image_url', image_url: { url: `data:image/png;base64,${base64(pictureBytes)}` } },
+          { type: 'text', text: 'Check this sheet' },
+        ],
+      },
+      { role: 'assistant', content: 'It reads well.' },
+      {
+        role: 'user',
+        content: [
+          label(2),
+          { type: 'file', file: { filename: 'file-2.pdf', file_data: `data:application/pdf;base64,${base64(pdfBytes)}` } },
+          { type: 'text', text: 'And this one?' },
+        ],
+      },
+    ])
+  })
+
+  it('Chat Completions at Google: a PDF as an image_url part with a data:application/pdf address', async () => {
+    const { messages } = JSON.parse(await bodyOf(google))
+    expect(messages[3].content).toEqual([
+      label(2),
+      { type: 'image_url', image_url: { url: `data:application/pdf;base64,${base64(pdfBytes)}` } },
+      { type: 'text', text: 'And this one?' },
+    ])
+    expect(messages[1].content[1]).toEqual({ type: 'image_url', image_url: { url: `data:image/png;base64,${base64(pictureBytes)}` } })
+  })
+
+  it('each provider constant holds how its PDF goes; a typed address has none, and a PDF it holds anyway goes as a file part', async () => {
+    expect(Object.fromEntries(PROVIDERS.map(({ id, pdf: shape }) => [id, shape]))).toEqual({
+      anthropic: 'document',
+      openai: 'file',
+      google: 'image_url',
+      openrouter: 'file',
+    })
+    expect(JSON.parse(await bodyOf(typed)).messages[3].content[1].type).toBe('file')
+  })
+
+  it('names each picture kind by its own media type, and sends a file under file-<number>.<extension>', async () => {
+    const kinds: [FileOut['kind'], string, string][] = [
+      ['png', 'image/png', 'file-3.png'],
+      ['jpeg', 'image/jpeg', 'file-3.jpg'],
+      ['webp', 'image/webp', 'file-3.webp'],
+      ['gif', 'image/gif', 'file-3.gif'],
+      ['pdf', 'application/pdf', 'file-3.pdf'],
+    ]
+    for (const [kind, type, name] of kinds) {
+      expect(sentName(3, kind)).toBe(name)
+      const one: Carried = { ...carried, files: [{ number: 3, kind, blob: new Blob([pictureBytes], { type }) }] }
+      const content = JSON.parse(await bodyOf(anthropic, one)).messages.at(-1).content
+      expect(content[1].source.media_type, kind).toBe(type)
+    }
+  })
+
+  it.each([
+    ['Messages', anthropic],
+    ['Chat Completions', openai],
+  ])('%s: the fixed start is the same bytes as without a file', async (_, target) => {
+    const without = sendRequest(target, carried).body ?? ''
+    const withThem = await bodyOf(target)
+    const guide = JSON.stringify(carried.guide).slice(1, -1)
+    const start = without.slice(0, without.indexOf(guide) + guide.length)
+    expect(withThem.startsWith(start)).toBe(true)
+    // A message with no file is its text alone, as before the third slice.
+    expect(JSON.parse(withThem).messages.find(({ role }: { role: string }) => role === 'assistant').content).toBe('It reads well.')
+  })
+
+  it('makes base64 in pieces that join to the whole: the bytes sent equal the file’s', async () => {
+    for (const length of [0, 1, 2, 3, 786_431, 786_432, 786_433, 2_000_001]) {
+      const of = bytes(length, length)
+      const data = await encodeFiles({ ...carried, files: [{ number: 1, kind: 'pdf', blob: new Blob([of]) }] }, new AbortController().signal)
+      expect(data.get(1) === base64(of), `${length}`).toBe(true)
+    }
+  })
+
+  it.each<[string, Target, string]>([
+    ['messages/picture.http', anthropic, 'The datasheet [file 1] gives a rated head of 61.3 m.'],
+    ['messages/pdf.http', anthropic, 'The PDF [file 1] gives a rated head of 61.3 m.'],
+    ['chat/picture.http', openai, 'The datasheet [file 1] gives a rated head of 61.3 m.'],
+    ['chat/pdf.http', openai, 'The PDF [file 1] gives a rated head of 61.3 m.'],
+    ['chat/pdf.http', openrouter, 'The PDF [file 1] gives a rated head of 61.3 m.'],
+    ['chat/google-pdf.http', google, '61.3 m'],
+  ])('%s: a streamed answer to a message with a file', async (path, target, text) => {
+    const file = path.includes('picture') ? picture : pdf
+    for (const size of [1, 7, 100_000]) {
+      const { request, sent } = fakeRequest(path, size)
+      const outcome = await ask(request, target, { ...carried, conversation: [], files: [file] }, new AbortController().signal, () => {})
+      expect(outcome, `${size}`).toEqual({ kind: 'answer', text })
+      expect(sent[0].body).toContain(base64(file === picture ? pictureBytes : pdfBytes))
+    }
+  })
+
+  it('Stop while the files are being encoded sends nothing', async () => {
+    const { request, sent } = fakeRequest('messages/answer.http')
+    const controller = new AbortController()
+    const big: Carried = { ...carried, files: [{ number: 1, kind: 'pdf', blob: new Blob([bytes(5_000_000, 3)]) }] }
+    const asked = ask(request, anthropic, big, controller.signal, () => {})
+    controller.abort()
+    expect(await asked).toEqual({ kind: 'stopped', text: '' })
+    expect(sent).toHaveLength(0)
+  })
+
+  /**
+   * 40 MB of files through the fake port, the most a conversation sends (section 8, What is taken).
+   * The tab stays responsive: the build's measure is that no stretch of the Send's own work, from
+   * the press until the request is made, holds the page for more than 150 ms, read as the longest
+   * gap between ticks of a 5 ms timer (about 55 ms where #327 was built, against about 120 ms when
+   * the base64 went through JSON). The base64 is made in pieces with a pause between them; what is
+   * left in one stretch is joining the request's text.
+   */
+  it('40 MB of files: the page is never held for more than 150 ms while the request is built', async () => {
+    const files: FileOut[] = [15_000_000, 15_000_000, 5_000_000, 5_000_000].map((size, at) => ({
+      number: at + 1,
+      kind: at < 2 ? 'pdf' : 'png',
+      blob: new Blob([new Uint8Array(size).fill(at + 1)]),
+    }))
+    const { request, sent } = fakeRequest('messages/answer.http')
+    let last = performance.now()
+    let longest = 0
+    const ticks = setInterval(() => {
+      const now = performance.now()
+      longest = Math.max(longest, now - last)
+      last = now
+    }, 5)
+    const started = performance.now()
+    const outcome = await ask(request, anthropic, { ...carried, files }, new AbortController().signal, () => {})
+    const took = performance.now() - started
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    clearInterval(ticks)
+    expect(outcome.kind).toBe('answer')
+    expect(sent[0].body?.length).toBeGreaterThan(53_000_000)
+    console.info(`40 MB of files: the longest stretch ${Math.round(longest)} ms, the whole build ${Math.round(took)} ms`)
+    expect(longest).toBeLessThan(150)
+  }, 60_000)
 })

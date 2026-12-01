@@ -224,11 +224,11 @@ describe('"Goes with your message" and Send', () => {
     fireEvent.click(screen.getByRole('button', { name: w.send }))
     await waitFor(() => expect(conversation.state().busy).toBe(false))
     const message = screen.getByTestId('assistant-message').parentElement!
-    expect(within(message).getAllByTestId('assistant-file').map((chip) => chip.textContent)).toEqual(['1 · one.png · 1.2 MB'])
+    expect(within(message).getAllByTestId('assistant-file').map((chip) => chip.textContent)).toEqual([`1 · one.png · 1.2 MB${w.files.dontSend}`])
     // No ✕ after Send; the next file is number 2, and both go with the next message.
     expect(within(message).queryByRole('button', { name: w.files.remove })).toBeNull()
     await pick(png('two.png', 1_000_000))
-    expect(chips()).toEqual(['1 · one.png · 1.2 MB', '2 · two.png · 1.0 MB✕'])
+    expect(chips()).toEqual([`1 · one.png · 1.2 MB${w.files.dontSend}`, '2 · two.png · 1.0 MB✕'])
     expect(screen.getByText(/^Goes with your message:/)).toHaveTextContent('this conversation and 2 files (2.2 MB)')
   })
 
@@ -336,5 +336,120 @@ describe('a drop on the tab’s body', () => {
     await settle()
     expect(chips()).toEqual(['1 · diagram.webp · 84 kB✕'])
     frame.remove()
+  })
+})
+
+describe('after Send: what went, and a file taken off (#327)', () => {
+  const sendText = async (conversation: ReturnType<typeof draw>['conversation'], text: string) => {
+    fireEvent.change(field(), { target: { value: text } })
+    fireEvent.click(screen.getByRole('button', { name: w.send }))
+    await waitFor(() => expect(conversation.state().busy).toBe(false))
+  }
+  /** The base64 of a request's body, per file sent: what each request carried. */
+  const carriedIn = (body: string | undefined) => (body ?? '').match(/"(?:data|url|file_data)":"[^"]*"/g)?.length ?? 0
+
+  it('"Sent with this" counts the files and, opened, lists each by its name, its size and the name it was sent under', async () => {
+    const { conversation } = draw()
+    await pick(png('photo.png', 2_100_000), pdf('calc.pdf', 1_300_000))
+    await sendText(conversation, 'What is this?')
+    const sent = screen.getByRole('button', { name: /^Sent with this:/ })
+    expect(sent).toHaveTextContent('Sent with this: 2 math elements, 5 lines, 1 text, 2 files (3.4 MB)')
+    fireEvent.click(sent)
+    expect(within(screen.getByTestId('assistant-sent-files')).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'photo.png, 2.1 MB, sent as file-1.png',
+      'calc.pdf, 1.3 MB, sent as file-2.pdf',
+    ])
+  })
+
+  it('a sent chip’s control takes the file out of later Sends and puts it back; the 40 MB counts what still goes', async () => {
+    const fake = fakeRequest('messages/answer.http')
+    const { conversation } = draw({ request: fake.request })
+    await pick(png('one.png', 1_200_000))
+    await sendText(conversation, 'What is this?')
+    expect(carriedIn(fake.sent[0].body)).toBe(1)
+
+    fireEvent.click(screen.getByRole('button', { name: w.files.dontSend }))
+    const chip = screen.getByTestId('assistant-file')
+    expect(chip).toHaveTextContent(`1 · one.png · 1.2 MB${w.files.notSent}${w.files.sendAgain}`)
+    expect(screen.getByText(/^Goes with your message:/)).toHaveTextContent('the Math guide and this conversation, to api.anthropic.com.')
+    expect(conversation.takeContext().conversation).toBe(0)
+    await sendText(conversation, 'And now?')
+    expect(carriedIn(fake.sent[1].body)).toBe(0)
+    // Its own "Sent with this" counts no file.
+    expect(screen.getAllByRole('button', { name: /^Sent with this:/ })[1]).toHaveTextContent('Sent with this: 2 math elements, 5 lines, 1 text')
+
+    fireEvent.click(screen.getByRole('button', { name: w.files.sendAgain }))
+    expect(screen.getAllByTestId('assistant-file')[0]).toHaveTextContent(`1 · one.png · 1.2 MB${w.files.dontSend}`)
+    await sendText(conversation, 'Once more')
+    expect(carriedIn(fake.sent[2].body)).toBe(1)
+  })
+
+  it('a file put back that would pass 40 MB is refused, with its numbers', async () => {
+    const { conversation } = draw()
+    await pick(pdf('a.pdf', 14_000_000), pdf('b.pdf', 14_000_000))
+    fireEvent.change(field(), { target: { value: 'Read these' } })
+    fireEvent.click(screen.getByRole('button', { name: w.send }))
+    await waitFor(() => expect(conversation.state().busy).toBe(false), { timeout: 20_000 })
+    fireEvent.click(screen.getAllByRole('button', { name: w.files.dontSend })[0])
+    await pick(pdf('c.pdf', 14_000_000))
+    expect(chips()).toHaveLength(3)
+    fireEvent.click(screen.getByRole('button', { name: w.files.sendAgain }))
+    expect(screen.getByRole('alert')).toHaveTextContent(w.files.conversationFull('a.pdf', 14_000_000, 40_000_000, 28_000_000))
+    expect(screen.getAllByTestId('assistant-file')[0]).toHaveTextContent(w.files.notSent)
+  })
+
+  it('the first request to a host names the files its Send carries', async () => {
+    draw({ setup: { hosts: [] } })
+    await pick(png(), pdf())
+    fireEvent.change(field(), { target: { value: 'What is this?' } })
+    fireEvent.click(screen.getByRole('button', { name: w.send }))
+    expect(screen.getByTestId('assistant-first-request')).toHaveTextContent(
+      'Your message, the conversation, this whole sheet and 2 files go to api.anthropic.com.',
+    )
+  })
+
+  it('a provider’s error on a Send that carried a picture is quoted, with the line that the model may not take pictures', async () => {
+    const refusing: AssistantRequest = () =>
+      Promise.resolve({
+        status: 400,
+        headers: { get: () => 'application/json' },
+        body: new Response(JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'Image input is not supported' } })).body,
+      })
+    const { conversation } = draw({ request: refusing })
+    await pick(png())
+    await sendText(conversation, 'What is this?')
+    const answer = screen.getByTestId('assistant-answer')
+    expect([...answer.querySelectorAll('.assistant-card__problem')].map((line) => line.textContent)).toEqual([
+      'Anthropic said: "Image input is not supported"',
+      w.files.noPictures,
+    ])
+    expect(within(answer).getByRole('button', { name: w.tryAgain })).toBeInTheDocument()
+  })
+
+  it('a PDF alone, or no file, adds no such line', async () => {
+    const refusing: AssistantRequest = () =>
+      Promise.resolve({
+        status: 400,
+        headers: { get: () => 'application/json' },
+        body: new Response(JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'The PDF is encrypted' } })).body,
+      })
+    const { conversation } = draw({ request: refusing })
+    await pick(pdf())
+    await sendText(conversation, 'Read this')
+    expect(screen.getByTestId('assistant-answer')).not.toHaveTextContent(w.files.noPictures)
+  })
+
+  it('in Português, "Sent with this" with files and each file in it', async () => {
+    showLanguage('pt-BR')
+    const { conversation } = draw()
+    await pick(png('foto.jpg', 2_100_000))
+    fireEvent.change(screen.getByRole('textbox', { name: ptBR.assistant.placeholder }), { target: { value: 'O que é isto?' } })
+    fireEvent.click(screen.getByRole('button', { name: ptBR.assistant.send }))
+    await waitFor(() => expect(conversation.state().busy).toBe(false))
+    const sent = screen.getByRole('button', { name: /^Enviado com esta mensagem:/ })
+    expect(sent).toHaveTextContent('Enviado com esta mensagem: 2 blocos, 5 linhas, 1 texto, 1 arquivo (2,1 MB)')
+    fireEvent.click(sent)
+    expect(screen.getByTestId('assistant-sent-files')).toHaveTextContent('foto.jpg, 2,1 MB, enviado como file-1.png')
+    expect(screen.getByRole('button', { name: ptBR.assistant.files.dontSend })).toBeInTheDocument()
   })
 })

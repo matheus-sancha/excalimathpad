@@ -238,9 +238,74 @@ describe('files in a conversation', () => {
     conversation.attach(picture('three.png', 500))
     expect(conversation.state().attached.map(({ number }) => number)).toEqual([3])
     expect(conversation.takeContext()).toEqual({ message: 1, conversation: 3_500 })
-    // Nothing of a file goes yet: #327 sends them.
+    // A file goes under its number, never its own name.
     expect(fake.sent[0].body).not.toContain('one.png')
+    expect(fake.sent[0].body).not.toContain('two.pdf')
   })
+
+  /** Each user message of a request: its file parts' labels, then its text. */
+  const userTurns = (sent: Sent) =>
+    (JSON.parse(sent.body!) as { messages: { role: string; content: string | { type: string; text?: string }[] }[] }).messages
+      .filter(({ role }) => role === 'user')
+      .map(({ content }) =>
+        typeof content === 'string' ? content : content.map((part) => (part.type === 'text' ? part.text : part.type)).join(' '),
+      )
+
+  it('a file goes again with every later Send, before its own message’s text, until it is taken off (#327)', async () => {
+    const conversation = createConversation(Date.now, undefined, urls().urls)
+    const fake = fakeRequest('messages/answer.http')
+    conversation.attach(picture('secret-photo.png', 1_000))
+    conversation.send('What is this?', withThis(fake.request))
+    await settled(conversation)
+    conversation.attach(pdf('calc.pdf', 2_000))
+    conversation.send('And this?', withThis(fake.request))
+    await settled(conversation)
+    conversation.send('Both together?', withThis(fake.request))
+    await settled(conversation)
+    expect(fake.sent.map(userTurns)).toEqual([
+      ['file 1: image What is this?'],
+      ['file 1: image What is this?', 'file 2: document And this?'],
+      ['file 1: image What is this?', 'file 2: document And this?', 'Both together?'],
+    ])
+    // Its own name goes nowhere; "Sent with this" keeps what each Send carried.
+    for (const sent of fake.sent) expect(sent.body).not.toMatch(/secret-photo|calc\.pdf/)
+    expect(conversation.state().entries.flatMap((entry) => (entry.kind === 'message' ? [entry.went.map(({ number }) => number)] : []))).toEqual([
+      [1],
+      [1, 2],
+      [1, 2],
+    ])
+    expect(answerOf(conversation).pictures).toBe(true)
+
+    // Taken off: later Sends carry it no more, the 40 MB no longer counts it, and "Sent with this" says so.
+    expect(conversation.setGoes(1, false)).toBeNull()
+    expect(conversation.takeContext().conversation).toBe(2_000)
+    conversation.send('Only the PDF now', withThis(fake.request))
+    await settled(conversation)
+    expect(userTurns(fake.sent[3])).toEqual(['What is this?', 'file 2: document And this?', 'Both together?', 'Only the PDF now'])
+    expect(answerOf(conversation).pictures).toBe(false)
+    const last = conversation.state().entries.at(-2)
+    expect(last?.kind === 'message' && last.went.map(({ name }) => name)).toEqual(['calc.pdf'])
+    // And put back.
+    expect(conversation.setGoes(1, true)).toBeNull()
+    expect(conversation.takeContext().conversation).toBe(3_000)
+  })
+
+  it('putting a file back past 40 MB is refused, and it stays off', async () => {
+    const conversation = createConversation(Date.now, undefined, urls().urls)
+    const fake = fakeRequest('messages/answer.http')
+    conversation.attach(pdf('a.pdf', 15_000_000))
+    conversation.send('One', withThis(fake.request))
+    await settled(conversation)
+    conversation.setGoes(1, false)
+    conversation.attach(pdf('b.pdf', 15_000_000))
+    conversation.attach(pdf('c.pdf', 15_000_000))
+    expect(conversation.setGoes(1, true)).toEqual({ kind: 'conversationFull', name: 'a.pdf', size: 15_000_000, most: 40_000_000, now: 30_000_000 })
+    const [message] = conversation.state().entries
+    expect(message.kind === 'message' && message.files[0].goes).toBe(false)
+    // A file still on the field has no such control.
+    expect(conversation.setGoes(2, false)).toBeNull()
+    expect(conversation.state().attached.every(({ goes }) => goes)).toBe(true)
+  }, 30_000)
 
   it('Try again keeps the message’s files', async () => {
     const conversation = createConversation(Date.now, undefined, urls().urls)
@@ -252,6 +317,19 @@ describe('files in a conversation', () => {
     const [message] = conversation.state().entries
     expect(message.kind === 'message' && message.files.map(({ name }) => name)).toEqual(['one.png'])
     expect(answerOf(conversation).state).toBe('answer')
+  })
+
+  it('Try again carries the same files (#327)', async () => {
+    const conversation = createConversation(Date.now, undefined, urls().urls)
+    conversation.attach(picture('one.png'))
+    const failing = fakeRequest('messages/refused-key.http')
+    conversation.send('Check this sheet', withThis(failing.request))
+    await settled(conversation)
+    const again = fakeRequest('messages/answer.http')
+    conversation.retry(withThis(again.request))
+    await settled(conversation)
+    expect(userTurns(again.sent[0])).toEqual(userTurns(failing.sent[0]))
+    expect(userTurns(again.sent[0])).toEqual(['file 1: image Check this sheet'])
   })
 
   it('New chat and a closed sheet drop every file and revoke every thumbnail; numbering starts again', () => {
@@ -423,6 +501,24 @@ describe('the repair turn (section 8, Proposals, The check; section 12a)', () =>
     expect(fake.sent[1].signal.aborted).toBe(true)
     await new Promise((resolve) => setTimeout(resolve, 20))
     expect(conversation.state()).toMatchObject({ entries: [], busy: false })
+  })
+
+  it('the repair turn carries the message’s files again (#327)', async () => {
+    const fake = fakeRequest(['messages/proposal-refused.http', 'messages/proposal-repair.http'])
+    const conversation = createConversation(Date.now, undefined, null)
+    conversation.attach({ name: 'drawing.pdf', kind: 'pdf', blob: new Blob([new Uint8Array(50)], { type: 'application/pdf' }) })
+    conversation.send('Turn this into a sheet', withThis(fake.request))
+    await settled(conversation)
+    expect(fake.sent).toHaveLength(2)
+    const [first, second] = fake.sent.map((sent) => JSON.parse(sent.body!).messages as { content: unknown }[])
+    expect(second[0]).toEqual(first[0])
+    expect(second[0].content).toEqual([
+      { type: 'text', text: 'file 1:' },
+      { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: Buffer.from(new Uint8Array(50)).toString('base64') } },
+      { type: 'text', text: 'Turn this into a sheet' },
+    ])
+    // The repair's own message carries no file.
+    expect(typeof second[2].content).toBe('string')
   })
 
   it('with both switches off, no repair turn is ever made', async () => {

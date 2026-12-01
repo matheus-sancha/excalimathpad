@@ -10,9 +10,9 @@ import {
   type ReactNode,
 } from 'react'
 import { useWords, type Words } from '../text/words.ts'
-import { ACCEPT, attachFiles, type FileLike, type Refusal } from './attachments.ts'
+import { ACCEPT, attachFiles, sentName, type FileLike, type Refusal } from './attachments.ts'
 import type { DropTo } from './AssistantTab.tsx'
-import { goingFiles, type Answer, type Attachment, type Conversation, type SendWith, type SentWith } from './conversation.ts'
+import { goingFiles, type Answer, type Attachment, type Conversation, type SendWith, type SentFile, type SentWith } from './conversation.ts'
 import { failureLines, QUIET_MS } from './answerWords.ts'
 import { AnswerText } from './AnswerText.tsx'
 import type { AppliedChange } from './check.ts'
@@ -123,7 +123,12 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
     viewing === null
       ? null
       : ([...entries.flatMap((entry) => (entry.kind === 'message' ? entry.files : [])), ...attached].find(({ number }) => number === viewing) ?? null)
-  const fileChips = (list: readonly Attachment[], removable: boolean) =>
+  /** A sent file's control: out of later Sends, or back in, unless that passes the 40 MB. */
+  const setGoes = (file: Attachment) => {
+    const refusal = conversation.setGoes(file.number, !file.goes)
+    setRefused(refusal ? [refusalWords(refusal, w.files, host)] : [])
+  }
+  const fileChips = (list: readonly Attachment[], sent: boolean) =>
     list.length > 0 && (
       <div className="assistant-chat__files">
         {list.map((file) => (
@@ -132,7 +137,8 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
             file={file}
             viewing={viewing === file.number}
             onView={() => setViewing(viewing === file.number ? null : file.number)}
-            onRemove={removable ? () => conversation.detach(file.number) : undefined}
+            onRemove={sent ? undefined : () => conversation.detach(file.number)}
+            onGoes={sent ? () => setGoes(file) : undefined}
           />
         ))}
       </div>
@@ -172,15 +178,21 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
       conversation.send(text, withThis(sent))
       if (!fromButton) conversation.setDraft('')
       setRefused([])
-    })
+    }, goingFiles(conversation.state()).length)
   }
   const retry = () => {
     sheet.leaveLine()
     if (!sentNow()) return
-    gate.ask('send', setup, () => {
-      const sent = sentNow()
-      if (sent) conversation.retry(withThis(sent))
-    })
+    // Try again carries the earlier files that still go, the failed message's among them; not the field's.
+    gate.ask(
+      'send',
+      setup,
+      () => {
+        const sent = sentNow()
+        if (sent) conversation.retry(withThis(sent))
+      },
+      goingFiles({ ...conversation.state(), attached: [] }).length,
+    )
   }
   /**
    * The fourth suggested question (section 8, Proposals): its words go in the field, without
@@ -265,8 +277,8 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
                   <p className="assistant-chat__message" data-testid="assistant-message">
                     {entry.text}
                   </p>
-                  {fileChips(entry.files, false)}
-                  <SentWithView sent={entry.sent} />
+                  {fileChips(entry.files, true)}
+                  <SentWithView sent={entry.sent} files={entry.went} />
                 </div>
               )
             }
@@ -338,7 +350,7 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
             )}
           </div>
 
-          {attachments && fileChips(attached, true)}
+          {attachments && fileChips(attached, false)}
           {refused.map((line, index) => (
             <p key={index} className="assistant-card__problem" role={index === 0 ? 'alert' : undefined}>
               {line}
@@ -610,22 +622,35 @@ function ChipView({ label, chip, onJump }: { label: string; chip: Chip | null; o
  * listing exactly as it was sent, read-only, with its heading and its last line. An empty sheet
  * carried none, so there is nothing to open.
  */
-function SentWithView({ sent }: { sent: SentWith }) {
+function SentWithView({ sent, files }: { sent: SentWith; files: readonly SentFile[] }) {
   const w = useWords().assistant
   const [open, setOpen] = useState(false)
-  if (!sent.counts || sent.listing === null) return <p className="assistant-chat__sent">{w.sentWithEmpty}</p>
-  const { elements, lines, texts } = sent.counts
+  const going = files.length > 0 ? { count: files.length, size: files.reduce((total, { size }) => total + size, 0) } : null
+  const listed = sent.counts && sent.listing !== null ? { counts: sent.counts, listing: sent.listing } : null
+  // An empty sheet with no file carried nothing to open.
+  if (!listed && !going) return <p className="assistant-chat__sent">{w.sentWithEmpty}</p>
   return (
     <div className="assistant-chat__sent">
       <button type="button" className="assistant-card__link" tabIndex={-1} onMouseDown={keep} aria-expanded={open} onClick={() => setOpen(!open)}>
-        {w.sentWith(elements, lines, texts)}
+        {listed ? w.sentWith(listed.counts.elements, listed.counts.lines, listed.counts.texts, going) : w.sentWithEmptyFiles(going ?? { count: 0, size: 0 })}
       </button>
       {open && (
         <div className="assistant-chat__listing" role="region" aria-label={w.sentHeading}>
-          <p className="assistant-chat__listing-heading">{w.sentHeading}</p>
-          <pre className="assistant-chat__listing-text" data-testid="assistant-sent-listing">
-            {sent.listing}
-          </pre>
+          {listed && (
+            <>
+              <p className="assistant-chat__listing-heading">{w.sentHeading}</p>
+              <pre className="assistant-chat__listing-text" data-testid="assistant-sent-listing">
+                {listed.listing}
+              </pre>
+            </>
+          )}
+          {going && (
+            <ul className="assistant-chat__sent-files" data-testid="assistant-sent-files">
+              {files.map(({ number, name, kind, size }) => (
+                <li key={number}>{w.files.sentAs(name, size, sentName(number, kind))}</li>
+              ))}
+            </ul>
+          )}
           <p className="assistant-chat__listing-last">{w.sentLast}</p>
         </div>
       )}
@@ -636,19 +661,38 @@ function SentWithView({ sent }: { sent: SentWith }) {
 /**
  * A file's chip (section 8, Attachments, The chips): its number, name and size; a picture's
  * thumbnail, drawn from memory, which a press shows larger; before Send, ✕ removes the file.
- * A PDF shows its words only.
+ * A PDF shows its words only. After Send, its control takes it out of later Sends, when the chip
+ * reads "not sent again", and puts it back.
  */
-function FileChip({ file, viewing, onView, onRemove }: { file: Attachment; viewing: boolean; onView: () => void; onRemove?: () => void }) {
+function FileChip({
+  file,
+  viewing,
+  onView,
+  onRemove,
+  onGoes,
+}: {
+  file: Attachment
+  viewing: boolean
+  onView: () => void
+  onRemove?: () => void
+  onGoes?: () => void
+}) {
   const w = useWords().assistant.files
   const words = w.chip(file.number, file.name, file.size)
   return (
-    <span className="assistant-file" data-testid="assistant-file" data-file={file.number} data-kind={file.kind}>
+    <span className="assistant-file" data-testid="assistant-file" data-file={file.number} data-kind={file.kind} data-goes={file.goes}>
       {file.url !== null && (
         <button type="button" className="assistant-file__thumb" tabIndex={-1} onMouseDown={keep} aria-label={words} aria-pressed={viewing} onClick={onView}>
           <img src={file.url} alt="" />
         </button>
       )}
       <span className="assistant-file__words">{words}</span>
+      {onGoes && !file.goes && <span className="assistant-file__off">{w.notSent}</span>}
+      {onGoes && (
+        <button type="button" className="assistant-card__link assistant-file__goes" tabIndex={-1} onMouseDown={keep} onClick={onGoes}>
+          {file.goes ? w.dontSend : w.sendAgain}
+        </button>
+      )}
       {onRemove && (
         <button type="button" className="assistant-file__remove" tabIndex={-1} onMouseDown={keep} aria-label={w.remove} title={w.remove} onClick={onRemove}>
           ✕

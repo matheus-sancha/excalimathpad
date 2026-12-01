@@ -1,6 +1,7 @@
+import { isPicture, MEDIA_TYPES, sentName, type FileKind } from './attachments.ts'
 import { readFailure, type Failure } from './errors.ts'
 import type { AssistantRequest, AssistantRequestInit } from './ports.ts'
-import type { AdapterId, ProviderId } from './providers.ts'
+import { PROVIDERS, type AdapterId, type PdfShape, type ProviderId } from './providers.ts'
 import { readEvents } from './stream.ts'
 
 /**
@@ -20,10 +21,22 @@ export interface Target {
   key: string
 }
 
+/**
+ * A file that goes with a message (section 8, Attachments, What goes, and when): its number in
+ * the conversation, its kind and its bytes in memory. Its own name never reaches an adapter.
+ */
+export interface FileOut {
+  number: number
+  kind: FileKind
+  blob: Blob
+}
+
 /** One earlier message or answer, as its text, exactly as the list shows it (section 8, What a Send carries). */
 export interface Turn {
   role: 'user' | 'assistant'
   text: string
+  /** A message's files that still go, in their order (the third slice). */
+  files?: readonly FileOut[]
 }
 
 /** What a Send carries, in this order: the instructions, the guide, the listing, the conversation, the message. */
@@ -35,7 +48,12 @@ export interface Carried {
   listing: string | null
   conversation: readonly Turn[]
   message: string
+  /** The message's own files that go (the third slice). */
+  files?: readonly FileOut[]
 }
+
+/** Each file's bytes as base64, by its number: made for one request and never kept. */
+export type FileData = ReadonlyMap<number, string>
 
 export type Built = Omit<AssistantRequestInit, 'signal'> & { address: string }
 
@@ -59,17 +77,87 @@ function headers({ adapter, key }: Target, json: boolean): Record<string, string
   }
 }
 
-const turns = (carried: Carried) => [
-  ...carried.conversation.map(({ role, text }) => ({ role, content: text })),
-  { role: 'user', content: carried.message },
+/** How a PDF goes at a Chat Completions address: its provider's fact; a typed address, which takes none, the `file` part. */
+const pdfShape = (target: Target): PdfShape => PROVIDERS.find(({ id }) => id === target.provider)?.pdf ?? 'file'
+
+/**
+ * A message's content (section 14, 0.10.0, The request): its text alone when it has no file;
+ * otherwise each file after a text part that names it by number (`file 1:`), then the text.
+ * The bytes go unchanged, as base64, under the fixed name where the shape carries a name.
+ */
+function contentOf(target: Target, text: string, files: readonly FileOut[] | undefined, slot: (number: number) => string) {
+  if (!files?.length) return text
+  const parts = files.flatMap(({ number, kind }): Record<string, unknown>[] => {
+    const label = { type: 'text', text: `file ${number}:` }
+    const base64 = slot(number)
+    const mediaType = MEDIA_TYPES[kind]
+    if (target.adapter === 'messages') {
+      return [label, { type: isPicture(kind) ? 'image' : 'document', source: { type: 'base64', media_type: mediaType, data: base64 } }]
+    }
+    const url = `data:${mediaType};base64,${base64}`
+    // Google's compatible address refuses a `file` part and reads a PDF as an image address (observed 2026-11-22).
+    if (isPicture(kind) || pdfShape(target) === 'image_url') return [label, { type: 'image_url', image_url: { url } }]
+    return [label, { type: 'file', file: { filename: sentName(number, kind), file_data: url } }]
+  })
+  return [...parts, { type: 'text', text }]
+}
+
+const turns = (target: Target, carried: Carried, slot: (number: number) => string) => [
+  ...carried.conversation.map(({ role, text, files }) => ({ role, content: contentOf(target, text, files, slot) })),
+  { role: 'user', content: contentOf(target, carried.message, carried.files, slot) },
 ]
+
+/** Every file a Send carries, each once: the earlier messages' that still go, then the message's own. */
+const filesOf = (carried: Carried): FileOut[] => [
+  ...carried.conversation.flatMap(({ files }) => files ?? []),
+  ...(carried.files ?? []),
+]
+
+/** Bytes encoded at a time: a multiple of 3, so the pieces' base64 joins with no padding between them. */
+const PIECE = 3 * 2 ** 18
+
+/** Gives the page a turn to draw and to take a key, between two pieces. */
+const pause = () => new Promise<void>((resolve) => window.setTimeout(resolve, 0))
+
+/** A file's bytes as base64, made in pieces with a pause between them, so the tab stays responsive. */
+async function base64Of(blob: Blob, signal: AbortSignal): Promise<string> {
+  const bytes = new Uint8Array(await blob.arrayBuffer())
+  const parts: string[] = []
+  for (let at = 0; at < bytes.length; at += PIECE) {
+    if (at > 0) await pause()
+    if (signal.aborted) throw signal.reason
+    const piece = bytes.subarray(at, at + PIECE)
+    let binary = ''
+    for (let from = 0; from < piece.length; from += 0x8000) binary += String.fromCharCode(...piece.subarray(from, from + 0x8000))
+    parts.push(btoa(binary))
+  }
+  return parts.join('')
+}
+
+/**
+ * Base64 of every file a Send carries, made when its request is built (section 14, 0.10.0,
+ * Files are held with the conversation) and kept only by that request.
+ */
+export async function encodeFiles(carried: Carried, signal: AbortSignal): Promise<Map<number, string>> {
+  const data = new Map<number, string>()
+  for (const { number, blob } of filesOf(carried)) {
+    if (!data.has(number)) data.set(number, await base64Of(blob, signal))
+    await pause()
+  }
+  return data
+}
 
 /**
  * A Send's request. The body's fixed start, the instructions and then the
- * guide, is the same bytes on every Send, so a provider's prefix caching applies.
+ * guide, is the same bytes on every Send, so a provider's prefix caching applies;
+ * files go only in the messages, after it. `data` holds each file's base64.
  */
-export function sendRequest(target: Target, carried: Carried): Built {
+export function sendRequest(target: Target, carried: Carried, data: FileData = new Map()): Built {
   const { model, instructions, guide, listing } = carried
+  // Each file's base64 is put in after the JSON is written, at a mark no message can hold: written
+  // through JSON.stringify, 40 MB of files held the page for about 120 ms; joined, about 55.
+  const mark = `\u0000file:${Math.random().toString(36).slice(2)}:`
+  const slot = (number: number) => `${mark}${number}\u0000`
   const body =
     target.adapter === 'messages'
       ? {
@@ -81,22 +169,37 @@ export function sendRequest(target: Target, carried: Carried): Built {
             { type: 'text', text: guide, cache_control: { type: 'ephemeral' } },
             ...(listing === null ? [] : [{ type: 'text', text: listing }]),
           ],
-          messages: turns(carried),
+          messages: turns(target, carried, slot),
         }
       : {
           model,
           stream: true,
           messages: [
             { role: 'system', content: [instructions, guide, ...(listing === null ? [] : [listing])].join('\n\n') },
-            ...turns(carried),
+            ...turns(target, carried, slot),
           ],
         }
   return {
     address: `${target.address}${target.adapter === 'messages' ? '/v1/messages' : '/chat/completions'}`,
     method: 'POST',
     headers: headers(target, true),
-    body: JSON.stringify(body),
+    body: withFiles(JSON.stringify(body), mark, data),
   }
+}
+
+/** The request's text with each file's mark replaced by its base64: written once, in one join. */
+function withFiles(json: string, mark: string, data: FileData): string {
+  if (data.size === 0) return json
+  // JSON writes the mark's NUL as \u0000; base64 needs no escaping.
+  const written = JSON.stringify(mark).slice(1, -1)
+  const pieces = json.split(written)
+  return [
+    pieces[0],
+    ...pieces.slice(1).map((piece) => {
+      const end = piece.indexOf('\\u0000')
+      return `${data.get(Number(piece.slice(0, end))) ?? ''}${piece.slice(end + '\\u0000'.length)}`
+    }),
+  ].join('')
 }
 
 /** Show models' and Check key's request: the model list, with the key and nothing of the sheet. */
@@ -194,10 +297,12 @@ export async function ask(
   signal: AbortSignal,
   onText: (text: string) => void,
 ): Promise<Outcome> {
-  const { address, ...init } = sendRequest(target, carried)
   let text = ''
   let answered = false
   try {
+    // With no file the request goes at once, as before the third slice.
+    const data = filesOf(carried).length > 0 ? await encodeFiles(carried, signal) : new Map<number, string>()
+    const { address, ...init } = sendRequest(target, carried, data)
     const answer = await request(address, { ...init, signal })
     answered = true
     if (!ok(answer.status)) {

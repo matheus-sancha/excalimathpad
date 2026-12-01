@@ -56,6 +56,15 @@ export function kindOf(type: string, name: string): FileKind | null {
 
 export const isPicture = (kind: FileKind) => kind !== 'pdf'
 
+/** The extension of the name a file is sent under, from its type (section 14, 0.10.0, The fixed name). */
+const SENT_EXTENSIONS: Readonly<Record<FileKind, string>> = { png: 'png', jpeg: 'jpg', webp: 'webp', gif: 'gif', pdf: 'pdf' }
+
+/**
+ * The name the provider gets a file under (section 8, What goes, and when): `file-1.png`,
+ * `file-2.pdf`, by its number in the conversation. Never the file's own name.
+ */
+export const sentName = (number: number, kind: FileKind) => `file-${number}.${SENT_EXTENSIONS[kind]}`
+
 /** Why a file isn't attached: a code with its numbers, each worded by the text tables. */
 export type Refusal =
   /** Not one of the five types. */

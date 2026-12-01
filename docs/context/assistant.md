@@ -18,7 +18,8 @@ and Check key (#310), and the answer's form: the small Markdown, the chips, sugg
 and Sent with this (#311). **It is on since #312,** which added the assistant run and turned
 the switch on. Only a press makes a request: Send, Show models, Check key, and Try again or
 Check key under a failed answer; a Send may hold one repair turn (#318). The third slice,
-attachments (#326 to #330), is behind its build-time switch: files up to Send are built (#326).
+attachments (#326 to #330), is behind its build-time switch: files up to Send (#326) and the files
+in the request (#327) are built.
 
 **The ports** (`ports.ts`). `AssistantPorts` is `{ request, store }`, App's `assistant` prop:
 
@@ -153,7 +154,15 @@ through the `request` port only. A `Target` is `{ address, adapter, provider, ke
 (`provider` null for a typed address); `Carried` is what a Send carries, in its order:
 `{ model, instructions, guide, listing, conversation, message }`, the listing `null` on an
 empty sheet. `sendRequest` and `modelsRequest` build a request; the key goes only into
-`authorization: Bearer`, and nowhere for a typed address with none.
+`authorization: Bearer`, and nowhere for a typed address with none. **Files** (#327; section 14,
+0.10.0, The request): a `Turn` and the `Carried` message may hold `files`, each a `FileOut`
+(`{ number, kind, blob }`; the name shown never reaches an adapter). A message with no file is its
+text alone, as before; with files its content is, per file, a text part `file <n>:` then the file,
+then the text. `encodeFiles` makes each file's base64 when `ask` builds the request, in pieces of
+786,432 bytes with a `window.setTimeout` pause between them, and nothing keeps it after; with no
+file `ask` sends at once, as before. `sendRequest(target, carried, data)` writes the JSON with a
+mark (a NUL and a random word) where each file goes, then joins the base64 in (`withFiles`):
+through `JSON.stringify` 40 MB held the page for about 120 ms, joined about 55.
 
 - **Chat Completions:** `POST <base>/chat/completions`, `{ model, stream, messages }`: one
   system message, the instructions, the guide and the listing joined by blank lines, then
@@ -166,7 +175,14 @@ at least three times the 9,001 output tokens of the longest drafted sheet a Clau
 (`messages/proposal-long.http`, #318; its blocks have a blank line after their `Title:`, as that
 run wrote them, which the reader allows). The model list is
   `GET <base>/v1/models`, with the same two headers.
-- Either way the body's start, up to the end of the guide, is the same bytes on every Send.
+- **A file:** Messages, a picture an `image` block and a PDF a `document` block, each with a
+  `base64` source and its media type; Chat Completions, a picture an `image_url` part with a
+  `data:` address, a PDF by the provider's `pdf` fact: a `file` part (`filename` `file-<n>.pdf`,
+  `file_data` a `data:` address), or at Google an `image_url` part with a `data:application/pdf`
+  address. A typed address takes no PDF, so one it holds anyway (the setup changed mid-conversation)
+  goes as a `file` part and its refusal is quoted. `sentName` (`attachments.ts`) is the fixed name.
+- Either way the body's start, up to the end of the guide, is the same bytes on every Send, with
+  or without files.
 
 `ask(request, target, carried, signal, onText)` sends, reads the answer as it arrives
 (`onText` gets the whole text so far) and gives an `Outcome`, never throwing: `answer`, `cut`
@@ -364,8 +380,14 @@ them); each `Attachment` is `{ number, name, kind, size, blob, url, goes }`, num
 `nextFile` in order of attaching and never reused; `goingFiles(state)` is what will go;
 `takeContext()` what `takeFile` reads. `url` is a picture's object URL, made by the
 `ObjectUrls` the conversation is given (the page's own by default; none in jsdom) and revoked by
-`detach`, `clear` and `end`. **Until #327 the request carries no file:** a Send moves the field's
-files onto its message, where they wait, counted as still going. **The three ways in:** the
+`detach`, `clear` and `end`. **A Send** (#327) moves the field's files onto its message; every
+later Send carries each message's files that still go with that message (`turnsOf`), the repair
+turn and Try again included. Each `Message` keeps `went`, every file its Send carried as it was
+then, for "Sent with this", and each `Answer` `pictures`, whether that Send carried a picture: a
+provider's error read as `other` then adds `files.noPictures` (`failureLines`). `setGoes` is a sent
+chip's control, "Don't send again" or "Send again"; putting one back past `CONVERSATION_MOST` is
+refused with the `conversationFull` refusal. The first request's confirm names the files a Send
+carries (`useHostGate`'s `ask` takes their count). **The three ways in:** the
 paperclip in `Chat.tsx` clicks a hidden `<input type="file">` in the tab (`ACCEPT`, `multiple`,
 emptied after each pick); `onPaste` on the field takes `clipboardData.files`' pictures, named
 `files.pasted`, only when the clipboard has no `text/plain`, and never a PDF; the drop is
@@ -418,6 +440,8 @@ languages): **4,259,653** (+11,759), the slice's whole growth **+34,865** of its
 same rule 4,262,000, still under 4,436,000. The third slice may add at most 15,000 (section 14,
 0.10.0). After #326, its switch off: **4,268,485** (+8,832 on `0.9.0`'s 4,259,653: the rule, the
 three ways in, the chips and their words in both tables, all bundled though the switch is off).
+After #327: **4,272,626** (+4,141: the request's files, the chip's control, "Sent with this" with
+files and their words); the slice so far **+12,973** of its 15,000.
 
 **The assistant run** (`scripts/assistant-run.mjs`, `npm run test:assistant`, section 12a,
 Checked on every pull request; #312). Four passes, each home with the built-in (Anthropic)
