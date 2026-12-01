@@ -1,3 +1,6 @@
+/** How many characters of the commit the stamp shows. */
+const SLOT = 7
+
 /**
  * The build stamp the ☰ menu shows (docs/spec-v1.md section 12, Hosted
  * build): the short commit and the build's date, or `dev` when the build has
@@ -9,6 +12,6 @@
  */
 export function buildStamp(commit: string | undefined, now: Date): string {
   const hash = commit?.trim() ?? ''
-  if (hash.length < 7) return 'dev'
-  return `${hash.slice(0, 7)} · ${now.toISOString().slice(0, 10)}`
+  if (hash.length < SLOT) return 'dev'
+  return `${hash.slice(0, SLOT)} · ${now.toISOString().slice(0, 10)}`
 }
