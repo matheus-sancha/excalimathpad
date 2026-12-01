@@ -6496,7 +6496,10 @@ Google, the drop and the paste on the Sheet panel, and the file dialog inside Ob
   canvas stayed unchanged in the web app, the plugin's main window and a pop-out
   (observed). The app's file routes listen higher, in capture, and still take a sheet file
   first (`fileRoutes.ts`). A contract test against the installed Excalidraw holds both,
-  with the control: a picture dropped on a tab with no listener lands on the canvas.
+  with the control: a picture dropped on a tab with no listener lands on the canvas. It
+  stops `dragenter` and `dragleave` too: the pinned Excalidraw's file-drop overlay counts
+  them on its container, and without that a PDF dragged over the tab shows its "replace the
+  scene" overlay over the editor (found by #326, in the same test, with its control).
 - **The paste is a listener on the field.** It takes the event when `clipboardData.files`
   holds a picture and there is no `text/plain`, and prevents it then. Excalidraw leaves a
   paste alone while a text field has the focus, and in a pop-out the bridge copies no paste

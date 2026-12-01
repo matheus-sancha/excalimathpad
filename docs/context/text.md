@@ -38,7 +38,9 @@ as math.js wrote it; `mathjs.ptBR.test.ts` holds each pattern against the text m
 and `engine.test.ts` section 13's Português rows. **The app's grouped numbers** come from one
 formatter, `grouped.ts` (`groupedNumber`, `regroup`; spec section 5, Separators): `10,000` or
 `10 000` with U+202F, for a limit's message (both tables, the assistant's too-long message) and a
-plot's ticks (`plotLayout.ts`, #292).
+plot's ticks (`plotLayout.ts`, #292). A file's size (`fileSize`, #326: MB with one decimal, kB below
+0.1 MB, rounded up, with the language's decimal mark) is the assistant's attachment words' (the
+`assistant.files` group, and "Goes with your message" with files).
 
 **The words inside a result** (section 8, Language; #292) are engine codes too: `listSummary`,
 `textCounts`, `matrixSize`, `ruleCount`, `against` and `againstTex`, worded by each `engine`
