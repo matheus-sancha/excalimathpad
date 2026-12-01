@@ -6694,8 +6694,8 @@ by Matheus, and each answered with the next. From `0.8.0` the plan is the map
 | `0.7.0` | The [Math assistant](#math-assistant)'s first slice, in both homes on a computer: the base (provider, key, the network rule and its checks) and the chat that reads the sheet and answers, on the map [Spec for 0.7.0: the Math assistant](https://github.com/matheus-sancha/excalimathpad/issues/238) ([its issue order](#the-test-period) below, #306 to #314), built on the text tables from its first issue, so its text is in both languages. Its last issue (#314) removes the switch that kept it out of `0.6.0` | 2026-11-29, the day `0.6.0` was, as `0.7.1` (changed on 2026-11-29; it was due by Sunday 2026-12-06) | Week 3, 2026-11-30 to 2026-12-06, shared with `0.6.0`'s Portuguese; then week 4, 2026-12-07 to 2026-12-13, its own |
 | `0.7.x` | What slid from `0.7.0`, and fixes | From week 4 | Counted in the week it ships |
 | `0.8.0` | [The Excalidraw upgrade](#the-excalidraw-upgrade), #266 to #273 ([its issue order](#the-test-period) below): its branch, with `main` merged in at `0.7.1`, is merged to `main` by #273 and released as `0.8.0` | 2026-11-29, two weeks before it was due (Sunday 2026-12-13) | 2026-11-30 to 2026-12-06, by Matheus, while the next betas are built (moved on 2026-11-29, with its release) |
-| `0.8.x` | Fixes to `0.8.0`. `0.8.1`: ☰'s Language row lined up with the items around it, its icon and label where Dark mode's and Preferences' are, at an item's height (on the canary they sat 10 px to the right), out on 2026-11-29 | From 2026-11-29 | Counted in the week it ships |
-| `0.9.0` | The Math assistant's second slice, **proposals** the user accepts ([Proposals](#math-assistant), [their issue order](#the-test-period) below, #317 to #322): both parts, new math elements and line changes, with the one repair turn and the Math guide's part on them. Nothing slid | Due by Sunday 2026-12-20 | 2026-12-21 to 2026-12-27 |
+| `0.8.x` | Fixes to `0.8.0`. `0.8.1`: ☰'s Language row lined up with the items around it, its icon and label where Dark mode's and Preferences' are, at an item's height (on the canary they sat 10 px to the right), out on 2026-11-29. `0.8.2`, out on 2026-12-01 by mistake: the Release button run with patch on `0.9.0`'s code, so it holds proposals; its notes point to `0.9.0` | From 2026-11-29 | Counted in the week it ships |
+| `0.9.0` | The Math assistant's second slice, **proposals** the user accepts ([Proposals](#math-assistant), [their issue order](#the-test-period) below, #317 to #322): both parts, new math elements and line changes, with the one repair turn and the Math guide's part on them. Nothing slid | 2026-12-01, nineteen days before it was due (Sunday 2026-12-20), after `0.8.2` carried the same code | 2026-12-21 to 2026-12-27 |
 | `0.10.0` | The third slice, **attachments**, an image or a PDF with a message ([Attachments](#math-assistant), [their issue order](#the-test-period) below, #326 to #330) | Due by Sunday 2026-12-27 | 2026-12-28 to 2027-01-10 |
 | `0.11.0` | [Formulas with symbols](#9a-formulas-with-symbols), #399 to #409 | Due by Sunday 2027-01-10 | 2027-01-11 to 2027-01-24 |
 | `0.12.0` | [The formula library](#8a-formula-library), #374 to #394, with #393, which joins it to symbols since it ships second | Due by Sunday 2027-01-24 | 2027-01-25 to 2027-01-31 |
@@ -6954,7 +6954,9 @@ and sixth issues merge, and those are due on 2026-12-06, so the six sessions run
 changes' write path exists since the rename. **As it went:** the first five issues were merged between 2026-11-30 and
 2026-12-01, nearly three weeks before the due date, the column's item passed (#319) and #321 turned both
 parts on, so `0.9.0` holds both and the repair turn, and nothing slid; #322 wrote the guide's part
-and releases it.
+and released it. Matheus released it on 2026-12-01 with its hand check passed in both homes. The
+Release button was first run with patch, so `0.8.2` (published that day) holds the same code, and
+its notes point to `0.9.0`; as with `0.7.0`, the tag stays.
 
 **0.10.0's issue order, attachments, the third slice** (added on 2026-11-22, on the same map, from
 [attachments](https://github.com/matheus-sancha/excalimathpad/issues/249) and
@@ -7218,11 +7220,12 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
 - The chat in the plugin, in a pop-out window and in the dark theme: the prototype tried
   none of them.
 - Which domains Obsidian's scorecard lists under Disclosures.
-- Whether a model keeps to `Change [E1:4]:` with a label from the listing and the whole
-  line written again. The prototype's 28 runs tried `Title:` blocks only; no run tried a
-  change.
+- Whether a model writes the whole line again, its format and its note, in a `Change`: the
+  hand check's Apply worked, which it doesn't show
+  ([the history](spec-history.md#17-verify-first) has the label's result).
 - Whether a model, told both "ask for missing context first" (a review) and "do not ask a
-  question first" (a draft), tells the two requests apart.
+  question first" (a draft), tells the two requests apart. The draft side was seen on
+  `0.9.0`'s hand check (asked for a pump sheet, it drafted at once); no review was asked.
 - `gpt-6.2-sol` writing a sheet: not run. `3 min` in a drafted sheet needs its own message
   ([the prototype's notes](research/assistant-sheets/NOTES.md)).
 - The card following a slow sheet: the check re-runs on every change, and no sheet near the
