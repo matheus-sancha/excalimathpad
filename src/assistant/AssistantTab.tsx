@@ -22,9 +22,9 @@ export interface AssistantTabProps {
   conversation?: Conversation
   sheet?: AssistantSheet
   /**
-   * The third slice, attachments (section 14, 0.10.0): the build's switch, `__ATTACHMENTS__`,
-   * read here and nowhere else; a test passes it. Off, there is no paperclip, the tab adds no
-   * drop listener and the field takes no picture: the second slice exactly.
+   * The third slice, attachments (section 14, 0.10.0): on in every build since #329, which
+   * removed its build-time switch. A test passes `false` to see the second slice exactly: no
+   * paperclip, no drop listener of the tab's, no picture taken by the field.
    */
   attachments?: boolean
 }
@@ -41,7 +41,7 @@ export type DropTo = (attach: ((files: readonly FileLike[]) => void) | null) => 
  * off the canvas (`keepDrops`), with or without a setup, and hands it to the chat when there
  * is one.
  */
-export function AssistantTab({ ports, vault = false, conversation, sheet, attachments = __ATTACHMENTS__ }: AssistantTabProps) {
+export function AssistantTab({ ports, vault = false, conversation, sheet, attachments = true }: AssistantTabProps) {
   const words = useWords().assistant
   const body = useRef<HTMLDivElement>(null)
   const dropTo = useRef<((files: readonly FileLike[]) => void) | null>(null)

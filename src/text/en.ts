@@ -674,6 +674,8 @@ export const en = {
     },
     /** Under each built-in's cost line, while new math elements are in the build (section 8, Proposals). */
     costDrafted: 'A drafted sheet costs more: about 3 to 14 US cents, and more when the app asks for one repair.',
+    /** Under each provider's cost line, from the third slice (section 8, Attachments). */
+    costFiles: 'A picture or a PDF costs more, and goes again with every later message until you take it off.',
     keeps: (host: string) => `${host} keeps what you send under its own terms.`,
     /** Where the key is kept, on the web and in the plugin. */
     keptWeb:
@@ -681,7 +683,7 @@ export const en = {
     keptVault:
       "Kept on this device only, in Obsidian's keychain. Anyone using this Obsidian, and other plugins in it, can read it; remove it when you leave a shared computer.",
     confidential: (host: string) =>
-      `Each Send gives ${host} your whole sheet. Send only a sheet you're allowed to share with an outside AI service.`,
+      `Each Send gives ${host} your whole sheet and the files you attach. Send only what you're allowed to share with an outside AI service.`,
     /** Another provider chosen while a key is saved. */
     change: (host: string) => `Change the provider? The key saved for ${host} is forgotten.`,
     cancel: 'Cancel',
