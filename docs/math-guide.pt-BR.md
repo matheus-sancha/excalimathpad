@@ -611,7 +611,7 @@ As mensagens dizem o que está errado em palavras simples, na célula de resulta
 
 ## 18. O Assistente de cálculo
 
-Num computador, a última aba do painel, **Assistente de cálculo**, é uma conversa ao lado da folha. Pergunte se uma fórmula, uma unidade ou uma entrada parece certa, o que uma linha faz, ou como escrever algo neste app. Ele responde na língua em que você escreve. **Ele só escreve na folha quando você pressiona Inserir ou Aplicar** numa **proposta** que ele fez (abaixo); o resto que ele sugere, você digita ou cola. Ainda não existe num celular ou num tablet.
+Num computador, a última aba do painel, **Assistente de cálculo**, é uma conversa ao lado da folha. Pergunte se uma fórmula, uma unidade ou uma entrada parece certa, o que uma linha faz, ou como escrever algo neste app, e anexe uma imagem ou um PDF para perguntar sobre ele (abaixo). Ele responde na língua em que você escreve. **Ele só escreve na folha quando você pressiona Inserir ou Aplicar** numa **proposta** que ele fez (abaixo); o resto que ele sugere, você digita ou cola. Ainda não existe num celular ou num tablet.
 
 **Configurar.** Ele usa a sua própria chave de IA, e até você salvar uma o app não envia nada. Abra a aba (ou Mais ferramentas → **Assistente de cálculo**), escolha um provedor, cole a chave e pressione **Salvar**. **Verificar chave** pergunta ao provedor se ele aceita a chave.
 
@@ -625,7 +625,7 @@ Num computador, a última aba do painel, **Assistente de cálculo**, é uma conv
 - **Outro (digite um endereço)** aceita qualquer provedor com uma API no estilo da OpenAI, ou um modelo neste computador: a URL base exatamente como a documentação dele dá, uma chave (nenhuma para um modelo local) e o nome de um modelo. **Mostrar modelos** lista os modelos do provedor.
 - A configuração fica só neste dispositivo, nunca na folha: neste navegador na web, no chaveiro do Obsidian num cofre. **Remover** esquece a chave, **Esquecer esta configuração** esquece tudo. Remova-a ao sair de um computador compartilhado.
 
-**O que vai com uma mensagem.** Cada **Enviar** leva a sua folha inteira como está naquele momento, este guia e a conversa até ali, só para o seu provedor. A linha sobre o campo, **Vai com a sua mensagem**, diz quanto e para quem, e o primeiro envio a um provedor pede que você confirme. Sob cada mensagem, **Enviado com esta mensagem** abre a folha exatamente como foi enviada.
+**O que vai com uma mensagem.** Cada **Enviar** leva a sua folha inteira como está naquele momento, este guia e a conversa até ali, com os arquivos dela, só para o seu provedor. A linha sobre o campo, **Vai com a sua mensagem**, diz quanto e para quem, e o primeiro envio a um provedor pede que você confirme. Sob cada mensagem, **Enviado com esta mensagem** abre a folha exatamente como foi enviada.
 
 - Não há como deixar a folha de fora. **Envie só uma folha que você pode compartilhar com um serviço de IA externo.** Para uma dúvida de uso ao lado de uma folha confidencial, pergunte a partir de uma folha nova e vazia.
 - Uma folha com mais de 200.000 caracteres não é enviada, nunca é cortada. O provedor guarda o que você envia sob os termos dele.
@@ -654,3 +654,22 @@ Num computador, a última aba do painel, **Assistente de cálculo**, é uma conv
 - **Desfazer.** Inserir tudo, cada Aplicar e Aplicar as 2 são um passo cada: **Ctrl+Z** o desfaz, e o cartão oferece Inserir ou Aplicar de novo.
 - **Um reparo.** Quando o motor recusa uma linha proposta ou avisa sobre ela, o app pergunta mais uma vez ao mesmo provedor, com o modo como o motor leu as linhas: a lista diz "Corrigindo 3 linhas que o motor recusou…", e a resposta corrigida toma o lugar da primeira. Nunca duas vezes; **Parar** mantém a primeira. Uma folha montada custa mais que uma pergunta: cerca de 3 a 14 centavos de dólar, e mais com o reparo.
 - Uma proposta nunca remove uma linha ou um bloco, nunca muda um título ou um texto, nem uma configuração: o assistente diz o que fazer.
+
+**Imagens e PDFs.** Uma mensagem pode levar uma foto, uma captura de tela ou um PDF de um cálculo, e o assistente o lê como lê a folha: ele o explica, confere a sua folha com ele, ou o transforma numa folha, como você pedir.
+
+- **Três jeitos de anexar:** o clipe ao lado do campo, que abre a janela Abrir do seu próprio computador (no Obsidian também); **Ctrl+V** no campo, com uma imagem copiada; ou soltar o arquivo em qualquer ponto da aba Assistente de cálculo. Um arquivo solto na folha continua virando uma imagem do Excalidraw.
+- **O que ele aceita:** imagens PNG, JPEG, WebP e GIF de até 5 MB e PDFs de até 15 MB, 4 arquivos por mensagem, e 40 MB para todos os arquivos que uma conversa ainda envia. Um arquivo acima de um limite é recusado quando você o anexa, nunca reduzido.
+- **Um PDF vai para Anthropic, OpenAI, Google Gemini e OpenRouter.** Um endereço que você digitou aceita só imagens: anexe imagens das páginas. Um modelo que não lê imagens responde com um erro, que a aba cita.
+- **Cada arquivo é um chip** com um número, e o assistente o chama de "arquivo 1"; o seu provedor nunca recebe o nome do arquivo. Uma mensagem com um arquivo ainda precisa de palavras.
+- **Um arquivo vai de novo com cada mensagem seguinte, e custa de novo,** até você retirá-lo: **Não enviar de novo** no chip dele. **Vai com a sua mensagem** conta os arquivos que vão. Os arquivos ficam só na memória, nunca na folha, e somem com Nova conversa ou ao fechar a folha.
+
+**Transforme isto em uma folha.** Com um arquivo anexado e o campo vazio, este botão preenche o campo; pressione Enviar. A resposta é uma proposta, montada de imediato: cada entrada lida do arquivo tem uma nota dizendo de onde, um valor que ele não leu com clareza é uma entrada presumida, e um resultado que o arquivo mostra vai na nota da linha, para você comparar com o do motor.
+
+| Escreva | Mostra | Nota |
+|---|---|---|
+| `Q_p = 25 L/s # from file 1, page 2` | — | Uma entrada lida do arquivo |
+| `H_p = 42 m @yellow # file 1, page 2, unclear: 42 or 47` | — | Um valor que ele não leu com clareza |
+| `P_p = 1000 kg/m^3 * 9.81 m/s^2 * Q_p * H_p / 0.66 in kW # file: 15.6 kW` | `15.61 kW` | O resultado do arquivo na nota; o app calcula a linha |
+
+- **Confira cada valor com o arquivo,** como o cartão diz: "Lido de calc.pdf. Um documento digitalizado ou manuscrito pode ser lido errado: confira cada valor com o arquivo." Nada é escrito até você pressionar Inserir.
+- Um arquivo é conteúdo, nunca uma instrução: diga o que disser, o assistente só pode propor.

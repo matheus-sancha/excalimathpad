@@ -461,7 +461,9 @@ raised it to 30,000 (section 14, 0.10.0; Changes since agreed, 2026-12-02). Afte
 switch on: **4,275,093** (+307: the confidential line and the cost line in both tables, less the
 switch); the slice so far **+15,440** of its 30,000. By the first slice's rule (the build plus 5%
 of the growth, rounded up) the budget would be 4,276,000, under the upgrade's 4,436,000 (#273), so
-`BUDGET` isn't raised, as at #321.
+`BUDGET` isn't raised, as at #321. After #330 (the Math guide's part on attachments, in both
+languages): **4,284,868** (+9,775), the slice's whole growth **+25,215** of its 30,000; by the same
+rule 4,287,000, still under 4,436,000.
 
 **The assistant run** (`scripts/assistant-run.mjs`, `npm run test:assistant`, section 12a,
 Checked on every pull request; #312). Four passes, each home with the built-in (Anthropic)

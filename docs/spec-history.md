@@ -727,6 +727,11 @@ The items with a recorded result. Those still open are in
   parts on and the Math guide's part on proposals, `main.js` is 4,259,653 bytes, 34,865 more
   than `0.8.1`'s 4,224,788: 23,106 for the code and its words (#317 to #321) and 11,759 for the
   guide's 17 lines in two languages, carried three times.
+- The third slice's 30,000 bytes: an estimate, raised from 15,000 once #328 had used 15,133.
+  **Measured (2026-12-02, #330):** with the switch on and the Math guide's part on attachments,
+  `main.js` is 4,284,868 bytes, 25,215 more than `0.9.0`'s 4,259,653: 15,440 for the code and
+  its words (#326 to #329) and 9,775 for the guide's 19 lines in two languages, carried three
+  times.
 - Whether a model keeps to `Change [E1:4]:` with a label from the listing. The prototype's 28
   runs tried `Title:` blocks only. **Seen (2026-12-01, `0.9.0`'s hand check, Matheus, with
   Anthropic, in the test vault and in the web app):** asked to fix a line, it wrote a change the
