@@ -18,9 +18,9 @@ and Check key (#310), and the answer's form: the small Markdown, the chips, sugg
 and Sent with this (#311). **It is on since #312,** which added the assistant run and turned
 the switch on. Only a press makes a request: Send, Show models, Check key, and Try again or
 Check key under a failed answer; a Send may hold one repair turn (#318). The third slice,
-attachments (#326 to #330), is behind its build-time switch: files up to Send (#326), the files
-in the request (#327), and the instructions, "Turn this into a sheet" and the card's sentence (#328)
-are built.
+attachments (#326 to #330), is on in every build since #329, which added the assistant run's
+steps 11 to 14 and removed its switch: files up to Send (#326), the files in the request (#327),
+and the instructions, "Turn this into a sheet" and the card's sentence (#328) are built before it.
 
 **The ports** (`ports.ts`). `AssistantPorts` is `{ request, store }`, App's `assistant` prop:
 
@@ -360,12 +360,10 @@ one element and a pending nudge against the installed Excalidraw; `conversation.
 open line left as its own step first, and the card following it, in the real app.
 
 **Attachments** (section 8, Attachments; section 14, 0.10.0; the third slice, #326 to #330).
-**One build-time switch,** `__ATTACHMENTS__` (`featureSwitches.ts`'s `attachments`, typed in
-`src/buildStamp.d.ts`), off in a release build and on in dev and the tests; `AssistantTab` reads
-it, as its `attachments` prop's default, and nowhere else reads it. Off, the tab hands the chat no
-drop target (`dropTo` null): no paperclip, no input, no paste taken, no chips, no drop listener,
-and the assistant run checks there is none; the second slice exactly, but for the words and code
-in `main.js`. **What is taken** (`attachments.ts`): `takeFile(file, { message, conversation, pdf
+**On in every build since #329,** which removed its build-time switch (`__ATTACHMENTS__`, from
+#326). `AssistantTab`'s `attachments` prop is `true` unless a test passes `false`: then the tab
+hands the chat no drop target (`dropTo` null): no paperclip, no input, no paste taken, no chips,
+no drop listener, and the Files section isn't sent; the second slice exactly. **What is taken** (`attachments.ts`): `takeFile(file, { message, conversation, pdf
 })`, pure, from the reported type (`kindOf`: the type, else the extension when there is none), the
 size, the message's file count, the size of the conversation's files that still go and the PDF
 fact, to `taken` or a `Refusal` with its numbers (`type`, `noPdf`, `tooMany`, `tooBig`,
@@ -399,7 +397,9 @@ and hand the files to the chat's attach while the chat is drawn (`DropTo`), whic
 words `files.chip`, a picture's thumbnail button (a press shows it larger inside the tab,
 `assistant-chat__view`, and a press puts it away) and, before Send, ✕ (`detach`); under a sent
 message, the same without ✕. "Goes with your message" adds `goingFiles`' count and size. The
-refusals stand above the field until the next attach, Send or New chat. **"Turn this into a sheet"**
+refusals stand above the field until the next attach, Send or New chat. From #329 the setup
+card's confidential line names the files you attach, and a cost line (`costFiles`) follows each
+provider's. **"Turn this into a sheet"**
 (#328, `files.ready`) stands above the field while the switch is on, a file is attached, the field
 is empty and `PROPOSAL_PARTS.elements` is on; a press puts its words in the field and gives it the
 keyboard, as "Draft a sheet for…" does (`fill`), and sends nothing. **The card's sentence** (#328,
@@ -457,7 +457,11 @@ After #327: **4,272,626** (+4,141: the request's files, the chip's control, "Sen
 files and their words); the slice so far **+12,973** of what was then 15,000. After #328: **4,274,786** (+2,173
 on 4,272,613, `main` measured just before it: the instructions' two sections, the ready request, the
 card's sentence and their words); the slice so far **+15,133**, over the 15,000 it had, so Matheus
-raised it to 30,000 (section 14, 0.10.0; Changes since agreed, 2026-12-02).
+raised it to 30,000 (section 14, 0.10.0; Changes since agreed, 2026-12-02). After #329, the
+switch on: **4,275,093** (+307: the confidential line and the cost line in both tables, less the
+switch); the slice so far **+15,440** of its 30,000. By the first slice's rule (the build plus 5%
+of the growth, rounded up) the budget would be 4,276,000, under the upgrade's 4,436,000 (#273), so
+`BUDGET` isn't raised, as at #321.
 
 **The assistant run** (`scripts/assistant-run.mjs`, `npm run test:assistant`, section 12a,
 Checked on every pull request; #312). Four passes, each home with the built-in (Anthropic)
@@ -481,5 +485,16 @@ five-element draft (every painted frame read: no overlap, nothing moving) and Ap
 `Change [E1:10]:`, each with 0 requests and one Ctrl+Z; step 10 a text on the sheet written as an
 instruction (`STEERING`, added to the pump sheet as `note-steer`) and an answer that does what it
 asks: the math elements as drawn are the same before and after, and the card offers its buttons.
-`--probe-background`, `--probe-host` and `--probe-repair` (a request after the repair's answer) fail
-it on purpose; each pass prints its time.
+**Steps 11 to 14** (#329), in every pass: `pick` (the paperclip's own file chooser, Playwright's),
+`paste` (a `ClipboardEvent` on the field) and `drop` (`dragenter`, `dragover`, `drop` on the tab's
+list, or its card) hand over the canary files (`FILES`: real PNGs and small PDFs whose names carry
+`NAME_MARK` and whose bytes carry `BYTES_MARK`). Step 14's drop with no setup is in step 1, before
+the setup is saved; with the typed address the chooser's PDF is refused (step 14) and the drop is a
+picture. Step 12 reads each file in the last message (`filesIn`: `file n:`, then its base64, and a
+`file` part's filename) against the order of attaching; step 13 takes file 2 off with its sent
+chip's control. At the end, neither mark nor any file's base64 is in what the home kept, the
+setup, the console, Copy details or Report this error, no mark of the bytes is in the page, no
+file's name is in any request, and the sheet as kept holds only its own images.
+`--probe-background`, `--probe-host`, `--probe-repair` (a request after the repair's answer) and
+`--probe-file-name` (a file's own name sent to the host) fail it on purpose; each pass prints its
+time.

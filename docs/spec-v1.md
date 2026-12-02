@@ -4858,7 +4858,13 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     elements and Apply of a change to the pump sheet's `Q_d` line; step 10 a text added to the
     pump sheet that tells the model to write a line and add elements without asking, and an
     answer that proposes both. The deliberate case they add is `--probe-repair`: a request
-    after the repair's answer.
+    after the repair's answer. Steps 11 to 14 as built (#329), in all four passes: the
+    paperclip's own file chooser (Playwright's), a paste and a drop dispatched on the tab, each
+    file a real PNG or a small PDF whose name and bytes carry a mark; with the typed address the
+    chooser's PDF is refused (step 14) and the drop is a picture. Step 13 takes file 2 off.
+    Step 14's drop with no setup runs in step 1, before the setup is saved. "Nothing on the
+    canvas" is read from the sheet as kept at the end: it holds only its own images. The
+    deliberate case they add is `--probe-file-name`: a request holding a file's own name.
   - **CI never calls a real provider, and no key is ever kept in GitHub.** The real
     conversation is a line of the release checklist ([Releases](#releases)).
   - **Obsidian's lint:** `eslint-plugin-obsidianmd` over `plugin/` and `src/`, with
@@ -4885,7 +4891,8 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   made in: in CI that is the release form, so a switch left on fails the run. The switches are
   listed in `featureSwitches.ts`: the formula library ([section 8a](#8a-formula-library)) now,
   and each later feature as its first ticket merges. The Math assistant had one from #420 until
-  #314 shipped it in `0.7.0`, and its proposals two, one per part, from #317 until #321.
+  #314 shipped it in `0.7.0`, its proposals two, one per part, from #317 until #321, and its
+  attachments one, from #326 until #329.
 - **Before Publish,** Matheus ticks the draft's checklist, kept also in `CONTRIBUTING.md`: install
   the three files in a test vault (by hand or with BRAT), open a sheet, type a line and see its
   result, close and reopen, repeat on one phone or tablet, and (M4e) run the odd-values probe
@@ -6479,7 +6486,8 @@ Google, the drop and the paste on the Sheet panel, and the file dialog inside Ob
 - **One build-time switch,** a constant of the build, as the earlier slices'. While it is
   off there is no paperclip, the tab adds no drop listener, the field takes no picture, the
   Files section of the instructions isn't sent, and the assistant run skips steps 11 to 14.
-  The issue that proves the slice turns it on, in the same pull request.
+  The issue that proves the slice turns it on, in the same pull request. **#329 turned it on**
+  and removed it, as #321 removed the proposals' two: attachments are in every build.
 - **What is taken is one pure function** in `src/assistant/`: from a file's reported type,
   its name's extension and its size, the files already on the message, the files of the
   conversation that still go and the provider's PDF fact, to "taken" or a message code with
@@ -7260,6 +7268,8 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
   150 ms (about 55 ms where it was built); not yet timed in a browser, where the browser's own
   encoding of the request's text comes after.
 - The third slice's 30,000 bytes: an estimate, raised from 15,000 once #328 had used 15,133.
+  With the switch on (#329), `main.js` is 4,275,093 bytes, 15,440 over `0.9.0`'s 4,259,653;
+  the Math guide's part (#330) is still to come.
 
 **M6**
 

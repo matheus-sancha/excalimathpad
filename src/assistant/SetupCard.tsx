@@ -322,6 +322,7 @@ export function SetupCard({ keeper, request, vault }: SetupCardProps) {
       <ul className="assistant-card__lines">
         <li>{w.cost[provider]}</li>
         {PROPOSAL_PARTS.elements && provider !== 'other' && <li>{w.costDrafted}</li>}
+        <li>{w.costFiles}</li>
         {host && <li>{w.keeps(host)}</li>}
         <li>{vault ? w.keptVault : w.keptWeb}</li>
         {host && <li>{w.confidential(host)}</li>}

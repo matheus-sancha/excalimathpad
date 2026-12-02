@@ -564,13 +564,14 @@ export const ptBR: Words = {
       other: 'O seu provedor define o preço. Cada mensagem envia o Guia de cálculo e a sua folha inteira.',
     },
     costDrafted: 'Uma folha montada custa mais: cerca de 3 a 14 centavos de dólar, e mais quando o app pede um reparo.',
+    costFiles: 'Uma imagem ou um PDF custa mais, e vai de novo com cada mensagem seguinte até você retirá-lo.',
     keeps: (host: string) => `${host} guarda o que você envia de acordo com os próprios termos.`,
     keptWeb:
       'Guardada somente neste navegador. Qualquer pessoa que use este perfil do navegador pode enviar com ela; remova-a ao sair de um computador compartilhado.',
     keptVault:
       'Guardada somente neste dispositivo, no chaveiro do Obsidian. Qualquer pessoa que use este Obsidian, e outros plugins nele, pode lê-la; remova-a ao sair de um computador compartilhado.',
     confidential: (host: string) =>
-      `Cada envio entrega a ${host} a sua folha inteira. Envie somente uma folha que você tem permissão de compartilhar com um serviço de IA externo.`,
+      `Cada envio entrega a ${host} a sua folha inteira e os arquivos que você anexa. Envie somente o que você tem permissão de compartilhar com um serviço de IA externo.`,
     change: (host: string) => `Trocar o provedor? A chave salva para ${host} será esquecida.`,
     cancel: 'Cancelar',
     changeProvider: 'Trocar',

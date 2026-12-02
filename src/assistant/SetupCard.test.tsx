@@ -58,7 +58,7 @@ describe('the card, with no setup saved', () => {
     expect(address()).toBeNull()
     expect(key()).toHaveAttribute('type', 'password')
     expect(model()).toHaveValue('claude-sonnet-5-5')
-    expect(lines()).toEqual([w.cost.anthropic, w.costDrafted, w.keeps('api.anthropic.com'), w.keptWeb, w.confidential('api.anthropic.com')])
+    expect(lines()).toEqual([w.cost.anthropic, w.costDrafted, w.costFiles, w.keeps('api.anthropic.com'), w.keptWeb, w.confidential('api.anthropic.com')])
 
     // Top to bottom: the fields, the lines, Save and Check key. No Forget this setup with nothing to forget.
     const order = Array.from(card.querySelectorAll('select, input, button, ul'), (control) =>
@@ -72,15 +72,15 @@ describe('the card, with no setup saved', () => {
     render(<AssistantTab ports={ports()} />)
     pick('openai')
     expect(model()).toHaveValue('gpt-6.2-sol')
-    expect(lines()).toEqual([w.cost.openai, w.costDrafted, w.keeps('api.openai.com'), w.keptWeb, w.confidential('api.openai.com')])
+    expect(lines()).toEqual([w.cost.openai, w.costDrafted, w.costFiles, w.keeps('api.openai.com'), w.keptWeb, w.confidential('api.openai.com')])
     pick('google')
     expect(model()).toHaveValue('gemini-4-hydrogen')
     expect(lines()[0]).toBe(w.cost.google)
     expect(lines()[1]).toBe(w.costDrafted)
-    expect(lines()[2]).toBe(w.keeps('generativelanguage.googleapis.com'))
+    expect(lines()[3]).toBe(w.keeps('generativelanguage.googleapis.com'))
     pick('openrouter')
     expect(model()).toHaveValue('anthropic/claude-sonnet-5.5')
-    expect(lines()).toEqual([w.cost.openrouter, w.costDrafted, w.keeps('openrouter.ai'), w.keptWeb, w.confidential('openrouter.ai')])
+    expect(lines()).toEqual([w.cost.openrouter, w.costDrafted, w.costFiles, w.keeps('openrouter.ai'), w.keptWeb, w.confidential('openrouter.ai')])
   })
 
   it('Other shows the address field, an empty model, and names the host once the address is one', () => {
@@ -88,14 +88,14 @@ describe('the card, with no setup saved', () => {
     pick('other')
     expect(address()).toHaveValue('')
     expect(model()).toHaveValue('')
-    expect(lines()).toEqual([w.cost.other, w.keptWeb])
+    expect(lines()).toEqual([w.cost.other, w.costFiles, w.keptWeb])
     type(address()!, 'http://localhost:11434/v1')
-    expect(lines()).toEqual([w.cost.other, w.keeps('localhost:11434'), w.keptWeb, w.confidential('localhost:11434')])
+    expect(lines()).toEqual([w.cost.other, w.costFiles, w.keeps('localhost:11434'), w.keptWeb, w.confidential('localhost:11434')])
   })
 
   it('in Obsidian, says the key is kept in Obsidian’s keychain', () => {
     render(<AssistantTab ports={ports()} vault />)
-    expect(lines()[3]).toBe(w.keptVault)
+    expect(lines()[4]).toBe(w.keptVault)
   })
 
   it('the eye shows the key, to check a paste, and hides it again', () => {
@@ -457,7 +457,7 @@ describe('in Português', () => {
       'Verificar chave',
       'Esquecer esta configuração',
     ])
-    expect(lines()).toEqual([p.cost.anthropic, p.costDrafted, p.keeps('api.anthropic.com'), p.keptWeb, p.confidential('api.anthropic.com')])
+    expect(lines()).toEqual([p.cost.anthropic, p.costDrafted, p.costFiles, p.keeps('api.anthropic.com'), p.keptWeb, p.confidential('api.anthropic.com')])
   })
 })
 
@@ -468,7 +468,7 @@ describe('the three key pages in the cost lines', () => {
       expect(cost.openai).toContain('platform.openai.com/api-keys')
       expect(cost.google).toContain('aistudio.google.com/apikey')
       expect(cost.openrouter).toContain('openrouter.ai/settings/keys')
-      for (const line of [...Object.values(cost), table.assistant.costDrafted]) expect(line).not.toMatch(/https?:\/\//)
+      for (const line of [...Object.values(cost), table.assistant.costDrafted, table.assistant.costFiles]) expect(line).not.toMatch(/https?:\/\//)
     }
   })
 })

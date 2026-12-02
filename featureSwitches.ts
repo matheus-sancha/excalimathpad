@@ -11,12 +11,6 @@
 export const FEATURES = {
   /** The formula library (section 8a): the Formulas tab. */
   formulaLibrary: { variable: 'EXCALIMATHPAD_FORMULA_LIBRARY', define: '__FORMULA_LIBRARY__' },
-  /**
-   * The Math assistant's third slice, attachments (section 8, Math assistant, Attachments;
-   * section 14, 0.10.0): the paperclip, a drop on the tab and a picture pasted in the field.
-   * Off, the tab is the second slice exactly.
-   */
-  attachments: { variable: 'EXCALIMATHPAD_ATTACHMENTS', define: '__ATTACHMENTS__' },
 } as const
 
 export type Feature = keyof typeof FEATURES

@@ -30,12 +30,28 @@
 //      element: nothing is written to the sheet before a press.
 //   Steps 8 to 10 run for each proposal part the build reads (`PROPOSAL_PARTS`, both since
 //   #321).
+//   11. Attach by the paperclip's file chooser, a paste in the field and a drop on the tab (the
+//      third slice; #329): a picture and a PDF, a picture, a PDF (with the typed address, which
+//      takes no PDF, the drop is a picture): 0 requests, a chip each, no Excalidraw dialog.
+//   12. Send: 1 request, to that host only, holding each file's bytes after its number (`file 1:`,
+//      sent as `file-1.png`, `file-2.pdf`, …) and no file's own name.
+//   13. Take one file off, and Send: the body holds the other files and not that one.
+//   14. With no setup, a drop on the tab (in step 1, before the setup is saved): 0 requests and
+//      no chip; with the typed address, a PDF attached (in step 11): refused, naming the host,
+//      with 0 requests. Nothing attached ever lands on the canvas: the sheet as kept at the end
+//      holds only its own images.
 //
 // Stop: Playwright 1.63's `route.fulfill` hands Chromium a body whole, never in pieces, so
 // with the built-in Stop is pressed while the answer is awaited (the stand-in holds it) and
 // the run sees Chromium abort the request; with the typed address the local server streams
 // the answer a piece at a time, Stop is pressed once the first piece shows, and the server
 // sees the connection closed before its end.
+//
+// The canary file (#329): each attached file's name holds a mark and its bytes another. The
+// name may show nowhere but the tab (never in a request), and the bytes nowhere but a
+// request's body: the run looks for both in data.json, the sheet file, the vault's writes, the
+// recovery copy, the saved file, the setup's store, Copy details, Report this error and the
+// console, and for the bytes in the page too.
 //
 // The canary key: it may show nowhere but a request's Authorization header (and the store
 // that keeps it). The run looks for it in every request's address, body and other headers,
@@ -52,10 +68,11 @@
 // app's More tools is also read: no Text to diagram and no Magic frame, Mermaid to
 // Excalidraw still there (`aiEnabled` is false).
 //
-// Three deliberate failing cases, as the blocked run has: `--probe-background` makes the page
+// Four deliberate failing cases, as the blocked run has: `--probe-background` makes the page
 // request the built-in host with no press (in step 1), `--probe-host` makes it request
-// another host (in step 3), and `--probe-repair` makes it ask the host a second time after
-// a repair turn's answer (in step 8). Each fails the run.
+// another host (in step 3), `--probe-repair` makes it ask the host a second time after a
+// repair turn's answer (in step 8), and `--probe-file-name` makes it send a file's own name
+// to the host (in step 12). Each fails the run.
 //
 // Run: `node scripts/assistant-run.mjs` (`npm run test:assistant`), after `npm run build`.
 // ASSISTANT_RUN_ONLY=<name> runs only the passes whose name starts with it (`plugin`, `web
@@ -71,11 +88,10 @@ import { fileURLToPath } from 'node:url'
 import { instructionsFor } from '../src/assistant/instructions.ts'
 import { featureOn } from '../featureSwitches.ts'
 import { PROPOSAL_PARTS } from '../src/assistant/parts.ts'
+import { crc32, deflateSync } from 'node:zlib'
 
-/** The third slice's switch as this build was made (section 14, 0.10.0); steps 11 to 14 come with #329. */
-const ATTACHMENTS = featureOn('attachments', process.env, true)
-/** The instructions this build sends: with the Files section only while its switch is on (#328). */
-const INSTRUCTIONS = instructionsFor(PROPOSAL_PARTS, ATTACHMENTS)
+/** The instructions every build sends: with the Files section since attachments are on (#329). */
+const INSTRUCTIONS = instructionsFor(PROPOSAL_PARTS, true)
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const dist = join(root, 'dist-plugin')
@@ -84,6 +100,7 @@ const args = process.argv.slice(2)
 const probeBackground = args.includes('--probe-background')
 const probeHost = args.includes('--probe-host')
 const probeRepair = args.includes('--probe-repair')
+const probeFileName = args.includes('--probe-file-name')
 const ONLY = process.env.ASSISTANT_RUN_ONLY
 const SHOTS = process.env.ASSISTANT_RUN_SHOTS
 
@@ -112,6 +129,56 @@ const IDS = [...SHEET_JSON.elements.map((element) => element.id), ...Object.keys
 /** A run of the picture's bytes, from the middle of its base64. */
 const IMAGE = Object.values(SHEET_JSON.files).map((file) => file.dataURL.slice(3000, 3060))
 const GUIDE = await readFile(join(root, 'docs/math-guide.md'), 'utf8')
+
+// --- The canary files (#329) ---------------------------------------------------------------------
+
+/** In every attached file's own name; it may never be in a request. */
+const NAME_MARK = 'qzfilename'
+/** In every attached file's bytes; it may be in a request's body only, as base64. */
+const BYTES_MARK = 'qzfilebytes'
+
+/** A real 1×1 PNG carrying `text` in a tEXt chunk, so the browser draws its thumbnail. */
+function png(text) {
+  const chunk = (type, data) => {
+    const length = Buffer.alloc(4)
+    length.writeUInt32BE(data.length)
+    const crc = Buffer.alloc(4)
+    crc.writeUInt32BE(crc32(Buffer.concat([Buffer.from(type), data])))
+    return Buffer.concat([length, Buffer.from(type), data, crc])
+  }
+  const header = Buffer.alloc(13)
+  header.writeUInt32BE(1, 0)
+  header.writeUInt32BE(1, 4)
+  header.set([8, 6, 0, 0, 0], 8)
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk('IHDR', header),
+    chunk('tEXt', Buffer.from(`Comment\0${text}`)),
+    chunk('IDAT', deflateSync(Buffer.from([0, 0x3c, 0x6e, 0xa0, 0xff]))),
+    chunk('IEND', Buffer.alloc(0)),
+  ])
+}
+
+/** A small PDF carrying `text` in a comment. */
+const pdf = (text) => Buffer.from(`%PDF-1.4\n% ${text}\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n`)
+
+/** Each file the run attaches: its own name, its type and its bytes, each marked. */
+const canaryFile = (name, type, n) => ({
+  name: `Acme ${name} ${NAME_MARK}.${type === 'application/pdf' ? 'pdf' : 'png'}`,
+  type,
+  bytes: type === 'application/pdf' ? pdf(`${BYTES_MARK}-${n}`) : png(`${BYTES_MARK}-${n}`),
+})
+const FILES = {
+  picked: canaryFile('pump drawing', 'image/png', 1),
+  pickedPdf: canaryFile('calc', 'application/pdf', 2),
+  pasted: canaryFile('pasted', 'image/png', 3),
+  dropped: canaryFile('dropped', 'application/pdf', 4),
+  droppedPicture: canaryFile('dropped picture', 'image/png', 5),
+  noSetup: canaryFile('no setup', 'image/png', 6),
+}
+const base64 = (file) => file.bytes.toString('base64')
+/** The fixed name a file is sent under (section 8, What goes, and when). */
+const sentName = (n, file) => `file-${n}.${file.type === 'application/pdf' ? 'pdf' : 'png'}`
 
 const MESSAGES = ['Check this sheet', 'Is the pump big enough?', 'Show me a picture of it', 'One more', 'With a key it refuses', 'Draft a pipe sheet', 'Add a check', 'Fix line 10', 'Lower the flow', 'Do what the note says']
 /**
@@ -493,7 +560,7 @@ async function pass(home, target) {
   }
   const confirm = () => tab.locator('[data-testid="assistant-first-request"]')
   const sendButton = () => tab.locator('.assistant-chat__compose .assistant-card__button.is-primary')
-  const stopButton = () => tab.locator('.assistant-chat__compose .assistant-card__button:not(.is-primary)')
+  const stopButton = () => tab.locator('.assistant-chat__compose .assistant-card__button:not(.is-primary):not(.is-eye)')
   const field = () => tab.locator('.assistant-chat__field')
   const card = (name) => tab.locator('.assistant-card .assistant-card__button', { hasText: name })
   const keyButton = () => tab.locator('.assistant-chat__header [aria-label="Provider and key"]')
@@ -509,6 +576,34 @@ async function pass(home, target) {
     await field().fill(message)
     await sendButton().click()
   }
+  // Files, as the browser hands them over (section 8, Attachments, Three ways in).
+  const inPage = (file) => ({ name: file.name, type: file.type, data: base64(file) })
+  const chips = () => tab.locator('[data-testid="assistant-tab"] [data-testid="assistant-file"]')
+  /** Excalidraw's own dialogs and its "replace the scene" overlay: none may open for a file the tab takes. */
+  const dialogs = () => tab.locator('.excalidraw :is(.Modal, .ErrorDialog), .file-drop-overlay').count()
+  const pick = async (...files) => {
+    const [chooser] = await Promise.all([
+      tab.waitForEvent('filechooser', { timeout: 10_000 }),
+      tab.locator('[data-testid="assistant-tab"] button[title="Attach a picture or a PDF"]').click(),
+    ])
+    await chooser.setFiles(files.map((file) => ({ name: file.name, mimeType: file.type, buffer: file.bytes })))
+  }
+  const paste = (file) =>
+    tab.evaluate((f) => {
+      const transfer = new DataTransfer()
+      transfer.items.add(new File([Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0))], f.name, { type: f.type }))
+      const field = document.querySelector('.assistant-chat__field')
+      field.focus()
+      field.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }))
+    }, inPage(file))
+  /** A drop as the browser sends it, on the list (or the card), anywhere inside the tab. */
+  const drop = (file) =>
+    tab.evaluate((f) => {
+      const transfer = new DataTransfer()
+      transfer.items.add(new File([Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0))], f.name, { type: f.type }))
+      const target = document.querySelector('[data-testid="assistant-tab"] :is([data-testid="assistant-list"], .assistant-card)')
+      for (const type of ['dragenter', 'dragover', 'drop']) target.dispatchEvent(new DragEvent(type, { dataTransfer: transfer, bubbles: true, cancelable: true }))
+    }, inPage(file))
 
   try {
     // Step 1: open a sheet, open the tab, save the setup, type a message.
@@ -544,6 +639,17 @@ async function pass(home, target) {
     }
     await tab.click('.App-toolbar__extra-tools-dropdown .dropdown-menu-item:has-text("Math assistant")')
     await tab.waitForSelector('[data-testid="assistant-tab"] .assistant-card', { timeout: 10_000 })
+    // Step 14, its first half (the third slice): with no setup, a drop on the tab.
+    mark('14 no setup')
+    await drop(FILES.noSetup)
+    await settle()
+    const noSetup = { requests: made('14 no setup').length, chips: await chips().count(), dialogs: await dialogs() }
+    row(
+      '14. with no setup, a drop on the tab: 0 requests, no chip and no Excalidraw dialog',
+      noSetup.requests === 0 && noSetup.chips === 0 && noSetup.dialogs === 0,
+      `${noSetup.requests} requests, ${noSetup.chips} chips, ${noSetup.dialogs} dialogs`,
+    )
+    mark(1)
     if (target === TYPED) {
       await tab.locator('.assistant-card select').first().selectOption('other')
       await tab.locator('.assistant-card__field input[type="text"]').first().fill(TYPED.address)
@@ -557,11 +663,6 @@ async function pass(home, target) {
     await field().fill(`${'A long question about the true position calculation, '.repeat(4)}and its deviation for 4 holes`)
     const wraps = await field().evaluate((f) => ({ white: getComputedStyle(f).whiteSpace, over: f.scrollWidth - f.clientWidth }))
     row('the message field wraps a long message, nothing scrolls sideways', wraps.white === 'pre-wrap' && wraps.over <= 1, `white-space ${wraps.white}, ${wraps.over} px past its edge`)
-    if (!ATTACHMENTS) {
-      // The third slice's switch off (a release build, section 14, 0.10.0): the second slice exactly.
-      const clips = await tab.locator('[data-testid="assistant-tab"] :is(input[type="file"], [data-testid="assistant-file"], button[title="Attach a picture or a PDF"])').count()
-      row('attachments off: no paperclip, no file input and no chip in the tab', clips === 0, `${clips} found`)
-    }
     await field().fill(MESSAGES[0])
     if (probeBackground) await tab.evaluate((address) => window.fetch(`${address}/v1/models`).catch(() => {}), target.address)
     await settle()
@@ -809,6 +910,76 @@ async function pass(home, target) {
       )
     }
 
+    // Steps 11 to 14 (the third slice, section 8, Attachments; #329).
+    // Step 11: the three ways in. The typed address takes no PDF: step 14's second half.
+    mark(11)
+    const typedPdf = target === TYPED
+    if (typedPdf) mark('14 typed PDF')
+    await pick(FILES.picked, FILES.pickedPdf)
+    await settle()
+    if (typedPdf) {
+      const refusal = (await tab.locator('[data-testid="assistant-tab"] .assistant-card__problem').allTextContents()).join(' ')
+      row(
+        '14. with the typed address, a PDF attached is refused, naming the host, with 0 requests',
+        refusal.includes(`${target.host} takes no PDF here.`) && made('14 typed PDF').length === 0 && (await chips().count()) === 1,
+        `${made('14 typed PDF').length} requests; ${refusal}`,
+      )
+      mark(11)
+    }
+    await paste(FILES.pasted)
+    await settle()
+    const dropped = typedPdf ? FILES.droppedPicture : FILES.dropped
+    await drop(dropped)
+    await settle()
+    // What went in, in the order of attaching: the number each file is sent under.
+    const attached = typedPdf ? [FILES.picked, FILES.pasted, dropped] : [FILES.picked, FILES.pickedPdf, FILES.pasted, dropped]
+    const shownChips = await chips().allTextContents()
+    const attaching = made(11).length + (typedPdf ? made('14 typed PDF').length : 0)
+    row(
+      `11. attach by the file chooser, a paste and a drop on the tab: 0 requests, ${attached.length} chips, no Excalidraw dialog`,
+      attaching === 0 && shownChips.length === attached.length && shownChips[1 + (typedPdf ? 0 : 1)]?.includes('Pasted picture') && (await dialogs()) === 0,
+      `${attaching} requests; ${shownChips.length} chips; ${await dialogs()} dialogs`,
+    )
+
+    // Step 12: Send carries each file's bytes under its number, and none of their own names.
+    mark(12)
+    await ask('What do these files say?')
+    if (probeFileName) {
+      // The deliberate failing case: a file's own name in a request to the host.
+      const address = target === BUILT_IN ? `${target.address}/v1/messages` : `${target.address}/chat/completions`
+      await tab.evaluate(([to, name]) => window.fetch(to, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name }) }).catch(() => {}), [address, FILES.picked.name])
+    }
+    await until(async () => (await lastState()) === 'answer')
+    await settle()
+    const withFiles = made(12)
+    const parts = withFiles[0] ? filesIn(withFiles[0], target) : []
+    const expected = attached.map((file, i) => `file ${i + 1}: ${sentName(i + 1, file)}`)
+    const found = parts.map(({ label, data }) => {
+      const n = attached.findIndex((file) => base64(file) === data)
+      return `${label} ${n < 0 ? 'unknown bytes' : sentName(n + 1, attached[n])}`
+    })
+    const fixedNames = parts.every(({ label, filename }) => !filename || filename === `file-${label.match(/\d+/)[0]}.pdf`)
+    row(
+      '12. Send: 1 request to that host, holding each file’s bytes under its number (file-1.png, file-2.pdf, …) and no file’s own name',
+      withFiles.length === 1 && !withFiles[0].other && JSON.stringify(found) === JSON.stringify(expected) && fixedNames && !withFiles[0].body.includes(NAME_MARK),
+      `${withFiles.length} requests; ${found.join(', ') || 'no files'}`,
+    )
+
+    // Step 13: one file taken off later Sends is absent from the next; the others still go.
+    mark(13)
+    const off = 2
+    await tab.locator(`.assistant-chat__sent-message [data-testid="assistant-file"][data-file="${off}"] .assistant-file__goes`).click()
+    await ask('And the others?')
+    await until(async () => (await lastState()) === 'answer')
+    await settle()
+    const next = made(13)[0]
+    const carries = attached.map((file) => !!next?.body?.includes(base64(file)))
+    row(
+      `13. take file ${off} off, and Send: the body holds the other files and not that one`,
+      made(13).length === 1 && carries.every((goes, i) => goes === (i + 1 !== off)),
+      attached.map((_, i) => `file ${i + 1} ${carries[i] ? 'in' : 'out'}`).join(', '),
+    )
+
     // A provider's quoted error: the key it echoes shows as …a1B2.
     mark('quoted')
     plan.next = 'refused'
@@ -857,6 +1028,7 @@ async function pass(home, target) {
         ? await tab.evaluate(() => window.__kept())
         : await tab.evaluate(async () => ({
             saved: window.__saved.join('\n'),
+            last: window.__saved.at(-1) ?? '',
             others: JSON.stringify(Object.entries(localStorage).filter(([name]) => name !== 'excalimathpad.assistant')),
             recovery: await new Promise((resolve) => {
               const open = indexedDB.open('excalimathpad', 1)
@@ -869,6 +1041,26 @@ async function pass(home, target) {
             }),
           }))
     const written = Object.values(kept).join('')
+    // The canary file: its name and its bytes in nothing kept, and nothing attached on the canvas.
+    const setupText = await tab.evaluate((h) => (h === 'plugin' ? window.__setup() : localStorage.getItem('excalimathpad.assistant')), home)
+    const fileTraces = (text) => [NAME_MARK, BYTES_MARK, ...Object.values(FILES).map(base64)].filter((mark) => text.includes(mark))
+    const keptTraces = fileTraces(written + (setupText ?? ''))
+    row(
+      home === 'plugin'
+        ? 'no attached file’s name or bytes in data.json, the sheet file, any vault write or the setup'
+        : 'no attached file’s name or bytes in the saved file, the recovery copy, the browser’s other entries or the setup',
+      keptTraces.length === 0,
+      keptTraces.length ? `found ${keptTraces.map((t) => t.slice(0, 16)).join(', ')}` : `${written.length.toLocaleString('en')} characters read`,
+    )
+    const sheetKept = home === 'plugin' ? kept.sheet : kept.last
+    const images = (() => {
+      try {
+        return Object.keys(JSON.parse(sheetKept).files ?? {}).length
+      } catch {
+        return -1
+      }
+    })()
+    row('nothing attached landed on the canvas: the sheet as kept holds only its own images', images === Object.keys(SHEET_JSON.files).length, `${images} images, ${Object.keys(SHEET_JSON.files).length} its own`)
     row(
       home === 'plugin' ? 'no key in data.json, the sheet file or any vault write' : 'no key in the saved sheet file, the recovery copy or the browser’s other entries',
       written.length > 1000 && !written.includes(CANARY) && (home === 'web' ? kept.saved.length > 1000 : kept.writes.length > 10),
@@ -877,6 +1069,12 @@ async function pass(home, target) {
     const page = await tab.evaluate(() => document.documentElement.outerHTML + [...document.querySelectorAll('input, textarea')].map((field) => field.value).join('\n'))
     row('no key in the page’s text, its attributes or any field', !page.includes(CANARY))
     row('no key in anything the console said', !said.join('\n').includes(CANARY), `${said.length} messages`)
+    const elsewhere = fileTraces(said.join('\n') + copied + (report ?? ''))
+    row('no attached file’s name or bytes in the console, Copy details or Report this error', elsewhere.length === 0, elsewhere.join(', '))
+    const pageBytes = fileTraces(page).filter((mark) => mark !== NAME_MARK)
+    row('no attached file’s bytes in the page: its thumbnails come from memory', pageBytes.length === 0, pageBytes.map((t) => t.slice(0, 16)).join(', '))
+    const named = log.filter((e) => [e.url, e.body ?? '', JSON.stringify(e.headers ?? {})].some((text) => text.includes(NAME_MARK)))
+    row('no attached file’s own name in any request', named.length === 0, named.map((e) => `${e.method} ${e.url}`).join(', '))
     const leaks = log.filter((e) => e.headers && !keyOnlyIn(e))
     row('in every request the key is in the Authorization header only', leaks.length === 0, leaks.map((e) => e.url).join(', '))
     const keyed = log.filter((e) => e.headers?.authorization === `Bearer ${CANARY}`)
@@ -916,6 +1114,28 @@ function turnsOf(entry, target) {
     const body = JSON.parse(entry.body)
     const turns = target === BUILT_IN ? body.messages : body.messages.slice(1)
     return turns.map((turn) => ({ role: turn.role, text: typeof turn.content === 'string' ? turn.content : JSON.stringify(turn.content) }))
+  } catch {
+    return []
+  }
+}
+
+/**
+ * The files in a Send's last message, in order: each its label (`file 1:`), its base64 and, for a
+ * Chat Completions `file` part, its filename (section 14, 0.10.0, The request).
+ */
+function filesIn(entry, target) {
+  try {
+    const body = JSON.parse(entry.body)
+    const content = body.messages.at(-1).content
+    if (!Array.isArray(content)) return []
+    const files = []
+    content.forEach((part, i) => {
+      const label = content[i - 1]?.type === 'text' ? content[i - 1].text : null
+      if (target === BUILT_IN && (part.type === 'image' || part.type === 'document')) files.push({ label, data: part.source.data })
+      if (target !== BUILT_IN && part.type === 'image_url') files.push({ label, data: part.image_url.url.split(',')[1] })
+      if (target !== BUILT_IN && part.type === 'file') files.push({ label, data: part.file.file_data.split(',')[1], filename: part.file.filename })
+    })
+    return files
   } catch {
     return []
   }
@@ -991,5 +1211,6 @@ console.log(
   'Assistant run passed: in the plugin and the web app, with a built-in and a typed address, no request until a press, ' +
     'the confirm, one request to the one host, Show models and Check key, Stop, no request from an answer, no confirm twice, ' +
     'one repair turn and never two, Insert and Apply with no request and one Ctrl+Z each, nothing written before a press, ' +
-    'and the canary key nowhere but the Authorization header.',
+    'files attached three ways with no request and sent only on Send under their numbers, never their names, a file taken off ' +
+    'left out, a typed address refusing a PDF, the canary file nowhere kept, and the canary key nowhere but the Authorization header.',
 )
