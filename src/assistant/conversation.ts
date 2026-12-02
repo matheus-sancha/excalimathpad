@@ -3,7 +3,6 @@ import { ask, listModels, type Carried, type FileOut, type Target, type Turn } f
 import { CONVERSATION_MOST, isPicture, type FileKind, type NewAttachment, type Refusal, type TakeContext } from './attachments.ts'
 import type { AppliedChange, CheckSheet } from './check.ts'
 import type { Failure } from './errors.ts'
-import { INSTRUCTIONS } from './instructions.ts'
 import type { ListingCounts, ListingMap } from './listing.ts'
 import type { AssistantRequest } from './ports.ts'
 import { PROPOSAL_PARTS, type ProposalParts } from './proposal.ts'
@@ -151,6 +150,8 @@ export interface SendWith {
   request: AssistantRequest
   target: Target
   model: string
+  /** The instructions for this build (`instructionsFor`): the tab knows its attachments switch. */
+  instructions: string
   /** The Math guide's English text. */
   guide: string
   /** The sheet's listing at this Send: null for an empty sheet. */
@@ -292,7 +293,7 @@ export function createConversation(
 
     const carried: Carried = {
       model: withThis.model,
-      instructions: INSTRUCTIONS,
+      instructions: withThis.instructions,
       guide: withThis.guide,
       listing: withThis.sent.listing,
       conversation,

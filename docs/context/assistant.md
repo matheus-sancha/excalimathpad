@@ -18,8 +18,9 @@ and Check key (#310), and the answer's form: the small Markdown, the chips, sugg
 and Sent with this (#311). **It is on since #312,** which added the assistant run and turned
 the switch on. Only a press makes a request: Send, Show models, Check key, and Try again or
 Check key under a failed answer; a Send may hold one repair turn (#318). The third slice,
-attachments (#326 to #330), is behind its build-time switch: files up to Send (#326) and the files
-in the request (#327) are built.
+attachments (#326 to #330), is behind its build-time switch: files up to Send (#326), the files
+in the request (#327), and the instructions, "Turn this into a sheet" and the card's sentence (#328)
+are built.
 
 **The ports** (`ports.ts`). `AssistantPorts` is `{ request, store }`, App's `assistant` prop:
 
@@ -398,17 +399,29 @@ and hand the files to the chat's attach while the chat is drawn (`DropTo`), whic
 words `files.chip`, a picture's thumbnail button (a press shows it larger inside the tab,
 `assistant-chat__view`, and a press puts it away) and, before Send, ✕ (`detach`); under a sent
 message, the same without ✕. "Goes with your message" adds `goingFiles`' count and size. The
-refusals stand above the field until the next attach, Send or New chat. `attachments.chat.test.tsx`
+refusals stand above the field until the next attach, Send or New chat. **"Turn this into a sheet"**
+(#328, `files.ready`) stands above the field while the switch is on, a file is attached, the field
+is empty and `PROPOSAL_PARTS.elements` is on; a press puts its words in the field and gives it the
+keyboard, as "Draft a sheet for…" does (`fill`), and sends nothing. **The card's sentence** (#328,
+`proposal.readFrom`): the chat hands `ProposalCard` the names of the files the answer's Send
+carried (`Message.went`, each name once), and the card draws one sentence under its heading when
+there are any; the app reads none of the model's notes. `attachments.chat.test.tsx`
 holds the tab against a fake sheet, `attachDrop.excalidraw.test.tsx` the drop against the
 installed Excalidraw with its controls (a picture lands on the canvas, a PDF opens Excalidraw's
 error, a PDF dragged over shows its overlay), `attachments.app.test.tsx` the paperclip under an
 open line and the web home's stores, and `plugin/test/assistant.test.ts` the vault's.
 
 **What goes with every Send.** `instructions.ts` holds the instructions, the spec's text word
-for word: `FIRST_SLICE`, and `instructionsFor(parts)`, which with either part on changes the "Do
+for word: `FIRST_SLICE`, and `instructionsFor(parts, files)`, which with either part on changes the "Do
 not" line and the last "How to write" line and adds each part's section at the end (section 8,
-Proposals, The instructions, from the second slice); `INSTRUCTIONS` is this build's, both parts on.
-`instructions.test.ts` reads every block from the spec and holds each of the four part states to
+Proposals, The instructions, from the second slice); with `files` (#328; section 8, Attachments, The
+instructions, from the third slice) the second paragraph names files, its line break kept where the
+first slice has it, and the Files section follows, then "Turning a file into a sheet" when new
+elements are on. `INSTRUCTIONS` is the build's with attachments off, both parts on. The switch reaches
+the instructions through the chat: `SendWith.instructions` is `instructionsFor(PROPOSAL_PARTS,
+attachments)`, `attachments` being whether the tab handed a drop target, and the conversation sends
+what it is given; the assistant run builds the same from the switch it reads.
+`instructions.test.ts` reads every block from the spec and holds each of the eight states to
 it. **From the second slice** (#321) the empty chat has a fourth suggested question, "Draft a sheet
 for…" (`suggestedDraft`), which puts its words in the field without the "…", gives the field the
 keyboard and sends nothing, and the card has a cost line under each built-in's (`costDrafted`). The Math guide goes as a **second
@@ -437,11 +450,14 @@ fourth question and the cost line), the slice's whole growth **+23,106** of its 
 slice's rule (the build plus 5% of the growth, rounded up) the budget is 4,250,000, under the
 upgrade's 4,436,000 (#273), so it isn't raised. After #322 (the Math guide's part on proposals, in both
 languages): **4,259,653** (+11,759), the slice's whole growth **+34,865** of its 40,000; by the
-same rule 4,262,000, still under 4,436,000. The third slice may add at most 15,000 (section 14,
+same rule 4,262,000, still under 4,436,000. The third slice may add at most 30,000 (section 14,
 0.10.0). After #326, its switch off: **4,268,485** (+8,832 on `0.9.0`'s 4,259,653: the rule, the
 three ways in, the chips and their words in both tables, all bundled though the switch is off).
 After #327: **4,272,626** (+4,141: the request's files, the chip's control, "Sent with this" with
-files and their words); the slice so far **+12,973** of its 15,000.
+files and their words); the slice so far **+12,973** of what was then 15,000. After #328: **4,274,786** (+2,173
+on 4,272,613, `main` measured just before it: the instructions' two sections, the ready request, the
+card's sentence and their words); the slice so far **+15,133**, over the 15,000 it had, so Matheus
+raised it to 30,000 (section 14, 0.10.0; Changes since agreed, 2026-12-02).
 
 **The assistant run** (`scripts/assistant-run.mjs`, `npm run test:assistant`, section 12a,
 Checked on every pull request; #312). Four passes, each home with the built-in (Anthropic)

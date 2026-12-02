@@ -24,6 +24,7 @@ const withThis = (request: AssistantRequest, listing: string | null = 'E1  (no t
   request,
   target,
   model: 'claude-sonnet-5-5',
+  instructions: INSTRUCTIONS,
   guide: '# Math guide',
   sent: sheet(listing),
   check: () => ({ blocks: [], settings: DEFAULT_DISPLAY }),

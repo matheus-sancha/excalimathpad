@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_DISPLAY } from '../math/evaluate.ts'
 import { en } from '../text/en.ts'
@@ -451,5 +451,107 @@ describe('after Send: what went, and a file taken off (#327)', () => {
     fireEvent.click(sent)
     expect(screen.getByTestId('assistant-sent-files')).toHaveTextContent('foto.jpg, 2,1 MB, enviado como file-1.png')
     expect(screen.getByRole('button', { name: ptBR.assistant.files.dontSend })).toBeInTheDocument()
+  })
+})
+
+describe('the instructions, "Turn this into a sheet" and the card’s sentence (#328)', () => {
+  const ready = () => screen.queryByRole('button', { name: w.files.ready })
+  const systemOf = (body: string | undefined) => (JSON.parse(body!) as { system: { text: string }[] }).system[0].text
+
+  it('the Files section goes only while the switch is on, and "Turning a file into a sheet" with it', async () => {
+    for (const attachments of [true, false]) {
+      const fake = fakeRequest('messages/answer.http')
+      const { conversation } = draw({ attachments, request: fake.request })
+      fireEvent.change(field(), { target: { value: 'Explain this sheet' } })
+      fireEvent.click(screen.getByRole('button', { name: w.send }))
+      await waitFor(() => expect(conversation.state().busy).toBe(false))
+      const system = systemOf(fake.sent[0].body)
+      expect(system.includes('\n\nFiles. A message may come with pictures or PDFs')).toBe(attachments)
+      expect(system.includes('\n\nTurning a file into a sheet.')).toBe(attachments)
+      expect(system.includes('where a message may come with files')).toBe(attachments)
+      cleanup()
+    }
+  })
+
+  it('shows only while a file is attached and the field is empty; it fills the field and sends nothing', async () => {
+    const fake = fakeRequest('messages/answer.http')
+    const { conversation } = draw({ request: fake.request })
+    expect(ready()).toBeNull()
+    await pick(pdf())
+    expect(screen.getByRole('button', { name: w.send })).toBeDisabled()
+    // Never takes the keyboard on its own press: it gives it to the field after.
+    const press = fireEvent.mouseDown(ready()!)
+    expect(press).toBe(false)
+    fireEvent.click(ready()!)
+    expect(field()).toHaveValue('Turn this into a sheet')
+    expect(fake.sent).toHaveLength(0)
+    expect(conversation.state().busy).toBe(false)
+    // The field isn't empty now: the button goes, and Send is lit.
+    expect(ready()).toBeNull()
+    expect(screen.getByRole('button', { name: w.send })).toBeEnabled()
+    // Emptied again, it comes back; with the file removed, it goes.
+    fireEvent.change(field(), { target: { value: '  ' } })
+    expect(ready()).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: w.files.remove }))
+    expect(ready()).toBeNull()
+  })
+
+  it('is absent with the switch off, and in Português reads its own words', async () => {
+    draw({ attachments: false })
+    expect(ready()).toBeNull()
+    cleanup()
+    act(() => showLanguage('pt-BR'))
+    draw()
+    await pick(png())
+    fireEvent.click(screen.getByRole('button', { name: 'Transforme isto em uma folha' }))
+    expect(screen.getByRole('textbox', { name: ptBR.assistant.placeholder })).toHaveValue('Transforme isto em uma folha')
+  })
+
+  it('a proposal’s card names the files its Send carried, under its heading; a Send with none adds nothing', async () => {
+    const fake = fakeRequest(Array<string>(6).fill('messages/proposal-elements.http'))
+    const { conversation } = draw({ request: fake.request })
+    fireEvent.change(field(), { target: { value: 'Draft a pump sheet' } })
+    fireEvent.click(screen.getByRole('button', { name: w.send }))
+    await waitFor(() => expect(conversation.state().busy).toBe(false))
+    expect(screen.getByTestId('assistant-proposal')).toBeInTheDocument()
+    expect(screen.queryByTestId('assistant-read-from')).toBeNull()
+
+    await pick(pdf('calc.pdf'), png('photo.png'))
+    fireEvent.click(ready()!)
+    fireEvent.click(screen.getByRole('button', { name: w.send }))
+    await waitFor(() => expect(conversation.state().busy).toBe(false))
+    const cards = screen.getAllByTestId('assistant-proposal')
+    expect(cards).toHaveLength(2)
+    const sentence = within(cards[1]).getByTestId('assistant-read-from')
+    expect(sentence).toHaveTextContent('Read from calc.pdf and photo.png. A scan or handwriting can be misread: check each value against the file.')
+    // Right under the heading.
+    expect(sentence.previousElementSibling).toHaveClass('assistant-proposal__heading')
+
+    // A later Send carries the earlier files that still go, so its card names them too.
+    fireEvent.change(field(), { target: { value: 'Again, please' } })
+    fireEvent.click(screen.getByRole('button', { name: w.send }))
+    await waitFor(() => expect(conversation.state().busy).toBe(false))
+    const third = screen.getAllByTestId('assistant-proposal')[2]
+    expect(within(third).getByTestId('assistant-read-from')).toHaveTextContent(/^Read from calc\.pdf and photo\.png\. /)
+  })
+
+  it('names two pasted pictures once: the names shown, each once', async () => {
+    const { conversation } = draw({ request: fakeRequest(['messages/proposal-elements.http', 'messages/proposal-elements.http']).request })
+    for (let i = 0; i < 2; i++) fireEvent.paste(field(), { clipboardData: { types: ['Files'], files: [png()] } })
+    await settle()
+    expect(chips()).toHaveLength(2)
+    fireEvent.click(ready()!)
+    fireEvent.click(screen.getByRole('button', { name: w.send }))
+    await waitFor(() => expect(conversation.state().busy).toBe(false))
+    expect(screen.getByTestId('assistant-read-from')).toHaveTextContent(/^Read from Pasted picture\. /)
+  })
+
+  it('the sentence for one file and for several, in both languages', () => {
+    expect(w.proposal.readFrom(['calc.pdf'])).toBe('Read from calc.pdf. A scan or handwriting can be misread: check each value against the file.')
+    expect(w.proposal.readFrom(['calc.pdf', 'photo.jpg', 'scan.pdf'])).toMatch(/^Read from calc\.pdf, photo\.jpg and scan\.pdf\. /)
+    expect(ptBR.assistant.proposal.readFrom(['calc.pdf'])).toBe(
+      'Lido de calc.pdf. Um documento digitalizado ou manuscrito pode ser lido errado: confira cada valor com o arquivo.',
+    )
+    expect(ptBR.assistant.proposal.readFrom(['calc.pdf', 'photo.jpg'])).toMatch(/^Lido de calc\.pdf e photo\.jpg\. /)
   })
 })

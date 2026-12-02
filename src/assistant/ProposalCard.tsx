@@ -28,6 +28,11 @@ import type { ReadProposal } from './proposal.ts'
  */
 export interface ProposalCardProps {
   proposal: ReadProposal
+  /**
+   * The names shown of the files its Send carried (section 8, Attachments, "Turn this into a
+   * sheet"): with any, one fixed sentence under the heading. The app reads none of the notes.
+   */
+  files?: readonly string[]
   /** The sheet as it is now (`SheetNow.check`): the same object until it may have changed. */
   sheet: CheckSheet
   /** Each math element's name now, by its anchor's id (`SheetNow.names`). */
@@ -55,6 +60,7 @@ const keep = (event: MouseEvent) => event.preventDefault()
 
 export function ProposalCard({
   proposal,
+  files = [],
   sheet,
   names,
   inserted = null,
@@ -86,6 +92,11 @@ export function ProposalCard({
   return (
     <section className="assistant-proposal" data-testid="assistant-proposal">
       <h3 className="assistant-proposal__heading">{w.heading(check.changes.length, check.elements.length, lines)}</h3>
+      {files.length > 0 && (
+        <p className="assistant-proposal__note" data-testid="assistant-read-from">
+          {w.readFrom(files)}
+        </p>
+      )}
 
       {check.changes.length > 0 && (
         <div className="assistant-proposal__part" data-part="changes">

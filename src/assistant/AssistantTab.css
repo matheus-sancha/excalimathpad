@@ -579,6 +579,13 @@
   min-width: 0;
 }
 
+/* "Turn this into a sheet", above the field while a file is attached and the field is empty. */
+.assistant-chat__ready {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
 .assistant-chat__sent-message .assistant-chat__files {
   justify-content: end;
 }

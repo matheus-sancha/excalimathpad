@@ -44,6 +44,37 @@ it('each of the four part states is the spec’s text, word for word (section 8,
   expect(instructionsFor({ elements: true, changes: true })).toBe(`${changed}\n\n${changes}\n\n${drafting}`)
 })
 
+it('with attachments on, each part state is the spec’s text, word for word (section 8, Attachments)', () => {
+  const spec = read('../../docs/spec-v1.md')
+  const first = blockAfter(spec, "**The model's job**")
+  const third = '*The instructions, from the third slice.*'
+  const [files, fromAFile] = blockAfter(spec, third).split('\n\n')
+  expect(files.startsWith('Files.')).toBe(true)
+  expect(fromAFile.startsWith('Turning a file into a sheet.')).toBe(true)
+
+  // The second paragraph's change, as the spec's prose quotes it; the line breaks stay where the
+  // first slice has them, the words added going on the line they join.
+  const [, from, to] = /In the second paragraph, "([^"]+)" becomes "([^"]+)"/.exec(spec.slice(spec.indexOf(third)))!
+  const words = (phrase: string) => phrase.split(/\s+/)
+  const said = new RegExp(words(from).map((word) => word.replace(/[.;]/g, '\\$&')).join('\\s+'))
+  const found = said.exec(first)![0]
+  const tail = words(found.slice(found.lastIndexOf('\n') + 1)).length
+  const toWords = words(to)
+  const withFiles = (text: string) =>
+    text.replace(found, `${toWords.slice(0, -tail).join(' ')}\n${toWords.slice(-tail).join(' ')}`)
+
+  for (const elements of [false, true]) {
+    for (const changes of [false, true]) {
+      const parts = { elements, changes }
+      const off = instructionsFor(parts)
+      expect(off).not.toContain('Files.')
+      const expected = [withFiles(off), files, ...(elements ? [fromAFile] : [])].join('\n\n')
+      expect(instructionsFor(parts, true)).toBe(expected)
+      expect(instructionsFor(parts, true)).toContain('the conversation, where a message may come with files; the')
+    }
+  }
+})
+
 it('this build sends both parts’ instructions (both parts on since #321)', () => {
   expect(INSTRUCTIONS).toBe(instructionsFor({ elements: true, changes: true }))
 })

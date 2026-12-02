@@ -20,6 +20,7 @@ import { ProposalCard } from './ProposalCard.tsx'
 import { fencedBlocks, isProposal, newElementsOf, PROPOSAL_PARTS, readProposal } from './proposal.ts'
 import { chipOf, type Chip } from './chips.ts'
 import { useHostGate } from './hostGate.tsx'
+import { instructionsFor } from './instructions.ts'
 import guide from '../../docs/math-guide.md?text'
 import type { AssistantRequest } from './ports.ts'
 import type { SetupKeeper, Setup } from './setup.ts'
@@ -160,6 +161,8 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
     request,
     target: targetOf(setup),
     model: setup.model,
+    // The Files section goes only while this build takes files (section 8, Attachments).
+    instructions: instructionsFor(PROPOSAL_PARTS, attachments),
     guide,
     sent,
     // The repair turn checks the proposal as the card does: against the sheet when the answer ends.
@@ -199,14 +202,18 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
    * the "…", for the user to finish, and nothing is sent. The field takes the keyboard, which
    * leaves the open line as any panel field does.
    */
-  const startDraft = () => {
-    const text = `${w.suggestedDraft.replace(/…$/, '')} `
+  const startDraft = () => fill(`${w.suggestedDraft.replace(/…$/, '')} `)
+  /** Puts `text` in the field, sends nothing, and gives the field the keyboard with the caret at its end. */
+  const fill = (text: string) => {
     conversation.setDraft(text)
     window.requestAnimationFrame(() => {
       field.current?.focus()
       field.current?.setSelectionRange(text.length, text.length)
     })
   }
+  // "Turn this into a sheet" (section 8, Attachments): while a file is attached and the field is
+  // empty, in a build with new math elements.
+  const ready = attachments && PROPOSAL_PARTS.elements && attached.length > 0 && !draft.trim()
   const checkKey = (answer: Answer) =>
     gate.ask('check', setup, () => conversation.checkKey(answer.id, request, targetOf(setup)))
 
@@ -289,6 +296,7 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
                 key={entry.id}
                 answer={entry}
                 sent={message?.kind === 'message' ? message.sent : null}
+                went={message?.kind === 'message' ? message.went : []}
                 now={now}
                 onJump={sheet.jump}
                 setup={setup}
@@ -351,6 +359,13 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
           </div>
 
           {attachments && fileChips(attached, false)}
+          {ready && (
+            <div className="assistant-chat__ready">
+              <button type="button" className="assistant-card__button" tabIndex={-1} onMouseDown={keep} onClick={() => fill(w.files.ready)}>
+                {w.files.ready}
+              </button>
+            </div>
+          )}
           {refused.map((line, index) => (
             <p key={index} className="assistant-card__problem" role={index === 0 ? 'alert' : undefined}>
               {line}
@@ -440,6 +455,8 @@ interface AnswerViewProps {
   answer: Answer
   /** What went with the message this answers: its map names the chips. */
   sent: SentWith | null
+  /** Every file that message's Send carried: a proposal's card names them. */
+  went: readonly SentFile[]
   now: SheetNow
   onJump: (to: JumpTarget) => void
   setup: Setup
@@ -452,7 +469,7 @@ interface AnswerViewProps {
   conversation: Conversation
 }
 
-function AnswerView({ answer, sent, now, onJump, setup, last, busy, onRetry, onCheckKey, sheet, conversation }: AnswerViewProps) {
+function AnswerView({ answer, sent, went, now, onJump, setup, last, busy, onRetry, onCheckKey, sheet, conversation }: AnswerViewProps) {
   const words = useWords()
   const w = words.assistant
   const host = hostOfSetup(setup)
@@ -482,6 +499,7 @@ function AnswerView({ answer, sent, now, onJump, setup, last, busy, onRetry, onC
           answer={answer}
           arriving={arriving}
           sent={sent}
+          went={went}
           now={now}
           sheet={sheet}
           // Insert waits while the answer is being repaired: the second answer may replace it.
@@ -537,6 +555,7 @@ function AnswerBody({
   answer,
   arriving,
   sent,
+  went,
   now,
   sheet,
   onInserted,
@@ -547,6 +566,7 @@ function AnswerBody({
   answer: Answer
   arriving: boolean
   sent: SentWith | null
+  went: readonly SentFile[]
   now: SheetNow
   sheet: AssistantSheet
   /** Insert wrote these anchors; absent, Insert is dimmed. */
@@ -573,6 +593,7 @@ function AnswerBody({
       {proposal.before && <AnswerText text={proposal.before} arriving={false} reference={reference} />}
       <ProposalCard
         proposal={proposal}
+        files={[...new Set(went.map(({ name }) => name))]}
         sheet={now.check}
         names={now.names}
         inserted={answer.inserted}
