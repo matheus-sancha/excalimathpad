@@ -1,5 +1,5 @@
 import { engineEn, listCountEn } from './engine.en.ts'
-import { fileSize, groupedNumber, megabytes } from './grouped.ts'
+import { fileSize, groupedNumber, listOf, megabytes } from './grouped.ts'
 
 /**
  * The English text table (docs/spec-v1.md section 14, 0.6.0: two text tables,
@@ -799,6 +799,8 @@ export const en = {
       sentAs: (name: string, size: number, sent: string) => `${name}, ${fileSize(size, 'en')}, sent as ${sent}`,
       /** Under a provider's quoted error, when the Send carried a picture. */
       noPictures: 'This model may not take pictures.',
+      /** The ready request above the field, while a file is attached and the field is empty: it fills the field. */
+      ready: 'Turn this into a sheet',
     },
     /** A proposal's card (section 8, Proposals, The card; section 13, Math assistant: Proposals). */
     proposal: {
@@ -826,6 +828,9 @@ export const en = {
           .join(', ')}`,
       assumed: (count: number) => (count === 1 ? '1 assumed input, highlighted.' : `${count} assumed inputs, highlighted.`),
       checkSource: "Check each value you didn't give at its source.",
+      /** Under the heading when its Send carried files: their names shown, in order. */
+      readFrom: (names: readonly string[]) =>
+        `Read from ${listOf(names, 'and')}. A scan or handwriting can be misread: check each value against the file.`,
       notFit: 'This line changed since the answer.',
       /** Under a change: the results it alone changes below it, and the lines among them it breaks (amber). */
       changesBelow: (results: number) => `Changes ${results === 1 ? '1 result' : `${results} results`} below`,

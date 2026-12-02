@@ -68,12 +68,14 @@ import { mkdir, readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { dirname, extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { INSTRUCTIONS } from '../src/assistant/instructions.ts'
+import { instructionsFor } from '../src/assistant/instructions.ts'
 import { featureOn } from '../featureSwitches.ts'
 import { PROPOSAL_PARTS } from '../src/assistant/parts.ts'
 
 /** The third slice's switch as this build was made (section 14, 0.10.0); steps 11 to 14 come with #329. */
 const ATTACHMENTS = featureOn('attachments', process.env, true)
+/** The instructions this build sends: with the Files section only while its switch is on (#328). */
+const INSTRUCTIONS = instructionsFor(PROPOSAL_PARTS, ATTACHMENTS)
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const dist = join(root, 'dist-plugin')

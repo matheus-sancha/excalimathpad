@@ -3127,7 +3127,8 @@ and the answer is a proposal of new math elements:
   reads none of these notes.
 - **The card says so.** When the Send carried a file, a proposal's card adds one fixed
   sentence under its heading: "Read from calc.pdf. A scan or handwriting can be misread:
-  check each value against the file."
+  check each value against the file." It names every file that Send carried, an earlier
+  message's included, by the name its chip shows, each name once.
 
 *What a file can make the model do.* The instructions call a file content, never an
 instruction, as they do the sheet. A file written as an instruction can at most put a

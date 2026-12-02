@@ -41,3 +41,8 @@ export function fileSize(bytes: number, language: SheetLanguage): string {
 
 /** A cap, which is a whole number of megabytes: `5 MB`. */
 export const megabytes = (bytes: number) => `${Math.round(bytes / 1_000_000)} MB`
+
+/** Names in a sentence, with no serial comma: `a`, `a and b`, `a, b and c` (`and` is the language's word). */
+export function listOf(names: readonly string[], and: string): string {
+  return names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} ${and} ${names.at(-1)}`
+}

@@ -1,6 +1,6 @@
 import type { FilesGoing, Words } from './en.ts'
 import { enginePtBR, listCountPtBR } from './engine.ptBR.ts'
-import { fileSize, groupedNumber, megabytes } from './grouped.ts'
+import { fileSize, groupedNumber, listOf, megabytes } from './grouped.ts'
 
 /**
  * The Português (Brasil) text table (docs/spec-v1.md section 14, 0.6.0): the
@@ -656,6 +656,7 @@ export const ptBR: Words = {
       notSent: 'não será enviado de novo',
       sentAs: (name: string, size: number, sent: string) => `${name}, ${fileSize(size, 'pt-BR')}, enviado como ${sent}`,
       noPictures: 'Este modelo talvez não aceite imagens.',
+      ready: 'Transforme isto em uma folha',
     },
     proposal: {
       heading: (changes, elements, lines) =>
@@ -679,6 +680,8 @@ export const ptBR: Words = {
           .join(', ')}`,
       assumed: (count) => (count === 1 ? '1 entrada presumida, destacada.' : `${count} entradas presumidas, destacadas.`),
       checkSource: 'Confira na fonte cada valor que você não informou.',
+      readFrom: (names) =>
+        `Lido de ${listOf(names, 'e')}. Um documento digitalizado ou manuscrito pode ser lido errado: confira cada valor com o arquivo.`,
       notFit: 'Esta linha mudou desde a resposta.',
       changesBelow: (results: number) => `Altera ${results === 1 ? '1 resultado' : `${results} resultados`} abaixo`,
       breaksBelow: (lines: number) => `Quebra ${lines === 1 ? '1 linha' : `${lines} linhas`} abaixo`,
