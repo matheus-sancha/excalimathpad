@@ -6723,7 +6723,7 @@ by Matheus, and each answered with the next. From `0.8.0` the plan is the map
 | `0.8.0` | [The Excalidraw upgrade](#the-excalidraw-upgrade), #266 to #273 ([its issue order](#the-test-period) below): its branch, with `main` merged in at `0.7.1`, is merged to `main` by #273 and released as `0.8.0` | 2026-11-29, two weeks before it was due (Sunday 2026-12-13) | 2026-11-30 to 2026-12-06, by Matheus, while the next betas are built (moved on 2026-11-29, with its release) |
 | `0.8.x` | Fixes to `0.8.0`. `0.8.1`: ☰'s Language row lined up with the items around it, its icon and label where Dark mode's and Preferences' are, at an item's height (on the canary they sat 10 px to the right), out on 2026-11-29. `0.8.2`, out on 2026-12-01 by mistake: the Release button run with patch on `0.9.0`'s code, so it holds proposals; its notes point to `0.9.0` | From 2026-11-29 | Counted in the week it ships |
 | `0.9.0` | The Math assistant's second slice, **proposals** the user accepts ([Proposals](#math-assistant), [their issue order](#the-test-period) below, #317 to #322): both parts, new math elements and line changes, with the one repair turn and the Math guide's part on them. Nothing slid | 2026-12-01, nineteen days before it was due (Sunday 2026-12-20), after `0.8.2` carried the same code | 2026-12-21 to 2026-12-27 |
-| `0.10.0` | The third slice, **attachments**, an image or a PDF with a message ([Attachments](#math-assistant), [their issue order](#the-test-period) below, #326 to #330): the three ways in, both adapters' pictures and PDFs, "Turn this into a sheet" with the card's sentence, and the Math guide's part on them. Nothing slid, so no `0.10.x` carries the second half of #328. The Math assistant is complete on a computer | Due by Sunday 2026-12-27 | 2026-12-28 to 2027-01-10 |
+| `0.10.0` | The third slice, **attachments**, an image or a PDF with a message ([Attachments](#math-assistant), [their issue order](#the-test-period) below, #326 to #330): the three ways in, both adapters' pictures and PDFs, "Turn this into a sheet" with the card's sentence, and the Math guide's part on them. Nothing slid, so no `0.10.x` carries the second half of #328. The Math assistant is complete on a computer | 2026-12-02, twenty-five days before it was due (Sunday 2026-12-27) | 2026-12-28 to 2027-01-10 |
 | `0.11.0` | [Formulas with symbols](#9a-formulas-with-symbols), #399 to #409 | Due by Sunday 2027-01-10 | 2027-01-11 to 2027-01-24 |
 | `0.12.0` | [The formula library](#8a-formula-library), #374 to #394, with #393, which joins it to symbols since it ships second | Due by Sunday 2027-01-24 | 2027-01-25 to 2027-01-31 |
 | `0.13.0` | M6 [Offline PWA](#12-offline-pwa), the web app only | Due by Sunday 2027-01-31 | 2027-02-01 to 2027-02-14 |
@@ -7005,7 +7005,9 @@ true from that moment. The fifth describes what was built in the Math guide and 
 **As it went:** the first four issues were merged between 2026-12-01 and 2026-12-02, more than
 three weeks before the due date. #326's pop-out hand check passed, new math elements were
 already in `0.9.0`, so "Turn this into a sheet" and the card's sentence went in with #328, and
-#329 turned the slice on whole: nothing slid. #330 wrote the guide's part and releases it.
+#329 turned the slice on whole: nothing slid. #330 wrote the guide's part and released it.
+Matheus released it on 2026-12-02 with the Attachments line passed with Anthropic and with Google
+Gemini, in the test vault, in the web app and in an Obsidian pop-out window.
 
 **What slides.** Attachments are `0.10.0`, due Sunday 2026-12-27 (changed on 2026-11-28; they
 were a `0.7.x` due 2026-12-20). Asking about a file needs no proposal, so issues 1, 2 and 4 can
@@ -7265,19 +7267,16 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
   (the pop-out, the dialog and a paste from Explorer passed by hand: [the
   history](spec-history.md#17-verify-first)).
 - The drop stopped by React's handler: the runs used a plain listener on the tab's body.
-- Google's PDF as an `image_url` part: seen to work on 2026-11-22 on two models, and in no
-  reference of Google's. The release checklist tries it at each release.
-- Anthropic's `image` and `document` blocks, and OpenAI's and OpenRouter's `file` part:
-  from documentation, with no request made with a real key. #327 read Anthropic's
-  [vision](https://platform.claude.com/docs/en/build-with-claude/vision) and
-  [PDF](https://platform.claude.com/docs/en/build-with-claude/pdf-support) pages again on
-  2026-12-01: both blocks as built, no beta header, files before the text. OpenAI's, OpenRouter's
-  and Google's pages could not be reached from that session's network, so theirs rest on the
-  reading of 2026-11-20 and the run of 2026-11-22.
+- OpenAI's and OpenRouter's `file` part: from documentation, with no request made with a real
+  key. Their pages could not be reached from #327's network, so they rest on the reading of
+  2026-11-20 ([the history](spec-history.md#17-verify-first) has Anthropic's blocks and
+  Google's PDF, seen on `0.10.0`'s hand check).
 - How a model that takes no pictures answers one, at any provider.
 - A scanned PDF with no text layer, and handwriting: no run tried either.
-- Whether a model writes where a value came from, marks an unclear one as assumed, and
-  keeps the file's result in a note (#328, by hand with a real key).
+- Whether a model marks a value it couldn't read clearly as assumed, and keeps the file's
+  result in a note: `0.10.0`'s hand check saw it write where each value came from
+  ([the history](spec-history.md#17-verify-first)), and no unclear value or file result was
+  looked for.
 - 40 MB of files turned into base64 for one request, in a tab that stays responsive: in the
   unit test (#327, Node and jsdom) no stretch of the Send's own work holds the page past
   150 ms (about 55 ms where it was built); not yet timed in a browser, where the browser's own
