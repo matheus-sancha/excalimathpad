@@ -2277,7 +2277,13 @@ Excalidraw's Help). It is the same on the web, offline and in a vault, and makes
   part at the end of the Math assistant's section: asking for a sheet and for a fix, the card,
   assumed inputs and their highlight (three example rows, which run), Insert, Apply, undo, the
   one repair turn, the cost and what a proposal never does; and its first paragraph says the
-  assistant writes only on Insert or Apply. The symbols release then adds **Formulas with symbols** after solve, and the 600-line limit is raised by what that
+  assistant writes only on Insert or Apply. **Attachments** (`0.10.0`, #330) raise it by the
+  19 lines they add, to 676, as a second part at the end of that section: the three ways in,
+  the types and the caps, which providers take a PDF, the chip and its number, that a file
+  goes again and costs again until it is taken off, "Turn this into a sheet" with three example
+  rows (an input with where it was read, an unclear value, the file's result in a note), which
+  run, and that a sheet read from a file must be checked against it; its first paragraph
+  invites a picture or a PDF, and What goes with a message names the files. The symbols release then adds **Formulas with symbols** after solve, and the 600-line limit is raised by what that
   section adds ([section 9a](#everywhere-else)). The formula library release adds one more, **The
   Formulas tab**, after the Symbols tab, and raises the limit by what it adds
   ([section 8a](#the-math-guide-and-the-math-assistant)). Whichever of the two ships second
@@ -2298,7 +2304,7 @@ Excalidraw's Help). It is the same on the web, offline and in a vault, and makes
   test runs each against the engine in its own language: an error from math.js that isn't in
   the [known list](#13-messages) reads the same English in both guides. A CI test fails if the
   two files differ in sections, rows or Write cells, so a form added to one is added to the
-  other in the same pull request. Each stays within the 657 lines, a limit the symbols release
+  other in the same pull request. Each stays within the 676 lines, a limit the symbols release
   raises by what its section adds.
 
 ### Language
@@ -6541,7 +6547,12 @@ Google, the drop and the paste on the Sheet panel, and the file dialog inside Ob
   is from the run of 2026-11-22.
 - **Size.** The third slice may add at most **30,000 bytes** to `main.js` (an estimate, not
   measured; no library is added; 15,000 until 2026-12-02, see Changes since agreed). The issue that turns it on measures and raises `BUDGET`
-  as the earlier slices' do; going over stops that issue and comes back to Matheus.
+  as the earlier slices' do; going over stops that issue and comes back to Matheus. Measured by
+  #329, the switch on: 4,275,093 bytes, 15,440 over `0.9.0`'s 4,259,653. Measured again by #330,
+  with the Math guide's part on attachments in both languages: 4,284,868 bytes (+9,775, the
+  guide carried three times), so the slice added 25,215 of its 30,000; by the earlier slices' rule
+  (the build plus 5% of the growth, rounded up) 4,287,000, under the 4,436,000 the Excalidraw
+  upgrade set (#273), so `BUDGET` isn't raised.
 - **Documents.** `docs/context/assistant.md` gains the files, the function that takes
   them, the three ways in and the request's shapes; `docs/context/plugin.md` the Reach
   rule's line.
@@ -6712,7 +6723,7 @@ by Matheus, and each answered with the next. From `0.8.0` the plan is the map
 | `0.8.0` | [The Excalidraw upgrade](#the-excalidraw-upgrade), #266 to #273 ([its issue order](#the-test-period) below): its branch, with `main` merged in at `0.7.1`, is merged to `main` by #273 and released as `0.8.0` | 2026-11-29, two weeks before it was due (Sunday 2026-12-13) | 2026-11-30 to 2026-12-06, by Matheus, while the next betas are built (moved on 2026-11-29, with its release) |
 | `0.8.x` | Fixes to `0.8.0`. `0.8.1`: ☰'s Language row lined up with the items around it, its icon and label where Dark mode's and Preferences' are, at an item's height (on the canary they sat 10 px to the right), out on 2026-11-29. `0.8.2`, out on 2026-12-01 by mistake: the Release button run with patch on `0.9.0`'s code, so it holds proposals; its notes point to `0.9.0` | From 2026-11-29 | Counted in the week it ships |
 | `0.9.0` | The Math assistant's second slice, **proposals** the user accepts ([Proposals](#math-assistant), [their issue order](#the-test-period) below, #317 to #322): both parts, new math elements and line changes, with the one repair turn and the Math guide's part on them. Nothing slid | 2026-12-01, nineteen days before it was due (Sunday 2026-12-20), after `0.8.2` carried the same code | 2026-12-21 to 2026-12-27 |
-| `0.10.0` | The third slice, **attachments**, an image or a PDF with a message ([Attachments](#math-assistant), [their issue order](#the-test-period) below, #326 to #330) | Due by Sunday 2026-12-27 | 2026-12-28 to 2027-01-10 |
+| `0.10.0` | The third slice, **attachments**, an image or a PDF with a message ([Attachments](#math-assistant), [their issue order](#the-test-period) below, #326 to #330): the three ways in, both adapters' pictures and PDFs, "Turn this into a sheet" with the card's sentence, and the Math guide's part on them. Nothing slid, so no `0.10.x` carries the second half of #328. The Math assistant is complete on a computer | Due by Sunday 2026-12-27 | 2026-12-28 to 2027-01-10 |
 | `0.11.0` | [Formulas with symbols](#9a-formulas-with-symbols), #399 to #409 | Due by Sunday 2027-01-10 | 2027-01-11 to 2027-01-24 |
 | `0.12.0` | [The formula library](#8a-formula-library), #374 to #394, with #393, which joins it to symbols since it ships second | Due by Sunday 2027-01-24 | 2027-01-25 to 2027-01-31 |
 | `0.13.0` | M6 [Offline PWA](#12-offline-pwa), the web app only | Due by Sunday 2027-01-31 | 2027-02-01 to 2027-02-14 |
@@ -6991,6 +7002,10 @@ then touch different files (the Send's path and the adapters; the instructions a
 card) and run in parallel sessions. The fourth is the proof and the switch: it walks
 steps 11 to 14 of the assistant run and turns attachments on, with the texts that must be
 true from that moment. The fifth describes what was built in the Math guide and releases.
+**As it went:** the first four issues were merged between 2026-12-01 and 2026-12-02, more than
+three weeks before the due date. #326's pop-out hand check passed, new math elements were
+already in `0.9.0`, so "Turn this into a sheet" and the card's sentence went in with #328, and
+#329 turned the slice on whole: nothing slid. #330 wrote the guide's part and releases it.
 
 **What slides.** Attachments are `0.10.0`, due Sunday 2026-12-27 (changed on 2026-11-28; they
 were a `0.7.x` due 2026-12-20). Asking about a file needs no proposal, so issues 1, 2 and 4 can
@@ -7267,9 +7282,6 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
   unit test (#327, Node and jsdom) no stretch of the Send's own work holds the page past
   150 ms (about 55 ms where it was built); not yet timed in a browser, where the browser's own
   encoding of the request's text comes after.
-- The third slice's 30,000 bytes: an estimate, raised from 15,000 once #328 had used 15,133.
-  With the switch on (#329), `main.js` is 4,275,093 bytes, 15,440 over `0.9.0`'s 4,259,653;
-  the Math guide's part (#330) is still to come.
 
 **M6**
 

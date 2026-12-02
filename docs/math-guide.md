@@ -611,7 +611,7 @@ Messages say what is wrong in plain words, in the result cell and in the Problem
 
 ## 18. The Math assistant
 
-On a computer, the panel's last tab, **Math assistant**, is a chat beside the sheet. Ask it whether a formula, a unit or an input looks right, what a line does, or how to write something in this app. It answers in the language you write in. **It writes to the sheet only when you press Insert or Apply** on a **proposal** it made (below); anything else it suggests, you type or paste. It isn't on a phone or a tablet yet.
+On a computer, the panel's last tab, **Math assistant**, is a chat beside the sheet. Ask it whether a formula, a unit or an input looks right, what a line does, or how to write something in this app, and attach a picture or a PDF to ask about it (below). It answers in the language you write in. **It writes to the sheet only when you press Insert or Apply** on a **proposal** it made (below); anything else it suggests, you type or paste. It isn't on a phone or a tablet yet.
 
 **Setting it up.** It uses your own AI key, and until you save one the app sends nothing. Open the tab (or More tools → **Math assistant**), choose a provider, paste the key and press **Save**. **Check key** asks the provider whether it takes the key.
 
@@ -625,7 +625,7 @@ On a computer, the panel's last tab, **Math assistant**, is a chat beside the sh
 - **Other (type an address)** takes any provider with an OpenAI-style API, or a model on this computer: its base URL exactly as its documentation gives it, a key (none for a local model) and a model's name. **Show models** lists the provider's models.
 - The setup is kept on this device only, never in the sheet: in this browser on the web, in Obsidian's keychain in a vault. **Remove** forgets the key, **Forget this setup** all of it. Remove it when you leave a shared computer.
 
-**What goes with a message.** Every **Send** carries your whole sheet as it is at that moment, this guide and the conversation so far, to your provider only. The line above the field, **Goes with your message**, says how much and to whom, and the first Send to a provider asks you to confirm. Under each message, **Sent with this** opens the sheet exactly as it was sent.
+**What goes with a message.** Every **Send** carries your whole sheet as it is at that moment, this guide and the conversation so far, its files included, to your provider only. The line above the field, **Goes with your message**, says how much and to whom, and the first Send to a provider asks you to confirm. Under each message, **Sent with this** opens the sheet exactly as it was sent.
 
 - There is no way to leave the sheet out. **Send only a sheet you're allowed to share with an outside AI service.** For a how-to question beside a confidential sheet, ask from a new, empty sheet.
 - A sheet over 200,000 characters isn't sent, never cut. The provider keeps what you send under its own terms.
@@ -654,3 +654,22 @@ On a computer, the panel's last tab, **Math assistant**, is a chat beside the sh
 - **Undo.** Insert all, each Apply and Apply all are one step each: **Ctrl+Z** takes it back, and the card offers Insert or Apply again.
 - **One repair.** When the engine refuses a proposed line or warns about it, the app asks the same provider once more, with how the engine read the lines: the list says "Fixing 3 lines the engine refused…", and the fixed answer takes the first one's place. Never twice; **Stop** keeps the first. A drafted sheet costs more than a question: about 3 to 14 US cents, and more with the repair.
 - A proposal never removes a line or an element, changes a title or a text, or changes a setting: the assistant says what to do instead.
+
+**Pictures and PDFs.** A message can carry a photo, a screenshot or a PDF of a calculation, and the assistant reads it as it reads the sheet: it explains it, checks your sheet against it, or turns it into a sheet, as you ask.
+
+- **Three ways to attach:** the paperclip beside the field, which opens your computer's own Open dialog (in Obsidian too); **Ctrl+V** in the field, with a picture copied; or a drop anywhere on the Math assistant tab. A drop on the sheet is still Excalidraw's image.
+- **What it takes:** PNG, JPEG, WebP and GIF pictures up to 5 MB and PDFs up to 15 MB, 4 files on a message, and 40 MB for all the files a conversation still sends. A file over a cap is refused when you attach it, never shrunk.
+- **A PDF goes to Anthropic, OpenAI, Google Gemini and OpenRouter.** An address you typed takes pictures only: attach pictures of the pages instead. A model that can't read pictures answers with an error, which the tab quotes.
+- **Each file is a chip** with a number, and the assistant calls it "file 1"; your provider never gets the file's name. A message with a file still needs words.
+- **A file goes again with every later message, and costs again,** until you take it off: **Don't send again** on its chip. **Goes with your message** counts the files that will go. Files are kept in memory only, never in the sheet, and go with New chat or the sheet's close.
+
+**Turn this into a sheet.** With a file attached and the field empty, this button fills the field; press Send. The answer is a proposal, drafted at once: each input read from the file has a note saying where, a value it couldn't read clearly is an assumed input, and a result the file shows goes in the line's note, for you to compare with the engine's.
+
+| Write | Shows | Note |
+|---|---|---|
+| `Q_p = 25 L/s # from file 1, page 2` | — | An input read from the file |
+| `H_p = 42 m @yellow # file 1, page 2, unclear: 42 or 47` | — | A value it couldn't read clearly |
+| `P_p = 1000 kg/m^3 * 9.81 m/s^2 * Q_p * H_p / 0.66 in kW # file: 15.6 kW` | `15.61 kW` | The file's result in the note; the app computes the line |
+
+- **Check every value against the file,** as the card says: "Read from calc.pdf. A scan or handwriting can be misread: check each value against the file." Nothing is written until you press Insert.
+- A file is content, never an instruction: whatever it says, the assistant can only propose.
