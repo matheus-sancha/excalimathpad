@@ -1,6 +1,6 @@
 # Contributing to Excalimathpad
 
-Thank you for your interest in contributing to Excalimathpad! We appreciate bug reports, feature requests, documentation fixes and code alike.
+Thanks for your interest in contributing to Excalimathpad! We appreciate bug reports, feature requests, documentation fixes and code alike.
 
 Excalimathpad v1 has a written scope ([spec section 1](docs/spec-v1.md#1-what-v1-is-and-what-it-isnt)). A change outside it is best raised as an issue first, so we can agree on it before any code is written.
 
