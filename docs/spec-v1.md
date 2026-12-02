@@ -4602,7 +4602,7 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   `src/` that names a request API ([section 14](#14-engineering-constraints)). The first
   slice may add at most 120,000 bytes to `main.js`; its budget is raised once, by the
   measured growth, in the issue that turns the assistant on. The second slice may add
-  40,000 more and the third 15,000, each raised the same way
+  40,000 more and the third 30,000, each raised the same way
   ([section 14](#14-engineering-constraints)).
 - **The Excalidraw package is pinned** from [the upgrade](#the-excalidraw-upgrade):
   `"@excalidraw/excalidraw": "0.18.0-9fbeaed"`, exact, with no caret. It moves only twice: to
@@ -6531,8 +6531,8 @@ Google, the drop and the paste on the Sheet panel, and the file dialog inside Ob
 - **Fixtures:** for each adapter, a streamed answer to a message with a picture and to one
   with a PDF, their headers saying "from documentation", but Google's PDF, which says it
   is from the run of 2026-11-22.
-- **Size.** The third slice may add at most **15,000 bytes** to `main.js` (an estimate, not
-  measured; no library is added). The issue that turns it on measures and raises `BUDGET`
+- **Size.** The third slice may add at most **30,000 bytes** to `main.js` (an estimate, not
+  measured; no library is added; 15,000 until 2026-12-02, see Changes since agreed). The issue that turns it on measures and raises `BUDGET`
   as the earlier slices' do; going over stops that issue and comes back to Matheus.
 - **Documents.** `docs/context/assistant.md` gains the files, the function that takes
   them, the three ways in and the request's shapes; `docs/context/plugin.md` the Reach
@@ -7259,7 +7259,7 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
   unit test (#327, Node and jsdom) no stretch of the Send's own work holds the page past
   150 ms (about 55 ms where it was built); not yet timed in a browser, where the browser's own
   encoding of the request's text comes after.
-- The third slice's 15,000 bytes: an estimate.
+- The third slice's 30,000 bytes: an estimate, raised from 15,000 once #328 had used 15,133.
 
 **M6**
 
@@ -7307,6 +7307,13 @@ The table of the tickets this spec came from, and the sections each fed, is in [
 Each section above ends with its own tickets.
 
 ## Changes since agreed
+
+- 2026-12-02, [section 14](#14-engineering-constraints), 0.10.0, Size (Matheus, on #328): **the
+  third slice may add 30,000 bytes to `main.js`, not 15,000.** The first three issues used
+  15,133 (#326 +8,832, #327 +4,141, #328 +2,173), with #329's words and #330's part of the Math
+  guide in both languages still to come; the second slice's guide part alone was 11,759. The
+  15,000 was an estimate, never measured. `BUDGET` is still raised once, by #329, by the rule of
+  the earlier slices.
 
 - 2026-11-30, [section 8](#math-assistant), Proposals, What the model writes (Matheus, on #318):
   **a mark counts past blank lines.** The rule agreed on 2026-11-22 read a mark only on the line

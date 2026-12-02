@@ -450,14 +450,14 @@ fourth question and the cost line), the slice's whole growth **+23,106** of its 
 slice's rule (the build plus 5% of the growth, rounded up) the budget is 4,250,000, under the
 upgrade's 4,436,000 (#273), so it isn't raised. After #322 (the Math guide's part on proposals, in both
 languages): **4,259,653** (+11,759), the slice's whole growth **+34,865** of its 40,000; by the
-same rule 4,262,000, still under 4,436,000. The third slice may add at most 15,000 (section 14,
+same rule 4,262,000, still under 4,436,000. The third slice may add at most 30,000 (section 14,
 0.10.0). After #326, its switch off: **4,268,485** (+8,832 on `0.9.0`'s 4,259,653: the rule, the
 three ways in, the chips and their words in both tables, all bundled though the switch is off).
 After #327: **4,272,626** (+4,141: the request's files, the chip's control, "Sent with this" with
-files and their words); the slice so far **+12,973** of its 15,000. After #328: **4,274,786** (+2,173
+files and their words); the slice so far **+12,973** of what was then 15,000. After #328: **4,274,786** (+2,173
 on 4,272,613, `main` measured just before it: the instructions' two sections, the ready request, the
-card's sentence and their words); the slice so far **+15,133**, 133 over its 15,000 before #329 and
-#330 add theirs. Section 14 makes that #329's stop, back to Matheus.
+card's sentence and their words); the slice so far **+15,133**, over the 15,000 it had, so Matheus
+raised it to 30,000 (section 14, 0.10.0; Changes since agreed, 2026-12-02).
 
 **The assistant run** (`scripts/assistant-run.mjs`, `npm run test:assistant`, section 12a,
 Checked on every pull request; #312). Four passes, each home with the built-in (Anthropic)
