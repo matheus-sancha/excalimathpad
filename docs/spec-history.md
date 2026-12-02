@@ -732,6 +732,20 @@ The items with a recorded result. Those still open are in
   `main.js` is 4,284,868 bytes, 25,215 more than `0.9.0`'s 4,259,653: 15,440 for the code and
   its words (#326 to #329) and 9,775 for the guide's 19 lines in two languages, carried three
   times.
+- Google's PDF as an `image_url` part: seen to work on 2026-11-22 on two models, and in no
+  reference of Google's. **Seen again (2026-12-02, `0.10.0`'s hand check, Matheus, on a
+  Windows 11 PC, in the test vault, in the web app and in an Obsidian pop-out window):** a PDF
+  attached under Google Gemini went and was read. Still in no reference of Google's, so the
+  release checklist keeps trying it at each release that changes attachments (section 12a).
+- Anthropic's `image` and `document` blocks: from documentation until then (#327 read the
+  vision and PDF pages again on 2026-12-01). **Seen (2026-12-02, the same hand check):** a
+  picture by the paperclip, a paste and a drop, and a PDF, each sent with a real key and read.
+  OpenAI's and OpenRouter's `file` part stays in section 17.
+- Whether a model writes where a value came from (#328). **Seen (2026-12-02, the same hand
+  check, with Anthropic and with Google Gemini):** asked to Turn this into a sheet, it drafted a
+  proposal whose inputs carried notes saying where each was read, under the card's sentence. One
+  request per provider and home, the models not noted: a first look, not a rate. Whether it marks
+  an unclear value as assumed and keeps the file's result in a note stays in section 17.
 - Whether a model keeps to `Change [E1:4]:` with a label from the listing. The prototype's 28
   runs tried `Title:` blocks only. **Seen (2026-12-01, `0.9.0`'s hand check, Matheus, with
   Anthropic, in the test vault and in the web app):** asked to fix a line, it wrote a change the
