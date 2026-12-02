@@ -3052,7 +3052,8 @@ is in a release there is no paperclip and the tab takes no file.
   many pages, an encrypted PDF) is quoted, as every provider error is.
 - **No table of models.** The app never refuses a picture for a model. If the provider
   answers a Send that carried a picture with an error, its words are quoted with one added
-  line, "This model may not take pictures.", and Try again.
+  line, "This model may not take pictures.", and Try again. The line is added only to an
+  error the app doesn't name itself: not under a refused key, an unknown model or no credit.
 
 *Per provider.* One fact the app keeps for each:
 
@@ -3073,7 +3074,8 @@ is in a release there is no paperclip and the tab takes no file.
   the release checklist tries it at every release that changes the assistant
   ([section 12a](#releases)).
 - **A typed address takes no PDF:** "<host> takes no PDF here. Attach pictures of the pages
-  instead."
+  instead." A PDF attached under a built-in still goes if the setup then changes to a typed
+  address, as Chat Completions' `file` part, and the address's refusal is quoted.
 
 *The chips*
 
@@ -3083,7 +3085,8 @@ is in a release there is no paperclip and the tab takes no file.
 - **Before Send,** chips sit above the field, and a chip's ✕ removes the file.
 - **After Send,** a message's chips sit with it in the list. Each has a control that takes
   the file out of later Sends, after which the chip reads "not sent again"; the same control
-  puts it back while the conversation lives.
+  puts it back while the conversation lives, unless the files that still go would then pass
+  40 MB, which is refused in the 40 MB refusal's words.
 - **Numbers are by order of attaching** in the conversation and never change: the model
   calls them "file 1", "file 2".
 
@@ -3098,7 +3101,8 @@ is in a release there is no paperclip and the tab takes no file.
 - **"Goes with your message" counts every file that will go,** with the total size: "…the
   Math guide, this conversation and 2 files (3.4 MB), to <host>."
 - **"Sent with this" adds the files:** "…3 texts, 2 files (3.4 MB)". Opened, it lists each
-  by its name, its size and the name it was sent under.
+  by its name, its size and the name it was sent under. It counts every file that Send
+  carried, an earlier message's included, as "Goes with your message" did before it.
 - **The first request to a host** names the files in its confirm when the Send carries any
   (section 13).
 - **The sheet's cap is the listing's alone:** files don't count toward the 200,000
@@ -5361,7 +5365,7 @@ arrive, in whatever language, after `<provider> said:`.
 | A chip; a pasted picture's name; a file taken off later Sends | `1 · photo.jpg · 2.1 MB`; `Pasted picture`; `not sent again` | `1 · photo.jpg · 2,1 MB`; `Imagem colada`; `não será enviado de novo` |
 | A chip's controls: before Send; after Send | `Remove`; `Don't send again`, `Send again` | `Remover`; `Não enviar de novo`, `Enviar de novo` |
 | Above the field, with files | `Goes with your message: the sheet (9 math elements, 142 lines, 3 texts), the Math guide, this conversation and 2 files (3.4 MB), to <host>.` (`1 file`) | `Vai com a sua mensagem: a folha (9 blocos, 142 linhas, 3 textos), o Guia de cálculo, esta conversa e 2 arquivos (3,4 MB), para <host>.` (`1 arquivo`) |
-| Under a sent message, with files; each file in the opened list | `Sent with this: 9 math elements, 142 lines, 3 texts, 2 files (3.4 MB)`; `photo.jpg, 2.1 MB, sent as file-1.jpg` | `Enviado com esta mensagem: 9 blocos, 142 linhas, 3 textos, 2 arquivos (3,4 MB)`; `photo.jpg, 2,1 MB, enviado como file-1.jpg` |
+| Under a sent message, with files; each file in the opened list | `Sent with this: 9 math elements, 142 lines, 3 texts, 2 files (3.4 MB)` (`Sent with this: an empty sheet, 1 file (2.1 MB)`); `photo.jpg, 2.1 MB, sent as file-1.jpg` | `Enviado com esta mensagem: 9 blocos, 142 linhas, 3 textos, 2 arquivos (3,4 MB)` (`Enviado com esta mensagem: uma folha vazia, 1 arquivo (2,1 MB)`); `photo.jpg, 2,1 MB, enviado como file-1.jpg` |
 | The first request to a host, from a Send with files (confirm) | `Your message, the conversation, this whole sheet and 2 files go to <host>.` (`1 file`), then as without files | `Sua mensagem, a conversa, esta folha inteira e 2 arquivos vão para <host>.` (`1 arquivo`) |
 | The ready request, which fills the field | `Turn this into a sheet` | `Transforme isto em uma folha` |
 | On a proposal's card, when its Send carried a file | `Read from calc.pdf. A scan or handwriting can be misread: check each value against the file.` (`Read from calc.pdf and photo.jpg.`) | `Lido de calc.pdf. Um documento digitalizado ou manuscrito pode ser lido errado: confira cada valor com o arquivo.` (`Lido de calc.pdf e photo.jpg.`) |
@@ -7240,12 +7244,20 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
 - Google's PDF as an `image_url` part: seen to work on 2026-11-22 on two models, and in no
   reference of Google's. The release checklist tries it at each release.
 - Anthropic's `image` and `document` blocks, and OpenAI's and OpenRouter's `file` part:
-  from documentation, with no request made with a real key (#327 reads each again).
+  from documentation, with no request made with a real key. #327 read Anthropic's
+  [vision](https://platform.claude.com/docs/en/build-with-claude/vision) and
+  [PDF](https://platform.claude.com/docs/en/build-with-claude/pdf-support) pages again on
+  2026-12-01: both blocks as built, no beta header, files before the text. OpenAI's, OpenRouter's
+  and Google's pages could not be reached from that session's network, so theirs rest on the
+  reading of 2026-11-20 and the run of 2026-11-22.
 - How a model that takes no pictures answers one, at any provider.
 - A scanned PDF with no text layer, and handwriting: no run tried either.
 - Whether a model writes where a value came from, marks an unclear one as assumed, and
   keeps the file's result in a note (#328, by hand with a real key).
-- 40 MB of files turned into base64 for one request, in a tab that stays responsive.
+- 40 MB of files turned into base64 for one request, in a tab that stays responsive: in the
+  unit test (#327, Node and jsdom) no stretch of the Send's own work holds the page past
+  150 ms (about 55 ms where it was built); not yet timed in a browser, where the browser's own
+  encoding of the request's text comes after.
 - The third slice's 15,000 bytes: an estimate.
 
 **M6**

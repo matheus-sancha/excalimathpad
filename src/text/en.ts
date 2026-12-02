@@ -700,7 +700,11 @@ export const en = {
     modelsFailed: (host: string) => `Couldn't list ${host}'s models. Type the model's name.`,
     /** The first request to a host this device hasn't confirmed (section 12a): the confirm. */
     first: {
-      send: (host: string) => `Your message, the conversation and this whole sheet go to ${host}.`,
+      /** `files`: how many the Send carries, if any (the third slice). */
+      send: (host: string, files = 0) =>
+        files > 0
+          ? `Your message, the conversation, this whole sheet and ${files === 1 ? '1 file' : `${files} files`} go to ${host}.`
+          : `Your message, the conversation and this whole sheet go to ${host}.`,
       models: (host: string) => `Your key goes to ${host} to list its models.`,
       check: (host: string) => `Your key goes to ${host} to check it.`,
       /** For a typed address, after the first sentence; a built-in's is `keeps`, with its name. */
@@ -756,9 +760,11 @@ export const en = {
     copy: 'Copy',
     copied: 'Copied',
     /** Under a sent message; the listing opened from it, its heading and its last line. */
-    sentWith: (elements: number, lines: number, texts: number) =>
-      `Sent with this: ${elements === 1 ? '1 math element' : `${elements} math elements`}, ${lines === 1 ? '1 line' : `${lines} lines`}, ${texts === 1 ? '1 text' : `${texts} texts`}`,
+    sentWith: (elements: number, lines: number, texts: number, files: FilesGoing | null = null) =>
+      `Sent with this: ${elements === 1 ? '1 math element' : `${elements} math elements`}, ${lines === 1 ? '1 line' : `${lines} lines`}, ${texts === 1 ? '1 text' : `${texts} texts`}${files ? `, ${filesEn(files)}` : ''}`,
     sentWithEmpty: 'Sent with this: an empty sheet',
+    /** An empty sheet's Send that carried files. */
+    sentWithEmptyFiles: (files: FilesGoing) => `Sent with this: an empty sheet, ${filesEn(files)}`,
     sentHeading: 'The sheet as it was sent',
     sentLast: "The Math guide and the assistant's instructions went with it.",
     /**
@@ -785,6 +791,14 @@ export const en = {
         `${name} is ${fileSize(size, 'en')}, and this conversation's files can be ${megabytes(most)} at most together (${fileSize(now, 'en')} now). Take one off, or start a new chat.`,
       noPdf: (host: string) => `${host} takes no PDF here. Attach pictures of the pages instead.`,
       unreadable: (name: string) => `Couldn't read ${name}.`,
+      /** A sent file's control, and what its chip reads once taken off later Sends. */
+      dontSend: "Don't send again",
+      sendAgain: 'Send again',
+      notSent: 'not sent again',
+      /** Each file in "Sent with this", opened: its name, its size and the name it was sent under. */
+      sentAs: (name: string, size: number, sent: string) => `${name}, ${fileSize(size, 'en')}, sent as ${sent}`,
+      /** Under a provider's quoted error, when the Send carried a picture. */
+      noPictures: 'This model may not take pictures.',
     },
     /** A proposal's card (section 8, Proposals, The card; section 13, Math assistant: Proposals). */
     proposal: {

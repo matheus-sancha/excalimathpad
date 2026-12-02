@@ -1,6 +1,6 @@
 import type { Words } from '../text/words.ts'
-import { ask, listModels, type Carried, type Target, type Turn } from './adapters.ts'
-import { isPicture, type FileKind, type NewAttachment, type TakeContext } from './attachments.ts'
+import { ask, listModels, type Carried, type FileOut, type Target, type Turn } from './adapters.ts'
+import { CONVERSATION_MOST, isPicture, type FileKind, type NewAttachment, type Refusal, type TakeContext } from './attachments.ts'
 import type { AppliedChange, CheckSheet } from './check.ts'
 import type { Failure } from './errors.ts'
 import { INSTRUCTIONS } from './instructions.ts'
@@ -56,10 +56,20 @@ export interface Message {
   text: string
   sent: SentWith
   /**
-   * The files that went with it, moved from the field by its Send. They are held for later
-   * Sends; the request carries none of them yet (#327 sends them).
+   * Its own files, moved from the field by its Send. Each goes again with every later Send
+   * until a chip's control takes it off (`goes`).
    */
   files: readonly Attachment[]
+  /** Every file its Send carried, the earlier messages' included, as they were then: for "Sent with this". */
+  went: readonly SentFile[]
+}
+
+/** A file as "Sent with this" lists it: its name, its size and the name it was sent under. */
+export interface SentFile {
+  number: number
+  name: string
+  kind: FileKind
+  size: number
 }
 
 /** Where a picture's thumbnail is drawn from: an object URL of the file in memory, and its end. */
@@ -120,6 +130,8 @@ export interface Answer {
    * (section 8, The card later). The card reads from the scene whether its lines are still there.
    */
   applied: readonly (AppliedChange | null)[] | null
+  /** Its Send carried a picture: a provider's error then adds that the model may not take pictures (section 8). */
+  pictures: boolean
 }
 
 export type Entry = Message | Answer
@@ -173,6 +185,11 @@ export interface Conversation {
   attach: (file: NewAttachment) => void
   /** A chip's ✕ before Send: the file leaves the conversation. */
   detach: (number: number) => void
+  /**
+   * A sent file's control: takes it out of later Sends, or puts it back. Putting one back that
+   * would take the files that still go past 40 MB is refused, with the refusal; null when done.
+   */
+  setGoes: (number: number, goes: boolean) => Refusal | null
   /** What `takeFile` reads of the conversation: the next message's files, and the size of every file that still goes. */
   takeContext: () => Omit<TakeContext, 'pdf'>
 }
@@ -189,14 +206,24 @@ const allFiles = (state: ConversationState) => [
   ...state.attached,
 ]
 
+/** A message's files that still go, as an adapter takes them: number, kind and bytes. */
+const filesOut = (files: readonly Attachment[]): FileOut[] =>
+  files.filter(({ goes }) => goes).map(({ number, kind, blob }) => ({ number, kind, blob }))
+
+/** A message as a turn: its text, and its files that still go. */
+const turnOf = (message: Pick<Message, 'text' | 'files'>): Turn => {
+  const files = filesOut(message.files)
+  return files.length > 0 ? { role: 'user', text: message.text, files } : { role: 'user', text: message.text }
+}
+
 /**
  * The earlier messages and answers, as their text, exactly as the list shows them (section 8,
  * What a Send carries): stopped and cut-short answers included, an answer with no text left
- * out. Older listings never go: only the text.
+ * out. Older listings never go: only the text, and each message's files that still go.
  */
 export function turnsOf(entries: readonly Entry[]): Turn[] {
   return entries.flatMap((entry): Turn[] => {
-    if (entry.kind === 'message') return [{ role: 'user', text: entry.text }]
+    if (entry.kind === 'message') return [turnOf(entry)]
     return entry.text ? [{ role: 'assistant', text: entry.text }] : []
   })
 }
@@ -233,7 +260,18 @@ export function createConversation(
     })
 
   /** Asks with `before` as the conversation, `message` as the new message, into a new answer. */
-  const run = (before: readonly Entry[], message: Message, withThis: SendWith) => {
+  const run = (before: readonly Entry[], sending: Omit<Message, 'went'>, withThis: SendWith) => {
+    const conversation = turnsOf(before)
+    const own = turnOf(sending)
+    // What this Send carries, each file once, as it is now: "Sent with this" keeps it.
+    const byNumber = new Map([...allFiles(state), ...sending.files].map((file) => [file.number, file]))
+    const went = [...conversation, own].flatMap(({ files }) =>
+      (files ?? []).flatMap(({ number }) => {
+        const file = byNumber.get(number)
+        return file ? [{ number, name: file.name, kind: file.kind, size: file.size }] : []
+      }),
+    )
+    const message: Message = { ...sending, went }
     const answer: Answer = {
       kind: 'answer',
       id: nextId++,
@@ -245,6 +283,7 @@ export function createConversation(
       repair: null,
       inserted: null,
       applied: null,
+      pictures: went.some(({ kind }) => isPicture(kind)),
     }
     const controller = new AbortController()
     flight = controller
@@ -256,8 +295,9 @@ export function createConversation(
       instructions: INSTRUCTIONS,
       guide: withThis.guide,
       listing: withThis.sent.listing,
-      conversation: turnsOf(before),
+      conversation,
       message: message.text,
+      ...(own.files ? { files: own.files } : {}),
     }
     const live = () => mine === generation
     void ask(withThis.request, withThis.target, carried, controller.signal, (text) => {
@@ -274,9 +314,13 @@ export function createConversation(
         // The repair turn: what the Send carried, the first answer, then the proposal as the
         // engine read it. Same host, same signal; its answer is never checked for another.
         update(answer.id, () => ({ repair: { kind: 'fixing', lines: repair.lines }, quietSince: now() }))
+        // The message keeps its files: they go again with the repair turn.
         const again: Carried = {
-          ...carried,
-          conversation: [...carried.conversation, { role: 'user', text: message.text }, { role: 'assistant', text: outcome.text }],
+          model: carried.model,
+          instructions: carried.instructions,
+          guide: carried.guide,
+          listing: carried.listing,
+          conversation: [...carried.conversation, own, { role: 'assistant', text: outcome.text }],
           message: repair.message,
         }
         void ask(withThis.request, withThis.target, again, controller.signal, () => {
@@ -381,6 +425,24 @@ export function createConversation(
       if (leaving.length === 0) return
       forget(leaving)
       set({ attached: state.attached.filter((file) => file.number !== number) })
+    },
+    setGoes: (number, goes) => {
+      const file = allFiles(state).find((one) => one.number === number && !state.attached.includes(one))
+      if (!file || file.goes === goes) return null
+      if (goes) {
+        const now = goingFiles(state).reduce((total, { size }) => total + size, 0)
+        if (now + file.size > CONVERSATION_MOST) {
+          return { kind: 'conversationFull', name: file.name, size: file.size, most: CONVERSATION_MOST, now }
+        }
+      }
+      set({
+        entries: state.entries.map((entry) =>
+          entry.kind === 'message' && entry.files.includes(file)
+            ? { ...entry, files: entry.files.map((one) => (one === file ? { ...one, goes } : one)) }
+            : entry,
+        ),
+      })
+      return null
     },
     takeContext: () => ({
       message: state.attached.length,

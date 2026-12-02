@@ -1,0 +1,15 @@
+# from the run of 2026-11-22, docs/research/attachment-hand-check.md
+# gemini-4-hydrogen read a PDF sent as an image_url part with a data:application/pdf address and
+# answered "61.3 m". That run didn't stream, so the stream is shaped as chat/answer.http's around the
+# words it answered.
+HTTP 200
+content-type: text/event-stream
+
+data: {"id":"chatcmpl-documented","object":"chat.completion.chunk","created":1764547200,"model":"gemini-4-hydrogen","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-documented","object":"chat.completion.chunk","created":1764547200,"model":"gemini-4-hydrogen","choices":[{"index":0,"delta":{"content":"61.3 m"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-documented","object":"chat.completion.chunk","created":1764547200,"model":"gemini-4-hydrogen","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}
+
+data: [DONE]
+

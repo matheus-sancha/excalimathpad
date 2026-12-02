@@ -26,11 +26,12 @@ export interface GateTarget {
  */
 export function useHostGate(confirmed: (host: string) => void) {
   const [asking, setAsking] = useState<Asking | null>(null)
-  const ask = (reason: GateReason, target: GateTarget, go: () => void) => {
+  /** `files`: how many files a Send carries, which its confirm names (the third slice). */
+  const ask = (reason: GateReason, target: GateTarget, go: () => void, files = 0) => {
     const host = hostOf(target.address) ?? target.address
     if (target.hosts.includes(host)) return go()
     const builtIn = PROVIDERS.find(({ id }) => id === target.provider)
-    setAsking({ reason, host, provider: builtIn?.name ?? null, go })
+    setAsking({ reason, host, provider: builtIn?.name ?? null, go, files })
   }
   const prompt = asking && (
     <HostConfirm

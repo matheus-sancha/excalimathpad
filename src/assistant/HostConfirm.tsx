@@ -8,13 +8,15 @@ export interface Asking {
   /** A built-in's name, or null for a typed address. */
   provider: string | null
   go: () => void
+  /** How many files a Send carries; 0 otherwise. */
+  files: number
 }
 
 /** The confirm, in section 13's words: what goes to `host`, and Cancel and Send or Continue. */
 export function HostConfirm({ asking, onCancel, onGo }: { asking: Asking; onCancel: () => void; onGo: () => void }) {
   const w = useWords().assistant
-  const { reason, host, provider } = asking
-  const first = w.first[reason](host)
+  const { reason, host, provider, files } = asking
+  const first = reason === 'send' ? w.first.send(host, files) : w.first[reason](host)
   return (
     <div className="assistant-card__confirm" role="alertdialog" aria-label={first} data-testid="assistant-first-request">
       <p>{first}</p>

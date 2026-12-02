@@ -28,6 +28,7 @@ export function failureLines(answer: Answer, setup: Setup, w: Words['assistant']
     case 'noCredit':
       return [w.noCredit, ...(setup.provider === 'anthropic' ? [w.noCreditAnthropic] : []), w.said(provider, failure.said)]
     case 'other':
-      return [w.said(provider, failure.said)]
+      // The provider's own error, on a Send that carried a picture: the model may take none (section 8, What is taken).
+      return [w.said(provider, failure.said), ...(answer.pictures ? [w.files.noPictures] : [])]
   }
 }

@@ -630,6 +630,28 @@
   background: var(--color-surface-low, #f1f3f5);
 }
 
+/* A sent file's control, and the chip of one taken off later Sends: its words dimmed, then "not sent again". */
+.assistant-file:has(.assistant-file__goes) {
+  flex-wrap: wrap;
+}
+
+.assistant-file__goes {
+  flex: none;
+}
+
+.assistant-file[data-goes='false'] .assistant-file__words,
+.assistant-file__off {
+  color: var(--color-gray-50, #868e96);
+}
+
+/* "Sent with this", opened: each file by its name, its size and the name it went under. */
+.assistant-chat__sent-files {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
 /* The picture larger: the tab's width, or less when it is tall, never cut. */
 .assistant-chat__view {
   width: 100%;
