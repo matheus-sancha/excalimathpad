@@ -1,623 +1,80 @@
 import {
-  all,
-  create,
   isAssignmentNode,
-  isBlockNode,
-  isConstantNode,
   isFunctionAssignmentNode,
   isFunctionNode,
-  isOperatorNode,
-  isParenthesisNode,
   isSymbolNode,
   type MathNode,
 } from 'mathjs'
-import { APP_UNITS } from './appUnits.ts'
-import { CONSTANT_GROUPS, SHORT_CONSTANTS, type ConstantGroupId } from './constants.ts'
+import { SHORT_CONSTANTS } from './constants.ts'
+import type { DisplaySettings, DisplayUnit, ShownUnit } from './display.ts'
 import {
-  createDisplay,
-  type DisplaySettings,
-  type DisplayUnit,
-  type ShownUnit,
-  type UnitSlot,
-} from './display.ts'
+  DEFAULT_DISPLAY,
+  display,
+  ENGINE_FACTS,
+  ENGINE_NAMES,
+  forget,
+  math,
+  parseSheet,
+  ranges,
+  setMessageSettings,
+  SheetScope,
+} from './engine.ts'
 import { createCalls, isSheetFunction, messageOf, SheetError, thrownMessage } from './functions.ts'
-import type { EngineMessage, PointAt, ShadowedKind, ValueKind } from './messages.ts'
+import type { EngineMessage, PointAt, ValueKind } from './messages.ts'
+import { applyFormatWord, NO_FORMAT, lineFormats, type FormatRule, type FormatWord, type LineFormat } from './lineForm.ts'
+import { leadingNumber, tableColumn } from './numbers.ts'
+import { LayeredScope, type SolveDetails, type SolveText } from './solve.ts'
+import { PLOT_SIZES, SQUARE_SIZES, type PlotClause } from './plotLine.ts'
+import { indexParts, withoutIndexes } from './indexes.ts'
+import { IF_FN } from './conditionals.ts'
+import { AGGREGATES, isSheetList, listSummary, MAX_POINTS, SheetList, type Point } from './lists.ts'
+import { codeText, LimitError, matrixSize, tooManyValues, wordLimit } from './limits.ts'
+import { lineTex, rangeTex, solveTex, textTex, type Names } from './typeset.ts'
+import { bodyNames, lineWarnings, solveWarnings, usedNames } from './warnings.ts'
+import { definedNames, functionDefinitions, readStoredLine, RESERVED, splitLines, type ParsedLine } from './parseLine.ts'
 import {
-  applyFormatWord,
-  hasTopLevelSemicolon,
-  NO_FORMAT,
-  lineFormats,
-  readLine,
-  withFormat,
-  type CommentFormat,
-  type FormatRule,
-  type FormatWord,
-  type LineFormat,
-} from './lineForm.ts'
-import { DEFAULT_DIGITS, leadingNumber, tableColumn } from './numbers.ts'
-import { createSolver, LayeredScope, type CompiledSolve, type SolveDetails, type SolveParts, type SolveText } from './solve.ts'
-import { readSolve } from './solveLine.ts'
-import { readRange } from './rangeLine.ts'
-import { readTable } from './tableLine.ts'
-import { PLOT_SIZES, readCircle, readPair, readPlot, SQUARE_SIZES, type PlotClause } from './plotLine.ts'
-import { createIndex, INDEX_FN, indexParts, readIndexes, withoutIndexes } from './indexes.ts'
-import { comparisonSignatures, createIf, IF_FN, strictConditionals } from './conditionals.ts'
-import { AGGREGATES, createRanges, isSheetList, listSummary, MAX_POINTS, SheetList, type Point } from './lists.ts'
-import { codeText, guardEngine, LimitError, matrixSize, tooManyValues, wordLimit } from './limits.ts'
-import { lineTex, rangeTex, resultTex, solveTex, textTex, unitTex, type Names } from './typeset.ts'
-import { bodyNames, lineWarnings, solveWarnings, usedNames, what } from './warnings.ts'
+  UNEXPECTED_LINE,
+  type LineResult,
+  type PlotView,
+  type PreviewRow,
+  type RuleState,
+  type SheetBlock,
+  type SheetLine,
+  type SheetVariable,
+  type TableCell,
+  type TableColumn,
+  type TableView,
+  type TypesetLine,
+} from './sheetLine.ts'
 
-/**
- * The math engine: math.js with units, fully client-side.
- * This is the only module that imports `mathjs`.
+/*
+ * The engine's entry: `evaluateSheet` runs the sheet's lines in reading order
+ * and gives each its result and typeset form (section 4). The engine is in
+ * four files: `engine.ts` sets up math.js once and answers what it knows of a
+ * name or a unit; `parseLine.ts` reads a line before anything runs;
+ * `sheetLine.ts` holds the shapes a run gives back; this file runs them. The
+ * rest of the app imports all of it from here.
  */
-const math = create(all)
 
-/**
- * Results format in one fixed unit system, SI (#25). math.js's default,
- * `auto`, is global state on the instance: every unit an expression reads
- * becomes the unit its dimension formats in, for every later line and run
- * (after `1 psi`, `(2 kg) / (3 m * s^2)` showed `9.67e-5 psi` instead of
- * `0.667 Pa`; after `h`, speeds showed `m / h`). With `si`, a result's unit
- * depends only on its value. Units read still update `auto`, which is no
- * longer used. Expressions cannot switch it back: `Unit` is not a symbol in
- * expressions (a test pins this). The sheet-level unit system of the v1 spec
- * will build on this.
- */
-math.Unit.setUnitSystem('si')
+export {
+  DEFAULT_DISPLAY,
+  engineFunctionNames,
+  isDisplayUnit,
+  knownName,
+  listConstants,
+  typesetResult,
+  typesetUnit,
+  type ConstantRow,
+  type ConstantRowGroup,
+} from './engine.ts'
+export { isAssignableName, isReservedName, parseCondition, readSheetLine, splitLines, type ParsedLine } from './parseLine.ts'
+export * from './sheetLine.ts'
 
-/**
- * The app units, registered once here (docs/spec-v1.md section 14, setup
- * order: SI, then `createUnit`, then undo what that did to the unit systems,
- * then disable `createUnit` below). A plain `createUnit` makes the new unit a
- * display unit: it adds its own dimension to every system and, in `auto`,
- * takes over existing ones, so a flow would show in `gpm`. Every system is
- * put back exactly as it was, so the app units show only where they are
- * written (a test pins that results match an engine without them).
- */
-function registerAppUnits() {
-  const systems = math.Unit.UNIT_SYSTEMS as Record<string, Record<string, unknown>>
-  const before = Object.fromEntries(
-    Object.entries(systems).map(([name, system]) => [name, { ...system }]),
-  )
-  for (const { name, definition } of APP_UNITS) {
-    math.createUnit(name, { definition, prefixes: 'none' })
-  }
-  for (const [name, system] of Object.entries(systems)) {
-    const kept = before[name] ?? {}
-    for (const key of Object.keys(system)) if (!(key in kept)) delete system[key]
-    Object.assign(system, kept)
-  }
-}
-registerAppUnits()
-
-/**
- * The constants' short names (docs/spec-v1.md section 5, Constants): `c`, `k`,
- * `R` and the rest, each the same value as math.js's own long name. They join
- * the namespace once, before `import` is disabled, so a line reads one as it
- * reads `pi`: the sheet's own variable of that name wins, and the name wins
- * over a unit (`h` is Planck's constant, so the hour is `hr`).
- */
-function registerShortConstants() {
-  const namespace = math as unknown as Record<string, unknown>
-  for (const short of SHORT_CONSTANTS.keys()) {
-    if (short in namespace) throw new Error(`${short} is already a math.js name`)
-  }
-  // `override`: math.js refuses a name that is also a unit (`h`, `hbar`) without it.
-  math.import(
-    Object.fromEntries([...SHORT_CONSTANTS].map(([short, name]) => [short, namespace[name]])),
-    { override: true },
-  )
-}
-registerShortConstants()
-
-// The app's index (section 3, An index): `x_r[2]` is read as this call after
-// the parse, so math.js never indexes a list. Joins the namespace before
-// `import` is disabled; it takes its arguments raw.
-math.import({ [INDEX_FN]: createIndex(math) })
-
-// Conditionals and text (section 3; section 14, Engine): the app's lazy
-// `if()`, a condition that must be true or false for `? :` too, and text
-// `==` / `!=`, merged into math.js's comparisons before `import` is disabled.
-// A comparison's message writes its values as the run being evaluated does.
-math.import({ [IF_FN]: createIf(math) })
-strictConditionals(math)
-math.import(comparisonSignatures(math, (value) => display.show(value, null, messageSettings)))
-
-// Keep our own reference before hardening: the `parse` that expressions can
-// see is disabled below; this one stays usable. The sheet parses each line
-// once with it (to learn which names the line defines) and evaluates the
-// parsed Node, which is what math.js's `evaluate(expr, scope)` does inside.
-// App code must only ever evaluate through `evaluateSheet`: after the
-// override below, math.js functions built later that depend on the disabled
-// names (`rationalize`, `symbolicEqual`, a `parser()`'s methods) fail with
-// "... is not supported" messages.
-const parse = math.parse
-
-/** A sheet line's code, parsed, with each `name[…]` read as the app's index (ADR 0005, step 5). */
-const parseSheet = (text: string): MathNode => readIndexes(parse(text), math)
-
-/** The shown result's formatter (docs/spec-v1.md section 5), on the captured parser. */
-const display = createDisplay(math, parse)
-
-/** Solve lines' residuals and runs (docs/spec-v1.md section 9), on the same engine. */
-const solver = createSolver(math)
-
-/** Ranges (docs/spec-v1.md section 10), on the same engine. */
-const ranges = createRanges(math)
-
-/**
- * Every function a line can call by name, for the sweep test (section 14,
- * M4e): math.js's own, as expressions see them, without the app's internals.
- */
-export function engineFunctionNames(): string[] {
-  const visible = (math as unknown as { expression: { mathWithTransform: Record<string, unknown> } }).expression.mathWithTransform
-  return Object.keys(visible)
-    .filter((name) => typeof visible[name] === 'function' && !name.startsWith('__') && /^[a-z]/.test(name))
-    .sort()
-}
-
-/** What the engine knows of a name whatever the sheet holds, for a line's warnings (`warnings.ts`). */
-const ENGINE_FACTS = {
-  isUnit: (name: string) => math.Unit.isValuelessUnit(name),
-  isBuiltIn: (name: string) => name in math,
-}
-
-/**
- * What the engine already knows a name as (`what` in `warnings.ts`): a unit,
- * the app units included, or a built-in, the constants' short names among
- * them; null for a name it doesn't know. The formula library's book check
- * reads every entry's names with it (section 8a, The book check).
- */
-export function knownName(name: string): ShadowedKind | null {
-  return what(name, ENGINE_FACTS)
-}
-
-/** How results show when the sheet sets nothing: SI with prefixes, 4 digits. */
 /** A matrix or a math.js range of up to this many values is shown whole (section 10, M4e). */
 const MAX_SHOWN_WHOLE = 20
 
 /** A solved value writes out this many roots at most; more show a summary (section 9, Roots). */
 const MAX_WRITTEN_ROOTS = 5
-
-export const DEFAULT_DISPLAY: DisplaySettings = {
-  units: { system: 'si-prefixed', custom: {} },
-  digits: DEFAULT_DIGITS,
-}
-
-/**
- * The settings of the run being evaluated, for the messages math.js's own
- * functions throw (a comparison's values, section 13). `evaluateSheet` is
- * synchronous and sets it at the start of each run.
- */
-let messageSettings: DisplaySettings = DEFAULT_DISPLAY
-
-const disabled = (name: string) => () => {
-  throw new SheetError({ code: 'notSupported', name })
-}
-
-/**
- * Functions disabled in the shared math.js namespace, following math.js's
- * documented hardening ("Security" > "Less vulnerable expression parser").
- * They would let one line change the shared engine (`createUnit`, `config`,
- * `import`), which leaks into every other block and breaks re-evaluation on
- * each keystroke, or reach the parser from inside an expression. Defining
- * units, if wanted, is a follow-up on the sheet scope.
- *
- * They are overridden in the namespace, not just shadowed per block like
- * `typed` below: a scope-only stub is bypassed by `parser()`, whose own
- * `evaluate` resolves names in the namespace (probed: a scope-only
- * `createUnit` stub let `p = parser()`, `p.evaluate("createUnit(...)")`
- * define a unit visible to every block).
- */
-const DISABLED_IN_EXPRESSIONS = [
-  // Its texts aren't in either build (section 14, M4e, Lighter plugin: `noHelpTexts.ts`).
-  'help',
-  'import',
-  'createUnit',
-  'config',
-  'evaluate',
-  'parse',
-  'compile',
-  'simplify',
-  'derivative',
-  'resolve',
-] as const
-
-math.import(
-  Object.fromEntries(DISABLED_IN_EXPRESSIONS.map((name) => [name, disabled(name)])),
-  { override: true },
-)
-
-/**
- * The registry mutators on the real `math.typed`, disabled in place. The
- * per-block stub below does not cover them: `simplifyCore`,
- * `simplifyConstant` and `leafCount` parse with the real parser, and the
- * Node they return evaluates against the shared namespace, where `typed` is
- * the real registry (`simplifyCore("typed.clear()").evaluate()`). math.js
- * itself only reads the registry after setup, so this changes no results.
- */
-const TYPED_MUTATORS = [
-  'clear',
-  'clearConversions',
-  'addType',
-  'addTypes',
-  'addConversion',
-  'addConversions',
-  'removeConversion',
-] as const
-for (const name of TYPED_MUTATORS) {
-  Object.assign(math.typed, { [name]: disabled(`typed.${name}`) })
-}
-
-// Section 10, Ranges and lists (M4e): `a:b` and math.js's builders take the
-// sheet's limit, checked on their arguments before math.js runs. Last, so no
-// later import replaces a guarded function.
-guardEngine(math)
-
-/**
- * `typed` is math.js's type registry, and expressions can call its methods:
- * `typed.clear()` breaks every function not yet built (in all blocks, until
- * reload) and `typed.addConversion()` leaks conversions into other blocks.
- * It cannot be overridden in the namespace (math.js's own lazily built
- * functions resolve it there, so `sqrt` and unit conversion would break), so
- * each run's sheet scope starts with a stub that shadows it. Calling a method
- * on the stub fails with math.js's own 'No access to method "..."'. A user's
- * own `typed = ...` replaces the stub for the lines below it in that run,
- * which is harmless: it is a scope value, never the registry. If that
- * assignment fails, the stub comes back (see `forget`), never the registry.
- */
-const TYPED_STUB = disabled('typed')
-
-/**
- * The sheet's scope for one run. A constant's short name (`R`, `k`, `h`) that
- * the sheet also assigns somewhere is the sheet's name on every line: until
- * its line has run, or after it failed, math.js finds it here and gets
- * "Undefined symbol", which `explain` words as "defined below" or "has an
- * error above". Without this the line would quietly read the constant.
- *
- * `has` and `get` are what math.js calls. The engine's own reads use `holds`
- * and `peek`, which only see what a line really assigned.
- */
-class SheetScope extends Map<string, unknown> {
-  private readonly taken: ReadonlySet<string>
-
-  constructor(taken: ReadonlySet<string>) {
-    super([['typed', TYPED_STUB]])
-    this.taken = taken
-  }
-
-  holds(name: string): boolean {
-    return super.has(name)
-  }
-
-  peek(name: string): unknown {
-    return super.get(name)
-  }
-
-  override has(name: string): boolean {
-    return super.has(name) || this.taken.has(name)
-  }
-
-  override get(name: string): unknown {
-    // math.js's own error for a name it can't find, so `explain` reads it as it reads
-    // math.js's: a taken name is always defined below or failed above, so it never shows.
-    if (!super.has(name) && this.taken.has(name)) throw new Error(`Undefined symbol ${name}`)
-    return super.get(name)
-  }
-}
-
-/**
- * Drops a name whose assignment just failed, so the lines below do not
- * silently use its previous value. `typed` falls back to the stub instead:
- * deleting it would expose the real registry to the lines below.
- */
-function forget(scope: Map<string, unknown>, name: string) {
-  if (name === 'typed') scope.set('typed', TYPED_STUB)
-  else scope.delete(name)
-}
-
-/** What a line reads when the app itself failed on it (section 13, Unexpected failures). */
-export const UNEXPECTED_LINE: EngineMessage = { code: 'unexpectedLine' }
-
-/** The outcome of evaluating one line of a math element. */
-export type LineResult =
-  | { kind: 'empty' }
-  | { kind: 'value'; text: string }
-  /**
-   * `unexpected` is set when the app itself failed on the line (section 4,
-   * Unexpected failures): the failure's raw text and its stack, under the
-   * message `UNEXPECTED_LINE`. A sheet's own error has none.
-   */
-  | { kind: 'error'; message: EngineMessage; unexpected?: { text: string; stack: string } }
-  /**
-   * A list (section 10): its one-row summary, `30 values, 12.04 … 33.18 m`,
-   * as a code worded where it shows (`listSummary`, `textCounts`, or a large
-   * matrix's `matrixSize`; #292). `failed` is the line's problem when points
-   * failed, `1 of 30 points failed. At Q_s = 0 L/s: …`; the other points keep
-   * their values.
-   */
-  | { kind: 'list'; summary: EngineMessage; failed: EngineMessage | null }
-  /**
-   * A solved value's roots (section 9, Roots), when it found several: up to
-   * five written out, `0.07996, 0.1491, 0.2369 L / mol`, else a summary with
-   * the count, `13 roots, 0.5236 … 38.22`.
-   */
-  | { kind: 'roots'; written: true; text: string }
-  | { kind: 'roots'; written: false; summary: EngineMessage }
-
-/**
- * A line as the grid shows it (docs/spec-v1.md section 4), with its cells' TeX.
- * A blank line or a bare `#` is a spacer row; a comment line is one text cell,
- * in its format (M4d); a line that doesn't parse shows its raw source, its `#`
- * part included.
- */
-export type TypesetLine =
-  | { kind: 'blank' }
-  | { kind: 'comment'; text: string; format: CommentFormat }
-  | {
-      kind: 'math'
-      name: string | null
-      expression: string
-      note: string | null
-      /** Bold, underline and highlight colour, for the whole row. */
-      format: LineFormat
-      /** A solve line's guess or a range's step (section 4), set small and grey after the expression. */
-      aside?: string
-    }
-  | { kind: 'unparsed'; source: string }
-
-/** One line of the sheet: what it computes and how it shows. */
-export interface SheetLine {
-  result: LineResult
-  typeset: TypesetLine
-  /**
-   * The line's warnings (section 5, Warnings), as codes worded by section 13.
-   * They never change the result, and an error line keeps them too.
-   */
-  warnings: readonly EngineMessage[]
-  /**
-   * What the line defines, for the Variables tab (section 8): each name with
-   * its value in the sheet's system and Digits, even where the result cell
-   * stays empty (a plain input), a function's parameters, or `error`.
-   */
-  variables: readonly SheetVariable[]
-  /**
-   * The result's unit slot (section 5): the chosen unit as typed after `in`,
-   * and what the list offers. Null where the line has no value to show a
-   * unit for: a function, an error, a matrix, a string.
-   */
-  unitSlot: (UnitSlot & { chosen: string | null }) | null
-  /**
-   * How the solve behind the result went, for the hover (section 4, Solve
-   * details): on a solve line's value, and on a line that is just one call to
-   * a solve function. Null everywhere else. Never saved.
-   */
-  solveDetails: SolveDetails | null
-  /**
-   * A list result's hover (section 10): the first and last few points, each
-   * with its index, `1: 12.04 m`, a gap marked `…`, one row each; a failed
-   * point's row is its message. Null on any other line.
-   */
-  listPreview: readonly PreviewRow[] | null
-  /** A table line's table (section 10), drawn under the line. Null on any other line. */
-  table: TableView | null
-  /** A plot line's chart (section 10), drawn under the line. Null on any other line. */
-  plot: PlotView | null
-  /**
-   * Whether each of the line's rules, in the order typed, is true for the
-   * line's own row (section 3, A rule): on a list, at every point; never on a
-   * table, whose own row keeps its plain format. Empty for a line with none.
-   * The Format tab names the rule that sets a property (M4d).
-   */
-  ruleTruth: readonly boolean[]
-  /** Each rule's live state, in the order typed, for the Rules list (section 4, M4d). */
-  ruleStates: readonly RuleState[]
-}
-
-/**
- * A rule's live state (section 4, Rules list): true or false on a single
- * value, overridden when every property it sets is won by a true rule above,
- * how many points or rows it holds on a list or a table, or the warning that
- * skipped it.
- */
-export type RuleState =
-  | { kind: 'true' | 'false' | 'overridden' }
-  | { kind: 'count'; count: number; of: number; unit: 'points' | 'rows' }
-  | { kind: 'warning'; message: EngineMessage }
-
-/** A table as the grid draws it: its columns, then every row, one cell per column. */
-export interface TableView {
-  columns: readonly TableColumn[]
-  rows: readonly (readonly TableCell[])[]
-  /** Each row's format from the line's rules (section 10, M4c), or null when no rule is true there. */
-  rowFormats: readonly (LineFormat | null)[]
-}
-
-export interface TableColumn {
-  /** The argument's expression, typeset. */
-  header: string
-  /** The column's unit as a result writes it (`L / s`); empty for plain numbers. */
-  unit: string
-  /** The header's unit slot: the column's chosen unit and the list it offers. Null for a column of plain numbers. */
-  slot: (UnitSlot & { chosen: string | null }) | null
-}
-
-/**
- * A plot as the overlay draws it (section 10, Plots): plain numbers in each
- * axis's unit, null where a point failed, and its settings from the clauses.
- */
-export interface PlotView {
-  x: PlotAxis & { values: readonly (number | null)[] }
-  y: PlotAxis
-  series: readonly { name: string; tex: string; values: readonly (number | null)[] }[]
-  /** `mark` clauses: a guide at x, a dot where it meets each curve, its label at the top. */
-  marks: readonly { x: number; label: string }[]
-  /** Points where a series failed: a red × on the x axis, with the message on hover. */
-  failed: readonly { x: number; message: EngineMessage }[]
-  /**
-   * Labelled dots (M4e): `plot(x, y)` of two single values, then each `point`
-   * clause, in the axes' units, each with its coordinates' label and its
-   * legend row.
-   */
-  dots: readonly {
-    x: number
-    y: number
-    label: string
-    name: string
-    tex: string
-    /**
-     * A plot of two single values' one dot (#292): its legend row names y against x, worded
-     * where it shows (`against`, `againstTex`): each side as typed and its TeX. Its `name` and
-     * `tex` are then empty. Null for a `point`, named by its own text.
-     */
-    against: { y: string; x: string; yTex: string; xTex: string } | null
-  }[]
-  /** Circles (M4e): the centre, and the radius along each axis, in the axes' units. */
-  circles: readonly { cx: number; cy: number; rx: number; ry: number; name: string; tex: string }[]
-  /**
-   * Equal scales (M4e, from `equal` or a circle): how many of the y axis's
-   * units make one of the x axis's (1 when they share a unit). Null without.
-   */
-  equal: number | null
-  labelsDirect: boolean
-  points: boolean
-  width: number
-  height: number
-  title: string | null
-}
-
-export interface PlotAxis {
-  /** The automatic title, `Q_s [L/s]`. */
-  label: string
-  /** The unit as a result writes it; empty for plain numbers. */
-  unit: string
-  log: boolean
-  /** An axis range clause, in the axis's unit; null fits the data. */
-  domain: readonly [number, number] | null
-}
-
-/** A cell: its number in the column's unit and the table's form, or a failed point's message. */
-export type TableCell = { ok: true; text: string } | { ok: false; message: EngineMessage }
-
-/** A row of a list's hover: its text, or a failed point's message (`3: failed: …`). */
-export type PreviewRow = string | EngineMessage
-
-export type { SolveDetails } from './solve.ts'
-
-export type SheetVariable =
-  | { name: string; kind: 'value'; text: string }
-  | { name: string; kind: 'function'; params: readonly string[]; solve: boolean }
-  | { name: string; kind: 'error' }
-  /** A list, by its summary (section 8). */
-  | { name: string; kind: 'list'; summary: EngineMessage }
-
-/** One math element's source, as the sheet sees it. */
-export interface SheetBlock {
-  id: string
-  source: string
-  /**
-   * Each line's stored clause, as `customData.formats` holds them (section 7,
-   * M4e): the engine reads a line's format from here, after any clause typed
-   * in the line's text (ADR 0005, step 2).
-   */
-  formats?: string
-}
-
-/**
- * A line of the sheet, parsed once before anything is evaluated. Exported for
- * a rename (`rename.ts`, section 14, 0.5.0), which reads a line's names from it.
- */
-export type ParsedLine =
-  /**
-   * A blank line or a comment line: never evaluated, so its result is empty,
-   * unless its clause has a problem, which is its error (section 3, M4d).
-   */
-  | { kind: 'blank'; comment: { text: string; format: CommentFormat } | null; formatError: EngineMessage | null }
-  /** `defines` is a best guess from the raw text: the line did not parse. */
-  | { kind: 'syntax-error'; message: EngineMessage; defines: readonly string[]; source: string }
-  | {
-      kind: 'parsed'
-      node: MathNode
-      defines: readonly string[]
-      /** The unit names of a plain input, or null for any other line. */
-      plainInputUnits: readonly string[] | null
-      note: string | null
-      format: LineFormat
-      rules: readonly FormatRule[]
-      formatError: EngineMessage | null
-      /** The line's trailing `in <unit>`, read outside the sheet's scope, or null. */
-      display: DisplayUnit | null
-      /** That unit as typed. */
-      displayText: string | null
-    }
-  /** A range line (section 10): `[name =] start .. end [step s]`. */
-  | {
-      kind: 'range'
-      name: string | null
-      start: MathNode
-      end: MathNode
-      step: MathNode | null
-      defines: readonly string[]
-      note: string | null
-      format: LineFormat
-      rules: readonly FormatRule[]
-      formatError: EngineMessage | null
-      display: DisplayUnit | null
-      displayText: string | null
-      source: string
-    }
-  /** A table line (section 10): `table(arg, …)`, display only. */
-  | {
-      kind: 'table'
-      args: readonly {
-        node: MathNode
-        display: DisplayUnit | null
-        displayText: string | null
-      }[]
-      defines: readonly string[]
-      note: string | null
-      format: LineFormat
-      rules: readonly FormatRule[]
-      formatError: EngineMessage | null
-      display: DisplayUnit | null
-      displayText: string | null
-    }
-  /** A plot line (section 10): `plot(x, y1, …)` and its clauses, display only. */
-  | {
-      kind: 'plot'
-      args: readonly { node: MathNode; display: DisplayUnit | null; displayText: string | null; text: string }[]
-      clauses: readonly PlotClause[]
-      /** The clauses' expressions, parsed: each mark, and each range's ends. */
-      marks: readonly { node: MathNode; text: string }[]
-      ranges: readonly { axis: 'x' | 'y'; start: MathNode; end: MathNode; text: string }[]
-      /** Each `point` clause: its pair, null when the text isn't one (M4e). */
-      points: readonly { pair: readonly [MathNode, MathNode] | null; text: string }[]
-      /** Each `circle` clause: its centre (null for the origin) and radius (M4e). */
-      circles: readonly { centre: readonly [MathNode, MathNode] | null; radius: MathNode; text: string }[]
-      defines: readonly string[]
-      note: string | null
-      format: LineFormat
-      rules: readonly FormatRule[]
-      formatError: EngineMessage | null
-      display: DisplayUnit | null
-      displayText: string | null
-    }
-  /** A solve line (section 9): it defines one name, a value or a solve function. */
-  | {
-      kind: 'solve'
-      name: string
-      params: readonly string[] | null
-      parts: SolveParts
-      solve: CompiledSolve
-      defines: readonly string[]
-      note: string | null
-      format: LineFormat
-      rules: readonly FormatRule[]
-      formatError: EngineMessage | null
-      display: DisplayUnit | null
-      displayText: string | null
-    }
 
 /**
  * Evaluates the whole sheet: every block's lines, one math.js statement per
@@ -660,7 +117,7 @@ export function evaluateSheet(
   blocks: readonly SheetBlock[],
   settings: DisplaySettings = DEFAULT_DISPLAY,
 ): ReadonlyMap<string, SheetLine[]> {
-  messageSettings = settings
+  setMessageSettings(settings)
   // A parse that threw (section 4, Unexpected failures): the line stands in as
   // one that defines what its text assigns, and its guard below rethrows this.
   const parseFailures = new Map<ParsedLine, unknown>()
@@ -1073,8 +530,7 @@ export function evaluateSheet(
         return { kind: 'error', message: { code: 'textNoUnit', unit: line.displayText ?? '' } }
       }
       try {
-        const shown = line.display
-        const unit = shown?.kind === 'unit' ? shown.unit : shown?.kind === 'percent' ? 'percent' : null
+        const unit = shownUnit(line.display)
         for (const name of line.defines) {
           if (isSheetList(scope.peek(name)) && unit !== null && line.displayText !== null) {
             listUnits.set(name, { unit, text: line.displayText })
@@ -1208,11 +664,11 @@ export function evaluateSheet(
    */
   function runTable(line: Extract<ParsedLine, { kind: 'table' }>): { view: TableView; failed: EngineMessage | null } {
     if (line.args.length === 0) throw new SheetError({ code: 'tableNeedsList' })
-    const columns = line.args.map((arg) => {
-      const lists = listsIn(arg.node)
-      const value: unknown = lists.length > 0 ? iterate(arg.node, new Map()) : arg.node.compile().evaluate(scope)
-      return { arg, value, name: isSymbolNode(arg.node) ? arg.node.name : arg.node.toString() }
-    })
+    const columns = line.args.map((arg) => ({
+      arg,
+      value: argValue(arg.node),
+      name: isSymbolNode(arg.node) ? arg.node.name : arg.node.toString(),
+    }))
     const listed = columns.filter((column) => isSheetList(column.value))
     if (listed.length === 0) throw new SheetError({ code: 'tableNeedsList' })
     const length = (listed[0].value as SheetList).length
@@ -1220,12 +676,7 @@ export function evaluateSheet(
     if (other) {
       throw new SheetError({ code: 'lengthsDiffer', a: listed[0].name, aLength: length, b: other.name, bLength: (other.value as SheetList).length })
     }
-    const built = columns.map(({ arg, value }) => {
-      const points: Point[] = isSheetList(value)
-        ? [...value.points]
-        : Array.from({ length }, () => ({ ok: true as const, value }))
-      return buildColumn(arg, points)
-    })
+    const built = columns.map(({ arg, value }) => buildColumn(arg, pointsOf(value, length)))
     const own = columns.find(
       ({ arg, value }) => isSheetList(value) && !isSymbolNode(arg.node) && failureOf(value) !== null,
     )
@@ -1247,10 +698,7 @@ export function evaluateSheet(
    */
   function runPlot(line: Extract<ParsedLine, { kind: 'plot' }>): { view: PlotView; failed: EngineMessage | null } {
     if (line.args.length < 2) throw new SheetError({ code: 'plotNeedsY' })
-    const values = line.args.map((arg) => {
-      const lists = listsIn(arg.node)
-      return lists.length > 0 ? iterate(arg.node, new Map()) : (arg.node.compile().evaluate(scope) as unknown)
-    })
+    const values = line.args.map((arg) => argValue(arg.node))
     const [xArg, ...yArgs] = line.args
     const xList = values[0]
     // Two single values are one labelled dot (M4e); any other single x is still an error.
@@ -1262,11 +710,9 @@ export function evaluateSheet(
         throw new SheetError({ code: 'lengthsDiffer', a: xArg.text, aLength: length, b: line.args[i].text, bLength: value.length })
       }
     })
-    const pointsOf = (value: unknown): Point[] =>
-      isSheetList(value) ? [...value.points] : Array.from({ length }, () => ({ ok: true as const, value }))
 
     // Each series' kind: one per plot (section 10).
-    const ys = yArgs.map((arg, i) => ({ arg, points: pointsOf(values[i + 1]) }))
+    const ys = yArgs.map((arg, i) => ({ arg, points: pointsOf(values[i + 1], length) }))
     if (!single) {
       const xs = xList as SheetList
       ys.forEach(({ arg, points }) => {
@@ -1282,7 +728,7 @@ export function evaluateSheet(
       throw new SheetError({ code: 'mixedKinds', a: ys[0].arg.text, aKind: kinds[0], b: ys[other].arg.text, bKind: kinds[other] })
     }
 
-    const xPoints = pointsOf(xList)
+    const xPoints = pointsOf(xList, length)
     const xAxis = axisUnit(xArg, xPoints, single)
     const yAxis = axisUnit(ys[0].arg, ys.flatMap(({ points }) => points), single)
     const numbers = (points: readonly Point[], unit: ShownUnit | null) =>
@@ -1459,30 +905,40 @@ export function evaluateSheet(
     return inY === null || !Number.isFinite(inY) || inY === 0 ? 1 : inY / at
   }
 
-  /** An axis's unit: its argument's `in`, else its list line's, else the system's for its largest value. */
+  /**
+   * A table column's or a plot axis's unit: its argument's `in`, else its list
+   * line's, else (`single`) the one unit a single value carries, else the one
+   * the system picks for its largest value.
+   */
+  function columnUnit(
+    arg: { node: MathNode; display: DisplayUnit | null },
+    ok: readonly Extract<Point, { ok: true }>[],
+    single = false,
+  ): ShownUnit | null {
+    const named = isSymbolNode(arg.node) ? listUnits.get(arg.node.name) : undefined
+    let unit = shownUnit(arg.display) ?? named?.unit ?? null
+    // A single value's axis takes the one unit it carries, as `dx = 0.08 mm` was typed (M4e).
+    const own = single ? ok[0]?.value : undefined
+    if (unit === null && math.isUnit(own) && own.units.length === 1 && own.units[0].power === 1) {
+      unit = readUnit(own.formatUnits())
+    }
+    if (unit === null && ok.length > 0) {
+      const largest = ok.reduce((a, b) => (magnitude(b.value) > magnitude(a.value) ? b : a))
+      unit = readUnit(unitPart(display.show(largest.value, null, settings)))
+    }
+    return unit
+  }
+
+  /** An axis's unit, its text as a result writes it, and the value its kind is read from. */
   function axisUnit(
     arg: { node: MathNode; display: DisplayUnit | null },
     points: readonly Point[],
     single = false,
   ): { unit: ShownUnit | null; text: string; reference: unknown } {
     const ok = points.filter((point): point is Extract<Point, { ok: true }> => point.ok)
-    const named = isSymbolNode(arg.node) ? listUnits.get(arg.node.name) : undefined
-    let unit: ShownUnit | null =
-      arg.display?.kind === 'unit' ? arg.display.unit : arg.display?.kind === 'percent' ? 'percent' : (named?.unit ?? null)
-    // A single value's axis takes the one unit it carries, as `dx = 0.08 mm` was typed (M4e).
-    const own = single ? ok[0]?.value : undefined
-    if (unit === null && math.isUnit(own) && own.units.length === 1 && own.units[0].power === 1) {
-      const target = display.readTarget(own.formatUnits())
-      if (target?.kind === 'unit') unit = target.unit
-    }
-    if (unit === null && ok.length > 0) {
-      const largest = ok.reduce((a, b) => (magnitude(b.value) > magnitude(a.value) ? b : a))
-      const rest = leadingNumber(display.show(largest.value, null, settings))?.rest.trim() ?? ''
-      const target = rest === '' ? null : display.readTarget(rest)
-      unit = target?.kind === 'unit' ? target.unit : null
-    }
+    const unit = columnUnit(arg, ok, single)
     const sample = ok[0]?.value
-    const text = sample === undefined ? '' : (leadingNumber(display.show(sample, unit, settings))?.rest.trim() ?? '')
+    const text = sample === undefined ? '' : unitPart(display.show(sample, unit, settings))
     return { unit, text, reference: sample }
   }
 
@@ -1526,19 +982,11 @@ export function evaluateSheet(
   ): { column: TableColumn; cells: TableCell[] } {
     const header = tableHeaderTex(arg.node, names)
     const ok = points.filter((point): point is Extract<Point, { ok: true }> => point.ok)
-    const named = isSymbolNode(arg.node) ? listUnits.get(arg.node.name) : undefined
-    let unit: ShownUnit | null =
-      arg.display?.kind === 'unit' ? arg.display.unit : arg.display?.kind === 'percent' ? 'percent' : (named?.unit ?? null)
-    if (unit === null && ok.length > 0) {
-      // One unit for the whole column: the one the system picks for its largest value.
-      const largest = ok.reduce((a, b) => (magnitude(b.value) > magnitude(a.value) ? b : a))
-      const rest = leadingNumber(display.show(largest.value, null, settings))?.rest.trim() ?? ''
-      const target = rest === '' ? null : display.readTarget(rest)
-      unit = target?.kind === 'unit' ? target.unit : null
-    }
+    // One unit for the whole column.
+    const unit = columnUnit(arg, ok)
     const texts = points.map((point) => (point.ok ? display.show(point.value, unit, settings) : null))
     const first = texts.find((text) => text !== null) ?? ''
-    const unitText = leadingNumber(first)?.rest.trim() ?? ''
+    const unitText = unitPart(first)
     const numbers = tableColumn(
       texts.filter((text): text is string => text !== null).map((text) => leadingNumber(text)?.number ?? text),
       settings.digits,
@@ -1554,6 +1002,11 @@ export function evaluateSheet(
     if (typeof value === 'number') return Math.abs(value)
     if (math.isUnit(value) && value.value !== null) return Math.abs(value.value)
     return 0
+  }
+
+  /** A table's or a plot's argument: run point by point when it names a list, else one value. */
+  function argValue(node: MathNode): unknown {
+    return listsIn(node).length > 0 ? iterate(node, new Map()) : (node.compile().evaluate(scope) as unknown)
   }
 
   /** The names in a node that hold a list here, in order, each once. */
@@ -1650,10 +1103,7 @@ export function evaluateSheet(
     return listSummary(
       list,
       (value) => display.show(value, unit, settings),
-      (value, like) => {
-        const target = like === '' ? null : display.readTarget(like)
-        return display.show(value, target?.kind === 'unit' ? target.unit : unit, settings)
-      },
+      (value, like) => display.show(value, readUnit(like) ?? unit, settings),
       noun,
     )
   }
@@ -1690,10 +1140,10 @@ export function evaluateSheet(
   function rootsWritten(list: SheetList, unit: ShownUnit | null): string {
     const values = list.values() ?? []
     const last = display.show(values[values.length - 1], unit, settings)
-    const lastUnit = leadingNumber(last)?.rest.trim() ?? ''
-    const target = lastUnit === '' ? null : display.readTarget(lastUnit)
+    const lastUnit = unitPart(last)
+    const shownIn = readUnit(lastUnit) ?? unit
     const numbers = values.slice(0, -1).map((value) => {
-      const text = display.show(value, target?.kind === 'unit' ? target.unit : unit, settings)
+      const text = display.show(value, shownIn, settings)
       const split = leadingNumber(text)
       return split !== null && split.rest.trim() === lastUnit ? split.number : text
     })
@@ -1715,9 +1165,7 @@ export function evaluateSheet(
   function likeList(list: SheetList, value: unknown): string {
     const last = [...list.points].reverse().find((point) => point.ok)
     if (!last?.ok) return display.show(value, null, settings)
-    const unit = leadingNumber(display.show(last.value, null, settings))?.rest.trim() ?? ''
-    const target = unit === '' ? null : display.readTarget(unit)
-    return display.show(value, target?.kind === 'unit' ? target.unit : null, settings)
+    return display.show(value, readUnit(unitPart(display.show(last.value, null, settings))), settings)
   }
 
   /** `1 of 30 points failed. At Q_s = 0 L/s: …`, or null when none did. */
@@ -1754,6 +1202,27 @@ function isText(value: unknown): boolean {
   return isSheetList(value) && value.points.some((point) => point.ok && typeof point.value === 'string')
 }
 
+/** A line's or an argument's `in <unit>` as the formatter takes it; null without one or for an unknown unit. */
+function shownUnit(chosen: DisplayUnit | null): ShownUnit | null {
+  return chosen?.kind === 'unit' ? chosen.unit : chosen?.kind === 'percent' ? 'percent' : null
+}
+
+/** The unit part of a shown value, `kN` of `12.5 kN`; empty for a plain number. */
+function unitPart(shown: string): string {
+  return leadingNumber(shown)?.rest.trim() ?? ''
+}
+
+/** A unit's text read as a display unit, or null when it isn't one (an empty text included). */
+function readUnit(text: string): ShownUnit | null {
+  const target = text === '' ? null : display.readTarget(text)
+  return target?.kind === 'unit' ? target.unit : null
+}
+
+/** A column's points: a list's own, or one value at every point. */
+function pointsOf(value: unknown, length: number): Point[] {
+  return isSheetList(value) ? [...value.points] : Array.from({ length }, () => ({ ok: true as const, value }))
+}
+
 /** The property a format word sets. */
 const property = (word: FormatWord) => (word.kind === 'highlight' ? 'color' : word.kind === 'text' ? 'textColor' : word.kind)
 
@@ -1786,57 +1255,34 @@ function overriddenRules(rules: readonly FormatRule[], truth: readonly boolean[]
 }
 
 function typesetLine(line: ParsedLine, names: Names): TypesetLine {
+  if (line.kind === 'blank') return line.comment === null ? { kind: 'blank' } : { kind: 'comment', ...line.comment }
+  if (line.kind === 'syntax-error') return { kind: 'unparsed', source: line.source }
+  const { note, format } = line
+  /** The row's cells; a typesetting bug must not hide the line, so it shows its code as text. */
+  const row = (cells: () => { name: string | null; expression: string; aside?: string }, code: () => string): TypesetLine => {
+    try {
+      return { kind: 'math', ...cells(), note, format }
+    } catch {
+      return { kind: 'math', name: null, expression: textTex(code()), note, format }
+    }
+  }
   switch (line.kind) {
-    case 'blank':
-      return line.comment === null ? { kind: 'blank' } : { kind: 'comment', ...line.comment }
-    case 'syntax-error':
-      return { kind: 'unparsed', source: line.source }
     case 'plot':
-      return {
-        kind: 'math',
-        name: null,
-        expression: `\\mathrm{plot}\\left(${line.args.map((arg) => tableHeaderTex(arg.node, names)).join(',\\;')}\\right)`,
-        note: line.note,
-        format: line.format,
-      }
-    case 'table':
-      return {
-        kind: 'math',
-        name: null,
-        expression: `\\mathrm{table}\\left(${line.args.map((arg) => tableHeaderTex(arg.node, names)).join(',\\;')}\\right)`,
-        note: line.note,
-        format: line.format,
-      }
+    case 'table': {
+      const args = line.args.map((arg) => tableHeaderTex(arg.node, names)).join(',\\;')
+      return { kind: 'math', name: null, expression: `\\mathrm{${line.kind}}\\left(${args}\\right)`, note, format }
+    }
     case 'range':
-      try {
-        return { kind: 'math', ...rangeTex(line.name, line, names), note: line.note, format: line.format }
-      } catch {
-        return { kind: 'math', name: null, expression: textTex(line.source), note: line.note, format: line.format }
-      }
+      return row(() => rangeTex(line.name, line, names), () => line.source)
     case 'solve': {
       const inLine: Names = {
         ...names,
         isSheetName: (n) => n === line.parts.unknown || (line.params ?? []).includes(n) || names.isSheetName(n),
       }
-      try {
-        return { kind: 'math', ...solveTex(line.name, line.params, line.parts, inLine), note: line.note, format: line.format }
-      } catch {
-        return { kind: 'math', name: null, expression: textTex(line.parts.lhsText), note: line.note, format: line.format }
-      }
+      return row(() => solveTex(line.name, line.params, line.parts, inLine), () => line.parts.lhsText)
     }
     case 'parsed':
-      try {
-        return { kind: 'math', ...lineTex(line.node, names), note: line.note, format: line.format }
-      } catch {
-        // A typesetting bug must not hide the line: show its code as text.
-        return {
-          kind: 'math',
-          name: null,
-          expression: textTex(line.node.toString()),
-          note: line.note,
-          format: line.format,
-        }
-      }
+      return row(() => lineTex(line.node, names), () => line.node.toString())
   }
 }
 
@@ -1846,418 +1292,6 @@ function tableHeaderTex(node: MathNode, names: Names): string {
   } catch {
     return textTex(node.toString())
   }
-}
-
-/** What math.js itself knows about a name, for typesetting. */
-const ENGINE_NAMES: Omit<Names, 'isSheetName'> = {
-  // math.js resolves a name in its namespace before trying it as a unit.
-  isUnit: (name) => math.Unit.isValuelessUnit(name) && !(name in math),
-  isMicro: (name) => {
-    try {
-      // Typed as a string, but math.js gives the prefix object here.
-      const prefix: unknown = math.Unit.parse(name).units[0]?.prefix
-      return (prefix as { name?: string } | undefined)?.name === 'u'
-    } catch {
-      return false
-    }
-  },
-  // A short constant shows as a name does (`N_A`, `epsilon_0`), not as math.js writes symbols.
-  isBuiltIn: (name) => name in math && !SHORT_CONSTANTS.has(name),
-}
-
-/**
- * A result's text (`LineResult.text`) as TeX: the number, then the unit typeset
- * (docs/spec-v1.md section 4). Not a value's? Plain text.
- */
-export function typesetResult(text: string): string {
-  return resultTex(text, (unit) => parse(unit), { ...ENGINE_NAMES, isSheetName: () => false })
-}
-
-/**
- * Whether text typed in the unit slot is a unit a line can show in: a pure
- * unit expression math.js knows (`bar`, `kN/m^2`, `L/minute`), or `%`.
- */
-export function isDisplayUnit(text: string): boolean {
-  const target = display.readTarget(text)
-  return target?.kind === 'unit' || target?.kind === 'percent'
-}
-
-/** A built-in constant as the Constants tab lists it (docs/spec-v1.md section 8). */
-export interface ConstantRow {
-  /** math.js's name, and the short one if it has one: what a line can read. */
-  name: string
-  short: string | null
-  /** The name to show, typeset: the short one where there is one. */
-  tex: string
-  /** Its value in the sheet's system, as a result reads, and typeset. */
-  value: string
-  valueTex: string
-}
-
-/** A group of rows; the text tables name it (`constants.groups`) and say what each row is (`constants.description`). */
-export interface ConstantRowGroup {
-  id: ConstantGroupId
-  rows: ConstantRow[]
-}
-
-/** Every built-in constant with its value in the sheet's settings, in the tab's groups. */
-export function listConstants(settings: DisplaySettings = DEFAULT_DISPLAY): ConstantRowGroup[] {
-  const namespace = math as unknown as Record<string, unknown>
-  const names: Names = { ...ENGINE_NAMES, isSheetName: () => false }
-  return CONSTANT_GROUPS.map(({ id, constants }) => ({
-    id,
-    rows: constants.map(({ name, short }) => {
-      let value: string
-      try {
-        value = display.show(namespace[name], null, settings)
-      } catch {
-        value = String(namespace[name])
-      }
-      let tex: string
-      try {
-        tex = lineTex(parse(short ?? name), names).expression
-      } catch {
-        tex = textTex(short ?? name)
-      }
-      return { name, short: short ?? null, tex, value, valueTex: typesetResult(value) }
-    }),
-  }))
-}
-
-/** A unit's text, as a result writes it (`kohm`, `m^3 / s`), typeset (`k\Omega`); plain text if it isn't one. */
-export function typesetUnit(unit: string): string {
-  try {
-    return unitTex(parse(unit), { ...ENGINE_NAMES, isSheetName: () => false }) ?? textTex(unit)
-  } catch {
-    return textTex(unit)
-  }
-}
-
-/**
- * A block's source split into lines, exactly as `evaluateSheet` splits it:
- * there is one result per element of this array.
- */
-export function splitLines(source: string): string[] {
-  return source.split(/\r?\n/)
-}
-
-/**
- * Reads the line's comment and format clause first (ADR 0005), then parses only
- * its code: a note or a format never reaches math.js, so neither changes a result.
- */
-function parseLine(text: string): ParsedLine {
-  const form = readLine(text)
-  if (form.kind === 'blank') return { kind: 'blank', comment: null, formatError: null }
-  if (form.kind === 'comment') {
-    return { kind: 'blank', comment: { text: form.text, format: form.format }, formatError: form.formatError }
-  }
-  // A trailing `in <unit>` comes off only when its target is a pure unit
-  // expression; otherwise the conversion stays math.js's own (ADR 0005).
-  // Step 6, one statement: math.js would run `x1 = 5; y1 = x1 * 2` as a block,
-  // both names reaching the lines below. Read first, so no line form hides it.
-  if (hasTopLevelSemicolon(form.code)) {
-    return { kind: 'syntax-error', message: { code: 'oneStatement' }, defines: statementNames(form.code), source: text }
-  }
-  const target = form.displayUnit === null ? null : display.readTarget(form.displayUnit)
-  const line = target === null ? form.code : form.expression
-  const plotForm = readPlot(line)
-  if (plotForm) {
-    try {
-      return {
-        kind: 'plot',
-        args: plotForm.args.map(({ expression, displayUnit }) => {
-          const target = displayUnit === null ? null : display.readTarget(displayUnit)
-          return {
-            node: parseSheet(target === null && displayUnit !== null ? `${expression} in ${displayUnit}` : expression),
-            display: target,
-            displayText: target === null ? null : displayUnit,
-            text: expression,
-          }
-        }),
-        clauses: plotForm.clauses,
-        marks: plotForm.clauses.flatMap((clause) =>
-          clause.kind === 'mark' ? [{ node: parseSheet(clause.expression), text: clause.expression }] : [],
-        ),
-        ranges: plotForm.clauses.flatMap((clause) =>
-          clause.kind === 'range'
-            ? [{ axis: clause.axis, start: parseSheet(clause.start), end: parseSheet(clause.end), text: `${clause.start} .. ${clause.end}` }]
-            : [],
-        ),
-        points: plotForm.clauses.flatMap((clause) => {
-          if (clause.kind !== 'point') return []
-          const pair = readPair(clause.expression)
-          return [{ pair: pair && ([parseSheet(pair[0]), parseSheet(pair[1])] as const), text: clause.expression }]
-        }),
-        circles: plotForm.clauses.flatMap((clause) => {
-          if (clause.kind !== 'circle') return []
-          const { centre, radius } = readCircle(clause.expression)
-          return [
-            {
-              centre: centre && ([parseSheet(centre[0]), parseSheet(centre[1])] as const),
-              radius: parseSheet(radius),
-              text: clause.expression,
-            },
-          ]
-        }),
-        defines: [],
-        note: form.note,
-        format: form.format,
-        rules: form.rules,
-        formatError: form.formatError,
-        display: target,
-        displayText: target === null ? null : form.displayUnit,
-      }
-    } catch (error) {
-      return { kind: 'syntax-error', message: thrownMessage(error), defines: [], source: text }
-    }
-  }
-  const tableForm = readTable(line)
-  if (tableForm) {
-    try {
-      return {
-        kind: 'table',
-        args: tableForm.args.map(({ expression, displayUnit }) => {
-          const target = displayUnit === null ? null : display.readTarget(displayUnit)
-          return {
-            node: parseSheet(target === null && displayUnit !== null ? `${expression} in ${displayUnit}` : expression),
-            display: target,
-            displayText: target === null ? null : displayUnit,
-          }
-        }),
-        defines: [],
-        note: form.note,
-        format: form.format,
-        rules: form.rules,
-        formatError: form.formatError,
-        display: target,
-        displayText: target === null ? null : form.displayUnit,
-      }
-    } catch (error) {
-      return { kind: 'syntax-error', message: thrownMessage(error), defines: [], source: text }
-    }
-  }
-  const range = readSolve(line) === null ? readRange(line) : null
-  if (range) {
-    try {
-      return {
-        kind: 'range',
-        name: range.name,
-        start: parseSheet(range.start),
-        end: parseSheet(range.end),
-        step: range.step === null ? null : parseSheet(range.step),
-        defines: range.name === null ? [] : [range.name],
-        note: form.note,
-        format: form.format,
-        rules: form.rules,
-        formatError: form.formatError,
-        display: target,
-        displayText: target === null ? null : form.displayUnit,
-        source: line,
-      }
-    } catch (error) {
-      return {
-        kind: 'syntax-error',
-        message: thrownMessage(error),
-        defines: range.name === null ? [] : [range.name],
-        source: text,
-      }
-    }
-  }
-  const solve = readSolve(line)
-  if (solve?.kind === 'malformed') {
-    return { kind: 'syntax-error', message: solve.message, defines: [solve.name], source: text }
-  }
-  if (solve) {
-    try {
-      const parts: SolveParts = {
-        unknown: solve.unknown,
-        lhs: parseSheet(solve.lhs),
-        rhs: parseSheet(solve.rhs),
-        guess: solve.guess === null ? null : parseSheet(solve.guess),
-        range: solve.range === null ? null : { from: parseSheet(solve.range.from), to: parseSheet(solve.range.to) },
-        lhsText: solve.lhs,
-        rhsText: solve.rhs,
-        guessText: solve.guess,
-        rangeText: solve.range,
-      }
-      return {
-        kind: 'solve',
-        name: solve.name,
-        params: solve.params,
-        parts,
-        solve: solver.compile(parts),
-        defines: [solve.name],
-        note: form.note,
-        format: form.format,
-        rules: form.rules,
-        formatError: form.formatError,
-        display: target,
-        displayText: target === null ? null : form.displayUnit,
-      }
-    } catch (error) {
-      return {
-        kind: 'syntax-error',
-        message: thrownMessage(error),
-        defines: [solve.name],
-        source: text,
-      }
-    }
-  }
-  try {
-    const node = parseSheet(line)
-    return {
-      kind: 'parsed',
-      node,
-      defines: definedNames(node),
-      plainInputUnits: plainInputUnits(node),
-      note: form.note,
-      format: form.format,
-      rules: form.rules,
-      formatError: form.formatError,
-      display: target,
-      displayText: target === null ? null : form.displayUnit,
-    }
-  } catch (error) {
-    const target = ASSIGNMENT_TARGET.exec(line)?.[1]
-    return {
-      kind: 'syntax-error',
-      message: thrownMessage(error),
-      defines: target === undefined ? [] : [target],
-      source: text,
-    }
-  }
-}
-
-/**
- * A line as `evaluateSheet` reads it: its text with its stored clause joined
- * (ADR 0005, step 2), then every line form. Never throws: a parse that threw
- * is a line that didn't parse, which defines what its text assigns, with the
- * failure beside it (section 4, Unexpected failures).
- */
-function readStoredLine(shown: string, stored: string): { line: ParsedLine; failure?: { error: unknown } } {
-  const text = withFormat(shown, stored)
-  try {
-    const line = parseLine(text)
-    // A line that didn't parse shows as its text, which doesn't hold a stored format.
-    return { line: line.kind === 'syntax-error' ? { ...line, source: shown } : line }
-  } catch (error) {
-    let defines: string[] = []
-    try {
-      defines = statementNames(text)
-    } catch {
-      // The names are lost with the parse.
-    }
-    return { line: { kind: 'syntax-error', message: UNEXPECTED_LINE, defines, source: shown }, failure: { error } }
-  }
-}
-
-/**
- * One line as the engine reads it, for a rename (section 14, 0.5.0): the same
- * line forms, parsed by the same parser, so what a rename takes for a use is
- * what `evaluateSheet` reads. `stored` is the line's stored clause.
- */
-export function readSheetLine(shown: string, stored = ''): ParsedLine {
-  return readStoredLine(shown, stored).line
-}
-
-/** A rule's condition, parsed as `evaluateSheet` parses it before it runs the rule; it throws as that parse does. */
-export function parseCondition(condition: string): MathNode {
-  return parseSheet(condition)
-}
-
-/**
- * Whether text is a name a line can assign (section 4, Renaming a name): a
- * word the parser reads as one name on the left of `=`. So `2x`, `a b`, `x.y`
- * and `true` are not, and a unit's or a built-in's name is (`m`, `in`, `pi`).
- */
-export function isAssignableName(text: string): boolean {
-  if (!/^[A-Za-z_]\w*$/.test(text)) return false
-  try {
-    const node = parse(`${text} = 1`)
-    return isAssignmentNode(node) && !node.index && node.name === text
-  } catch {
-    return false
-  }
-}
-
-/** The words a line can't assign (section 3): the line forms' own, and `if`. */
-export function isReservedName(name: string): boolean {
-  return RESERVED.includes(name) || name === IF_FN
-}
-
-/** Every name a line split by `;` assigns, or its first target if it doesn't parse. */
-function statementNames(code: string): string[] {
-  try {
-    return definedNames(parse(code))
-  } catch {
-    const target = ASSIGNMENT_TARGET.exec(code)?.[1]
-    return target === undefined ? [] : [target]
-  }
-}
-
-// `name = ...` or `name(args) = ...` (not `==`), for lines that do not parse.
-const ASSIGNMENT_TARGET = /^\s*([A-Za-z_]\w*)\s*(?:\([^)]*\))?\s*=(?!=)/
-
-/** Names that start a line form (ADR 0005): assigning to one is an error. */
-const RESERVED = ['table', 'plot', 'solve']
-
-/** The function a line defines, if it is a definition. */
-function functionDefinitions(node: MathNode) {
-  return isFunctionAssignmentNode(node) ? [node] : []
-}
-
-/**
- * The names a statement assigns: `x = ...`, `f(x) = ...`, or, on a line
- * split by a `;` (its error, section 3), every statement's, so each fails.
- */
-function definedNames(node: MathNode): string[] {
-  if (isBlockNode(node)) return node.blocks.flatMap((block) => definedNames(block.node))
-  if (isFunctionAssignmentNode(node)) return [node.name]
-  // `A[1] = 5` and `a.b = 2` change an existing value; they define nothing.
-  if (isAssignmentNode(node)) return node.index ? [] : [node.name]
-  return []
-}
-
-/**
- * The unit names on the right of a plain input (`D = 102.3 mm`): a literal
- * number with an optional sign and unit. Null for any other line. A name that a
- * line above assigned isn't a unit on that line, so the caller checks the scope.
- */
-function plainInputUnits(node: MathNode): readonly string[] | null {
-  return isAssignmentNode(node) && !node.index ? literalUnits(node.value) : null
-}
-
-function literalUnits(node: MathNode): readonly string[] | null {
-  if (isConstantNode(node)) return []
-  if (isParenthesisNode(node)) return literalUnits(node.content)
-  if (!isOperatorNode(node)) return null
-  if (node.fn === 'unaryMinus' || node.fn === 'unaryPlus') return literalUnits(node.args[0])
-  if (node.fn !== 'multiply' && node.fn !== 'divide') return null
-  const left = literalUnits(node.args[0])
-  const right = unitNames(node.args[1])
-  return left && right && [...left, ...right]
-}
-
-/** The names in a pure unit expression (`m`, `kg/m^3`), or null if it isn't one. */
-function unitNames(node: MathNode): readonly string[] | null {
-  if (isSymbolNode(node)) {
-    // math.js resolves a name in its namespace before trying it as a unit.
-    return math.Unit.isValuelessUnit(node.name) && !(node.name in math) ? [node.name] : null
-  }
-  if (isParenthesisNode(node)) return unitNames(node.content)
-  if (!isOperatorNode(node)) return null
-  if (node.fn === 'pow') {
-    return isUnitExponent(node.args[1]) ? unitNames(node.args[0]) : null
-  }
-  if (node.fn !== 'multiply' && node.fn !== 'divide') return null
-  const left = unitNames(node.args[0])
-  const right = unitNames(node.args[1])
-  return left && right && [...left, ...right]
-}
-
-function isUnitExponent(node: MathNode): boolean {
-  if (isConstantNode(node)) return true
-  return isOperatorNode(node) && node.fn === 'unaryMinus' && isConstantNode(node.args[0])
 }
 
 // math.js's own wording (pinned by a test, so an upgrade that rewords it fails CI).
