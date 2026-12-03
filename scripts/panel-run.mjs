@@ -92,16 +92,11 @@
 // PANEL_RUN_ONLY=<name> runs only the runs whose name starts with it.
 
 import { build } from 'esbuild'
-import { createServer } from 'node:http'
 import { mkdir, readFile } from 'node:fs/promises'
-import { createRequire } from 'node:module'
-import { dirname, extname, join, normalize } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { featureOn } from '../featureSwitches.ts'
+import { chromium, dist, REQUIRE_SHIM, root, serve } from './plugin-page.mjs'
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const dist = join(root, 'dist-plugin')
-const web = join(root, 'dist')
 const FILE = 'Calcs/panel.excalimathpad'
 const SHOTS = process.env.PANEL_RUN_SHOTS
 const ONLY = process.env.PANEL_RUN_ONLY
@@ -133,16 +128,6 @@ const TAB = {
   7: { 320: 29.9, 280: 24.1, most: 32, floating: 32 },
   8: { 320: 26.2, 280: 21.1, most: 32, floating: 30.6 },
 }[TABS.length]
-
-const fake = await build({
-  absWorkingDir: root,
-  entryPoints: ['plugin/test/obsidian.ts'],
-  bundle: true,
-  format: 'iife',
-  globalName: 'FakeObsidian',
-  write: false,
-  target: ['es2022'],
-})
 
 // The print pages' pure function and the overlay's row reader, as the app builds them (section 11).
 const printCheck = await build({
@@ -397,11 +382,7 @@ const page = `<!doctype html>
 </head><body>
 <script src="/fake-obsidian.js"></script>
 <script>
-  var module = { exports: {} }, exports = module.exports
-  window.require = (name) => {
-    if (name === 'obsidian') return FakeObsidian
-    throw new Error('main.js required ' + name)
-  }
+  ${REQUIRE_SHIM}
 </script>
 <script src="/main.js"></script>
 <script>
@@ -424,29 +405,7 @@ const page = `<!doctype html>
 </script>
 </body></html>`
 
-const types = { '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.html': 'text/html', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' }
-const server = createServer(async (request, response) => {
-  const path = new URL(request.url, 'http://127.0.0.1').pathname
-  try {
-    let body
-    if (path === '/') body = page
-    else if (path === '/fake-obsidian.js') body = fake.outputFiles[0].text
-    else if (['/main.js', '/styles.css', '/manifest.json'].includes(path)) body = await readFile(join(dist, path))
-    else if (path.startsWith('/web/')) {
-      // The web app as built, under its relative base.
-      const file = normalize(path.slice('/web/'.length) || 'index.html')
-      if (file.startsWith('..')) throw new Error('not found')
-      body = await readFile(join(web, file))
-    } else throw new Error('not found')
-    response.writeHead(200, { 'content-type': types[extname(path) || '.html'] ?? 'application/octet-stream' })
-    response.end(body)
-  } catch {
-    response.writeHead(404)
-    response.end()
-  }
-})
-await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
-const origin = `http://127.0.0.1:${server.address().port}`
+const { server, origin } = await serve({ pages: { '/': page } })
 
 const SOURCE = 'v_max = 3 m/s\nv = 4 m/s\nw = v'
 
@@ -541,7 +500,6 @@ const RENAME_SHEET = JSON.stringify({
 })
 const inside = (inner, outer) => !!inner && !!outer && inner.left >= outer.left - 0.5 && inner.right <= outer.right + 0.5 && inner.top >= outer.top - 0.5 && inner.bottom <= outer.bottom + 0.5
 
-const { chromium } = createRequire(import.meta.url)('playwright')
 const browser = await chromium.launch()
 const manifest = JSON.parse(await readFile(join(dist, 'manifest.json'), 'utf8'))
 const results = []
@@ -1096,7 +1054,6 @@ try {
       )
     })
   }
-
 
   // The charts (section 10, Plots, M4e): nothing past the chart, a round circle, a label inside.
   for (const theme of ['light', 'dark']) {

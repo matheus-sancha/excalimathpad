@@ -1,8 +1,9 @@
-import { act, fireEvent, render, waitFor } from '@testing-library/react'
+import { act, fireEvent, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { createMathAnchorElements, isMathAnchor, toMathAnchor, writeAnchorSources } from '../canvas/mathAnchor.ts'
-import { SheetCanvas, type SheetCanvasHandle } from '../canvas/SheetCanvas.tsx'
-import { sceneLoaded, undoControls } from '../test/excalidraw.ts'
+import { SheetCanvas } from '../canvas/SheetCanvas.tsx'
+import { undoControls } from '../test/excalidraw.ts'
+import { mountCanvas } from '../test/mount.tsx'
 import { applyChanges } from './check.ts'
 import type { ProposedChange } from './proposal.ts'
 
@@ -24,15 +25,12 @@ const change = (anchorId: string, line: number, sent: string, ...lines: string[]
 })
 
 async function mount() {
-  let handle: SheetCanvasHandle | undefined
   const elements = createMathAnchorElements([
     { id: 'm1', x: 100, y: 100, width: 300, height: 80, source: PIPE, formats: '@yellow\n\n@bold' },
     { id: 'm2', x: 100, y: 300, width: 300, height: 40, source: CHECK },
   ])
-  const view = render(<SheetCanvas initialElements={elements} onReady={(h) => (handle = h)} />)
-  await waitFor(() => expect(handle).toBeDefined())
-  const { api, focusCanvas } = handle!
-  await sceneLoaded(api)
+  const { handle, view } = await mountCanvas((onReady) => <SheetCanvas initialElements={elements} onReady={onReady} />)
+  const { api, focusCanvas } = handle
   const container = view.container.querySelector<HTMLElement>('.excalidraw')!
   const of = (id: string) => api.getSceneElements().filter(isMathAnchor).map(toMathAnchor).find((anchor) => anchor.id === id)!
   return {

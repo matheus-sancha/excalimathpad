@@ -1,11 +1,7 @@
-import { useState } from 'react'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, onTestFinished } from 'vitest'
-import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
-import { SheetCanvas, type SheetCanvasHandle } from '../canvas/SheetCanvas.tsx'
 import { createMathAnchorElements } from '../canvas/mathAnchor.ts'
-import { AppShell } from '../shell/AppShell.tsx'
-import { sceneLoaded } from '../test/excalidraw.ts'
+import { mountOverlay } from '../test/mount.tsx'
 import {
   clickOnCanvas,
   dragOnCanvas,
@@ -17,7 +13,6 @@ import {
   doubleClickLine,
 } from '../test/gestures.ts'
 import { TIP_DELAY_MS } from './HoverTip.tsx'
-import { MathOverlay } from './MathOverlay.tsx'
 
 /**
  * A problem's message on hover, against the real Excalidraw 0.18.1
@@ -46,49 +41,13 @@ const anchors = createMathAnchorElements([
 const WARNING = 'K shadows the unit K'
 const ERROR = 'Units do not match'
 
-function Harness({
-  elements,
-  onReady,
-}: {
-  elements: readonly ExcalidrawElement[]
-  onReady: (handle: SheetCanvasHandle) => void
-}) {
-  const [canvas, setCanvas] = useState<SheetCanvasHandle | null>(null)
-  return (
-    <AppShell
-      canvas={
-        <SheetCanvas
-          initialElements={elements}
-          onReady={(handle) => {
-            setCanvas(handle)
-            onReady(handle)
-          }}
-        />
-      }
-      overlay={
-        canvas && (
-          <MathOverlay
-            api={canvas.api}
-            canvasRoot={canvas.root}
-            forwardWheel={canvas.forwardWheel}
-            focusCanvas={canvas.focusCanvas}
-          />
-        )
-      }
-    />
-  )
-}
-
 async function mount() {
-  let handle: SheetCanvasHandle | undefined
-  render(<Harness elements={anchors} onReady={(h) => (handle = h)} />)
-  await waitFor(() => expect(handle).toBeDefined())
-  const { api } = handle!
-  await sceneLoaded(api)
+  const { handle } = await mountOverlay({ elements: anchors })
+  const { api } = handle
   await screen.findAllByRole('list', { name: 'Lines' })
   return {
     api,
-    root: handle!.root,
+    root: handle.root,
     selected: () => Object.keys(api.getAppState().selectedElementIds),
     positionOf: (id = 'm1') => {
       const element = api.getSceneElements().find((e) => e.id === id)!

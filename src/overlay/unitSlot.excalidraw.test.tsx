@@ -1,11 +1,8 @@
-import { useState } from 'react'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, onTestFinished } from 'vitest'
-import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
-import { SheetCanvas, type SheetCanvasHandle } from '../canvas/SheetCanvas.tsx'
 import { createMathAnchorElements } from '../canvas/mathAnchor.ts'
-import { AppShell } from '../shell/AppShell.tsx'
-import { sceneLoaded, undoControls } from '../test/excalidraw.ts'
+import { undoControls } from '../test/excalidraw.ts'
+import { mountOverlay } from '../test/mount.tsx'
 import {
   clickOnCanvas,
   dragOnCanvas,
@@ -13,7 +10,6 @@ import {
   ROW_HEIGHT,
   ROW_TOP,
 } from '../test/gestures.ts'
-import { MathOverlay } from './MathOverlay.tsx'
 import { showLanguage } from '../text/words.ts'
 
 /**
@@ -28,48 +24,9 @@ const anchors = createMathAnchorElements([
   { id: 'm2', x: 100, y: 200, width: 400, height: 48, source: 'U = 2 A * 3 ohm' },
 ])
 
-function Harness({
-  elements,
-  overlay,
-  onReady,
-}: {
-  elements: readonly ExcalidrawElement[]
-  overlay: boolean
-  onReady: (handle: SheetCanvasHandle) => void
-}) {
-  const [canvas, setCanvas] = useState<SheetCanvasHandle | null>(null)
-  return (
-    <AppShell
-      canvas={
-        <SheetCanvas
-          initialElements={elements}
-          onReady={(handle) => {
-            setCanvas(handle)
-            onReady(handle)
-          }}
-        />
-      }
-      overlay={
-        overlay &&
-        canvas && (
-          <MathOverlay
-            api={canvas.api}
-            canvasRoot={canvas.root}
-            forwardWheel={canvas.forwardWheel}
-            focusCanvas={canvas.focusCanvas}
-          />
-        )
-      }
-    />
-  )
-}
-
 async function mount({ elements = anchors, overlay = true } = {}) {
-  let handle: SheetCanvasHandle | undefined
-  render(<Harness elements={elements} overlay={overlay} onReady={(h) => (handle = h)} />)
-  await waitFor(() => expect(handle).toBeDefined())
-  const { api } = handle!
-  await sceneLoaded(api)
+  const { handle } = await mountOverlay({ elements, overlay })
+  const { api } = handle
   if (overlay) await screen.findAllByRole('list', { name: 'Lines' })
   const container = document.querySelector<HTMLElement>('.excalidraw')!
   return {

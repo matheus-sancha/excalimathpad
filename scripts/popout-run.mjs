@@ -20,28 +20,13 @@
 // Run: `node scripts/popout-run.mjs` (`npm run test:popout`), after
 // `npm run build:plugin`.
 
-import { build } from 'esbuild'
-import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
-import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
+import { chromium, dist, REQUIRE_SHIM, serve } from './plugin-page.mjs'
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const dist = join(root, 'dist-plugin')
 const MAIN = 'Calcs/main.excalimathpad'
 const POPOUT = 'Calcs/popout.excalimathpad'
 const MOVED = 'Calcs/moved.excalimathpad'
-
-const fake = await build({
-  absWorkingDir: root,
-  entryPoints: ['plugin/test/obsidian.ts'],
-  bundle: true,
-  format: 'iife',
-  globalName: 'FakeObsidian',
-  write: false,
-  target: ['es2022'],
-})
 
 const frame = `<style>html,body{margin:0;height:100%}.workspace,.workspace-leaf,.workspace-leaf-content{height:100%}
 .view-content{height:100%}</style>`
@@ -52,11 +37,7 @@ const page = `<!doctype html>
 </head><body>
 <script src="/fake-obsidian.js"></script>
 <script>
-  var module = { exports: {} }, exports = module.exports
-  window.require = (name) => {
-    if (name === 'obsidian') return FakeObsidian
-    throw new Error('main.js required ' + name)
-  }
+  ${REQUIRE_SHIM}
 </script>
 <script src="/main.js"></script>
 <script>
@@ -120,25 +101,7 @@ const sheet = JSON.stringify({
   excalimathpad: { format: 1 },
 })
 
-const types = { '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' }
-const server = createServer(async (request, response) => {
-  const path = new URL(request.url, 'http://127.0.0.1').pathname
-  try {
-    let body
-    if (path === '/') body = page
-    else if (path === '/popout.html') body = popoutPage
-    else if (path === '/fake-obsidian.js') body = fake.outputFiles[0].text
-    else if (['/main.js', '/styles.css', '/manifest.json'].includes(path)) body = await readFile(join(dist, path))
-    else throw new Error('not found')
-    response.writeHead(200, { 'content-type': types[path.slice(path.lastIndexOf('.'))] ?? 'text/html' })
-    response.end(body)
-  } catch {
-    response.writeHead(404)
-    response.end()
-  }
-})
-await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
-const origin = `http://127.0.0.1:${server.address().port}`
+const { server, origin } = await serve({ pages: { '/': page, '/popout.html': popoutPage } })
 
 /**
  * Excalidraw's own two messages as Print… puts its fonts inside the drawings'
@@ -150,7 +113,6 @@ const excalidrawsFontFallback = (text) =>
   (text.startsWith('Failed to use workers for subsetting') && text.includes('WorkerUrlNotDefinedError')) ||
   (text.startsWith('Failed to fetch font family') && text.includes('is not in the plugin'))
 
-const { chromium } = createRequire(import.meta.url)('playwright')
 const browser = await chromium.launch()
 const results = []
 const errors = []

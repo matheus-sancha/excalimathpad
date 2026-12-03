@@ -1,6 +1,7 @@
 import { useState, type MouseEvent, type ReactNode } from 'react'
 import { filterSymbols, SYMBOL_GROUPS, symbolHover, SYMBOLS, type SymbolEntry, type SymbolInsert } from '../math/symbols.ts'
 import { useWords, type Words } from '../text/words.ts'
+import { FilterBox } from './FilterBox.tsx'
 
 /**
  * The Symbols tab (docs/spec-v1.md section 4, Symbols tab, M4d): a filter
@@ -24,17 +25,7 @@ export function SymbolsTab({ canInsert, onInsert }: InsertProps) {
   const shown = filterSymbols(filter, SYMBOLS, w)
   return (
     <div className="sheet-panel sheet-symbols">
-      <input
-        className="sheet-panel__filter"
-        // Not `type="search"`: Excalidraw counts only text, number and password
-        // inputs as fields, and runs its shortcuts on keys from any other.
-        type="text"
-        role="searchbox"
-        placeholder={w.panel.symbols.filter}
-        aria-label={w.panel.symbols.filter}
-        value={filter}
-        onChange={(event) => setFilter(event.target.value)}
-      />
+      <FilterBox label={w.panel.symbols.filter} value={filter} onChange={setFilter} />
       {!canInsert && <p className="sheet-panel__hint">{w.panel.openALine}</p>}
       {shown.length === 0 ? (
         <p className="sheet-panel__empty">{w.panel.symbols.noMatch}</p>

@@ -240,13 +240,20 @@
   gap: 0.3125rem;
 }
 
-.excalidraw .sheet-sidebar .sheet-tab svg {
+/* A tab's icon, in the sidebar and in the bottom sheet (section 8, On a phone). */
+.excalidraw .sheet-sidebar .sheet-tab svg,
+.excalidraw .sheet-bottom .sheet-tab svg {
   flex: none;
   width: 1.125rem;
   height: 1.125rem;
 }
 
-.excalidraw .sheet-sidebar:not(.sheet-bottom) .sheet-tab .sheet-tab__label {
+/* A tab's name, visually hidden: always in the sidebar; in the bottom sheet on
+   every tab but the active one, and on that one too when its name doesn't fit
+   (0.6.0, `nameFits` in BottomSheet.tsx). */
+.excalidraw .sheet-sidebar:not(.sheet-bottom) .sheet-tab .sheet-tab__label,
+.excalidraw .sheet-bottom__tabs.is-icons .sheet-tab .sheet-tab__label,
+.excalidraw .sheet-bottom .sheet-tab:not([data-state='active']) .sheet-tab__label {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -431,25 +438,9 @@
   color: var(--color-on-primary-container);
 }
 
-.excalidraw .sheet-bottom .sheet-tab svg {
-  flex: none;
-  width: 1.125rem;
-  height: 1.125rem;
-}
-
-/* The active tab shows its name only if it fits (0.6.0, `nameFits` in BottomSheet.tsx); otherwise its icon alone. */
+/* The active tab shows its name only if it fits; otherwise its icon alone. */
 .excalidraw .sheet-bottom__tabs.is-icons .sheet-tab[data-state='active'] {
   flex: 1 1 0;
-}
-
-.excalidraw .sheet-bottom__tabs.is-icons .sheet-tab .sheet-tab__label,
-.excalidraw .sheet-bottom .sheet-tab:not([data-state='active']) .sheet-tab__label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 .excalidraw .sheet-bottom__close {

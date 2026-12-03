@@ -1,7 +1,7 @@
-import { act, fireEvent, render, waitFor } from '@testing-library/react'
+import { act, fireEvent, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { CaptureUpdateAction, newElementWith } from '@excalidraw/excalidraw'
-import { SheetCanvas, type SheetCanvasHandle } from './SheetCanvas.tsx'
+import { SheetCanvas } from './SheetCanvas.tsx'
 import {
   createMathAnchorElements,
   NO_TITLE_FORMAT,
@@ -11,7 +11,8 @@ import {
   writeAnchorTitle,
   writeAnchorTitleFormat,
 } from './mathAnchor.ts'
-import { sceneLoaded, undoControls } from '../test/excalidraw.ts'
+import { undoControls } from '../test/excalidraw.ts'
+import { mountCanvas } from '../test/mount.tsx'
 import { clickOnCanvas } from '../test/gestures.ts'
 import { deselectAll } from './selection.ts'
 
@@ -22,17 +23,14 @@ import { deselectAll } from './selection.ts'
 const SOURCE = 'R = 10 kohm\nI = 2 mA'
 
 async function mount(moreAnchors: Parameters<typeof createMathAnchorElements>[0] = []) {
-  let handle: SheetCanvasHandle | undefined
   const initialElements = createMathAnchorElements([
     { id: 'm1', x: 100, y: 100, width: 300, height: 80, source: SOURCE },
     ...moreAnchors,
   ])
-  const view = render(
-    <SheetCanvas initialElements={initialElements} onReady={(h) => (handle = h)} />,
-  )
-  await waitFor(() => expect(handle).toBeDefined())
-  const { api, focusCanvas } = handle!
-  await sceneLoaded(api)
+  const { handle, view } = await mountCanvas((onReady) => (
+    <SheetCanvas initialElements={initialElements} onReady={onReady} />
+  ))
+  const { api, focusCanvas } = handle
   const container = view.container.querySelector<HTMLElement>('.excalidraw')!
   return {
     api,
@@ -694,17 +692,14 @@ describe('a copied anchor keeps its source', () => {
 // docs/spec-v1.md section 14: `#ffffff01` counts as not transparent for hit-testing.
 describe('the anchor fill takes clicks inside', () => {
   async function mountWith(backgroundColor: string) {
-    let handle: SheetCanvasHandle | undefined
     const [anchor] = createMathAnchorElements([{ id: 'm1', x: 100, y: 100, width: 300, height: 80 }])
-    render(
+    const { handle } = await mountCanvas((onReady) => (
       <SheetCanvas
         initialElements={[{ ...anchor, backgroundColor }]}
-        onReady={(h) => (handle = h)}
-      />,
-    )
-    await waitFor(() => expect(handle).toBeDefined())
-    await sceneLoaded(handle!.api)
-    return () => Object.keys(handle!.api.getAppState().selectedElementIds)
+        onReady={onReady}
+      />
+    ))
+    return () => Object.keys(handle.api.getAppState().selectedElementIds)
   }
 
   it('creates anchors with the solid #ffffff01 fill', () => {

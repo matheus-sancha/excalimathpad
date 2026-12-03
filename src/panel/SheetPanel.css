@@ -630,17 +630,9 @@ li + li > .sheet-panel__constant {
 
 .sheet-rules__chip.is-bold { font-weight: bold; }
 .sheet-rules__chip.is-underline { text-decoration: underline; }
-.sheet-rules__chip.is-yellow { background: #fff3bf; }
-.sheet-rules__chip.is-green { background: #d3f9d8; }
-.sheet-rules__chip.is-blue { background: #d0ebff; }
-.sheet-rules__chip.is-red { background: #ffe3e3; }
-.sheet-rules__chip.is-gray { background: #e9ecef; }
-.sheet-rules__chip.is-text-black { color: #1e1e1e; }
-.sheet-rules__chip.is-text-blue { color: #1971c2; }
-.sheet-rules__chip.is-text-red { color: #e03131; }
-.sheet-rules__chip.is-text-green { color: #2f9e44; }
-.sheet-rules__chip.is-text-orange { color: #e8590c; }
-.sheet-rules__chip.is-text-gray { color: #868e96; }
+/* The palette's colours are set in MathOverlay.css. */
+.sheet-rules__chip:is(.is-yellow, .is-green, .is-blue, .is-red, .is-gray) { background: var(--math-highlight); }
+.sheet-rules__chip[class*='is-text-'] { color: var(--math-line); }
 
 .sheet-rules__chip[aria-pressed='true'] {
   border-color: #1971c2;

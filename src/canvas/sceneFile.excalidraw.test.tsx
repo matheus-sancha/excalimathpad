@@ -1,4 +1,4 @@
-import { act, render, waitFor } from '@testing-library/react'
+import { act, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import {
   CaptureUpdateAction,
@@ -7,26 +7,24 @@ import {
 } from '@excalidraw/excalidraw'
 import type { BinaryFileData, DataURL } from '@excalidraw/excalidraw/types'
 import type { FileId } from '@excalidraw/excalidraw/element/types'
-import { SheetCanvas, type SheetCanvasHandle } from './SheetCanvas.tsx'
+import { SheetCanvas } from './SheetCanvas.tsx'
 import { createMathAnchorElements, writeAnchorSource } from './mathAnchor.ts'
 import { loadScene, SAVED_APP_STATE, saveKey, serializeScene } from './sceneFile.ts'
-import { sceneLoaded, undoControls } from '../test/excalidraw.ts'
+import { undoControls } from '../test/excalidraw.ts'
+import { mountCanvas } from '../test/mount.tsx'
 
 /**
  * The scene half of the sheet file against the real Excalidraw (ADR 0004): what
  * a save keeps, what an open does to undo, and what makes the sheet dirty.
  */
 async function mount() {
-  let handle: SheetCanvasHandle | undefined
   const initialElements = createMathAnchorElements([
     { id: 'm1', x: 100, y: 100, width: 300, height: 80, source: 'a = 1\nb = a * 2' },
   ])
-  const view = render(
-    <SheetCanvas initialElements={initialElements} onReady={(h) => (handle = h)} />,
-  )
-  await waitFor(() => expect(handle).toBeDefined())
-  const { api } = handle!
-  await sceneLoaded(api)
+  const { handle, view } = await mountCanvas((onReady) => (
+    <SheetCanvas initialElements={initialElements} onReady={onReady} />
+  ))
+  const { api } = handle
   return { api, ...undoControls(view.container) }
 }
 

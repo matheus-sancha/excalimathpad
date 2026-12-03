@@ -82,17 +82,6 @@
 .math-element__title.is-size-S { font-size: 13px; line-height: 20px; }
 .math-element__title.is-size-L { font-size: 20px; line-height: 30px; }
 .math-element__title.is-size-XL { font-size: 26px; line-height: 38px; }
-.math-element__title.is-text-black { color: #1e1e1e; }
-.math-element__title.is-text-blue { color: #1971c2; }
-.math-element__title.is-text-red { color: #e03131; }
-.math-element__title.is-text-green { color: #2f9e44; }
-.math-element__title.is-text-orange { color: #e8590c; }
-.math-element__title.is-text-gray { color: #868e96; }
-.math-element__title.is-yellow { background: #fff3bf; }
-.math-element__title.is-green { background: #d3f9d8; }
-.math-element__title.is-blue { background: #d0ebff; }
-.math-element__title.is-red { background: #ffe3e3; }
-.math-element__title.is-gray { background: #e9ecef; }
 .math-element__title[class*='is-'] { print-color-adjust: exact; }
 
 
@@ -329,26 +318,38 @@
   pointer-events: auto;
 }
 
-/* A line's format (section 4, Typeset grid): it applies to the whole row. The
-   band is a soft tint behind the row, so black text and blue results stay
-   readable, in the dark theme's filter too. It prints (M5). */
-.math-element__row.is-yellow { background: #fff3bf; }
-.math-element__row.is-green { background: #d3f9d8; }
-.math-element__row.is-blue { background: #d0ebff; }
-.math-element__row.is-red { background: #ffe3e3; }
-.math-element__row.is-gray { background: #e9ecef; }
+/* The palette (section 4, Colours and rules), once: a highlight class sets
+   --math-highlight and a text colour class --math-line, on the title, a row, a
+   table row and a rule's chip (SheetPanel.css). Each reads them where its own
+   class is, so a row's highlight never reaches a table row inside it. The text
+   colours are also TEXT_COLOR_VALUES (textColors.ts); the Format tab's
+   swatches are stronger tints of their own. */
+:is(.math-element__title, .math-element__row, .math-element__table tr, .sheet-rules__chip).is-yellow { --math-highlight: #fff3bf; }
+:is(.math-element__title, .math-element__row, .math-element__table tr, .sheet-rules__chip).is-green { --math-highlight: #d3f9d8; }
+:is(.math-element__title, .math-element__row, .math-element__table tr, .sheet-rules__chip).is-blue { --math-highlight: #d0ebff; }
+:is(.math-element__title, .math-element__row, .math-element__table tr, .sheet-rules__chip).is-red { --math-highlight: #ffe3e3; }
+:is(.math-element__title, .math-element__row, .math-element__table tr, .sheet-rules__chip).is-gray { --math-highlight: #e9ecef; }
+:is(.math-element__title, .math-element__row, .math-element__table tr, .sheet-rules__chip).is-text-black { --math-line: #1e1e1e; }
+:is(.math-element__title, .math-element__row, .math-element__table tr, .sheet-rules__chip).is-text-blue { --math-line: #1971c2; }
+:is(.math-element__title, .math-element__row, .math-element__table tr, .sheet-rules__chip).is-text-red { --math-line: #e03131; }
+:is(.math-element__title, .math-element__row, .math-element__table tr, .sheet-rules__chip).is-text-green { --math-line: #2f9e44; }
+:is(.math-element__title, .math-element__row, .math-element__table tr, .sheet-rules__chip).is-text-orange { --math-line: #e8590c; }
+:is(.math-element__title, .math-element__row, .math-element__table tr, .sheet-rules__chip).is-text-gray { --math-line: #868e96; }
+
+/* A title's format (section 4, Title format), and a line's (section 4, Typeset
+   grid), which applies to the whole row. The band is a soft tint behind the
+   row, so black text and blue results stay readable, in the dark theme's
+   filter too. It prints (M5). */
+.math-element__title[class*='is-text-'] { color: var(--math-line); }
+:is(.math-element__title, .math-element__row):is(.is-yellow, .is-green, .is-blue, .is-red, .is-gray) {
+  background: var(--math-highlight);
+}
 
 /* A line's text colour (section 4, Colours and rules, M4c): its equation and
    its result, a list's summary, written-out roots and a table's cells. The
    note, an error, the gutter, a solve's range or guess and a range's step keep
    their own colours. A line being edited shows its source uncoloured: the
    field isn't the equation cell. */
-.math-element__row.is-text-black { --math-line: #1e1e1e; }
-.math-element__row.is-text-blue { --math-line: #1971c2; }
-.math-element__row.is-text-red { --math-line: #e03131; }
-.math-element__row.is-text-green { --math-line: #2f9e44; }
-.math-element__row.is-text-orange { --math-line: #e8590c; }
-.math-element__row.is-text-gray { --math-line: #868e96; }
 
 .math-element__row.is-text-color .math-element__equation,
 .math-element__row.is-text-color .math-element__result:not(.is-error),
@@ -592,19 +593,9 @@
 }
 
 /* A table row a rule made true (section 10, M4c): its band, text colour and weight. */
-.math-element__table tr.is-yellow td { background: #fff3bf; }
-.math-element__table tr.is-green td { background: #d3f9d8; }
-.math-element__table tr.is-blue td { background: #d0ebff; }
-.math-element__table tr.is-red td { background: #ffe3e3; }
-.math-element__table tr.is-gray td { background: #e9ecef; }
+.math-element__table tr:is(.is-yellow, .is-green, .is-blue, .is-red, .is-gray) td { background: var(--math-highlight); }
 .math-element__table tr.is-bold td { font-weight: bold; }
 .math-element__table tr.is-underline td:not(.is-failed) { text-decoration: underline; }
-.math-element__table tr.is-text-black { --math-line: #1e1e1e; }
-.math-element__table tr.is-text-blue { --math-line: #1971c2; }
-.math-element__table tr.is-text-red { --math-line: #e03131; }
-.math-element__table tr.is-text-green { --math-line: #2f9e44; }
-.math-element__table tr.is-text-orange { --math-line: #e8590c; }
-.math-element__table tr.is-text-gray { --math-line: #868e96; }
 .math-element__table tr.is-text-color td:not(.is-failed) { color: var(--math-line); }
 .math-element__table tr[class*='is-'] td { print-color-adjust: exact; }
 

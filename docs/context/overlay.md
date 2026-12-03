@@ -55,6 +55,10 @@ text colour) and `is-upright` and `is-size-S|L|XL`; `MathOverlay.css` sets
 the size, a line height 1.6 times it, and the width the comment asks for,
 scaled by its size (`--math-comment-request`). Its gutter shows only for its
 clause's error, so a comment row is laid out as before.
+The colour classes (`is-yellow`, `is-text-red` and the rest) are one palette in
+`MathOverlay.css`: each sets `--math-highlight` or `--math-line` on a title, a row, a table row or
+a rule's chip (`SheetPanel.css` reads the same two), and each of those reads them on its own class,
+so a row's band never reaches a table inside it.
 A **warning at rest** (spec section 4, Problems, M4d): an element's `⚠`
 marks show only while one of its lines or its title is open (`edit` in
 that element; being selected is not), or on its line while a jump flashes

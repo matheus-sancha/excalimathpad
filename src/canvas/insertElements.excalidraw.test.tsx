@@ -1,12 +1,13 @@
-import { act, fireEvent, render, waitFor } from '@testing-library/react'
+import { act, fireEvent } from '@testing-library/react'
 import { convertToExcalidrawElements } from '@excalidraw/excalidraw'
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import { describe, expect, it } from 'vitest'
-import { sceneLoaded, undoControls } from '../test/excalidraw.ts'
+import { undoControls } from '../test/excalidraw.ts'
+import { mountCanvas } from '../test/mount.tsx'
 import { writeAnchorSizes } from './anchorSize.ts'
 import { COLUMN_GAP, hasColumn, insertMathElements, type NewElement } from './insertElements.ts'
 import { createMathAnchorElements, isMathAnchor, toMathAnchor } from './mathAnchor.ts'
-import { SheetCanvas, type SheetCanvasHandle } from './SheetCanvas.tsx'
+import { SheetCanvas } from './SheetCanvas.tsx'
 
 /**
  * A proposal's Insert against the installed Excalidraw (docs/spec-v1.md section 8, Proposals,
@@ -24,11 +25,8 @@ const three: NewElement[] = [
 ]
 
 async function mount(elements: readonly ExcalidrawElement[] = sheet) {
-  let handle: SheetCanvasHandle | undefined
-  render(<SheetCanvas initialElements={elements} onReady={(h) => (handle = h)} />)
-  await waitFor(() => expect(handle).toBeDefined())
-  const { api, root } = handle!
-  await sceneLoaded(api)
+  const { handle } = await mountCanvas((onReady) => <SheetCanvas initialElements={elements} onReady={onReady} />)
+  const { api, root } = handle
   const anchors = () => api.getSceneElements().filter(isMathAnchor).map(toMathAnchor)
   const insert = (elements: readonly NewElement[]) => {
     let ids: string[] = []

@@ -1,4 +1,5 @@
 import type { EngineMessage } from './messages.ts'
+import { scanCode } from './scan.ts'
 
 /**
  * How a sheet line reads before math.js sees it (ADR 0005, docs/spec-v1.md
@@ -281,21 +282,9 @@ function readSegment(segment: string): { words: FormatWord[]; condition: string 
  * L^2`, shown in in² (section 3, step 3; #229).
  */
 export function splitDisplayUnit(code: string): { expression: string; displayUnit: string | null } {
-  let depth = 0
-  let quote: string | null = null
   const found: number[] = []
-  for (let i = 0; i < code.length; i++) {
-    const char = code[i]
-    if (quote) {
-      if (char === '\\') i++
-      else if (char === quote) quote = null
-    } else if (char === '"' || (char === "'" && !endsValue(code, i))) {
-      quote = char
-    } else if ('([{'.includes(char)) {
-      depth++
-    } else if (')]}'.includes(char)) {
-      depth--
-    } else if (
+  scanCode(code, 'code', (_, i, depth) => {
+    if (
       depth === 0 &&
       /^(?:in|to)(?![\w.])/.test(code.slice(i, i + 3)) &&
       /[^\w.]$/.test(code.slice(0, i)) &&
@@ -303,7 +292,7 @@ export function splitDisplayUnit(code: string): { expression: string; displayUni
     ) {
       found.push(i)
     }
-  }
+  })
   // The last one with something on both sides: in `D = 102.3 mm in in`, the
   // target is the unit `in`.
   for (const at of found.reverse()) {
@@ -320,24 +309,12 @@ export function splitDisplayUnit(code: string): { expression: string; displayUni
  * is a matrix row, `[1, 2; 3, 4]`.
  */
 export function hasTopLevelSemicolon(code: string): boolean {
-  let depth = 0
-  let quote: string | null = null
-  for (let i = 0; i < code.length; i++) {
-    const char = code[i]
-    if (quote) {
-      if (char === '\\') i++
-      else if (char === quote) quote = null
-    } else if (char === '"' || (char === "'" && !endsValue(code, i))) {
-      quote = char
-    } else if ('([{'.includes(char)) {
-      depth++
-    } else if (')]}'.includes(char)) {
-      depth--
-    } else if (char === ';' && depth <= 0) {
-      return true
-    }
-  }
-  return false
+  let found = false
+  scanCode(code, 'code', (char, _, depth) => {
+    found = char === ';' && depth <= 0
+    return found
+  })
+  return found
 }
 
 /**
@@ -403,18 +380,8 @@ export function ruleText(words: readonly FormatWord[], condition: string): strin
  * comment: an open string would take in every word of the clause after it.
  */
 function closeString(text: string): string {
-  let quote: string | null = null
-  let escaped = false
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i]
-    if (quote) {
-      if (char === '\\') escaped = ++i >= text.length
-      else if (char === quote) quote = null
-    } else if (char === '"' || (char === "'" && !endsValue(text, i))) {
-      quote = char
-    }
-  }
-  return quote === null ? text : `${text}${escaped ? '\\' : ''}${quote}`
+  const { open, escaped } = scanCode(text, 'code', () => {})
+  return open === null ? text : `${text}${escaped ? '\\' : ''}${open}`
 }
 
 /** A format's words, in the order a rule writes them: text colour, highlight, bold, underline. */
@@ -697,18 +664,9 @@ function clauseStart(code: string): number {
 /** Every index of `target` outside a string, by the same quote rule as the comment. */
 function outsideStrings(text: string, target: string): number[] {
   const found: number[] = []
-  let quote: string | null = null
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i]
-    if (quote) {
-      if (char === '\\') i++
-      else if (char === quote) quote = null
-    } else if (char === target) {
-      found.push(i)
-    } else if (char === '"' || (char === "'" && !endsValue(text, i))) {
-      quote = char
-    }
-  }
+  scanCode(text, 'code', (char, i) => {
+    if (char === target) found.push(i)
+  })
   return found
 }
 
@@ -718,23 +676,5 @@ function outsideStrings(text: string, target: string): number[] {
  * (`A'`), so a `'` opens a string only where a value can't end.
  */
 function commentStart(line: string): number {
-  let quote: string | null = null
-  for (let i = 0; i < line.length; i++) {
-    const char = line[i]
-    if (quote) {
-      if (char === '\\') i++
-      else if (char === quote) quote = null
-    } else if (char === '#') {
-      return i
-    } else if (char === '"' || (char === "'" && !endsValue(line, i))) {
-      quote = char
-    }
-  }
-  return -1
-}
-
-/** True when the text before `index` ends a value: a name, number, `)`, `]` or `'`. */
-function endsValue(line: string, index: number): boolean {
-  const before = line.slice(0, index).trimEnd()
-  return /[\w)\]'.]$/.test(before)
+  return outsideStrings(line, '#')[0] ?? -1
 }

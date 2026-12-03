@@ -12,6 +12,7 @@ import {
 } from './sheetPanel.ts'
 import { InsertButton, type InsertProps } from './SymbolsTab.tsx'
 import { RenameForm, type RenameRequest } from './RenameForm.tsx'
+import { FilterBox } from './FilterBox.tsx'
 import type { RenameElement } from './renameForm.ts'
 import { wordMessage } from '../text/engine.ts'
 import { useWords } from '../text/words.ts'
@@ -66,17 +67,11 @@ export function VariablesTab({
   }, [onCancel])
   return (
     <div className="sheet-panel">
-      <input
-        className="sheet-panel__filter"
-        // Not `type="search"`: Excalidraw counts only text, number and password
-        // inputs as fields, and runs its shortcuts on keys from any other.
-        type="text"
-        role="searchbox"
-        placeholder={w.panel.variables.filter}
-        aria-label={w.panel.variables.filter}
+      <FilterBox
+        label={w.panel.variables.filter}
         value={filter}
-        onChange={(event) => {
-          setFilter(event.target.value)
+        onChange={(value) => {
+          setFilter(value)
           // The rows change under an open form: it closes, and never comes back to take the keyboard.
           setRenaming(null)
         }}
@@ -212,17 +207,7 @@ export function ConstantsTab({ settings, canInsert, onInsert }: { settings: Disp
     .filter((group) => group.rows.length > 0)
   return (
     <div className="sheet-panel">
-      <input
-        className="sheet-panel__filter"
-        // Not `type="search"`: Excalidraw counts only text, number and password
-        // inputs as fields, and runs its shortcuts on keys from any other.
-        type="text"
-        role="searchbox"
-        placeholder={w.panel.constants.filter}
-        aria-label={w.panel.constants.filter}
-        value={filter}
-        onChange={(event) => setFilter(event.target.value)}
-      />
+      <FilterBox label={w.panel.constants.filter} value={filter} onChange={setFilter} />
       {!canInsert && <p className="sheet-panel__hint">{w.panel.openALine}</p>}
       {groups.length === 0 ? (
         <p className="sheet-panel__empty">{w.panel.constants.noMatch}</p>

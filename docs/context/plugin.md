@@ -80,7 +80,9 @@ and `doc` and `win` on every node;
 registrations, writes, creates, binary reads, notices and modals, and acts
 as the world outside the view (`changeOutside`, `rename`, `failNext`,
 `fileMenu`, `quit`, a pick in a modal); Vitest aliases `obsidian` to it, and the
-blocked run bundles the same file for the browser.
+Playwright runs bundle the same file for the browser: `scripts/plugin-page.mjs` builds it, gives
+the page's `require` shim (`REQUIRE_SHIM`) and serves the built plugin and web app (`serve`), and
+each `*-run.mjs` writes its own page.
 `plugin/test/pump-sizing.excalimathpad` is the pump sheet with an image and
 CJK text. Depends on: App, file (`readSheet`, the messages), panel memory.
 

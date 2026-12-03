@@ -1,3 +1,4 @@
+import { scanCode } from './scan.ts'
 /**
  * How a range line reads (docs/spec-v1.md sections 3 and 10; ADR 0005, step 4),
  * after the comment, the format clause and the display unit are off:
@@ -38,22 +39,8 @@ export function readRange(code: string): RangeForm | null {
 /** Where `matches` holds outside brackets and strings. */
 function topLevel(text: string, matches: (text: string, index: number) => boolean): number[] {
   const found: number[] = []
-  let depth = 0
-  let quote: string | null = null
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i]
-    if (quote) {
-      if (char === '\\') i++
-      else if (char === quote) quote = null
-      continue
-    }
-    if (char === '"') quote = char
-    else if ('([{'.includes(char)) depth++
-    else if (')]}'.includes(char)) depth--
-    else if (depth === 0 && matches(text, i)) {
-      found.push(i)
-      i++
-    }
-  }
+  scanCode(text, 'double', (_, i, depth) => {
+    if (depth === 0 && matches(text, i)) found.push(i)
+  })
   return found
 }

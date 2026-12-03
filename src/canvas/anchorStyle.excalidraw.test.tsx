@@ -1,10 +1,11 @@
-import { act, fireEvent, render, waitFor } from '@testing-library/react'
+import { act, fireEvent } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { convertToExcalidrawElements } from '@excalidraw/excalidraw'
-import { SheetCanvas, type SheetCanvasHandle } from './SheetCanvas.tsx'
+import { SheetCanvas } from './SheetCanvas.tsx'
 import { hasAnchorStyle, restoreAnchorStyles } from './anchorStyle.ts'
 import { createMathAnchorElements } from './mathAnchor.ts'
-import { sceneLoaded, undoControls } from '../test/excalidraw.ts'
+import { undoControls } from '../test/excalidraw.ts'
+import { mountCanvas } from '../test/mount.tsx'
 import { clickOnCanvas } from '../test/gestures.ts'
 
 /**
@@ -39,11 +40,8 @@ const onRed = { clientX: 200, clientY: 350 }
 const onPlain = { clientX: 200, clientY: 500 }
 
 async function mount({ restore }: { restore: boolean }) {
-  let handle: SheetCanvasHandle | undefined
-  render(<SheetCanvas initialElements={scene()} onReady={(h) => (handle = h)} />)
-  await waitFor(() => expect(handle).toBeDefined())
-  const { api } = handle!
-  await sceneLoaded(api)
+  const { handle } = await mountCanvas((onReady) => <SheetCanvas initialElements={scene()} onReady={onReady} />)
+  const { api } = handle
   if (restore) api.onChange(() => restoreAnchorStyles(api))
   const container = document.querySelector<HTMLElement>('.excalidraw')!
   const element = (id: string) => api.getSceneElements().find((e) => e.id === id)!

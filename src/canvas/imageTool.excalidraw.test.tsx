@@ -1,9 +1,9 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { SheetCanvas, type ImageToolSlot, type SheetCanvasHandle } from './SheetCanvas.tsx'
+import { SheetCanvas, type ImageToolSlot } from './SheetCanvas.tsx'
 import { IMAGE_TOOL_SELECTOR, MAX_IMAGE_BYTES, type PickedImage } from './imageTool.ts'
 import type { LanguageMemory } from './language.ts'
-import { sceneLoaded } from '../test/excalidraw.ts'
+import { mountCanvas } from '../test/mount.tsx'
 
 /**
  * Contracts with Excalidraw's image tool (ADR 0001; docs/spec-v1.md section
@@ -20,11 +20,8 @@ const PNG: PickedImage = { mimeType: 'image/png', bytes: new Uint8Array([137, 80
 afterEach(() => vi.restoreAllMocks())
 
 async function mount(imageTool?: ImageToolSlot, language?: LanguageMemory) {
-  let handle: SheetCanvasHandle | undefined
-  const view = render(<SheetCanvas onReady={(h) => (handle = h)} imageTool={imageTool} language={language} />)
-  await waitFor(() => expect(handle).toBeDefined())
-  await sceneLoaded(handle!.api)
-  return { api: handle!.api, root: handle!.root, container: view.container }
+  const { handle, view } = await mountCanvas((onReady) => <SheetCanvas onReady={onReady} imageTool={imageTool} language={language} />)
+  return { api: handle.api, root: handle.root, container: view.container }
 }
 
 /** A slot whose picker resolves with `image`, heard on the page's body. */

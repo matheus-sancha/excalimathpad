@@ -55,6 +55,11 @@ export function SettingsTab<T extends SettingsValue>({
   const custom = customOpen || isCustom(settings.units)
   const setUnits = (units: UnitSettings) => onChange({ ...settings, units })
   const base = { ...settings.units, custom: {} }
+  const systemOptions = SYSTEMS.map((system) => (
+    <option key={system} value={system}>
+      {words.systems[system]}
+    </option>
+  ))
 
   return (
     <fieldset className="sheet-panel sheet-settings" disabled={readOnly}>
@@ -72,11 +77,7 @@ export function SettingsTab<T extends SettingsValue>({
             }
           }}
         >
-          {SYSTEMS.map((system) => (
-            <option key={system} value={system}>
-              {words.systems[system]}
-            </option>
-          ))}
+          {systemOptions}
           <option value="custom">{words.custom}</option>
         </select>
       </label>
@@ -91,11 +92,7 @@ export function SettingsTab<T extends SettingsValue>({
                 setUnits({ ...settings.units, system: event.target.value as UnitSystemName })
               }
             >
-              {SYSTEMS.map((system) => (
-                <option key={system} value={system}>
-                  {words.systems[system]}
-                </option>
-              ))}
+              {systemOptions}
             </select>
           </label>
           <table className="sheet-settings__kinds" aria-label={words.customUnits}>
