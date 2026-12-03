@@ -3,11 +3,10 @@ import {
   isConstantNode,
   isFunctionNode,
   isSymbolNode,
-  type EvalFunction,
   type MathJsInstance,
   type MathNode,
 } from 'mathjs'
-import { SheetError } from './functions.ts'
+import { runCompiled, SheetError } from './functions.ts'
 import { isSheetList } from './lists.ts'
 
 /**
@@ -61,15 +60,7 @@ export function indexParts(node: MathNode): { object: MathNode; index: MathNode;
 
 /** The index function, raw-args, for the namespace. */
 export function createIndex(math: MathJsInstance) {
-  const compiled = new WeakMap<MathNode, EvalFunction>()
-  const run = (node: MathNode, scope: unknown): unknown => {
-    let code = compiled.get(node)
-    if (code === undefined) {
-      code = node.compile()
-      compiled.set(node, code)
-    }
-    return code.evaluate(scope as Map<string, unknown>)
-  }
+  const run = runCompiled()
 
   const index = (args: MathNode[], _math: unknown, scope: unknown): unknown => {
     const [object, at, labelNode] = args

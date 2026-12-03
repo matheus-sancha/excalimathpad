@@ -1,5 +1,5 @@
-import type { EvalFunction, MathJsInstance, MathNode } from 'mathjs'
-import { SheetError } from './functions.ts'
+import type { MathJsInstance, MathNode } from 'mathjs'
+import { runCompiled, SheetError } from './functions.ts'
 import { isSheetList } from './lists.ts'
 
 /**
@@ -33,15 +33,7 @@ export function testCondition(value: unknown, math: MathJsInstance): boolean {
 
 /** `if(cond, a, b)`, raw-args, for the namespace. */
 export function createIf(math: MathJsInstance) {
-  const compiled = new WeakMap<MathNode, EvalFunction>()
-  const run = (node: MathNode, scope: unknown): unknown => {
-    let code = compiled.get(node)
-    if (code === undefined) {
-      code = node.compile()
-      compiled.set(node, code)
-    }
-    return code.evaluate(scope as Map<string, unknown>)
-  }
+  const run = runCompiled()
   const choose = (args: MathNode[], _math: unknown, scope: unknown): unknown => {
     if (args.length !== 3) throw new SheetError({ code: 'ifArguments' })
     const [condition, then, otherwise] = args

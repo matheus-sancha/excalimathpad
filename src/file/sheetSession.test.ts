@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { FileAccess, PickedFile, SheetFileHandle } from './fileAccess.ts'
-import type { RecoveryCopy, RecoveryStore } from './recovery.ts'
+import type { PickedFile } from './fileAccess.ts'
+import type { RecoveryCopy } from './recovery.ts'
 import {
   createSheetSession,
   displayName,
@@ -10,6 +10,7 @@ import {
   type SessionDialogs,
 } from './sheetSession.ts'
 import { DEFAULT_SETTINGS, FORMAT, readSheet, writeSheet, type SheetData } from './sheetFormat.ts'
+import { fakeFileAccess, fakeRecovery, handleFor } from '../test/files.ts'
 
 /** A scene that is just a source string with a version, like Excalidraw's. */
 function fakeScene(source = 'seed') {
@@ -55,43 +56,6 @@ function fakeScene(source = 'seed') {
 const sheetFile = (source: string, settings = DEFAULT_SETTINGS) =>
   writeSheet(JSON.stringify({ type: 'excalidraw', elements: [{ source }] }), settings)
 
-const handleFor = (name: string) => ({ kind: 'file', name }) as SheetFileHandle
-
-function fakeFiles() {
-  const disk = new Map<string, string>()
-  const files = {
-    disk,
-    open: vi.fn<FileAccess['open']>(async () => null),
-    save: vi.fn<FileAccess['save']>(async (handle, text) => {
-      disk.set(handle.name, text)
-    }),
-    saveAs: vi.fn<FileAccess['saveAs']>(async (name, text) => {
-      disk.set(name, text)
-      return { name, handle: handleFor(name) }
-    }),
-    read: vi.fn<FileAccess['read']>(async (handle) => ({
-      name: handle.name,
-      text: disk.get(handle.name) ?? '',
-      handle,
-    })),
-  }
-  return files
-}
-
-function fakeRecovery(initial: RecoveryCopy | null = null) {
-  let copy = initial
-  return {
-    current: () => copy,
-    read: vi.fn(async () => copy),
-    write: vi.fn(async (next: RecoveryCopy) => {
-      copy = next
-    }),
-    clear: vi.fn(async () => {
-      copy = null
-    }),
-  } satisfies RecoveryStore & { current: () => RecoveryCopy | null }
-}
-
 function fakeDialogs() {
   return {
     askRestore: vi.fn<SessionDialogs['askRestore']>(async () => 'restore'),
@@ -102,7 +66,7 @@ function fakeDialogs() {
 
 async function setup(options: { recovery?: RecoveryCopy | null } = {}) {
   const scene = fakeScene()
-  const files = fakeFiles()
+  const files = fakeFileAccess()
   const recovery = fakeRecovery(options.recovery ?? null)
   const dialogs = fakeDialogs()
   const line = { commitLine: vi.fn(), leaveLine: vi.fn() }
@@ -150,7 +114,7 @@ describe('starting', () => {
     const scene = fakeScene()
     const session = createSheetSession({
       scene,
-      files: fakeFiles(),
+      files: fakeFileAccess(),
       recovery,
       dialogs,
       line: { commitLine: vi.fn(), leaveLine: vi.fn() },
@@ -173,7 +137,7 @@ describe('starting', () => {
   })
 
   it('ignores Save and Open until the recovery offer is answered', async () => {
-    const files = fakeFiles()
+    const files = fakeFileAccess()
     let answer: (choice: 'restore' | 'discard') => void = () => {}
     const dialogs = fakeDialogs()
     dialogs.askRestore.mockImplementation(() => new Promise((resolve) => (answer = resolve)))
@@ -747,7 +711,7 @@ describe('a sheet saved by 0.2.x (format 1)', () => {
     const scene = fakeScene()
     const session = createSheetSession({
       scene,
-      files: fakeFiles(),
+      files: fakeFileAccess(),
       recovery: fakeRecovery(),
       dialogs: fakeDialogs(),
       line: { commitLine: vi.fn(), leaveLine: vi.fn() },
@@ -846,7 +810,7 @@ describe('a failed view (docs/spec-v1.md section 4, Unexpected failures)', () =>
 
   it('keeps nothing before the sheet has started, or when the scene can’t be read', async () => {
     const scene = fakeScene()
-    const early = createSheetSession({ scene, files: fakeFiles(), recovery: fakeRecovery(), dialogs: fakeDialogs(), line: { commitLine: vi.fn(), leaveLine: vi.fn() } })
+    const early = createSheetSession({ scene, files: fakeFileAccess(), recovery: fakeRecovery(), dialogs: fakeDialogs(), line: { commitLine: vi.fn(), leaveLine: vi.fn() } })
     expect(early.fail()).toBeNull()
 
     const { session, scene: broken, recovery } = await setup()
@@ -861,7 +825,7 @@ describe('a failed view (docs/spec-v1.md section 4, Unexpected failures)', () =>
 
   it('a session given the kept sheet loads it without asking: dirty, with its name and handle', async () => {
     const scene = fakeScene()
-    const files = fakeFiles()
+    const files = fakeFileAccess()
     // The copy the failed view wrote is there, and isn't offered or cleared.
     const recovery = fakeRecovery({ text: sheetFile('kept'), name: 'pump.excalimathpad', handle: handleFor('pump.excalimathpad') })
     const dialogs = fakeDialogs()
@@ -884,7 +848,7 @@ describe('a failed view (docs/spec-v1.md section 4, Unexpected failures)', () =>
   it('a kept sheet that was clean comes back clean', async () => {
     const scene = fakeScene()
     const resume = { text: sheetFile('kept'), dirty: false, name: 'pump.excalimathpad', handle: handleFor('pump.excalimathpad') }
-    const session = createSheetSession({ scene, files: fakeFiles(), recovery: fakeRecovery(), dialogs: fakeDialogs(), line: { commitLine: vi.fn(), leaveLine: vi.fn() }, resume })
+    const session = createSheetSession({ scene, files: fakeFileAccess(), recovery: fakeRecovery(), dialogs: fakeDialogs(), line: { commitLine: vi.fn(), leaveLine: vi.fn() }, resume })
     session.attach()
 
     await session.start()

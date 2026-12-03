@@ -1,4 +1,4 @@
-import type { MathNode } from 'mathjs'
+import type { EvalFunction, MathNode } from 'mathjs'
 import { mathjsMessage, type EngineMessage } from './messages.ts'
 import { usedNames } from './warnings.ts'
 
@@ -17,6 +17,23 @@ import { usedNames } from './warnings.ts'
  * The wrapper is an ordinary function, so late binding, recursion and
  * functions as values (`r = q`) work as math.js's own.
  */
+
+/**
+ * Runs a raw-args function's argument nodes (`if()`, the index), each
+ * compiled once and kept while the node lives: a line's node is the same on
+ * every run of the line.
+ */
+export function runCompiled(): (node: MathNode, scope: unknown) => unknown {
+  const compiled = new WeakMap<MathNode, EvalFunction>()
+  return (node, scope) => {
+    let code = compiled.get(node)
+    if (code === undefined) {
+      code = node.compile()
+      compiled.set(node, code)
+    }
+    return code.evaluate(scope as Map<string, unknown>)
+  }
+}
 
 /**
  * A message already the sheet's own, so outer calls don't reword it: its

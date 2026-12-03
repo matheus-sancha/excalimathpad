@@ -50,21 +50,29 @@ export interface WarningFacts {
  * What the engine already knows a name as, if anything: a unit (the app units
  * included) or a built-in; null for a name it doesn't know. The formula
  * library's names are checked by it too (section 8a, The book check), through
- * the engine's own facts (`knownName` in `evaluate.ts`).
+ * the engine's own facts (`knownName` in `engine.ts`).
  */
 export function what(name: string, facts: Pick<WarningFacts, 'isUnit' | 'isBuiltIn'>): ShadowedKind | null {
   if (facts.isUnit(name)) return 'unit'
   return facts.isBuiltIn(name) ? 'builtIn' : null
 }
 
+/** What a line's and a solve line's warnings ask of a name. */
+function nameChecks(facts: WarningFacts) {
+  return {
+    /** What the name shadows; a name the engine doesn't know reads as a built-in. */
+    kind: (name: string): ShadowedKind => what(name, facts) ?? 'builtIn',
+    clashes: (name: string) => what(name, facts) !== null,
+    // A short constant the sheet also defines is the sheet's name: used before
+    // its line it is an error, not the constant (see `SheetScope`).
+    taken: (name: string) => facts.isShortConstant(name) && (facts.definedAbove(name) || facts.definedBelow(name)),
+  }
+}
+
 export function lineWarnings(node: MathNode, facts: WarningFacts): EngineMessage[] {
   const warnings: EngineMessage[] = []
   const add = addOnce(warnings)
-  const kind = (name: string): ShadowedKind => what(name, facts) ?? 'builtIn'
-  const clashes = (name: string) => what(name, facts) !== null
-  // A short constant the sheet also defines is the sheet's name: used before
-  // its line it is an error, not the constant (see `SheetScope`).
-  const taken = (name: string) => facts.isShortConstant(name) && (facts.definedAbove(name) || facts.definedBelow(name))
+  const { kind, clashes, taken } = nameChecks(facts)
 
   for (const { name, parameter } of definedNames(node)) {
     if (!clashes(name)) continue
@@ -112,9 +120,7 @@ export interface SolveWarningParts {
 export function solveWarnings(parts: SolveWarningParts, facts: WarningFacts): EngineMessage[] {
   const warnings: EngineMessage[] = []
   const add = addOnce(warnings)
-  const kind = (name: string): ShadowedKind => what(name, facts) ?? 'builtIn'
-  const clashes = (name: string) => what(name, facts) !== null
-  const taken = (name: string) => facts.isShortConstant(name) && (facts.definedAbove(name) || facts.definedBelow(name))
+  const { kind, clashes, taken } = nameChecks(facts)
   const { name, params, unknown } = parts
   const defined = [
     { name, parameter: false },

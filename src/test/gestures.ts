@@ -61,7 +61,8 @@ export function linePoint(anchorId: string, n: number, left = 20): ClientPoint {
 export const interactiveCanvas = () =>
   document.querySelector<HTMLCanvasElement>('canvas.interactive')!
 
-const pointer = (point: ClientPoint) => ({
+/** A primary mouse button's pointer event at `point`. */
+export const pointer = (point: ClientPoint) => ({
   ...point,
   button: 0,
   buttons: 1,

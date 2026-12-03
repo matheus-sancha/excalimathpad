@@ -2,10 +2,12 @@ import { vi } from 'vitest'
 import type { FileAccess, SheetFileHandle } from '../file/fileAccess.ts'
 import type { RecoveryCopy, RecoveryStore } from '../file/recovery.ts'
 
+/** The handle a fake file of this name has. */
+export const handleFor = (name: string) => ({ kind: 'file', name }) as SheetFileHandle
+
 /** A disk the test can read: every save lands in `disk`, by file name. */
 export function fakeFileAccess() {
   const disk = new Map<string, string>()
-  const handleFor = (name: string) => ({ kind: 'file', name }) as SheetFileHandle
   return {
     disk,
     handleFor,

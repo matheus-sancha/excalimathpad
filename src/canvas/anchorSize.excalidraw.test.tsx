@@ -5,7 +5,7 @@ import { SheetCanvas, type SheetCanvasHandle } from './SheetCanvas.tsx'
 import { settleResizes, sizeWritesWait, writeAnchorSizes } from './anchorSize.ts'
 import { createMathAnchorElements, writeAnchorSource } from './mathAnchor.ts'
 import { sceneLoaded, undoControls } from '../test/excalidraw.ts'
-import { clickOnCanvas, dragOnCanvas, interactiveCanvas, type ClientPoint } from '../test/gestures.ts'
+import { clickOnCanvas, dragOnCanvas, interactiveCanvas, pointer, type ClientPoint } from '../test/gestures.ts'
 
 /**
  * Contracts against the real, installed Excalidraw (docs/spec-v1.md section 4,
@@ -224,14 +224,6 @@ describe('resize handles on real Excalidraw', () => {
 // against the installed package: set in the middle, clear afterwards.
 describe('sizeWritesWait on real Excalidraw', () => {
   const at = (clientX: number, clientY: number): ClientPoint => ({ clientX, clientY })
-  const pointer = (point: ClientPoint) => ({
-    ...point,
-    button: 0,
-    buttons: 1,
-    pointerId: 1,
-    pointerType: 'mouse',
-    isPrimary: true,
-  })
 
   /** Presses at `from`, moves to `to`, checks, then lets go: a gesture held in the middle. */
   async function holdDrag(from: ClientPoint, to: ClientPoint, whileHeld: () => void) {

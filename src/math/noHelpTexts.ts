@@ -3,7 +3,7 @@
  * M4e, Lighter plugin). `esbuild.plugin.mjs` and an alias in `vite.config.ts`
  * resolve math.js's `expression/embeddedDocs/embeddedDocs.js` to this module.
  * Only `help()` reads those texts, and the engine disables it
- * (`src/math/evaluate.ts`); no part of the app imports math.js's `docs`.
+ * (`src/math/engine.ts`); no part of the app imports math.js's `docs`.
  * Nothing in `src/` imports this file.
  */
 export const embeddedDocs: Record<string, never> = {}
