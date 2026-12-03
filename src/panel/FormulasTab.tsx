@@ -4,6 +4,7 @@ import { texToHtml, useKatexReady } from '../overlay/katex.ts'
 import { entryWords, useWords } from '../text/words.ts'
 import { formulaGroups, formulaRowView, type FormulaRowLine } from './formulasTab.ts'
 import type { PanelMemory } from './panelMemory.ts'
+import { FilterBox } from './FilterBox.tsx'
 
 /** Where the open groups are remembered, per device and never in the file (section 8a): `PanelMemory` is one. */
 export type FormulaGroupMemory = Pick<PanelMemory, 'rememberedFormulaGroups' | 'rememberFormulaGroups'>
@@ -57,17 +58,7 @@ export function FormulasTab({ memory, onPlace, mine, figure, footer, entries = F
 
   return (
     <div className="sheet-panel sheet-formulas">
-      <input
-        className="sheet-panel__filter"
-        // Not `type="search"`: Excalidraw counts only text, number and password
-        // inputs as fields, and runs its shortcuts on keys from any other.
-        type="text"
-        role="searchbox"
-        placeholder={w.panel.formulas.filter}
-        aria-label={w.panel.formulas.filter}
-        value={filter}
-        onChange={(event) => setFilter(event.target.value)}
-      />
+      <FilterBox label={w.panel.formulas.filter} value={filter} onChange={setFilter} />
       {mine}
       {groups.map((group) => {
         const name = w.formulas.groups[group.id]
