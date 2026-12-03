@@ -1,4 +1,5 @@
 import type { EngineMessage } from './messages.ts'
+import { scanCode } from './scan.ts'
 
 /**
  * How a solve line reads (docs/spec-v1.md sections 3 and 9; ADR 0005, step 4),
@@ -88,7 +89,7 @@ export function readSolve(code: string): SolveForm | null {
 /** A search range's two ends: one top-level `..`, both ends there, and no `step`. */
 function splitRange(text: string): { from: string; to: string } | null {
   const at: number[] = []
-  scan(text, (char, i, depth) => {
+  scanCode(text, 'double', (char, i, depth) => {
     if (depth === 0 && char === '.' && text[i + 1] === '.' && text[i - 1] !== '.') at.push(i)
   })
   if (at.length !== 1) return null
@@ -101,7 +102,7 @@ function splitRange(text: string): { from: string; to: string } | null {
 /** Where the clause starts: the last top-level comma followed by `guess` or `for`, or -1. */
 function clauseComma(text: string): number {
   let found = -1
-  scan(text, (char, i, depth) => {
+  scanCode(text, 'double', (char, i, depth) => {
     if (depth === 0 && char === ',' && /^\s*(?:guess|for)\b/.test(text.slice(i + 1))) found = i
   })
   return found
@@ -110,7 +111,7 @@ function clauseComma(text: string): number {
 /** The two sides of the one top-level `=` (not `==`, `<=`, `>=`, `!=`), or null. */
 function splitEquation(text: string): [string, string] | null {
   const at: number[] = []
-  scan(text, (char, i, depth) => {
+  scanCode(text, 'double', (char, i, depth) => {
     if (depth !== 0 || char !== '=') return
     if (text[i + 1] === '=' || '=<>!'.includes(text[i - 1] ?? '')) return
     at.push(i)
@@ -121,23 +122,6 @@ function splitEquation(text: string): [string, string] | null {
   return lhs === '' || rhs === '' ? null : [lhs, rhs]
 }
 
-/** Calls `visit` for each character outside a string, with its bracket depth. */
-function scan(text: string, visit: (char: string, index: number, depth: number) => void) {
-  let depth = 0
-  let quote: string | null = null
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i]
-    if (quote) {
-      if (char === '\\') i++
-      else if (char === quote) quote = null
-      continue
-    }
-    if (char === '"') quote = char
-    else if ('([{'.includes(char)) depth++
-    else if (')]}'.includes(char)) depth--
-    else visit(char, i, depth)
-  }
-}
 
 /**
  * For the missing-guess message: the first name in the equation that isn't

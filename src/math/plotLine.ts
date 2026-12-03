@@ -1,5 +1,6 @@
 import { codeLength, splitDisplayUnit } from './lineForm.ts'
 import { callSpans } from './tableLine.ts'
+import { scanCode } from './scan.ts'
 
 /**
  * How a plot line reads (docs/spec-v1.md sections 3 and 10; ADR 0005, step 4):
@@ -46,22 +47,13 @@ export function readPlot(code: string): PlotForm | null {
 /** The text of each clause, split at top-level commas. */
 export function splitClauses(text: string): string[] {
   const parts: string[] = []
-  let depth = 0
-  let quote: string | null = null
   let start = 0
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i]
-    if (quote) {
-      if (char === '\\') i++
-      else if (char === quote) quote = null
-    } else if (char === '"') quote = char
-    else if ('([{'.includes(char)) depth++
-    else if (')]}'.includes(char)) depth--
-    else if (char === ',' && depth === 0) {
+  scanCode(text, 'double', (char, i, depth) => {
+    if (char === ',' && depth === 0) {
       parts.push(text.slice(start, i))
       start = i + 1
     }
-  }
+  })
   parts.push(text.slice(start))
   return parts.map((part) => part.trim()).filter((part) => part !== '')
 }
@@ -126,18 +118,12 @@ export function readCircle(text: string): { centre: [string, string] | null; rad
 
 /** The index of the bracket that closes the one at 0, outside quotes; -1 if none. */
 function closingBracket(text: string): number {
-  let depth = 0
-  let quote = false
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i]
-    if (quote) {
-      if (char === '\\') i++
-      else if (char === '"') quote = false
-    } else if (char === '"') quote = true
-    else if ('([{'.includes(char)) depth++
-    else if (')]}'.includes(char) && --depth === 0) return i
-  }
-  return -1
+  let close = -1
+  scanCode(text, 'double', (char, i, depth) => {
+    if (depth === 1 && ')]}'.includes(char)) close = i
+    return close !== -1
+  })
+  return close
 }
 
 /** A clause as the source writes it. */

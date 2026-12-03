@@ -1,4 +1,5 @@
 import { splitDisplayUnit, writeDisplayUnit } from './lineForm.ts'
+import { scanCode } from './scan.ts'
 
 /**
  * How a table line reads (docs/spec-v1.md sections 3 and 10; ADR 0005, step 4):
@@ -46,30 +47,26 @@ export function callSpans(text: string, name: string): { spans: [number, number]
   const head = new RegExp(`^\\s*${name}\\s*\\(`).exec(text)
   if (!head) return null
   const spans: [number, number][] = []
-  let depth = 0
-  let quote: string | null = null
   let start = head[0].length
-  for (let i = start; i < text.length; i++) {
-    const char = text[i]
-    if (quote) {
-      if (char === '\\') i++
-      else if (char === quote) quote = null
-      continue
-    }
-    if (char === '"') quote = char
-    else if ('([{'.includes(char)) depth++
-    else if (char === ',' && depth === 0) {
-      spans.push([start, i])
-      start = i + 1
-    } else if (')]}'.includes(char)) {
-      if (depth > 0) {
-        depth--
-        continue
+  let rest: string | null = null
+  scanCode(
+    text,
+    'double',
+    (char, i, depth) => {
+      if (depth > 0) return
+      if (char === ',') {
+        spans.push([start, i])
+        start = i + 1
+      } else if (')]}'.includes(char)) {
+        // The bracket that closes the call.
+        spans.push([start, i])
+        rest = text.slice(i + 1)
+        return true
       }
-      spans.push([start, i])
-      const empty = spans.length === 1 && text.slice(spans[0][0], spans[0][1]).trim() === ''
-      return { spans: empty ? [] : spans, rest: text.slice(i + 1) }
-    }
-  }
-  return null
+    },
+    start,
+  )
+  if (rest === null) return null
+  const empty = spans.length === 1 && text.slice(spans[0][0], spans[0][1]).trim() === ''
+  return { spans: empty ? [] : spans, rest }
 }
