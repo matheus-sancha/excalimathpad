@@ -1,10 +1,10 @@
-import { act, fireEvent, render, waitFor } from '@testing-library/react'
+import { act, fireEvent } from '@testing-library/react'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { afterTapCount, clickOnCanvas, doubleClickOnCanvas, interactiveCanvas, tapOnCanvas } from '../test/gestures.ts'
-import { sceneLoaded } from '../test/excalidraw.ts'
+import { mountCanvas } from '../test/mount.tsx'
 import { listenToCanvas, type CanvasEventHandlers } from './canvasEvents.ts'
 import { createMathAnchorElements } from './mathAnchor.ts'
-import { SheetCanvas, type SheetCanvasHandle } from './SheetCanvas.tsx'
+import { SheetCanvas } from './SheetCanvas.tsx'
 
 /**
  * The event phases `listenToCanvas` relies on, against the installed
@@ -14,14 +14,11 @@ import { SheetCanvas, type SheetCanvasHandle } from './SheetCanvas.tsx'
  * onto `document`, fails here.
  */
 async function mount(take: boolean) {
-  let handle: SheetCanvasHandle | undefined
   const anchors = createMathAnchorElements([
     { id: 'm1', x: 100, y: 100, width: 300, height: 80, source: 'a = 1' },
   ])
-  render(<SheetCanvas initialElements={anchors} onReady={(h) => (handle = h)} />)
-  await waitFor(() => expect(handle).toBeDefined())
-  const { api, root } = handle!
-  await sceneLoaded(api)
+  const { handle } = await mountCanvas((onReady) => <SheetCanvas initialElements={anchors} onReady={onReady} />)
+  const { api, root } = handle
   const handlers: CanvasEventHandlers = {
     doubleClick: vi.fn(() => take),
     pointerDown: vi.fn(),

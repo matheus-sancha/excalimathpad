@@ -1,14 +1,12 @@
-import { useState } from 'react'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { CaptureUpdateAction, newElementWith } from '@excalidraw/excalidraw'
 import type { NormalizedZoomValue } from '@excalidraw/excalidraw/types'
-import { SheetCanvas, type SheetCanvasHandle } from '../canvas/SheetCanvas.tsx'
+import type { SheetCanvasHandle } from '../canvas/SheetCanvas.tsx'
 import { createMathAnchorElements } from '../canvas/mathAnchor.ts'
-import { AppShell } from '../shell/AppShell.tsx'
-import { sceneLoaded, undoControls } from '../test/excalidraw.ts'
+import { undoControls } from '../test/excalidraw.ts'
+import { mountOverlay } from '../test/mount.tsx'
 import { doubleClickLine, doubleClickOnCanvas } from '../test/gestures.ts'
-import { MathOverlay } from './MathOverlay.tsx'
 import { resultsOf as sheetResults } from '../test/sheetView.ts'
 
 /**
@@ -23,33 +21,6 @@ const initialElements = createMathAnchorElements([
   { id: 'm2', x: 100, y: 200, width: 400, height: 48, source: 'U = I * R' },
 ])
 
-function Harness({ onReady }: { onReady: (handle: SheetCanvasHandle) => void }) {
-  const [canvas, setCanvas] = useState<SheetCanvasHandle | null>(null)
-  return (
-    <AppShell
-      canvas={
-        <SheetCanvas
-          initialElements={initialElements}
-          onReady={(handle) => {
-            setCanvas(handle)
-            onReady(handle)
-          }}
-        />
-      }
-      overlay={
-        canvas && (
-          <MathOverlay
-            api={canvas.api}
-            canvasRoot={canvas.root}
-            forwardWheel={canvas.forwardWheel}
-            focusCanvas={canvas.focusCanvas}
-          />
-        )
-      }
-    />
-  )
-}
-
 const elementOf = (id: string) =>
   document.querySelector<HTMLElement>(`[data-anchor-id="${id}"]`)
 const transformOf = (id: string) => elementOf(id)?.style.transform
@@ -58,11 +29,8 @@ const resultsOf = (id: string) => sheetResults(elementOf(id))
 let api: SheetCanvasHandle['api']
 
 async function mount() {
-  let handle: SheetCanvasHandle | undefined
-  render(<Harness onReady={(h) => (handle = h)} />)
+  api = (await mountOverlay({ elements: initialElements })).handle.api
   await screen.findAllByRole('list', { name: 'Lines' })
-  api = handle!.api
-  await sceneLoaded(api)
   return {
     api,
     ...undoControls(document),

@@ -1,8 +1,8 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { SheetCanvas, type SheetCanvasHandle } from '../canvas/SheetCanvas.tsx'
+import { SheetCanvas } from '../canvas/SheetCanvas.tsx'
 import { isPlacing } from '../canvas/placing.ts'
-import { sceneLoaded } from '../test/excalidraw.ts'
+import { mountCanvas } from '../test/mount.tsx'
 
 /**
  * ☰ → Math guide (docs/spec-v1.md section 8, Math guide, M4d), against the
@@ -11,11 +11,8 @@ import { sceneLoaded } from '../test/excalidraw.ts'
  * Esc, ✕ or a click outside. A key in it is never the sheet's.
  */
 async function mount() {
-  let handle: SheetCanvasHandle | undefined
-  render(<SheetCanvas onReady={(h) => (handle = h)} />)
-  await waitFor(() => expect(handle).toBeDefined())
-  await sceneLoaded(handle!.api)
-  return handle!
+  const { handle } = await mountCanvas((onReady) => <SheetCanvas onReady={onReady} />)
+  return handle
 }
 
 function menuItems(): string[] {

@@ -1,13 +1,10 @@
-import { useState } from 'react'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { SheetCanvas, type SheetCanvasHandle } from '../canvas/SheetCanvas.tsx'
 import { createMathAnchorElements, isMathAnchor } from '../canvas/mathAnchor.ts'
 import { cancelPlacing, startPlacing, type PlacingPayload } from '../canvas/placing.ts'
-import { AppShell } from '../shell/AppShell.tsx'
-import { sceneLoaded, undoControls } from '../test/excalidraw.ts'
+import { undoControls } from '../test/excalidraw.ts'
+import { mountOverlay } from '../test/mount.tsx'
 import { clickOnCanvas, interactiveCanvas, type ClientPoint } from '../test/gestures.ts'
-import { MathOverlay } from './MathOverlay.tsx'
 
 /**
  * Placing carries what it places (docs/spec-v1.md section 8, Add math, and
@@ -22,39 +19,9 @@ const existing = createMathAnchorElements([
 ])
 const scroll = { scrollX: -100, scrollY: -50 }
 
-function Harness({ onReady }: { onReady: (handle: SheetCanvasHandle) => void }) {
-  const [canvas, setCanvas] = useState<SheetCanvasHandle | null>(null)
-  return (
-    <AppShell
-      canvas={
-        <SheetCanvas
-          initialElements={existing}
-          onReady={(handle) => {
-            setCanvas(handle)
-            onReady(handle)
-          }}
-        />
-      }
-      overlay={
-        canvas && (
-          <MathOverlay
-            api={canvas.api}
-            canvasRoot={canvas.root}
-            forwardWheel={canvas.forwardWheel}
-            focusCanvas={canvas.focusCanvas}
-          />
-        )
-      }
-    />
-  )
-}
-
 async function mount() {
-  let handle: SheetCanvasHandle | undefined
-  render(<Harness onReady={(h) => (handle = h)} />)
-  await waitFor(() => expect(handle).toBeDefined())
-  const { api } = handle!
-  await sceneLoaded(api)
+  const { handle } = await mountOverlay({ elements: existing })
+  const { api } = handle
   act(() => api.updateScene({ appState: scroll }))
   const container = document.querySelector<HTMLElement>('.excalidraw')!
   return {

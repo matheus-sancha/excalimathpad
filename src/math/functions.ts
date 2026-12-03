@@ -31,7 +31,7 @@ export function runCompiled(): (node: MathNode, scope: unknown) => unknown {
       code = node.compile()
       compiled.set(node, code)
     }
-    return code.evaluate(scope as Map<string, unknown>)
+    return code.evaluate(scope as Map<string, unknown>) as unknown
   }
 }
 

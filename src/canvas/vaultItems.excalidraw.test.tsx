@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { SheetCanvas, type SheetCanvasHandle } from './SheetCanvas.tsx'
+import { SheetCanvas } from './SheetCanvas.tsx'
 import { VAULT_CLASS, VAULT_HIDDEN } from './vaultItems.ts'
 import { confineKeys } from './vaultKeys.ts'
-import { sceneLoaded } from '../test/excalidraw.ts'
+import { mountCanvas } from '../test/mount.tsx'
 
 /**
  * Contract tests on the real Excalidraw 0.18.1 (ADR 0001; docs/spec-v1.md
@@ -30,11 +30,10 @@ const stops: (() => void)[] = []
 afterEach(() => stops.splice(0).forEach((stop) => stop()))
 
 async function mount(vault = true) {
-  let handle: SheetCanvasHandle | undefined
-  const view = render(
+  const { handle, view } = await mountCanvas((onReady) => (
     <SheetCanvas
       vault={vault}
-      onReady={(h) => (handle = h)}
+      onReady={onReady}
       initialElements={[
         {
           id: 'box',
@@ -65,11 +64,9 @@ async function mount(vault = true) {
           index: 'a0',
         } as never,
       ]}
-    />,
-  )
-  await waitFor(() => expect(handle).toBeDefined())
-  await sceneLoaded(handle!.api)
-  return { ...handle!, box: view.container.firstElementChild as HTMLElement }
+    />
+  ))
+  return { ...handle, box: view.container.firstElementChild as HTMLElement }
 }
 
 // Read from disk: the tests' CSS handling hands an import nothing.

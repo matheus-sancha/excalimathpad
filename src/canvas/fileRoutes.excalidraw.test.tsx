@@ -1,4 +1,4 @@
-import { act, render, waitFor } from '@testing-library/react'
+import { act, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { SheetCanvas, type SheetCanvasHandle } from './SheetCanvas.tsx'
 import { createMathAnchorElements } from './mathAnchor.ts'
@@ -8,7 +8,7 @@ import {
   useFileRoutes,
   type FileRouteHandlers,
 } from './fileRoutes.ts'
-import { sceneLoaded } from '../test/excalidraw.ts'
+import { mountCanvas } from '../test/mount.tsx'
 
 /**
  * Contracts with Excalidraw 0.18's file routes and layout (ADR 0001): the
@@ -26,7 +26,6 @@ function Routes({ handlers }: { handlers: FileRouteHandlers }) {
 }
 
 async function mount({ takeOver }: { takeOver: boolean }) {
-  let handle: SheetCanvasHandle | undefined
   const handlers = {
     save: vi.fn(),
     saveAs: vi.fn(),
@@ -34,15 +33,13 @@ async function mount({ takeOver }: { takeOver: boolean }) {
     print: vi.fn(),
     openDropped: vi.fn<FileRouteHandlers['openDropped']>(),
   }
-  render(
+  const { handle } = await mountCanvas((onReady) => (
     <>
-      <SheetCanvas initialElements={initialElements} onReady={(h) => (handle = h)} />
+      <SheetCanvas initialElements={initialElements} onReady={onReady} />
       {takeOver && <Routes handlers={handlers} />}
-    </>,
-  )
-  await waitFor(() => expect(handle).toBeDefined())
-  await sceneLoaded(handle!.api)
-  const root = handle!.root.querySelector<HTMLElement>('.excalidraw')!
+    </>
+  ))
+  const root = handle.root.querySelector<HTMLElement>('.excalidraw')!
   const press = (key: string, shiftKey = false) => {
     const event = new KeyboardEvent('keydown', {
       key,
@@ -73,7 +70,7 @@ async function mount({ takeOver }: { takeOver: boolean }) {
     })
     return event
   }
-  return { api: handle!.api, handle: handle!, handlers, press, drop }
+  return { api: handle.api, handle: handle, handlers, press, drop }
 }
 
 const exportDialogOpen = (api: SheetCanvasHandle['api']) =>

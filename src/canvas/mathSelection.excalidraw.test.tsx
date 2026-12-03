@@ -4,7 +4,7 @@ import { convertToExcalidrawElements, FONT_FAMILY } from '@excalidraw/excalidraw
 import { SheetCanvas, type SheetCanvasHandle } from './SheetCanvas.tsx'
 import { createMathAnchorElements } from './mathAnchor.ts'
 import { en } from '../text/en.ts'
-import { sceneLoaded } from '../test/excalidraw.ts'
+import { mountCanvas } from '../test/mount.tsx'
 import { clickOnCanvas } from '../test/gestures.ts'
 
 /**
@@ -47,11 +47,8 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks())
 
 async function mount() {
-  let handle: SheetCanvasHandle | undefined
-  render(<SheetCanvas initialElements={scene()} onReady={(h) => (handle = h)} />)
-  await waitFor(() => expect(handle).toBeDefined())
-  await sceneLoaded(handle!.api)
-  return handle!
+  const { handle } = await mountCanvas((onReady) => <SheetCanvas initialElements={scene()} onReady={onReady} />)
+  return handle
 }
 
 /** A click with Shift held, which adds to Excalidraw's selection. */
