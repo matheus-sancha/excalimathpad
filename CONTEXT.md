@@ -100,8 +100,9 @@ an issue touches that module ([`CLAUDE.md`](CLAUDE.md) has the reading route).
   its handle, the anchor and the only writes into the scene, gestures, sizes, layers, the
   keys of a vault tab and the pop-out bridge.
   [`docs/context/canvas.md`](docs/context/canvas.md)
-- **math** (`src/math/`) — the engine: `evaluateSheet(blocks)` gives each line its result
-  and its typeset form, and never throws; `limits.ts` refuses a call that would build more
+- **math** (`src/math/`) — the engine: `evaluateSheet(blocks)` (`evaluate.ts`) gives each line
+  its result and typeset form, and never throws; only `engine.ts` creates math.js,
+  `parseLine.ts` reads a line, `sheetLine.ts` types it, `scan.ts` walks its code. `limits.ts` refuses a call that would build more
   than 10,000 values or freeze, before math.js runs it. Reads the app's line forms before math.js
   (ADR 0005). `planRename` (`rename.ts`, 0.5.0) plans a rename from that same reading.
   Entries: `formulas.ts`. Depends on: `mathjs`, `nerdamer` (`bridge.ts`, 9a). [`docs/context/math.md`](docs/context/math.md)
@@ -145,7 +146,7 @@ an issue touches that module ([`CLAUDE.md`](CLAUDE.md) has the reading route).
   Depends on: nothing.
 - **test setup** (`src/test/`) — jsdom stubs for browser APIs Excalidraw
   touches on mount (canvas, fonts, matchMedia, ResizeObserver, which tests can
-  fire), helpers for tests against the real Excalidraw, body sizes for the
+  fire), helpers for tests against the real Excalidraw (`mount.tsx`), body sizes for the
   size tests (`layout.ts`) and readers for the grid (`sheetView.ts`). KaTeX is
   loaded before the tests run. Not app code.
 

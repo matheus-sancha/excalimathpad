@@ -56,7 +56,8 @@ sheet and at 280 px, `scripts/touch-run.mjs` by touch. A row of a
 line the app itself failed on (`ProblemRow.unexpected`, spec section 4,
 Unexpected failures) shows the failure's raw text under its message, and
 `FailureActions` after its button. **The Symbols
-tab** (#146, `SymbolsTab.tsx`): a filter box (`filterSymbols`), then the
+tab** (#146, `SymbolsTab.tsx`): a filter box (`filterSymbols`; the Variables, Constants,
+Symbols and Formulas tabs share `FilterBox.tsx`), then the
 catalogue's groups (named by the table's `symbols.groups`), Greek in its
 three rows, each entry an `InsertButton` showing its label, its hover
 `symbolHover` (the hint in the language shown), a dot on a letter that is

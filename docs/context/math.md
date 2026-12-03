@@ -30,7 +30,22 @@ English is read in four places only, each with its test: `Undefined symbol|funct
 and ` (char N)` (a rename's comparison; the Português table words it). A `SheetLine` is the line's
 `LineResult` (value | error | empty) and its `TypesetLine`, from the same
 parse: blank, comment, math (name, expression and note, as TeX) or unparsed
-(raw source). `lineForm.ts` (pure) reads a line's comment and its format clause
+(raw source).
+
+**Its files** (#204). `evaluate.ts` is the interface: it runs a sheet (`evaluateSheet`, the
+rules, `iterate`, `typesetLine`) and re-exports the three files it is built on, so the app
+imports `evaluate.ts` only. `engine.ts` is the only file that creates the math.js instance: the
+setup order and the closed routes below, the captured `parse`, the display and solver
+instances, the engine's facts (`knownName`, `engineFunctionNames`) and `setMessageSettings`.
+`parseLine.ts` reads a line's text into a `ParsedLine` (`readSheetLine`, `splitLines`,
+`parseCondition`, the reserved names, what a line defines). `sheetLine.ts` holds the result
+types (`SheetLine`, `LineResult`, `TableView`, `PlotView` and the rest) and `UNEXPECTED_LINE`.
+`scan.ts` (pure) is the one walk over a line's code that the line forms share: `scanCode`
+visits each character outside a string with its bracket depth, by one of two quote rules,
+`double` (the range, solve, table and plot readers) or `code` (`lineForm.ts`: a `'` after a
+value is a transpose).
+
+`lineForm.ts` (pure) reads a line's comment and its format clause
 (`@bold @text-red @yellow`, from the first `@` outside a string) before math.js
 sees it (ADR 0005), so a note or a format never reaches math.js. A word with
 `if <condition>` is a rule (`FormatRule`: its `words`, condition, exact
@@ -92,7 +107,7 @@ reaches the lines below. All lines
 share one scope, fresh for every call (ADR 0003). Each line is parsed once
 (captured `parse`) to know what it defines, which turns "Undefined symbol"
 into "defined below" / "has an error above". Every known route for an
-expression to change the shared math.js instance is closed, each with a
+expression to change the shared math.js instance (`engine.ts`) is closed, each with a
 test: `createUnit`, `config`, `import`, `help` (its texts are in neither
 build, `noHelpTexts.ts`) and the parser functions are disabled in the namespace (scope-only stubs are bypassed via `parser()`),
 and `typed` is shadowed in each run's scope (it cannot be overridden in
@@ -292,7 +307,7 @@ compares the sheet as it was before the name changed with the renamed one;
 stored)` is the one name a line defines, or null. `markParts(text, spans)` cuts
 a line at its uses for the form's and the card's lists. `applyRename(blocks, lines)` gives the blocks with a plan
 written, line ends kept, and `formats` untouched where no stored clause
-changed. It has no reader of its own: `evaluate.ts` exports the engine's,
+changed. It has no reader of its own: `evaluate.ts` exports the engine's (`parseLine.ts`),
 `readSheetLine(shown, stored)` (a `ParsedLine`, never throws),
 `parseCondition` (a rule's condition, as `runRules` parses it),
 `isAssignableName` and `isReservedName`. Each place the name's characters
@@ -327,7 +342,7 @@ the title, the comment lines and the notes. Its words are the text tables', by i
 function per entry id, from the inputs in SI base units to each result in SI base units, by
 name. **The book check** (section 8a, The book check) is `src/test/formulaCheck.ts`, one
 function per check, each giving an entry's problems (none when it passes): `nameProblems`
-(every name unknown to the engine: `knownName`, which `evaluate.ts` exports from `what` in
+(every name unknown to the engine: `knownName`, which `engine.ts` builds from `what` in
 `warnings.ts` and the engine's facts, then `SHORT_CONSTANTS` and `isReservedName`),
 `runProblems` (the block built and run as one block, with the example values and with `check`,
 no error and no warning), `valueProblems` (the block at 12 digits; each result read back by a
