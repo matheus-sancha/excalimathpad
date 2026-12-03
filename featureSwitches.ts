@@ -11,6 +11,8 @@
 export const FEATURES = {
   /** The formula library (section 8a): the Formulas tab. */
   formulaLibrary: { variable: 'EXCALIMATHPAD_FORMULA_LIBRARY', define: '__FORMULA_LIBRARY__' },
+  /** Formulas with symbols (section 9a): the symbols line and formula results. */
+  symbols: { variable: 'EXCALIMATHPAD_SYMBOLS', define: '__SYMBOLS__' },
 } as const
 
 export type Feature = keyof typeof FEATURES

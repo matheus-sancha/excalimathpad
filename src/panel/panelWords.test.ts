@@ -13,6 +13,7 @@ import { elementLabel, problemRows, variableGroups } from './sheetPanel.ts'
 import { evaluateSheet } from '../math/evaluate.ts'
 import { wordProblems } from '../test/formulaCheck.ts'
 import { entryWords } from '../text/words.ts'
+import { wordMessage } from '../text/engine.ts'
 
 /**
  * The Sheet panel's catalogues in both text tables (docs/spec-v1.md section
@@ -125,6 +126,20 @@ describe('the panel’s words in Português (0.6.0)', () => {
       'Formulas',
       'Filter formulas',
       'Place on sheet',
+    ])
+  })
+
+  it('words a formula too large to combine, in both tables (section 9a, Formula results)', () => {
+    const squarings = `${'('.repeat(30)}x${')^2'.repeat(30)}`
+    const lines = evaluateSheet([{ id: 'a', source: `symbols x\ny = 10^100000 x\nz = ${squarings}` }]).get('a')!
+    const sheet = [{ anchorId: 'a', title: null, lines }]
+    expect(problemRows(sheet, ptBR).map((row) => wordMessage(ptBR.engine, row.message))).toEqual([
+      'esta fórmula é grande demais para combinar',
+      'esta fórmula é grande demais para combinar',
+    ])
+    expect(problemRows(sheet, en).map((row) => wordMessage(en.engine, row.message))).toEqual([
+      'this formula is too large to combine',
+      'this formula is too large to combine',
     ])
   })
 

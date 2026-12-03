@@ -4895,8 +4895,10 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   `main` shows testers nothing half-built. The switch is on in dev and in the tests, and an
   environment variable turns it on in any build. The Playwright runs check the form the build was
   made in: in CI that is the release form, so a switch left on fails the run. The switches are
-  listed in `featureSwitches.ts`: the formula library ([section 8a](#8a-formula-library)) now,
-  and each later feature as its first ticket merges. The Math assistant had one from #420 until
+  listed in `featureSwitches.ts`: the formula library ([section 8a](#8a-formula-library)) and
+  formulas with symbols ([section 9a](#9a-formulas-with-symbols), from #399) now, and each later
+  feature as its first ticket merges. The symbols switch stops a symbols line being read, so a
+  release build reads `symbols F` as before; the bridge is in the bundle either way. The Math assistant had one from #420 until
   #314 shipped it in `0.7.0`, its proposals two, one per part, from #317 until #321, and its
   attachments one, from #326 until #329.
 - **Before Publish,** Matheus ticks the draft's checklist, kept also in `CONTRIBUTING.md`: install
@@ -5472,6 +5474,7 @@ are quoted and the rest were written for this spec.
 | The same in a rule's condition (warning) | `if sigma > 3 MPa: sigma is a formula; give F a value first` | `if sigma > 3 MPa: sigma é uma fórmula; dê um valor a F primeiro` | Symbols release |
 | A symbol called like a function | `M is a symbol, not a function: write M * (...) to multiply` | `M é um símbolo, não uma função: escreva M * (...) para multiplicar` | Symbols release |
 | A formula too large to combine | `this formula is too large to combine` | `esta fórmula é grande demais para combinar` | Symbols release |
+| A symbol or a formula outside the subset, until the three rows above word it (#402) | `this line can't use a symbol with no value` | `esta linha não pode usar um símbolo sem valor` | Interim, from #399 |
 | The rename form, a symbol's later assignments | `Also renames F = 10 kN (Beam, line 5).` | `Também renomeia F = 10 kN (Beam, linha 5).` | Symbols release |
 | A formula whose units don't match | `Units do not match`, math.js's, as on a number | `As unidades não correspondem` | Symbols release |
 | A formula passed to `table()` or `plot()` | `sigma is a formula; give F a value first` | `sigma é uma fórmula; dê um valor a F primeiro` | Symbols release |
@@ -7293,15 +7296,10 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
   on a symbols line.
 - A build before `0.11.0` opening and saving a sheet with a symbols line keeps every line's text. Read from
   the spec and `sheetFormat.ts`, not run in such a build.
-- The bridge on the app's own reading of a line: formats, app units, `in` clauses, value lines,
-  and a formula mixed with a value. The prototype used plain math.js and only assignments of
-  formulas.
 - nerdamer's plain parse on a phone. Every input tried ran in under 50 ms (1.2 s at most, for 40
   fractions over 80 symbols), but in Node on a desktop only. That none ran without bound is not a
   proof that none does.
-- The stubbed `nerdamer/core` inside the real plugin build: measured on its own (401,535 bytes),
-  with no `new Function` left for the audit.
-- A symbols line's grey math in a comment line's slot, on screen and in print.
+- A symbols line's grey math in a comment line's slot, in print (on screen it passed, #399).
 - Suggestions that close after a comma on a symbols line don't misfire inside its trailing
   `# note`.
 - nerdamer's maintenance (one committer on its ten latest commits, 24 open issues), checked again

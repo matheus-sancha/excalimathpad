@@ -32,7 +32,10 @@ export const MAX_BYTES = 5_000_000
  * Raise one only on purpose, in a commit that says what was added.
  */
 export const BUDGET = {
-  'main.js': 4_436_000,
+  // An interim step for formulas with symbols (#399): nerdamer/core, stubbed, took main.js from
+  // 4,281,930 to 4,702,266, so this is the next 5,000 above. The symbols release's own raise,
+  // measured from the whole bundle, replaces it (docs/spec-v1.md section 9a, How it is built: Size).
+  'main.js': 4_705_000,
   'styles.css': 651_000,
 }
 

@@ -1,3 +1,4 @@
+import type { MathNode } from 'mathjs'
 import type { UnitSlot } from './display.ts'
 import type { CommentFormat, LineFormat } from './lineForm.ts'
 import type { EngineMessage } from './messages.ts'
@@ -40,6 +41,20 @@ export type LineResult =
    */
   | { kind: 'roots'; written: true; text: string }
   | { kind: 'roots'; written: false; summary: EngineMessage }
+  /**
+   * A formula result (section 9a, Formula results): the line still holds a symbol with no value,
+   * once the formulas above are substituted in, so it shows as one fraction. `tex` is the
+   * fraction typeset, `text` the same as math.js text; `symbols` are the symbols with no value it
+   * still holds, in reading order, so `first` is the one a message names.
+   */
+  | {
+      kind: 'formula'
+      tex: string
+      text: string
+      node: MathNode
+      symbols: readonly string[]
+      first: string | null
+    }
 
 /**
  * A line as the grid shows it (docs/spec-v1.md section 4), with its cells' TeX.
@@ -61,6 +76,11 @@ export type TypesetLine =
       aside?: string
     }
   | { kind: 'unparsed'; source: string }
+  /**
+   * A symbols line (section 9a, The symbols line): a comment line's geometry, typeset as math,
+   * with no result cell.
+   */
+  | { kind: 'symbols'; tex: string }
 
 /** One line of the sheet: what it computes and how it shows. */
 export interface SheetLine {

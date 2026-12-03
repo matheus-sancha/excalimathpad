@@ -2,9 +2,11 @@ import {
   isAssignmentNode,
   isFunctionAssignmentNode,
   isFunctionNode,
+  isOperatorNode,
   isSymbolNode,
   type MathNode,
 } from 'mathjs'
+import { createBridge } from './bridge.ts'
 import { SHORT_CONSTANTS } from './constants.ts'
 import type { DisplaySettings, DisplayUnit, ShownUnit } from './display.ts'
 import {
@@ -14,7 +16,9 @@ import {
   ENGINE_NAMES,
   forget,
   math,
+  parse,
   parseSheet,
+  resolve,
   ranges,
   setMessageSettings,
   SheetScope,
@@ -29,7 +33,7 @@ import { indexParts, withoutIndexes } from './indexes.ts'
 import { IF_FN } from './conditionals.ts'
 import { AGGREGATES, isSheetList, listSummary, MAX_POINTS, SheetList, type Point } from './lists.ts'
 import { codeText, LimitError, matrixSize, tooManyValues, wordLimit } from './limits.ts'
-import { lineTex, rangeTex, solveTex, textTex, type Names } from './typeset.ts'
+import { lineTex, nameTex, rangeTex, solveTex, textTex, type Names } from './typeset.ts'
 import { bodyNames, lineWarnings, solveWarnings, usedNames } from './warnings.ts'
 import { definedNames, functionDefinitions, readStoredLine, RESERVED, splitLines, type ParsedLine } from './parseLine.ts'
 import {
@@ -75,6 +79,9 @@ const MAX_SHOWN_WHOLE = 20
 
 /** A solved value writes out this many roots at most; more show a summary (section 9, Roots). */
 const MAX_WRITTEN_ROOTS = 5
+
+/** Formula results (section 9a; ADR 0009): math.js substitutes, the bridge writes one fraction. */
+const bridge = createBridge(math, parse)
 
 /**
  * Evaluates the whole sheet: every block's lines, one math.js statement per
@@ -175,6 +182,12 @@ export function evaluateSheet(
   let plot: PlotView | null = null
   // The display unit each list was given on the line that defined it, for table columns.
   const listUnits = new Map<string, { unit: ShownUnit; text: string }>()
+  // Section 9a: the declared symbols with no value at the line being read, each formula a line
+  // above assigned (its fraction, which `resolve` substitutes), and every sheet name in the order
+  // it first appears, which orders a formula's products. All empty on a sheet with no symbols line.
+  const symbols = new Set<string>()
+  const formulas = new Map<string, MathNode>()
+  const order = [...definedAt.keys()]
   position = 0
   for (const { id, lines, sources } of sheet) {
     results.set(
@@ -268,7 +281,8 @@ export function evaluateSheet(
   ): { format: LineFormat; warnings: EngineMessage[]; counts: EngineMessage[]; truth: boolean[]; states: RuleState[] } | null {
     if (line.kind === 'blank' || line.kind === 'syntax-error' || line.rules.length === 0) return null
     const none = () => line.rules.map(() => false)
-    if (result.kind === 'error') {
+    // A rule on a formula line meets a symbol: its warning comes with #402.
+    if (result.kind === 'error' || result.kind === 'formula') {
       return { format: line.format, warnings: [], counts: [], truth: none(), states: none().map(() => ({ kind: 'false' })) }
     }
     const warnings: EngineMessage[] = []
@@ -417,8 +431,9 @@ export function evaluateSheet(
 
   /** Read right after the line ran: a failed line has removed its names. */
   function variablesOf(line: ParsedLine): SheetVariable[] {
-    if (line.kind === 'blank') return []
-    return line.defines.map((name): SheetVariable => {
+    // A symbol's row and a formula's come with the Variables tab's ticket (section 9a, #405).
+    if (line.kind === 'blank' || line.kind === 'symbols') return []
+    return line.defines.filter((name) => !formulas.has(name)).map((name): SheetVariable => {
       if (line.kind === 'syntax-error' || failed.has(name) || !scope.holds(name)) {
         return { name, kind: 'error' }
       }
@@ -473,6 +488,8 @@ export function evaluateSheet(
       for (const name of line.defines) {
         failed.add(name)
         forget(scope, name)
+        symbols.delete(name)
+        formulas.delete(name)
       }
       return { kind: 'error', message }
     }
@@ -480,6 +497,16 @@ export function evaluateSheet(
     const reserved = line.defines.find((name) => RESERVED.includes(name))
     if (reserved !== undefined) return fail({ code: 'lineFormName', name: reserved })
     if (line.defines.includes(IF_FN)) return fail({ code: 'ifIsFunction' })
+    // Section 9a: each name is a symbol from here down, with no value, until a line assigns it.
+    if (line.kind === 'symbols') {
+      for (const name of line.names) {
+        symbols.add(name)
+        formulas.delete(name)
+        failed.delete(name)
+        forget(scope, name)
+      }
+      return { kind: 'empty' }
+    }
     // `in <unit>` belongs on the line that calls a function (section 3).
     const definesFunction =
       line.kind === 'solve' ? line.params !== null : line.kind === 'parsed' && isFunctionAssignmentNode(line.node)
@@ -508,11 +535,23 @@ export function evaluateSheet(
         // a list named from above already shows its own.
         return built.failed === null ? { kind: 'empty' } : { kind: 'error', message: built.failed }
       }
+      // Section 9a: with a symbols line above, the formulas above are substituted in first, and a
+      // line that still holds a symbol with no value is a formula.
+      let code = line.kind === 'parsed' ? line.node : null
+      if (line.kind === 'parsed' && (symbols.size > 0 || formulas.size > 0)) {
+        const { node, free } = substitute(line.node)
+        if (free.length > 0) return formulaLine(line, node, free, here, fail)
+        code = node
+      }
       const value: unknown =
-        line.kind === 'solve' ? runSolve(line) : line.kind === 'range' ? runRange(line) : runCode(line.node)
+        line.kind === 'solve' ? runSolve(line) : line.kind === 'range' ? runRange(line) : runCode(code!)
       lineValue = value
       if (line.kind === 'solve' || (line.kind === 'parsed' && isSolveCall(line.node))) details = lastSolve
-      line.defines.forEach((name) => failed.delete(name))
+      line.defines.forEach((name) => {
+        failed.delete(name)
+        symbols.delete(name)
+        formulas.delete(name)
+      })
       // Reported after the line ran, so its value still reaches the lines
       // below, as for an unknown display unit (section 3).
       if (line.formatError !== null) {
@@ -580,6 +619,73 @@ export function evaluateSheet(
       const message = error instanceof LimitError ? wordLimit(error, node, scope) : messageOf(error, node, (name) => scope.peek(name))
       return fail(explain(message, here, definedAt, failed))
     }
+  }
+
+  /**
+   * A line's node with the formulas above substituted in (section 9a: math.js `resolve`), and
+   * the symbols with no value it then holds, as values, not as a call's name. A function's
+   * definition and an indexed assignment are left as they are.
+   */
+  function substitute(node: MathNode): { node: MathNode; free: string[] } {
+    if (isFunctionAssignmentNode(node) || (isAssignmentNode(node) && node.index)) return { node, free: [] }
+    const expression = isAssignmentNode(node) ? node.value : node
+    const resolved = formulas.size === 0 ? expression : resolve(expression, formulas)
+    const free = new Set<string>()
+    resolved.traverse((part, path, parent) => {
+      if (isSymbolNode(part) && symbols.has(part.name) && !(path === 'fn' && isFunctionNode(parent))) free.add(part.name)
+    })
+    const substituted =
+      resolved === expression ? node : isAssignmentNode(node) ? new math.AssignmentNode(new math.SymbolNode(node.name), resolved) : resolved
+    return { node: substituted, free: [...free] }
+  }
+
+  /**
+   * A formula line (section 9a, Formula results): any other name with no value is still the
+   * line's error, read by running the formula with each symbol at 1; then the bridge writes it as
+   * one fraction, which is the line's result and what the name it assigns stands for below. A
+   * formula that typesets as the line's own right side shows nothing.
+   */
+  function formulaLine(
+    line: Extract<ParsedLine, { kind: 'parsed' }>,
+    node: MathNode,
+    free: readonly string[],
+    here: number,
+    fail: (message: EngineMessage) => LineResult,
+  ): LineResult {
+    const expression = isAssignmentNode(node) ? node.value : node
+    // A symbol before `(` is a call: its own message comes with #402.
+    const called = expression.filter((part) => isFunctionNode(part) && isSymbolNode(part.fn) && symbols.has(part.fn.name))
+    if (called.length > 0) return fail({ code: 'formulaUnsupported' })
+    try {
+      expression.compile().evaluate(new LayeredScope(scope, new Map(free.map((name) => [name, 1]))))
+    } catch (error) {
+      // Only a name with no value counts here: the stand-ins' domain or a zero never fail the line.
+      const message = messageOf(error, expression, (name) => scope.peek(name))
+      if (message.code === 'mathjs' && UNDEFINED_NAME.test(message.text)) return fail(explain(message, here, definedAt, failed))
+    }
+    const combined = bridge.combine(expression, { symbols, order })
+    if (!combined.ok) return fail({ code: combined.reason === 'tooLarge' ? 'formulaTooLarge' : 'formulaUnsupported' })
+    for (const name of line.defines) {
+      formulas.set(name, combined.node)
+      failed.delete(name)
+      symbols.delete(name)
+      forget(scope, name)
+    }
+    if (line.formatError !== null) return { kind: 'error', message: line.formatError }
+    if (line.display?.kind === 'unknown') return { kind: 'error', message: { code: 'unknownUnit', name: line.display.name } }
+    const tex = lineTex(combined.node, names).expression
+    // `p r / t` reads as its own equation too: the bridge writes every product with `*`.
+    const own = (isAssignmentNode(line.node) ? line.node.value : line.node).transform((part) =>
+      isOperatorNode(part) && part.implicit ? new math.OperatorNode(part.op, part.fn, part.args) : part,
+    )
+    if (lineTex(own, names).expression === tex) return { kind: 'empty' }
+    const held = new Set<string>()
+    combined.node.traverse((part) => {
+      if (isSymbolNode(part) && symbols.has(part.name)) held.add(part.name)
+    })
+    const rank = (name: string) => order.indexOf(name)
+    const inOrder = [...held].sort((a, b) => rank(a) - rank(b))
+    return { kind: 'formula', tex, text: combined.node.toString(), node: combined.node, symbols: inOrder, first: inOrder[0] ?? null }
   }
 
   function runCode(node: MathNode): unknown {
@@ -1257,6 +1363,8 @@ function overriddenRules(rules: readonly FormatRule[], truth: readonly boolean[]
 function typesetLine(line: ParsedLine, names: Names): TypesetLine {
   if (line.kind === 'blank') return line.comment === null ? { kind: 'blank' } : { kind: 'comment', ...line.comment }
   if (line.kind === 'syntax-error') return { kind: 'unparsed', source: line.source }
+  // Section 9a, Typeset: the keyword upright, then each name as a sheet name.
+  if (line.kind === 'symbols') return { kind: 'symbols', tex: `\\mathrm{${line.keyword}}\\;${line.names.map(nameTex).join(',\\,')}` }
   const { note, format } = line
   /** The row's cells; a typesetting bug must not hide the line, so it shows its code as text. */
   const row = (cells: () => { name: string | null; expression: string; aside?: string }, code: () => string): TypesetLine => {

@@ -104,6 +104,12 @@ math.import(comparisonSignatures(math, (value) => display.show(value, null, mess
 // "... is not supported" messages.
 export const parse = math.parse
 
+/**
+ * math.js `resolve`, captured as `parse` is, before it is disabled for lines: the engine
+ * substitutes the formulas above into a formula line with it (section 9a, Formula results).
+ */
+export const resolve = math.resolve.bind(math)
+
 /** A sheet line's code, parsed, with each `name[…]` read as the app's index (ADR 0005, step 5). */
 export const parseSheet = (text: string): MathNode => readIndexes(parse(text), math)
 

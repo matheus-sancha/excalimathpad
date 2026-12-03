@@ -15,7 +15,7 @@ describe('the unfinished features’ build-time switches (section 12a, Releases;
   })
 
   it('gives both builds one define per feature', () => {
-    expect(featureDefines({}, true)).toEqual({ __FORMULA_LIBRARY__: 'false' })
-    expect(featureDefines({}, false)).toEqual({ __FORMULA_LIBRARY__: 'true' })
+    expect(featureDefines({}, true)).toEqual({ __FORMULA_LIBRARY__: 'false', __SYMBOLS__: 'false' })
+    expect(featureDefines({}, false)).toEqual({ __FORMULA_LIBRARY__: 'true', __SYMBOLS__: 'true' })
   })
 })

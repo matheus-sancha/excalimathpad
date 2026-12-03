@@ -14,6 +14,7 @@ import { thrownMessage } from './functions.ts'
 import type { EngineMessage } from './messages.ts'
 import {
   hasTopLevelSemicolon,
+  NO_FORMAT,
   readLine,
   withFormat,
   type CommentFormat,
@@ -103,6 +104,11 @@ export type ParsedLine =
       circles: readonly { centre: readonly [MathNode, MathNode] | null; radius: MathNode; text: string }[]
       defines: readonly string[]
     })
+  /**
+   * A symbols line (section 9a, The symbols line): `symbols F, d` or `symbol F`. Each name is a
+   * symbol from this line down, a name that stands for a quantity with no value yet.
+   */
+  | (LineParts & { kind: 'symbols'; keyword: 'symbols' | 'symbol'; names: readonly string[]; defines: readonly string[] })
   /** A solve line (section 9): it defines one name, a value or a solve function. */
   | (LineParts & {
       kind: 'solve'
@@ -148,6 +154,28 @@ function parseLine(text: string): ParsedLine {
     defines,
     source: text,
   })
+  // Section 9a: a symbols line, read after the comment and the format and before the display
+  // unit, so an `in` on it belongs to the symbol before it.
+  const declared = SYMBOLS_ON ? readSymbols(form.code) : null
+  if (declared !== null) {
+    const wrong = declared.names.find((name) => !isAssignableName(name))
+    if (wrong !== undefined) {
+      return { kind: 'syntax-error', message: { code: 'renameNotAName', name: wrong }, defines: [], source: text }
+    }
+    // Its format, its rules and its note come with the symbols line's other rules (#400).
+    return {
+      kind: 'symbols',
+      keyword: declared.keyword,
+      names: declared.names,
+      defines: declared.names,
+      note: null,
+      format: NO_FORMAT,
+      rules: [],
+      formatError: null,
+      display: null,
+      displayText: null,
+    }
+  }
   // A trailing `in <unit>` comes off only when its target is a pure unit
   // expression; otherwise the conversion stays math.js's own (ADR 0005).
   // Step 6, one statement: math.js would run `x1 = 5; y1 = x1 * 2` as a block,
@@ -323,6 +351,26 @@ export function isAssignableName(text: string): boolean {
 /** The words a line can't assign (section 3): the line forms' own, and `if`. */
 export function isReservedName(name: string): boolean {
   return RESERVED.includes(name) || name === IF_FN
+}
+
+/**
+ * Whether formulas with symbols are on (section 9a): `__SYMBOLS__`, set by both builds from
+ * `featureSwitches.ts`, off in a release build until the symbols release (section 12a, Releases).
+ * Node running the TypeScript as it is (the sweep's child) has no define, and runs as the tests do.
+ */
+export const SYMBOLS_ON: boolean = typeof __SYMBOLS__ === 'undefined' || __SYMBOLS__
+
+/** The keyword, then a name: anything else starting with the word is math.js's, as before. */
+const SYMBOLS_LINE = /^\s*(symbols?)\s+(?=[A-Za-z_])/
+
+/** A symbols line's keyword and its names, as typed between the commas; null for any other line. */
+function readSymbols(code: string): { keyword: 'symbols' | 'symbol'; names: string[] } | null {
+  const match = SYMBOLS_LINE.exec(code)
+  if (match === null) return null
+  return {
+    keyword: match[1] as 'symbols' | 'symbol',
+    names: code.slice(match[0].length).split(',').map((name) => name.trim()),
+  }
 }
 
 /** Every name a line split by `;` assigns, or its first target if it doesn't parse. */

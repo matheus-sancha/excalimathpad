@@ -557,4 +557,4 @@ marked with a milestone aren't built yet.
   Math assistant calls the user's provider directly, with the user's key, only on a press
   (0.7.0, on since #312).
 - [ADR 0009](docs/adr/0009-formula-results-come-from-nerdamers-plain-parse.md) — formula
-  results come from nerdamer's plain parse through the app's own bridge (0.11.0, not built).
+  results come from nerdamer's plain parse through the app's own bridge (0.11.0, from #399).

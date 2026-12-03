@@ -175,6 +175,9 @@ export const enginePtBR: EngineWords = {
   against: ({ y, x }) => `${y} em função de ${x}`,
   againstTex: ({ y, x }) => `${y}\\text{ em função de }${x}`,
 
+  formulaTooLarge: () => 'esta fórmula é grande demais para combinar',
+  formulaUnsupported: () => 'esta linha não pode usar um símbolo sem valor',
+
   unexpectedLine: () => 'esta linha encontrou um erro inesperado no Excalimathpad',
 
   renameNotAName: ({ name }) => `${name} não é um nome.`,

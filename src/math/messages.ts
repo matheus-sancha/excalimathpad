@@ -156,6 +156,11 @@ export type EngineMessage =
   | { code: 'against'; y: string; x: string }
   /** The same row's TeX: each side's TeX, with the words between them as `\\text{…}`. */
   | { code: 'againstTex'; y: string; x: string }
+  // Formulas with symbols (section 9a)
+  /** The bridge's size guard refused the formula (section 9a, Formula results). */
+  | { code: 'formulaTooLarge' }
+  /** A formula the bridge can't take; the messages that name its symbol come with #402. */
+  | { code: 'formulaUnsupported' }
   // The app's own failure (section 4, Unexpected failures)
   | { code: 'unexpectedLine' }
   // A rename's refusals (section 4, Renaming a name)
