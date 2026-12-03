@@ -35,15 +35,10 @@
 // the run fails if a Sheet panel row takes any of them (the view's guard in
 // plugin/styles.css). `--probe-guard` drops the guard, to show it fails.
 
-import { build } from 'esbuild'
-import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
-import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
+import { chromium, dist, REQUIRE_SHIM, root, serve } from './plugin-page.mjs'
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const dist = join(root, 'dist-plugin')
 const args = process.argv.slice(2)
 const probe = args.includes('--probe-request')
 const probeStyle = args.includes('--probe-style')
@@ -52,17 +47,6 @@ const probeFont = args.includes('--probe-font')
 const screenshotAt = args.indexOf('--screenshot')
 const screenshot = screenshotAt >= 0 ? args[screenshotAt + 1] : null
 const SHEET = 'Calcs/pump-sizing.excalimathpad'
-
-// The fake, bundled for the browser: `require('obsidian')` in main.js gets it.
-const fake = await build({
-  absWorkingDir: root,
-  entryPoints: ['plugin/test/obsidian.ts'],
-  bundle: true,
-  format: 'iife',
-  globalName: 'FakeObsidian',
-  write: false,
-  target: ['es2022'],
-})
 
 const page = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -80,11 +64,7 @@ const page = `<!doctype html>
       if (node.nodeName === 'STYLE' || node.nodeName === 'LINK') window.__added.push(node.outerHTML.slice(0, 200))
     }
   }).observe(document, { childList: true, subtree: true })
-  var module = { exports: {} }, exports = module.exports
-  window.require = (name) => {
-    if (name === 'obsidian') return FakeObsidian
-    throw new Error('main.js required ' + name)
-  }
+  ${REQUIRE_SHIM}
 </script>
 <script src="/main.js"></script>
 <script>
@@ -103,28 +83,14 @@ const page = `<!doctype html>
 </script>
 </body></html>`
 
-const types = { '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' }
-const server = createServer(async (request, response) => {
-  const path = new URL(request.url, 'http://127.0.0.1').pathname
-  try {
-    let body
-    if (path === '/') body = page
-    else if (path === '/fake-obsidian.js') body = fake.outputFiles[0].text
-    else if (path === '/obsidian-globals.css') body = await readFile(join(root, 'plugin/test/obsidian-globals.css'))
-    else if (path === '/styles.css' && probeGuard) body = (await readFile(join(dist, path), 'utf8')).replace(/all: revert-layer;/, '')
-    else if (['/main.js', '/styles.css', '/manifest.json'].includes(path)) body = await readFile(join(dist, path))
-    else throw new Error('not found')
-    response.writeHead(200, { 'content-type': types[path.slice(path.lastIndexOf('.'))] ?? 'text/html' })
-    response.end(body)
-  } catch {
-    response.writeHead(404)
-    response.end()
-  }
+const { server, origin } = await serve({
+  pages: { '/': page },
+  route: async (path) => {
+    if (path === '/obsidian-globals.css') return readFile(join(root, 'plugin/test/obsidian-globals.css'))
+    if (path === '/styles.css' && probeGuard) return (await readFile(join(dist, path), 'utf8')).replace(/all: revert-layer;/, '')
+  },
 })
-await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
-const origin = `http://127.0.0.1:${server.address().port}`
 
-const { chromium } = createRequire(import.meta.url)('playwright')
 const browser = await chromium.launch()
 const failures = []
 const blocked = []

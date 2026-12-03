@@ -56,29 +56,13 @@
 // Run: `node scripts/follow-run.mjs` (`npm run test:follow`), after
 // `npm run build` (both homes). FOLLOW_RUN_SHOTS=<folder> keeps a screenshot of each step.
 
-import { build } from 'esbuild'
-import { createServer } from 'node:http'
 import { mkdir, readFile } from 'node:fs/promises'
-import { createRequire } from 'node:module'
-import { dirname, extname, join, normalize } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
+import { chromium, dist, REQUIRE_SHIM, root, serve } from './plugin-page.mjs'
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const dist = join(root, 'dist-plugin')
-const webDist = join(root, 'dist')
 const FILE = 'Calcs/follow.excalimathpad'
 const SHOTS = process.env.FOLLOW_RUN_SHOTS
 const MARGIN = 48
-
-const fake = await build({
-  absWorkingDir: root,
-  entryPoints: ['plugin/test/obsidian.ts'],
-  bundle: true,
-  format: 'iife',
-  globalName: 'FakeObsidian',
-  write: false,
-  target: ['es2022'],
-})
 
 const page = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -87,11 +71,7 @@ const page = `<!doctype html>
 </head><body>
 <script src="/fake-obsidian.js"></script>
 <script>
-  var module = { exports: {} }, exports = module.exports
-  window.require = (name) => {
-    if (name === 'obsidian') return FakeObsidian
-    throw new Error('main.js required ' + name)
-  }
+  ${REQUIRE_SHIM}
 </script>
 <script src="/main.js"></script>
 <script>
@@ -184,29 +164,7 @@ const page = `<!doctype html>
 </script>
 </body></html>`
 
-const types = { '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.html': 'text/html', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' }
-const server = createServer(async (request, response) => {
-  const path = new URL(request.url, 'http://127.0.0.1').pathname
-  try {
-    let body
-    if (path === '/') body = page
-    else if (path === '/fake-obsidian.js') body = fake.outputFiles[0].text
-    else if (['/main.js', '/styles.css', '/manifest.json'].includes(path)) body = await readFile(join(dist, path))
-    else if (path.startsWith('/web/')) {
-      // The built web app, under its relative base, for the paste in the web home.
-      const file = normalize(path.slice('/web/'.length) || 'index.html')
-      if (file.startsWith('..')) throw new Error('not found')
-      body = await readFile(join(webDist, file))
-    } else throw new Error('not found')
-    response.writeHead(200, { 'content-type': types[extname(path) || '.html'] ?? 'application/octet-stream' })
-    response.end(body)
-  } catch {
-    response.writeHead(404)
-    response.end()
-  }
-})
-await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
-const origin = `http://127.0.0.1:${server.address().port}`
+const { server, origin } = await serve({ pages: { '/': page } })
 
 // The true-position sheet of the map (#172), its plot line last.
 const SOURCE = `# True position, RFS (ASME Y14.5)
@@ -241,7 +199,6 @@ const sheetAt = (x, y, source, more = {}) =>
     excalimathpad: { format: 1 },
   })
 
-const { chromium } = createRequire(import.meta.url)('playwright')
 const browser = await chromium.launch()
 const manifest = JSON.parse(await readFile(join(dist, 'manifest.json'), 'utf8'))
 const results = []

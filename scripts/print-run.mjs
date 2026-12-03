@@ -42,31 +42,16 @@
 // Run: `node scripts/print-run.mjs` (`npm run test:print`), after `npm run
 // build`. PRINT_RUN_PDFS=<folder> keeps each PDF.
 
-import { build } from 'esbuild'
-import { createServer } from 'node:http'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { createRequire } from 'node:module'
-import { dirname, extname, join, normalize } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { readPdf } from './pdf-read.mjs'
+import { chromium, dist, REQUIRE_SHIM, root, serve } from './plugin-page.mjs'
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const web = join(root, 'dist')
-const plugin = join(root, 'dist-plugin')
 const fonts = join(root, 'node_modules/@excalidraw/excalidraw/dist/prod/fonts')
 const PDFS = process.env.PRINT_RUN_PDFS
 if (PDFS) await mkdir(PDFS, { recursive: true })
 
 // The plugin's page: the fake `obsidian` bundled for the browser, then the built main.js.
-const fake = await build({
-  absWorkingDir: root,
-  entryPoints: ['plugin/test/obsidian.ts'],
-  bundle: true,
-  format: 'iife',
-  globalName: 'FakeObsidian',
-  write: false,
-  target: ['es2022'],
-})
 /** The window's title as Obsidian sets it, which the dialog's Save as names the PDF from (section 17, M5). */
 const OBSIDIAN_TITLE = 'Pump-Sizing - Vault - Obsidian'
 const pluginPage = `<!doctype html>
@@ -78,11 +63,7 @@ const pluginPage = `<!doctype html>
 </head><body>
 <script src="/plugin/fake-obsidian.js"></script>
 <script>
-  var module = { exports: {} }, exports = module.exports
-  window.require = (name) => {
-    if (name === 'obsidian') return FakeObsidian
-    throw new Error('main.js required ' + name)
-  }
+  ${REQUIRE_SHIM}
 </script>
 <script src="/plugin/main.js"></script>
 <script>
@@ -101,26 +82,7 @@ const pluginPage = `<!doctype html>
 </script>
 </body></html>`
 
-const types = { '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.html': 'text/html', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.woff': 'font/woff' }
-const server = createServer(async (request, response) => {
-  const path = decodeURIComponent(new URL(request.url, 'http://127.0.0.1').pathname)
-  try {
-    const file = normalize(path.slice(1) || 'index.html')
-    if (file.startsWith('..')) throw new Error('not found')
-    let body
-    if (path === '/plugin.html') body = pluginPage
-    else if (path === '/plugin/fake-obsidian.js') body = fake.outputFiles[0].text
-    else if (['/plugin/main.js', '/plugin/styles.css', '/plugin/manifest.json'].includes(path)) body = await readFile(join(plugin, path.slice('/plugin/'.length)))
-    else body = await readFile(join(web, file))
-    response.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' })
-    response.end(body)
-  } catch {
-    response.writeHead(404)
-    response.end()
-  }
-})
-await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
-const origin = `http://127.0.0.1:${server.address().port}`
+const { server, origin } = await serve({ pages: { '/plugin.html': pluginPage }, pluginAt: '/plugin', webAt: '/' })
 
 /** The acceptance sheets' lines (section 15), as their tables list them. */
 const linesOf = async (file) =>
@@ -149,7 +111,6 @@ const sheetFile = (elements, { page, files = {} } = {}) =>
     excalimathpad: { format: 1, ...(page ? { settings: { page } } : {}) },
   })
 
-const { chromium } = createRequire(import.meta.url)('playwright')
 const browser = await chromium.launch()
 const results = []
 const errors = []
@@ -408,7 +369,7 @@ async function openPlugin(where, { path, text, width = 1400, height = 900 }) {
     errors.push(`${where} console: ${message.text().slice(0, 300)}`)
   })
   await tab.goto(`${origin}/plugin.html`)
-  const manifest = JSON.parse(await readFile(join(plugin, 'manifest.json'), 'utf8'))
+  const manifest = JSON.parse(await readFile(join(dist, 'manifest.json'), 'utf8'))
   await tab.evaluate(([path, text, manifest]) => window.__open(path, text, manifest), [path, text, manifest])
   await tab.waitForSelector('.math-element .katex', { timeout: 30_000 })
   await tab.waitForTimeout(1500)

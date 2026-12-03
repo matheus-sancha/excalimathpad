@@ -79,23 +79,18 @@
 // typed`). ASSISTANT_RUN_SHOTS=<dir> saves a screenshot where a pass stops, and
 // ASSISTANT_RUN_STEPS=1 prints when each step began.
 
-import { build } from 'esbuild'
 import { createServer } from 'node:http'
 import { mkdir, readFile } from 'node:fs/promises'
-import { createRequire } from 'node:module'
-import { dirname, extname, join, normalize } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { instructionsFor } from '../src/assistant/instructions.ts'
 import { featureOn } from '../featureSwitches.ts'
 import { PROPOSAL_PARTS } from '../src/assistant/parts.ts'
 import { crc32, deflateSync } from 'node:zlib'
+import { chromium, dist, REQUIRE_SHIM, root, serve } from './plugin-page.mjs'
 
 /** The instructions every build sends: with the Files section since attachments are on (#329). */
 const INSTRUCTIONS = instructionsFor(PROPOSAL_PARTS, true)
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const dist = join(root, 'dist-plugin')
-const web = join(root, 'dist')
 const args = process.argv.slice(2)
 const probeBackground = args.includes('--probe-background')
 const probeHost = args.includes('--probe-host')
@@ -333,17 +328,6 @@ const TYPED = { id: 'other', host: `127.0.0.1:${provider.address().port}`, addre
 
 // --- The pages ---------------------------------------------------------------------------------
 
-// The fake, bundled for the browser: `require('obsidian')` in main.js gets it.
-const fake = await build({
-  absWorkingDir: root,
-  entryPoints: ['plugin/test/obsidian.ts'],
-  bundle: true,
-  format: 'iife',
-  globalName: 'FakeObsidian',
-  write: false,
-  target: ['es2022'],
-})
-
 const pluginPage = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <link rel="stylesheet" href="/styles.css">
@@ -352,11 +336,7 @@ const pluginPage = `<!doctype html>
 </head><body>
 <script src="/fake-obsidian.js"></script>
 <script>
-  var module = { exports: {} }, exports = module.exports
-  window.require = (name) => {
-    if (name === 'obsidian') return FakeObsidian
-    throw new Error('main.js required ' + name)
-  }
+  ${REQUIRE_SHIM}
 </script>
 <script src="/main.js"></script>
 <script>
@@ -380,29 +360,7 @@ const pluginPage = `<!doctype html>
 </script>
 </body></html>`
 
-const types = { '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.html': 'text/html', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png' }
-const pages = createServer(async (request, response) => {
-  const path = new URL(request.url, 'http://127.0.0.1').pathname
-  try {
-    let body
-    if (path === '/') body = pluginPage
-    else if (path === '/fake-obsidian.js') body = fake.outputFiles[0].text
-    else if (['/main.js', '/styles.css', '/manifest.json'].includes(path)) body = await readFile(join(dist, path))
-    else if (path.startsWith('/web/')) {
-      // The web app as built, under its relative base.
-      const file = normalize(path.slice('/web/'.length) || 'index.html')
-      if (file.startsWith('..')) throw new Error('not found')
-      body = await readFile(join(web, file))
-    } else throw new Error('not found')
-    response.writeHead(200, { 'content-type': types[extname(path) || '.html'] ?? 'application/octet-stream' })
-    response.end(body)
-  } catch {
-    response.writeHead(404)
-    response.end()
-  }
-})
-await new Promise((resolve) => pages.listen(0, '127.0.0.1', resolve))
-const origin = `http://127.0.0.1:${pages.address().port}`
+const { server: pages, origin } = await serve({ pages: { '/': pluginPage } })
 
 // Every page: the clipboard Copy details writes to, kept; a `navigator.onLine` the run can
 // make throw, so the chat's next draw fails into its tab's notice; and, on the web, a save
@@ -449,7 +407,6 @@ const INIT = () => {
 
 // --- The run -------------------------------------------------------------------------------------
 
-const { chromium } = createRequire(import.meta.url)('playwright')
 const manifest = JSON.parse(await readFile(join(dist, 'manifest.json'), 'utf8'))
 const results = []
 const errors = []

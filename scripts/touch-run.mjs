@@ -48,13 +48,10 @@
 // `npm run build:plugin`. TOUCH_RUN_ONLY=<name> runs only the passes whose
 // name starts with it (`phone/android`, `phone pt-BR`).
 
-import { build } from 'esbuild'
-import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
-import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { featureOn } from '../featureSwitches.ts'
+import { chromium, dist, REQUIRE_SHIM, serve } from './plugin-page.mjs'
 
 /**
  * Whether the build holds the Formulas tab (section 8a): off in a release build until the library
@@ -68,19 +65,7 @@ const NAMED_AT = LIBRARY ? 412 : 360
 /** The bar drops its frame below this width: the tabs at 40 px and Close, inside the frame. */
 const TIGHT = TAB_COUNT * 40 + 66
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const dist = join(root, 'dist-plugin')
 const FILE = 'Calcs/touch.excalimathpad'
-
-const fake = await build({
-  absWorkingDir: root,
-  entryPoints: ['plugin/test/obsidian.ts'],
-  bundle: true,
-  format: 'iife',
-  globalName: 'FakeObsidian',
-  write: false,
-  target: ['es2022'],
-})
 
 const page = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -90,11 +75,7 @@ const page = `<!doctype html>
 </head><body>
 <script src="/fake-obsidian.js"></script>
 <script>
-  var module = { exports: {} }, exports = module.exports
-  window.require = (name) => {
-    if (name === 'obsidian') return FakeObsidian
-    throw new Error('main.js required ' + name)
-  }
+  ${REQUIRE_SHIM}
 </script>
 <script src="/main.js"></script>
 <script>
@@ -145,24 +126,7 @@ const sheet = JSON.stringify({
   excalimathpad: { format: 1 },
 })
 
-const types = { '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' }
-const server = createServer(async (request, response) => {
-  const path = new URL(request.url, 'http://127.0.0.1').pathname
-  try {
-    let body
-    if (path === '/') body = page
-    else if (path === '/fake-obsidian.js') body = fake.outputFiles[0].text
-    else if (['/main.js', '/styles.css', '/manifest.json'].includes(path)) body = await readFile(join(dist, path))
-    else throw new Error('not found')
-    response.writeHead(200, { 'content-type': types[path.slice(path.lastIndexOf('.'))] ?? 'text/html' })
-    response.end(body)
-  } catch {
-    response.writeHead(404)
-    response.end()
-  }
-})
-await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
-const origin = `http://127.0.0.1:${server.address().port}`
+const { server, origin } = await serve({ pages: { '/': page } })
 
 const DEVICES = [
   { name: 'phone', os: 'android', viewport: { width: 390, height: 844 }, phone: true },
@@ -173,7 +137,6 @@ const DEVICES = [
   { name: 'tablet', os: 'ios', viewport: { width: 1180, height: 820 }, upright: { width: 820, height: 1180 }, phone: false, platform: 'iPad' },
 ]
 
-const { chromium } = createRequire(import.meta.url)('playwright')
 const browser = await chromium.launch()
 const manifest = JSON.parse(await readFile(join(dist, 'manifest.json'), 'utf8'))
 const results = []
