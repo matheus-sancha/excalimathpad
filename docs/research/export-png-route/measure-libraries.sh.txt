@@ -1,0 +1,16 @@
+# The bytes each DOM rasteriser adds to an esbuild bundle (the plugin's main.js is minified with esbuild),
+# and the sites the audit reads (scripts/audit-plugin.mjs). Run in an empty scratch folder.
+npm init -y >/dev/null
+npm install --ignore-scripts html-to-image@1.11.13 modern-screenshot@4.7.0 html2canvas-pro@2.5.0 esbuild
+echo "import { toBlob } from 'html-to-image'; window.x = toBlob" > e1.js
+echo "import { domToBlob } from 'modern-screenshot'; window.x = domToBlob" > e2.js
+echo "import h from 'html2canvas-pro'; window.x = h" > e3.js
+for f in e1 e2 e3; do
+  npx esbuild $f.js --bundle --format=cjs --outfile=out-$f.js --log-level=error
+  npx esbuild $f.js --bundle --minify --format=cjs --outfile=out-$f.min.js --log-level=error
+  echo "$f unminified $(wc -c < out-$f.js) minified $(wc -c < out-$f.min.js) min+gzip $(gzip -9c out-$f.min.js | wc -c)"
+  grep -o "createElement([\"'\`][a-z]*[\"'\`])" out-$f.js | sort | uniq -c
+  grep -o "fetch(\|new Worker\|XMLHttpRequest" out-$f.js | sort | uniq -c
+done
+# The route's own core (rasterise.js.txt saved as rasterise.js):
+npx esbuild rasterise.js --bundle --minify --format=esm --outfile=r.min.js --log-level=error && wc -c r.min.js

@@ -1,0 +1,115 @@
+// Probe for #478, the web's half: in the built web app (`dist/`), KaTeX's @font-face rules name font
+// files by URL (Vite's assets). Drawn through an SVG foreignObject, does the math get KaTeX's fonts
+// as they stand, or only once each url() is turned into a data: URL fetched from the app's own address?
+//
+// Opens the pump sheet in the web app (a drop, as the print run does; requests off this machine
+// blocked), copies the first math element's view, and draws it at 2x three ways: with the page's CSS
+// as it is, with KaTeX's faces turned into data: URLs (fetched from the page's own origin), and as
+// Chromium paints the element on screen at deviceScaleFactor 2 (the reference). Counts the pixels
+// that differ from the reference.
+//
+// Run (after `npm run build`): node probe-web-fonts.mjs <repo> <out-dir>; needs raster.iife.js beside it.
+
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const [repo, out] = process.argv.slice(2)
+const here = dirname(fileURLToPath(import.meta.url))
+const { chromium, serve } = await import(join(repo, 'scripts/plugin-page.mjs'))
+await mkdir(out, { recursive: true })
+const RASTER = await readFile(join(here, 'raster.iife.js'), 'utf8')
+const linesOf = async (file) =>
+  [...(await readFile(join(repo, 'docs/acceptance', file), 'utf8')).matchAll(/^\| (c|\d+[a-z]?) \| `(.+?)` \|(?: (`.+?`|—) \|)?/gm)].map(
+    ([, , source, stored]) => (stored && stored !== '—' ? `${source} ${stored.slice(1, -1)}` : source),
+  )
+const sheet = JSON.stringify({
+  type: 'excalidraw', version: 2, appState: {}, files: {}, excalimathpad: { format: 1 },
+  elements: [{ id: 'pump', type: 'rectangle', x: 40, y: 40, width: 160, height: 60, customData: { kind: 'math', source: (await linesOf('pump-sizing.md')).slice(0, 14).join('\n') } }],
+})
+const { server, origin } = await serve({ webAt: '/' })
+const browser = await chromium.launch()
+const report = {}
+try {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 })
+  const requests = []
+  await context.route('**/*', (route) => {
+    const url = route.request().url()
+    if (url.startsWith(`${origin}/`)) { requests.push(url.slice(origin.length)); return route.continue() }
+    return route.abort()
+  })
+  const tab = await context.newPage()
+  await tab.goto(`${origin}/`)
+  await tab.waitForSelector('.excalidraw .main-menu-trigger', { timeout: 30_000 })
+  await tab.evaluate((text) => {
+    const transfer = new DataTransfer()
+    transfer.items.add(new File([text], 'pump.excalimathpad', { type: 'application/json' }))
+    document.querySelector('.excalidraw canvas').dispatchEvent(new DragEvent('drop', { dataTransfer: transfer, bubbles: true, cancelable: true }))
+  }, sheet)
+  await tab.waitForSelector('.math-element .katex', { timeout: 30_000 })
+  await tab.waitForTimeout(1500)
+  await tab.addScriptTag({ content: RASTER })
+  const box = await tab.locator('.math-element').first().boundingBox()
+  const reference = await tab.locator('.math-element').first().screenshot()
+  await writeFile(join(out, 'web-reference-2x.png'), reference)
+  const before = requests.length
+  const drawn = await tab.evaluate(async () => {
+    const element = document.querySelector('.math-element')
+    const { width: W, height: H } = element.getBoundingClientRect()
+    const clone = element.cloneNode(true)
+    clone.style.transform = 'none'
+    clone.style.position = 'static'
+    // Light, as the picture is: the overlay's colours are read where they are set.
+    const vars = [...document.styleSheets].length
+    const holder = document.createElement('div')
+    holder.className = element.parentElement.className
+    holder.style.cssText = 'position:static;transform:none;width:auto;height:auto'
+    holder.append(clone)
+    const raw = Raster.cssOf(document, (f) => f.startsWith('KaTeX_'))
+    const urls = [...new Set([...raw.matchAll(/@font-face\s*\{[^}]*\}/g)].flatMap(([face]) => [...face.matchAll(/url\("?([^")]+)"?\)/g)].map((m) => m[1])))].filter((u) => !u.startsWith('data:'))
+    // Turn each KaTeX face's woff2 into a data: URL, fetched from the app's own address; drop woff and ttf.
+    const t0 = performance.now()
+    const dataOf = new Map()
+    for (const url of urls.filter((u) => u.endsWith('.woff2'))) {
+      // A relative url() in a sheet is relative to that sheet's own address (Vite's CSS is in /assets/).
+      const sheet = [...document.styleSheets].find((sh) => { try { return [...sh.cssRules].some((r) => r.cssText.includes(url)) } catch { return false } })
+      const response = await fetch(new URL(url, sheet?.href ?? document.baseURI))
+      if (!response.ok) throw new Error(`${url}: ${response.status}`)
+      const blob = await response.blob()
+      dataOf.set(url, await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob) }))
+    }
+    const inlined = raw.replace(/@font-face\s*\{[^}]*\}/g, (face) => face.replace(/src:[^;}]+/, (src) => {
+      const woff2 = /url\("?([^")]+\.woff2)"?\)/.exec(src)?.[1]
+      return woff2 && dataOf.has(woff2) ? `src: url("${dataOf.get(woff2)}") format("woff2")` : src
+    }))
+    const msFetch = Math.round(performance.now() - t0)
+    const b64 = async (blob) => { const buf = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000)); return btoa(s) }
+    const draw = async (css) => b64(await Raster.pngOf(await Raster.drawSvg(Raster.svgOf(holder, css, W, H), W, H, 2, { background: '#ffffff' })))
+    return { sample: (inlined.match(/@font-face\s*\{[^}]*\}/g) ?? []).slice(0, 2).map((f) => f.slice(0, 200)), dataFaces: (inlined.match(/url\("data:/g) ?? []).length, W, H, vars, fontUrls: urls.length, woff2Inlined: dataOf.size, msFetch, asIs: await draw(raw), inlined: await draw(inlined) }
+  })
+  report.web = { sample: drawn.sample, dataFaces: drawn.dataFaces, W: drawn.W, H: drawn.H, fontUrlsInKatexFaces: drawn.fontUrls, woff2Inlined: drawn.woff2Inlined, msFetchingFonts: drawn.msFetch, box }
+  report.requestsWhileDrawing = requests.slice(before)
+  await writeFile(join(out, 'web-as-is-2x.png'), Buffer.from(drawn.asIs, 'base64'))
+  await writeFile(join(out, 'web-inlined-2x.png'), Buffer.from(drawn.inlined, 'base64'))
+  const compare = (a, b) => tab.evaluate(async ([a, b]) => {
+    const load = async (s) => { const i = new Image(); i.src = `data:image/png;base64,${s}`; await i.decode(); return i }
+    const [x, y] = [await load(a), await load(b)]
+    const w = Math.min(x.width, y.width), h = Math.min(x.height, y.height)
+    const px = (img) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0); return g.getImageData(0, 0, w, h).data }
+    const [d1, d2] = [px(x), px(y)]
+    let differ = 0, ink = 0
+    for (let i = 0; i < d1.length; i += 4) {
+      if (d2[i] + d2[i + 1] + d2[i + 2] < 600) ink++
+      if (Math.max(Math.abs(d1[i] - d2[i]), Math.abs(d1[i + 1] - d2[i + 1]), Math.abs(d1[i + 2] - d2[i + 2])) > 48) differ++
+    }
+    return { size: [x.width, x.height, y.width, y.height], inkPixelsInReference: ink, differingPixels: differ, differingShareOfInk: +(differ / ink).toFixed(4) }
+  }, [a, b])
+  report.asIsVsScreen = await compare(drawn.asIs, reference.toString('base64'))
+  report.inlinedVsScreen = await compare(drawn.inlined, reference.toString('base64'))
+  await context.close()
+} finally {
+  await browser.close()
+  server.close()
+}
+console.log(JSON.stringify(report, null, 2))
+await writeFile(join(out, 'web-report.json'), JSON.stringify(report, null, 2))

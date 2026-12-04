@@ -1,0 +1,124 @@
+{
+  "browser": "chromium 158.0.8127.36",
+  "foreignObject": {
+    "W": 793.6875,
+    "H": 900,
+    "pages": 2,
+    "katexFaces": 12,
+    "allFaces": 17,
+    "cssChars": {
+      "all": 707452,
+      "katexOnly": 576872,
+      "noFaces": 336267
+    },
+    "drawingsSvgStyleChars": 22453,
+    "svgChars": 867968,
+    "data": {
+      "ok": true,
+      "ms": 186,
+      "canvas": [
+        1588,
+        1800
+      ],
+      "pngBytes": 387583
+    },
+    "blob": {
+      "ok": false,
+      "error": "SecurityError: Failed to execute 'getImageData' on 'CanvasRenderingContext2D': The canvas has been tainted by cross-origin data.",
+      "ms": 104
+    }
+  },
+  "requestsDuringForeignObject": [],
+  "externalInsideSvgImage": "drawn, canvas readable",
+  "requestsFromExternalProbe": [],
+  "vsChromiumPaint": {
+    "size": [
+      1588,
+      1800,
+      1588,
+      1800
+    ],
+    "inkPixelsInReference": 77551,
+    "differingPixels": 1713,
+    "differingShareOfInk": 0.0221,
+    "bestShift": [
+      0,
+      0
+    ],
+    "differingAtBestShift": 1713,
+    "shareOfInkAtBestShift": 0.0221
+  },
+  "noFontsVsChromiumPaint": {
+    "size": [
+      1588,
+      1800,
+      1588,
+      1800
+    ],
+    "inkPixelsInReference": 77551,
+    "differingPixels": 105310,
+    "differingShareOfInk": 1.3579,
+    "bestShift": [
+      0,
+      0
+    ],
+    "differingAtBestShift": 105310,
+    "shareOfInkAtBestShift": 1.3579
+  },
+  "zoomVsChromiumPaint": {
+    "size": [
+      1588,
+      1800,
+      1588,
+      1800
+    ],
+    "inkPixelsInReference": 77551,
+    "differingPixels": 92756,
+    "differingShareOfInk": 1.1961,
+    "bestShift": [
+      -1,
+      0
+    ],
+    "differingAtBestShift": 66156,
+    "shareOfInkAtBestShift": 0.8531
+  },
+  "routeB": {
+    "region": {
+      "x": -63.90680418871584,
+      "y": -63.90680418871584,
+      "width": 1454.8098196168714,
+      "height": 1649.6780378362823
+    },
+    "s": 0.545561,
+    "drawingsCanvas": [
+      1587,
+      1800
+    ],
+    "msDrawings": 103,
+    "msTotal": 290,
+    "mathSvgChars": 844435,
+    "pngBytes": 387231
+  },
+  "routeBvsRouteA": {
+    "size": [
+      1588,
+      1800,
+      1588,
+      1800
+    ],
+    "inkPixelsInA": 77583,
+    "differingPixels": 3588,
+    "differingShareOfInk": 0.0462
+  },
+  "htmlToImage": {
+    "ok": true,
+    "facesHandedIn": 12,
+    "ms": 8880,
+    "pngBytes": 379082,
+    "styleElementsCreated": 1,
+    "fetches": []
+  },
+  "requestsDuringHtmlToImage": [],
+  "blockedOffMachine": [],
+  "pageErrors": []
+}

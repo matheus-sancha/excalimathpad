@@ -1,0 +1,63 @@
+// The candidate route's own code: a laid-out DOM subtree and its CSS text, drawn into a PNG at a scale.
+// No library, no request, no <style> element in any document (the <style> is text inside the SVG string).
+const XHTML = 'http://www.w3.org/1999/xhtml'
+const SVG = 'http://www.w3.org/2000/svg'
+
+/**
+ * The CSS text of a document's sheets, constructed ones included. An @font-face (at any depth: the
+ * plugin's rules sit in a cascade layer) is kept only when `keepFace(family)` says so.
+ */
+export function cssOf(doc, keepFace = () => true) {
+  const sheets = [...doc.styleSheets, ...(doc.adoptedStyleSheets ?? [])]
+  const out = []
+  for (const sheet of sheets) {
+    let rules
+    try { rules = [...sheet.cssRules] } catch { continue }
+    for (const rule of rules) out.push(rule.cssText)
+  }
+  return out.join('\n').replace(/@font-face\s*\{[^}]*\}/g, (face) => {
+    const family = /font-family:\s*["']?([^;"'}]+)/.exec(face)?.[1]?.trim() ?? ''
+    return keepFace(family) ? face : ''
+  })
+}
+
+/**
+ * The subtree as one SVG document: the CSS inside it, the subtree in a foreignObject. With `zoom`, the
+ * SVG is drawn at its final size and the HTML is enlarged by CSS `zoom` inside it, so neither the SVG's
+ * viewBox nor drawImage scales anything (WebKit paints a layer in a foreignObject without the SVG's
+ * scale: bugs.webkit.org 23113, 291732).
+ */
+export function svgOf(node, css, width, height, zoom = 0) {
+  const body = new XMLSerializer().serializeToString(node)
+  const style = css.replaceAll(']]>', ']]]]><![CDATA[>')
+  const [w, h] = zoom ? [Math.ceil(width * zoom), Math.ceil(height * zoom)] : [width, height]
+  const view = zoom ? '' : ` viewBox="0 0 ${width} ${height}"`
+  const inner = zoom ? `zoom:${zoom};width:${width}px;height:${height}px` : `width:${width}px;height:${height}px`
+  return `<svg xmlns="${SVG}" width="${w}" height="${h}"${view}>` +
+    `<foreignObject x="0" y="0" width="${w}" height="${h}">` +
+    `<div xmlns="${XHTML}" style="${inner}"><style><![CDATA[${style}]]></style>${body}</div>` +
+    `</foreignObject></svg>`
+}
+
+/** An SVG string drawn onto a new canvas at `scale`, under an optional `under` canvas (the drawings). */
+export async function drawSvg(svg, width, height, scale, { via = 'data', background = '#ffffff', under = null, doc = document } = {}) {
+  const url = via === 'blob' ? URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })) : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+  try {
+    const image = new Image()
+    image.src = url
+    await image.decode()
+    const canvas = doc.createElement('canvas')
+    canvas.width = Math.ceil(width * scale)
+    canvas.height = Math.ceil(height * scale)
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('no 2d context: the canvas is over the device limit')
+    if (background) { context.fillStyle = background; context.fillRect(0, 0, canvas.width, canvas.height) }
+    if (under) context.drawImage(under, 0, 0, width * scale, height * scale)
+    context.drawImage(image, 0, 0, width * scale, height * scale)
+    return canvas
+  } finally {
+    if (via === 'blob') URL.revokeObjectURL(url)
+  }
+}
+
+export const pngOf = (canvas) => new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('toBlob gave nothing'))), 'image/png'))
