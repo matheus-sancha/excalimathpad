@@ -5,8 +5,9 @@ It checks the route ruled in [#478](https://github.com/matheus-sancha/excalimath
 
 # Does the PNG route hold in the built plugin, offline, on a computer and a phone?
 
-**Status: the computer half is measured; the phone half waits for Matheus's run** (the checklist below).
-The go/no-go is written on #479 once the phone results are in.
+**Answer: go.** The route holds in the built plugin, offline, on a computer (measured here) and on
+Matheus's iPhone and iPad (his run, 2026-12-04): the math is placed and drawn in KaTeX's fonts in both
+variants, the PNG is written beside the sheet, and Copy puts a PNG on the clipboard that pastes into Notes.
 
 ## What was built
 
@@ -106,16 +107,31 @@ then delete the release (or mark it a draft again) and put `0.10.0` back with BR
    screenshot and any PNG that looks wrong, attached to #479. Write what pasted in Notes and Photos, and
    any notice Obsidian showed.
 
-| Check | iPhone (iOS 27) | iPad (iPadOS 27.2) |
+### What the phone run found (2026-12-04)
+
+Matheus ran it from the published pre-release (after a first upload of `main.js` arrived cut off at
+1,000,033 bytes and failed to load: the chat's file transfer stopped at 1 MB; a zip carried it whole). The
+iPhone's report and PNGs reached his vault's repository; the iPad's did not, so its row is his account.
+
+| Check | iPhone (Obsidian 1.15.1; the user agent reads the frozen "iPhone OS 18_7") | iPad |
 |---|---|---|
-| `plain` places everything (selection / whole) | | |
-| `zoom` places everything | | |
-| `twice` differs from `plain` (late fonts) | | |
-| Whole sheet drawn at 1.487, no error | | |
-| Time from tap to "Written", whole sheet (the report's `msTotal`) | | |
-| Copy: `ClipboardItem` there, written, no `NotAllowedError` | | |
-| Pasted into Notes / into Photos | | |
-| PNG written beside the sheet | | |
+| `plain` places everything (whole sheet) | **yes**: at full resolution, the nested fractions of `Hs(Q)`, √, ∛, the piecewise braces, superscripts, the 30-row table, both plots, the 50% element and the rotated one, in KaTeX's fonts | yes (Matheus) |
+| `zoom` places everything | **yes**, the same by eye | not reported |
+| `twice` differs from `plain` (late fonts) | no: byte-identical to `plain` (922,171 bytes) | not reported |
+| Whole sheet (3,221 × 2,772) at a lowered scale | 1.371, 4,415 × 3,800 px, no error | worked (Matheus) |
+| Time from tap to PNG, whole sheet | 0.24 to 0.36 s (drawings 2 to 7 ms, SVG and decode 11 to 97 ms, compose and PNG 0.18 to 0.25 s) | not reported |
+| `<style>` or `<link>` added | none | not reported |
+| Copy: `ClipboardItem` there, written, no `NotAllowedError` | **yes**, 0.24 and 0.36 s | yes |
+| Pasted into Notes / into Photos | Notes **yes**; Photos has no paste action | Notes yes; saved to Photos from Notes |
+| PNG written beside the sheet (`vault.adapter.writeBinary`) | **yes** | yes |
+| Selection | not run (the same code with a smaller region) | not run |
+
+Crops of the iPhone's `plain` PNG at full resolution: [fractions](export-png-probe/iphone-crop-fractions.png),
+[true position](export-png-probe/iphone-crop-tp.png), [the 50%, rotated and root elements](export-png-probe/iphone-crop-misc.png).
+
+Seen alongside: on the iPhone, Obsidian's floating bottom bar covers Excalidraw's bottom toolbar in an
+Excalimathpad view. It is not the probe's (the patch changes only ☰ → Print…); it was suggested as a task
+of its own.
 
 **Go** for 0.14.0 when the `plain` or the `zoom` variant places everything on the iPhone and the iPad, and
 the PNG is written there (Copy failing alone moves Copy, not Export). **No-go** when neither variant
