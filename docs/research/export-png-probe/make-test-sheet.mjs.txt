@@ -1,0 +1,45 @@
+// Writes the #479 test sheet, "Export probe test.excalimathpad": the pump sheet (fractions, a root,
+// a 30-row table, a plot), the true-position sheet (a point, a circle, a piecewise check), a third
+// element at 50% opacity, a rotated element, an Excalidraw heading, a rectangle, a PNG image, and a
+// far rectangle so the whole sheet is about 2700 × 2700 scene units (over 2048², so the scale drops).
+// Run: node make-test-sheet.mjs <repo> <out-file>
+import { readFile, writeFile } from 'node:fs/promises'
+import { crc32, deflateSync } from 'node:zlib'
+import { join } from 'node:path'
+
+const [repo, out] = process.argv.slice(2)
+const linesOf = async (file) =>
+  [...(await readFile(join(repo, 'docs/acceptance', file), 'utf8')).matchAll(/^\| (c|\d+[a-z]?) \| `(.+?)` \|(?: (`.+?`|—) \|)?/gm)].map(
+    ([, , source, stored]) => (stored && stored !== '—' ? `${source} ${stored.slice(1, -1)}` : source),
+  )
+const base = { angle: 0, strokeColor: '#1e1e1e', backgroundColor: 'transparent', fillStyle: 'solid', strokeWidth: 2, strokeStyle: 'solid', roughness: 1, opacity: 100, groupIds: [], frameId: null, roundness: null, seed: 1, version: 1, versionNonce: 1, isDeleted: false, boundElements: null, updated: 1, link: null, locked: false }
+const heading = { ...base, id: 'heading', type: 'text', x: 40, y: 40, width: 220, height: 35, text: 'Pump sizing', originalText: 'Pump sizing', fontSize: 28, fontFamily: 6, textAlign: 'left', verticalAlign: 'top', containerId: null, lineHeight: 1.25, autoResize: true }
+const box = { ...base, id: 'box', type: 'rectangle', x: 700, y: 90, width: 260, height: 140, backgroundColor: '#ffec99', strokeColor: '#e03131' }
+const far = { ...base, id: 'far', type: 'rectangle', x: 2600, y: 2600, width: 120, height: 80, backgroundColor: '#a5d8ff', strokeColor: '#1971c2' }
+const farText = { ...base, id: 'farText', type: 'text', x: 2600, y: 2700, width: 200, height: 25, text: 'far corner', originalText: 'far corner', fontSize: 20, fontFamily: 5, textAlign: 'left', verticalAlign: 'top', containerId: null, lineHeight: 1.25, autoResize: true }
+// A 64x48 PNG (a blue and orange split): the scene's images must draw too.
+const tinyPng = (() => {
+  const w = 64, h = 48
+  const raw = Buffer.alloc((w * 3 + 1) * h)
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = y * (w * 3 + 1) + 1 + x * 3; const left = x < w / 2; raw[o] = left ? 25 : 247; raw[o + 1] = left ? 113 : 103; raw[o + 2] = left ? 194 : 7 }
+  const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(td)); return Buffer.concat([len, td, crc]) }
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))])
+})()
+const FILE_ID = 'f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0'
+const image = { ...base, id: 'pic', type: 'image', x: 1000, y: 120, width: 128, height: 96, fileId: FILE_ID, status: 'saved', scale: [1, 1], crop: null }
+const files = { [FILE_ID]: { id: FILE_ID, mimeType: 'image/png', dataURL: `data:image/png;base64,${tinyPng.toString('base64')}`, created: 1 } }
+const math = (id, x, y, source, extra = {}) => ({ ...base, id, type: 'rectangle', x, y, width: 160, height: 60, strokeColor: 'transparent', customData: { kind: 'math', source }, ...extra })
+const sheet = {
+  type: 'excalidraw', version: 2, source: 'excalimathpad', appState: { viewBackgroundColor: '#ffffff' }, files, excalimathpad: { format: 1 },
+  elements: [
+    heading, box, image, far, farText,
+    math('pump', 40, 100, (await linesOf('pump-sizing.md')).join('\n')),
+    math('tp', 700, 300, (await linesOf('true-position.md')).join('\n')),
+    math('faint', 1000, 1000, 'faint = 2 m / 3 s @bold @red', { opacity: 50 }),
+    math('golden', 1000, 1150, 'phi = (1 + sqrt(5)) / 2\nr = cbrt(27 m^3)'),
+    math('rotated', 1300, 1000, 'tilt = sqrt(2) / 2 * 10 mm', { angle: 0.35 }),
+  ],
+}
+await writeFile(out, JSON.stringify(sheet, null, 1))
+console.log('wrote', out)

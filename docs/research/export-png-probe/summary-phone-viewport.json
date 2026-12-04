@@ -1,0 +1,19 @@
+{
+  "browser": "chromium 158.0.8127.36",
+  "blocked": [],
+  "errors": [
+    "console error: Permissions policy violation: unload is not allowed in this document."
+  ],
+  "whole": "- **plain**: saved `Calcs/Export probe test - probe whole plain.png`; {\"area\":\"whole\",\"variant\":\"plain\",\"region\":{\"x\":24,\"y\":24,\"width\":2792,\"height\":2717},\"scale\":1.487,\"picture\":\"4152 × 4041 px\",\"drawings\":5,\"math\":5,\"msDrawings\":56,\"drawingsCanvas\":\"4152 × 4041\",\"svgChars\":860561,\"msSvgAndDecode\":125,\"msCompose\":1290,\"pngBytes\":1054787,\"msTotal\":1473}\n- **zoom**: saved `Calcs/Export probe test - probe whole zoom.png`; {\"area\":\"whole\",\"variant\":\"zoom\",\"region\":{\"x\":24,\"y\":24,\"width\":2792,\"height\":2717},\"scale\":1.487,\"picture\":\"4152 × 4041 px\",\"drawings\":5,\"math\":5,\"msDrawings\":69,\"drawingsCanvas\":\"4152 × 4041\",\"svgChars\":860561,\"msSvgAndDecode\":205,\"msCompose\":1300,\"pngBytes\":1058416,\"msTotal\":1576}\n- **twice**: saved `Calcs/Export probe test - probe whole twice.png`; {\"area\":\"whole\",\"variant\":\"twice\",\"region\":{\"x\":24,\"y\":24,\"width\":2792,\"height\":2717},\"scale\":1.487,\"picture\":\"4152 × 4041 px\",\"drawings\":5,\"math\":5,\"msDrawings\":71,\"drawingsCanvas\":\"4152 × 4041\",\"svgChars\":860561,\"msSvgAndDecode\":27,\"msCompose\":1250,\"pngBytes\":1054787,\"msTotal\":1350}\n- `<style>`/`<link>` added to the document: none\n\nWritten to \"Export probe report.md\".",
+  "copy": "Copied in 1423 ms. Paste it into Notes and Photos now.",
+  "clipboardTypes": [
+    "image/png"
+  ],
+  "vaultWrites": [
+    "Calcs/Export probe test - probe whole plain.png",
+    "Calcs/Export probe test - probe whole zoom.png",
+    "Calcs/Export probe test - probe whole twice.png",
+    "Calcs/Export probe report.md"
+  ],
+  "added": []
+}

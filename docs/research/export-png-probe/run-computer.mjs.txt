@@ -1,0 +1,136 @@
+// The computer half of #479: the PROBE build of the plugin (dist-plugin/ built with the probe patch)
+// in headless Chromium against the fake `obsidian`, every request off this machine blocked and logged,
+// dark mode on. It opens the test sheet, takes a screenshot, selects the pump element and the heading
+// with a marquee, opens ☰ → Print… (the probe's panel), presses each button, and saves what the probe
+// wrote to the vault, the clipboard's PNG, and a summary.
+// Run from the probe worktree: node run-computer.mjs <probe-repo> <test-sheet> <out-dir>
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+
+const [repo, sheetPath, out] = process.argv.slice(2)
+// PHONE=1: the fake's Platform says phone, a 390 × 844 touch viewport, and only the whole-sheet buttons.
+const PHONE = process.env.PHONE === '1'
+const { chromium, dist, REQUIRE_SHIM, serve } = await import(join(repo, 'scripts/plugin-page.mjs'))
+await mkdir(out, { recursive: true })
+const SHEET = 'Calcs/Export probe test.excalimathpad'
+
+const page = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="stylesheet" href="/styles.css">
+<style>html,body{margin:0;height:100%}.workspace,.workspace-leaf,.workspace-leaf-content,.view-content{height:100%}</style>
+</head><body class="theme-dark">
+<script src="/fake-obsidian.js"></script>
+<script>
+  window.__added = []
+  new MutationObserver((records) => {
+    for (const record of records) for (const node of record.addedNodes) {
+      if (node.nodeName === 'STYLE' || node.nodeName === 'LINK') window.__added.push(node.outerHTML.slice(0, 200))
+    }
+  }).observe(document, { childList: true, subtree: true })
+  ${REQUIRE_SHIM}
+</script>
+<script src="/main.js"></script>
+<script>
+  window.__out = {}
+  window.__open = async (sheet, manifest) => {
+    if (window.__phone) Object.assign(FakeObsidian.Platform, { isDesktop: false, isMobile: true, isDesktopApp: false, isMobileApp: true, isIosApp: true, isPhone: true })
+    const app = new FakeObsidian.App()
+    app.vault.add(${JSON.stringify(SHEET)}, sheet)
+    // The probe writes through the adapter, which the fake has no copy of.
+    app.vault.adapter = {
+      exists: async (p) => p in window.__out,
+      write: async (p, d) => { window.__out[p] = d },
+      append: async (p, d) => { window.__out[p] += d },
+      writeBinary: async (p, d) => { window.__out[p] = new Uint8Array(d) },
+    }
+    const plugin = new module.exports.default(app, manifest)
+    await plugin.onload()
+    const leaf = app.workspace.getLeaf()
+    await leaf.openFile(new FakeObsidian.TFile(${JSON.stringify(SHEET)}))
+    window.__app = app
+  }
+  window.__files = () => Object.fromEntries(Object.entries(window.__out).map(([p, d]) => {
+    if (typeof d === 'string') return [p, d]
+    let b = ''; for (let i = 0; i < d.length; i += 0x8000) b += String.fromCharCode(...d.subarray(i, i + 0x8000))
+    return [p, { base64: btoa(b) }]
+  }))
+</script>
+</body></html>`
+
+const { server, origin } = await serve({ pages: { '/': page } })
+const browser = await chromium.launch()
+const summary = { browser: `chromium ${browser.version()}`, blocked: [], errors: [] }
+try {
+  const context = await browser.newContext(PHONE ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } : { viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 })
+  if (PHONE) await context.addInitScript(() => { window.__phone = true })
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin })
+  await context.route('**/*', (route) => {
+    const url = route.request().url()
+    if (url.startsWith(`${origin}/`)) return route.continue()
+    summary.blocked.push(url)
+    return route.abort('blockedbyclient')
+  })
+  context.on('websocket', (socket) => summary.blocked.push(socket.url()))
+  const tab = await context.newPage()
+  tab.on('pageerror', (e) => summary.errors.push(`page error: ${e.message}`))
+  tab.on('console', (m) => { if (m.type() === 'error') summary.errors.push(`console error: ${m.text()}`) })
+  await tab.goto(`${origin}/`)
+  const manifest = JSON.parse(await readFile(join(dist, 'manifest.json'), 'utf8'))
+  await tab.evaluate(([t, m]) => window.__open(t, m), [await readFile(sheetPath, 'utf8'), manifest])
+  await tab.waitForFunction(() => document.querySelectorAll('.math-element .katex').length > 20, null, { timeout: 30_000 })
+  await tab.waitForSelector('.math-element__plot svg', { timeout: 30_000 })
+  await tab.evaluate(() => document.fonts.ready)
+  await tab.waitForTimeout(1500)
+  await tab.screenshot({ path: join(out, 'screen-dark.png') })
+
+  if (!PHONE) {
+  // A marquee from above-left of the heading to below-right of the pump element.
+  const pump = await tab.locator('[data-anchor-id="pump"]').boundingBox()
+  const head = await tab.evaluate(() => null)
+  summary.pumpOnScreen = pump
+  const from = { x: Math.max(5, pump.x - 40), y: Math.max(60, pump.y - 90) }
+  const to = { x: pump.x + pump.width + 15, y: pump.y + pump.height + 15 }
+  await tab.mouse.move(from.x, from.y)
+  await tab.mouse.down()
+  await tab.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2, { steps: 5 })
+  await tab.mouse.move(to.x, to.y, { steps: 5 })
+  await tab.mouse.up()
+  await tab.waitForTimeout(300)
+  }
+
+  await tab.click('[data-testid="main-menu-trigger"]')
+  await tab.click('[data-testid="print-item"]')
+  await tab.waitForSelector('.excalimathpad-export-probe', { timeout: 10_000 })
+  const press = async (label, until) => {
+    await tab.click(`.excalimathpad-export-probe button:text-is("${label}")`)
+    await tab.waitForFunction((u) => document.querySelector('.excalimathpad-export-probe > div:last-child').textContent.includes(u), until, { timeout: 120_000 })
+    return tab.evaluate(() => document.querySelector('.excalimathpad-export-probe > div:last-child').textContent)
+  }
+  if (!PHONE) summary.selection = await press('Draw selection (3 variants)', 'Written')
+  summary.whole = await press('Draw whole sheet (3 variants)', 'Written')
+  summary.copy = await press(PHONE ? 'Copy whole sheet' : 'Copy selection', 'Paste it')
+  const clip = await tab.evaluate(async () => {
+    const [item] = await navigator.clipboard.read()
+    const blob = await item.getType('image/png')
+    const d = new Uint8Array(await blob.arrayBuffer())
+    let b = ''; for (let i = 0; i < d.length; i += 0x8000) b += String.fromCharCode(...d.subarray(i, i + 0x8000))
+    return { types: item.types, base64: btoa(b) }
+  })
+  await writeFile(join(out, 'clipboard.png'), Buffer.from(clip.base64, 'base64'))
+  summary.clipboardTypes = clip.types
+  await tab.screenshot({ path: join(out, 'screen-with-panel.png') })
+  await tab.waitForTimeout(500)
+  const files = await tab.evaluate(() => window.__files())
+  for (const [path, data] of Object.entries(files)) {
+    const name = path.split('/').pop()
+    if (typeof data === 'string') await writeFile(join(out, name), data)
+    else await writeFile(join(out, name), Buffer.from(data.base64, 'base64'))
+  }
+  summary.vaultWrites = Object.keys(files)
+  summary.added = await tab.evaluate(() => window.__added)
+} finally {
+  await browser.close()
+  server.close()
+}
+await writeFile(join(out, 'summary.json'), JSON.stringify(summary, null, 2))
+console.log(JSON.stringify({ ...summary, selection: summary.selection?.slice(0, 1500), whole: summary.whole?.slice(0, 1500) }, null, 2))

@@ -1,0 +1,429 @@
+diff --git a/plugin/SheetView.ts b/plugin/SheetView.ts
+index 6b07fa9..88276b6 100644
+--- a/plugin/SheetView.ts
++++ b/plugin/SheetView.ts
+@@ -13,7 +13,7 @@ import { wordsFor, type Words } from '../src/text/words.ts'
+ import { assistantPorts } from './assistant.ts'
+ import { pickVaultImage } from './ImagePicker.ts'
+ import { conflictBase, freeSheetPath } from './names.ts'
+-import { printInFrame } from './print.ts'
++import { openExportProbe } from './exportProbe.ts'
+ 
+ /** The view type registered for `.excalimathpad` files. */
+ export const VIEW_TYPE = 'excalimathpad-sheet'
+@@ -315,17 +315,11 @@ export class SheetView extends TextFileView {
+           notify: Platform.isPhone ? (message) => new Notice(message, 6000) : undefined,
+           // Print… on a computer only (section 11, Changed on 2026-11-15), in
+           // the window the view is in now: a pop-out prints its own sheet.
+-          print: Platform.isMobile
+-            ? undefined
+-            : (sheet, page) =>
+-                printInFrame({
+-                  doc: this.containerEl.doc,
+-                  sheet,
+-                  page,
+-                  name: this.file?.name ?? 'Untitled',
+-                  plain: this.file?.basename ?? 'Untitled',
+-                  text: this.words(),
+-                }),
++          // THROWAWAY PROBE (#479): ☰ → Print… opens the export probe, on every device.
++          print: async (sheet, _page, api) => {
++            if (!api) return
++            openExportProbe({ doc: this.containerEl.doc, sheet, api, app: this.app, file: this.file })
++          },
+         },
+         panelMemory: this.memory.panel,
+         language: this.memory.language,
+diff --git a/plugin/exportProbe.ts b/plugin/exportProbe.ts
+new file mode 100644
+index 0000000..d20f0d2
+--- /dev/null
++++ b/plugin/exportProbe.ts
+@@ -0,0 +1,367 @@
++import { exportScene, getCommonBounds } from '@excalidraw/excalidraw'
++import type { NonDeletedExcalidrawElement } from '@excalidraw/excalidraw/element/types'
++import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
++import type { App as ObsidianApp, TFile } from 'obsidian'
++import { isMathAnchor } from '../src/canvas/mathAnchor.ts'
++import type { PrintLayout } from '../src/print/pages.ts'
++import type { SheetToPrint } from '../src/print/printSheet.ts'
++import { buildPrintView, printCss } from '../src/print/printView.ts'
++import { appStyles } from './print.ts'
++
++/**
++ * THROWAWAY PROBE for wayfinder ticket #479 (Export's PNG route, ruled in #478). Never merged:
++ * it lives in docs/research/export-png-probe/ as a patch, and only the probe build carries it.
++ *
++ * ☰ → Print… opens this panel instead of printing, on a computer, a phone and a tablet. Each
++ * button draws the picture by the ruled route: Excalidraw's `exportScene` draws the drawings onto a
++ * canvas, the print view's copies of the math are laid out as one page the size of the region,
++ * serialised into an SVG `foreignObject` with the app's CSS as text (only KaTeX's `@font-face`
++ * kept), decoded from a `data:` URL and drawn over the drawings, at 2× (lower when the picture
++ * would pass 4096² px). It saves each PNG beside the sheet and writes "Export probe report.md".
++ */
++
++type Api = Pick<ExcalidrawImperativeAPI, 'getSceneElements' | 'getFiles' | 'getAppState'>
++
++export interface ProbeContext {
++  doc: Document
++  sheet: () => SheetToPrint
++  api: Api
++  app: ObsidianApp
++  file: TFile | null
++}
++
++type Variant = 'plain' | 'zoom' | 'twice'
++type Area = 'selection' | 'whole'
++
++interface Region {
++  x: number
++  y: number
++  width: number
++  height: number
++}
++
++/** The picture's cap: 4096² px (iOS caps one canvas at 8192², 4096² before 2024), and 8192 px a side. */
++const MAX_AREA = 4096 * 4096
++const MAX_SIDE = 8192
++/** Room around the content, in scene units: the probe's choice, not a decision (#481 decides). */
++const PAD = 16
++
++const XHTML = 'http://www.w3.org/1999/xhtml'
++const SVG_NS = 'http://www.w3.org/2000/svg'
++
++const ms = (since: number) => Math.round(performance.now() - since)
++const frames = (view: Window) =>
++  new Promise<void>((resolve) => view.requestAnimationFrame(() => view.requestAnimationFrame(() => resolve())))
++
++/** The scale: 2, lowered so the picture stays under the cap. */
++export function scaleFor(width: number, height: number): number {
++  return Math.min(2, Math.sqrt(MAX_AREA / (width * height)), MAX_SIDE / width, MAX_SIDE / height)
++}
++
++/** The rotated box of a math element. */
++function boxOf(element: { x: number; y: number; width: number; height: number; angle: number }): Region {
++  if (!element.angle) return element
++  const c = Math.abs(Math.cos(element.angle))
++  const s = Math.abs(Math.sin(element.angle))
++  const width = element.width * c + element.height * s
++  const height = element.width * s + element.height * c
++  return { x: element.x + element.width / 2 - width / 2, y: element.y + element.height / 2 - height / 2, width, height }
++}
++
++/** The region: every chosen drawing's bounds and every chosen math element's laid-out box, padded. */
++function regionOf(drawings: readonly NonDeletedExcalidrawElement[], math: readonly Region[]): Region | null {
++  const boxes: Region[] = [...math]
++  if (drawings.length) {
++    const [minX, minY, maxX, maxY] = getCommonBounds(drawings)
++    boxes.push({ x: minX, y: minY, width: maxX - minX, height: maxY - minY })
++  }
++  if (!boxes.length) return null
++  const x = Math.min(...boxes.map((b) => b.x)) - PAD
++  const y = Math.min(...boxes.map((b) => b.y)) - PAD
++  const right = Math.max(...boxes.map((b) => b.x + b.width)) + PAD
++  const bottom = Math.max(...boxes.map((b) => b.y + b.height)) + PAD
++  return { x, y, width: Math.ceil(right - x), height: Math.ceil(bottom - y) }
++}
++
++/** KaTeX's faces only, from the app's own sheets (the cascade layer's `@font-face` rules included). */
++function cssForMath(doc: Document): string {
++  return appStyles(doc)
++    .join('\n')
++    .replace(/@font-face\s*\{[^}]*\}/g, (face) => {
++      const family = /font-family:\s*["']?([^;"'}]+)/.exec(face)?.[1]?.trim() ?? ''
++      return family.startsWith('KaTeX_') ? face : ''
++    })
++}
++
++/** The math as one SVG: the one-page print view of the region, transparent, in a foreignObject. */
++function mathSvg(doc: Document, sheet: SheetToPrint, region: Region, ids: Set<string> | null, zoom: number): string {
++  const { x, y, width, height } = region
++  const layout: PrintLayout = {
++    paper: { width, height, margin: 0, footer: 0 },
++    room: { width, height },
++    scale: 1,
++    content: { x, y, width, height },
++    pages: [{ top: y, bottom: y + height, headers: [], headerRoom: 0, end: 'last' }],
++  }
++  const elements = ids ? sheet.elements.filter((e) => ids.has(e.id)) : sheet.elements
++  const view = buildPrintView(doc, {
++    layout,
++    elements,
++    drawings: [null],
++    footer: { name: '', date: '' },
++    colors: sheet.colors,
++    rowNodes: sheet.rowNodes,
++  })
++  view.querySelector('.print-view__footer')?.remove()
++  const css =
++    cssForMath(doc) +
++    printCss(layout) +
++    `.print-view{position:static!important;left:0!important;background:transparent!important}` +
++    `.print-view__page{height:${height}px!important;background:transparent!important}`
++  const body = new XMLSerializer().serializeToString(view)
++  const style = css.replaceAll(']]>', ']]]]><![CDATA[>')
++  const [w, h] = zoom ? [Math.ceil(width * zoom), Math.ceil(height * zoom)] : [width, height]
++  const box = zoom ? '' : ` viewBox="0 0 ${width} ${height}"`
++  const inner = zoom ? `zoom:${zoom};width:${width}px;height:${height}px` : `width:${width}px;height:${height}px`
++  return (
++    `<svg xmlns="${SVG_NS}" width="${w}" height="${h}"${box}>` +
++    `<foreignObject x="0" y="0" width="${w}" height="${h}">` +
++    `<div xmlns="${XHTML}" style="${inner}"><style><![CDATA[${style}]]></style>${body}</div>` +
++    `</foreignObject></svg>`
++  )
++}
++
++export interface Drawn {
++  blob: Blob
++  log: Record<string, unknown>
++}
++
++/** One picture by the ruled route, in one variant. */
++export async function drawPicture(ctx: ProbeContext, area: Area, variant: Variant): Promise<Drawn> {
++  const start = performance.now()
++  const { doc, api } = ctx
++  const view = doc.defaultView!
++  const sheet = ctx.sheet()
++  const scene = api.getSceneElements().filter((e) => !e.isDeleted)
++  const chosen = area === 'selection' ? new Set(Object.keys(api.getAppState().selectedElementIds ?? {})) : null
++  if (chosen && chosen.size === 0) throw new Error('Nothing is selected: select something first, or use the whole-sheet buttons')
++  const drawings = scene.filter((e) => !isMathAnchor(e) && (!chosen || chosen.has(e.id)))
++  const math = sheet.elements.filter((e) => !chosen || chosen.has(e.id))
++  const region = regionOf(drawings, math.map(boxOf))
++  if (!region) throw new Error('The sheet is empty')
++  const scale = scaleFor(region.width, region.height)
++  const W = Math.round(region.width * scale)
++  const H = Math.round(region.height * scale)
++  const log: Record<string, unknown> = {
++    area,
++    variant,
++    region: { x: Math.round(region.x), y: Math.round(region.y), width: region.width, height: region.height },
++    scale: Math.round(scale * 1000) / 1000,
++    picture: `${W} × ${H} px`,
++    drawings: drawings.length,
++    math: math.length,
++  }
++
++  // 1. The drawings, by Excalidraw.
++  let t = performance.now()
++  const under = drawings.length
++    ? await exportScene({
++        type: 'canvas',
++        data: { elements: drawings, files: api.getFiles() },
++        config: { ...region, padding: 0, fit: 'none', scale, canvasBackgroundColor: '#ffffff', theme: 'light' },
++      })
++    : null
++  log.msDrawings = ms(t)
++  if (under) log.drawingsCanvas = `${under.width} × ${under.height}`
++
++  // 2. The math, as an SVG image from a data: URL.
++  t = performance.now()
++  const zoom = variant === 'zoom' ? scale : 0
++  const svg = mathSvg(doc, sheet, region, chosen, zoom)
++  log.svgChars = svg.length
++  const image = new Image()
++  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
++  await image.decode()
++  log.msSvgAndDecode = ms(t)
++
++  // 3. Compose at the scale, and read it back (a tainted canvas throws here).
++  t = performance.now()
++  const canvas = doc.createElement('canvas')
++  canvas.width = W
++  canvas.height = H
++  const context = canvas.getContext('2d')
++  if (!context) throw new Error(`No 2d context for ${W} × ${H}: over the device's canvas limit`)
++  const paint = () => {
++    context.fillStyle = '#ffffff'
++    context.fillRect(0, 0, W, H)
++    if (under) context.drawImage(under, 0, 0, W, H)
++    if (zoom) context.drawImage(image, 0, 0)
++    else context.drawImage(image, 0, 0, W, H)
++  }
++  paint()
++  if (variant === 'twice') {
++    await frames(view)
++    paint()
++  }
++  context.getImageData(0, 0, 1, 1)
++  const blob = await new Promise<Blob>((resolve, reject) =>
++    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob gave nothing'))), 'image/png'),
++  )
++  log.msCompose = ms(t)
++  log.pngBytes = blob.size
++  log.msTotal = ms(start)
++  return { blob, log }
++}
++
++// ---- The panel ----
++
++const PANEL_CLASS = 'excalimathpad-export-probe'
++
++function stamp(): string {
++  return new Date().toISOString().replace('T', ' ').slice(0, 19)
++}
++
++/** Where the probe writes: beside the sheet. */
++function folderOf(file: TFile | null): string {
++  const parent = file?.parent?.path ?? ''
++  return parent === '/' ? '' : parent
++}
++
++async function report(ctx: ProbeContext, lines: string[]): Promise<void> {
++  const path = [folderOf(ctx.file), 'Export probe report.md'].filter(Boolean).join('/')
++  const text = lines.join('\n') + '\n\n'
++  const adapter = ctx.app.vault.adapter
++  if (await adapter.exists(path)) await adapter.append(path, text)
++  else await adapter.write(path, `# Export probe report (#479)\n\n${text}`)
++}
++
++async function save(ctx: ProbeContext, name: string, blob: Blob): Promise<string> {
++  const base = ctx.file?.basename ?? 'sheet'
++  const path = [folderOf(ctx.file), `${base} - probe ${name}.png`].filter(Boolean).join('/')
++  await ctx.app.vault.adapter.writeBinary(path, await blob.arrayBuffer())
++  return path
++}
++
++const header = (ctx: ProbeContext, what: string) => [
++  `## ${stamp()}: ${what}`,
++  '',
++  `- device: ${navigator.userAgent}`,
++  `- window: ${ctx.doc.defaultView?.innerWidth} × ${ctx.doc.defaultView?.innerHeight}, devicePixelRatio ${ctx.doc.defaultView?.devicePixelRatio}`,
++  `- dark mode: ${ctx.doc.body.classList.contains('theme-dark')}`,
++  `- styles added to the document since the probe opened: see the end of this entry`,
++]
++
++const errorText = (error: unknown) => (error instanceof Error ? `${error.name}: ${error.message}` : String(error))
++
++/** Opens the probe's panel in the view's window. */
++export function openExportProbe(ctx: ProbeContext): void {
++  const { doc } = ctx
++  doc.querySelector(`.${PANEL_CLASS}`)?.remove()
++  const added: string[] = []
++  const watch = new MutationObserver((records) => {
++    for (const record of records)
++      for (const node of record.addedNodes) {
++        if (node.nodeName === 'STYLE' || node.nodeName === 'LINK') added.push((node as Element).outerHTML.slice(0, 120))
++      }
++  })
++  watch.observe(doc, { childList: true, subtree: true })
++
++  const panel = doc.createElement('div')
++  panel.className = PANEL_CLASS
++  panel.setAttribute('style', [
++    'position:fixed', 'z-index:100000', 'left:50%', 'top:12px', 'transform:translateX(-50%)',
++    'width:min(92vw,420px)', 'max-height:80vh', 'overflow:auto', 'padding:12px',
++    'background:var(--background-primary,#fff)', 'color:var(--text-normal,#222)',
++    'border:1px solid var(--background-modifier-border,#999)', 'border-radius:8px',
++    'box-shadow:0 4px 24px rgba(0,0,0,.3)', 'font:14px/1.4 system-ui,sans-serif',
++  ].join(';'))
++  const title = doc.createElement('div')
++  title.textContent = 'Export probe (#479)'
++  title.setAttribute('style', 'font-weight:600;margin-bottom:8px')
++  const status = doc.createElement('div')
++  status.setAttribute('style', 'margin-top:8px;white-space:pre-wrap;font-size:12px')
++  status.textContent = 'Each button writes beside the sheet and adds to "Export probe report.md".'
++  const grid = doc.createElement('div')
++  grid.setAttribute('style', 'display:grid;grid-template-columns:1fr 1fr;gap:6px')
++  panel.append(title, grid, status)
++  const say = (text: string) => {
++    status.textContent = text
++  }
++  let busy = false
++
++  const button = (label: string, run: () => void) => {
++    const b = doc.createElement('button')
++    b.textContent = label
++    b.setAttribute('style', 'padding:8px 6px;min-height:40px;font-size:13px')
++    b.addEventListener('click', run)
++    grid.append(b)
++  }
++
++  const draw = (area: Area) => async () => {
++    if (busy) return
++    busy = true
++    const lines = header(ctx, `${area === 'whole' ? 'Whole sheet' : 'Selection'}, three variants`)
++    try {
++      for (const variant of ['plain', 'zoom', 'twice'] as const) {
++        say(`Drawing ${area}, ${variant}…`)
++        try {
++          const { blob, log } = await drawPicture(ctx, area, variant)
++          const path = await save(ctx, `${area} ${variant}`, blob)
++          lines.push(`- **${variant}**: saved \`${path}\`; ${JSON.stringify(log)}`)
++        } catch (error) {
++          lines.push(`- **${variant}**: FAILED, ${errorText(error)}`)
++        }
++      }
++      lines.push(`- \`<style>\`/\`<link>\` added to the document: ${added.length ? added.join(' | ') : 'none'}`)
++      await report(ctx, lines)
++      say(lines.slice(6).join('\n') + '\n\nWritten to "Export probe report.md".')
++    } catch (error) {
++      say(`The report couldn't be written: ${errorText(error)}`)
++    } finally {
++      busy = false
++    }
++  }
++
++  // Copy: clipboard.write is called inside the tap, with the picture still a promise.
++  const copy = (area: Area) => () => {
++    if (busy) return
++    const lines = header(ctx, `Copy, ${area === 'whole' ? 'whole sheet' : 'selection'} (plain)`)
++    const t = performance.now()
++    lines.push(`- \`navigator.clipboard.write\`: ${typeof navigator.clipboard?.write}; \`ClipboardItem\`: ${typeof ClipboardItem}`)
++    let drawn: Promise<Drawn> | null = null
++    let written: Promise<void>
++    try {
++      drawn = drawPicture(ctx, area, 'plain')
++      const png = drawn.then((d) => d.blob)
++      written = navigator.clipboard.write([new ClipboardItem({ 'image/png': png })])
++    } catch (error) {
++      written = Promise.reject(error)
++    }
++    say('Copying…')
++    void written
++      .then(
++        async () => {
++          const d = await drawn!
++          lines.push(`- copied in ${ms(t)} ms; ${JSON.stringify(d.log)}`)
++          lines.push('- now paste it into Notes and into Photos, and write down what pasted')
++          say(`Copied in ${ms(t)} ms. Paste it into Notes and Photos now.`)
++        },
++        (error) => {
++          lines.push(`- copy FAILED: ${errorText(error)}`)
++          say(`Copy failed: ${errorText(error)}`)
++        },
++      )
++      .then(() => report(ctx, lines))
++      .catch((error) => say(`The report couldn't be written: ${errorText(error)}`))
++  }
++
++  button('Draw selection (3 variants)', () => void draw('selection')())
++  button('Draw whole sheet (3 variants)', () => void draw('whole')())
++  button('Copy selection', copy('selection'))
++  button('Copy whole sheet', copy('whole'))
++  button('Close', () => {
++    watch.disconnect()
++    panel.remove()
++  })
++  doc.body.append(panel)
++}
+diff --git a/src/App.tsx b/src/App.tsx
+index 7d0af43..419e8ef 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -138,7 +138,7 @@ export interface VaultHome {
+    * as drawn and its Page. Unset on a phone or tablet, where there is no
+    * Print… command and no ☰ item.
+    */
+-  print?: (sheet: () => SheetToPrint, page: PageSetting) => Promise<void>
++  print?: (sheet: () => SheetToPrint, page: PageSetting, api?: SheetCanvasHandle['api']) => Promise<void>
+ }
+ 
+ export interface AppProps {
+@@ -970,5 +970,5 @@ async function printInVault(
+   line: { current: LineEditControl | null },
+ ): Promise<void> {
+   await leaveLine(canvas, line)
+-  await route(() => sheetToPrint(canvas, page, true), page)
++  await route(() => sheetToPrint(canvas, page, true), page, canvas.api)
+ }
