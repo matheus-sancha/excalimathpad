@@ -765,6 +765,28 @@ The items with a recorded result. Those still open are in
   the field attached as a chip. Its Sends carried no file, as #326 builds none (#327 does). A
   file dragged from Obsidian's own file list stays in section 17.
 
+**Symbols release**
+
+- The bridge on the app's own reading of a line: formats, app units, `in` clauses, value lines,
+  and a formula mixed with a value. **Passed (2026-12-03, #399, in `evaluateSheet` and in the
+  real plugin build with the switch on, in headless Chromium against the fake `obsidian`):** the
+  bridge gets the line after the app has read it, so a format (`@bold`) and a note (`# a note`)
+  never reach it, and `r = 4 F / 2` gives `2 F`. A value line (`k = 2 kN`) stays its name:
+  `T = k F / A` gives `4 F k / (π d_o²)`, with `F` before `k` because `F` is declared first. An app
+  unit stays as typed (`q = 3 rpm A` gives `3 π rpm d_o² / 4`, the unit after `π`). `sigma = F / A
+  in MPa` combines as without its clause, which waits for units (#401). Once `F` and `d_o` have
+  values, `sigma_num = sigma in MPa` is 31.83 MPa and `T_num = T` is 6.366·10¹⁰ kg²/s⁴.
+- The stubbed `nerdamer/core` inside the real plugin build. **Passed (2026-12-03, #399):** with
+  `buildFunction` stubbed (`esbuild.plugin.mjs`), `main.js` holds no `new Function` and the audit
+  passes, with the switch on and off. nerdamer is in the bundle either way, since the engine makes
+  its bridge at load: `main.js` went from 4,281,930 to 4,702,266 bytes (420,336, against 401,535
+  measured on its own), and `BUDGET` took an interim step to 4,705,000. In Chromium the real build
+  combined every formula above with no page error.
+- A symbols line's grey math in a comment line's slot, on screen. **Passed (2026-12-03, #399, in
+  the real plugin build in headless Chromium):** `symbols F, d_o` drew in `--math-quiet`
+  (`#868e96`) across `grid-column: 2 / -1`, as KaTeX, its names italic and the keyword upright,
+  with no result cell. In print it stays in section 17.
+
 **The Excalidraw upgrade**
 
 - Whether CodeMirror and Mermaid to Excalidraw 3.6.0 can be trimmed from the plugin, and the two

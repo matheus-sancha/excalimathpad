@@ -516,6 +516,17 @@ function TypesetRow({
           <span className="math-element__comment">{typeset.text}</span>
         </>
       )
+    case 'symbols': {
+      // Section 9a, The symbols line: a comment's geometry, typeset as math, with no
+      // result cell; an error on it uses the gutter, as a comment's clause error does.
+      const html = katexReady ? texToHtml(typeset.tex) : null
+      return (
+        <>
+          {result.kind === 'error' && <Gutter result={result} warnings={NO_WARNINGS} />}
+          <span className="math-element__symbols">{html === null ? text : <Html html={html} />}</span>
+        </>
+      )
+    }
     case 'unparsed':
       return (
         <>
@@ -824,6 +835,11 @@ function ResultCell({
   } else if (result.kind === 'error') {
     text = wordMessage(engine, result.message)
     content = text
+  } else if (result.kind === 'formula') {
+    // Section 9a, In the result cell and print: like a number, in the app's inline KaTeX.
+    text = result.text
+    const html = plain ? null : texToHtml(result.tex)
+    content = html === null ? result.text : <Html html={html} />
   } else if (result.kind === 'roots') {
     // Section 9, Roots: written out in one row, the unit once in its slot, or a summary; details on hover.
     text = result.written ? result.text : wordMessage(engine, result.summary)

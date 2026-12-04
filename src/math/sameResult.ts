@@ -29,7 +29,10 @@ export function sameResult(names: readonly string[] = []): (a: SheetLine, b: She
           ? { kind: result.kind, message: worded(result.message) }
           : result.kind === 'list'
             ? { ...result, failed: worded(result.failed) }
-            : result,
+            : result.kind === 'formula'
+              ? // Section 9a: a formula compares as its text, its names made one.
+                { kind: result.kind, text: either ? result.text.replace(either, '$1\u0000') : result.text }
+              : result,
       table: table && {
         units: table.columns.map((column) => column.unit),
         rows: table.rows.map((row) => row.map((cell) => (cell.ok ? cell.text : { failed: worded(cell.message) }))),

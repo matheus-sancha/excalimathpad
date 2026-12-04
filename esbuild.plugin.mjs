@@ -9,7 +9,8 @@
 //   by rewriting the `./fonts/…` strings it resolves at run time.
 // - Trims: Mermaid to Excalidraw, the code editor of its dialog (CodeMirror),
 //   the locales but English and Brazilian Portuguese (☰ → Language, 0.5.0),
-//   font subsetting and math.js's help texts are stubbed; Xiaolai's paths
+//   font subsetting, math.js's help texts and nerdamer's `buildFunction` are
+//   stubbed; Xiaolai's paths
 //   become `local:`, so CJK text uses system fonts; four KaTeX font families
 //   are dropped (`src/overlay/katexFonts.ts`).
 // - Network and storage: the `esm.sh` fallback, excalidraw.com's service URLs
@@ -43,6 +44,13 @@ const pkg = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
 const HELP_TEXTS = /[\\/]expression[\\/]embeddedDocs[\\/]embeddedDocs\.js$/
 const NO_HELP_TEXTS = join(root, 'src/math/noHelpTexts.ts')
 
+/**
+ * nerdamer's compiler to a JavaScript function (`buildFunction`), its only
+ * `new Function`. The bridge never calls it (docs/spec-v1.md section 9a, How
+ * it is built), and the audit forbids the text, so the plugin stubs it.
+ */
+const NERDAMER_BUILD = /[\\/]nerdamer[\\/]output[\\/]core[\\/]functions[\\/]build[\\/]index\.js$/
+
 /** The Excalidraw locales the plugin keeps: the two ☰ → Language offers (`src/canvas/language.ts`). */
 const KEPT_LOCALES = ['en', 'pt-BR']
 
@@ -64,6 +72,7 @@ const TALLY = {
   "the locales ☰ → Language doesn't offer": 0,
   'font subsetting': 0,
   "math.js's help texts": 0,
+  "nerdamer's buildFunction": 0,
   'localStorage reads': 0,
   'localStorage writes': 0,
   'the esm.sh font fallback': 0,
@@ -136,6 +145,15 @@ const trims = {
       if (!HELP_TEXTS.test(join(args.resolveDir, args.path))) return undefined
       TALLY["math.js's help texts"]++
       return { path: NO_HELP_TEXTS }
+    })
+
+    // nerdamer's `buildFunction`: a module whose `build` throws, from wherever nerdamer imports it.
+    b.onLoad({ filter: NERDAMER_BUILD }, () => {
+      TALLY["nerdamer's buildFunction"]++
+      return {
+        contents: 'exports.build = () => { throw new Error("buildFunction is not in the plugin") }',
+        loader: 'js',
+      }
     })
 
     // KaTeX's CSS lists woff2, woff and ttf for each face; browsers that run

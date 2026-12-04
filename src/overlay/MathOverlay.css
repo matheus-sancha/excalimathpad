@@ -165,6 +165,14 @@
   color: var(--math-error);
 }
 
+/* Section 9a, The symbols line: a comment line's slot, typeset as math, in quiet grey. */
+.math-element__symbols {
+  grid-column: 2 / -1;
+  align-self: center;
+  color: var(--math-quiet);
+  white-space: nowrap;
+}
+
 /* Notes and comment lines: plain literal text, in one text style. */
 .math-element__note,
 .math-element__comment {

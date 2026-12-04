@@ -176,7 +176,9 @@ function shownInPortuguese(line: RawLine): Shows {
   if (result.kind === 'empty') return { kind: 'empty', text: '', warnings }
   if (result.kind === 'error') return { kind: 'error', text: wordMessage(ptBR.engine, result.message), warnings }
   const text =
-    result.kind === 'value' || (result.kind === 'roots' && result.written) ? result.text : wordMessage(ptBR.engine, result.summary)
+    result.kind === 'value' || result.kind === 'formula' || (result.kind === 'roots' && result.written)
+      ? result.text
+      : wordMessage(ptBR.engine, result.summary)
   return { kind: 'value', text, warnings }
 }
 

@@ -141,6 +141,9 @@ export const engineEn: EngineWords = {
   against: ({ y, x }) => `${y} against ${x}`,
   againstTex: ({ y, x }) => `${y}\\text{ against }${x}`,
 
+  formulaTooLarge: () => 'this formula is too large to combine',
+  formulaUnsupported: () => "this line can't use a symbol with no value",
+
   unexpectedLine: () => 'this line hit an unexpected error in Excalimathpad',
 
   renameNotAName: ({ name }) => `${name} isn't a name.`,

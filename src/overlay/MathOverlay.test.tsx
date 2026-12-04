@@ -3123,3 +3123,29 @@ describe('the field wraps (docs/spec-v1.md section 4, While editing a line, M4e)
     })
   })
 })
+
+describe('formulas with symbols (docs/spec-v1.md section 9a; #399)', () => {
+  it('draws a formula in the result cell, typeset, and nothing for one that reads as its own equation', () => {
+    renderOverlay([anchorWith('symbols F, d\nA = pi * d^2 / 4\nsigma = F / A')])
+
+    const own = rowOf('m1', 2).querySelector<HTMLElement>('.math-element__result')!
+    expect(own).toHaveClass('is-empty')
+    expect(own.textContent).toBe('')
+    const formula = rowOf('m1', 3).querySelector<HTMLElement>('.math-element__result')!
+    expect(formula).toHaveClass('is-formula')
+    expect(formula.dataset.text).toBe('4 * F / (pi * d ^ 2)')
+    expect(formula.querySelector('.katex .mfrac')).not.toBeNull()
+  })
+
+  it('draws the symbols line across the row as math, with no result cell, its error in the gutter', () => {
+    renderOverlay([anchorWith('symbols F, d_o\nsymbols F in kN')])
+
+    const row = rowOf('m1', 1)
+    expect(row).toHaveClass('is-symbols')
+    expect(row.querySelector('.math-element__symbols .katex')).not.toBeNull()
+    expect(row.querySelector('.math-element__result')).toBeNull()
+    expect(row.querySelector('.math-element__gutter')).toBeNull()
+    // `in` on a symbols line comes with units (#401): until then it is the line's error.
+    expect(rowOf('m1', 2).querySelector('.math-element__gutter')!.textContent).toBe('●')
+  })
+})

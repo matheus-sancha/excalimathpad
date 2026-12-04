@@ -28,9 +28,9 @@ read results through `src/test/english.ts` (`evaluateSheet`, `planRename`, `inEn
 English is read in four places only, each with its test: `Undefined symbol|function`
 (`explain`), `is not a function` (`messageOf`), `Cannot compare units` in a rule's condition,
 and ` (char N)` (a rename's comparison; the Português table words it). A `SheetLine` is the line's
-`LineResult` (value | error | empty) and its `TypesetLine`, from the same
-parse: blank, comment, math (name, expression and note, as TeX) or unparsed
-(raw source).
+`LineResult` (value | error | empty | formula, among others) and its `TypesetLine`, from the same
+parse: blank, comment, math (name, expression and note, as TeX), symbols (the line as TeX) or
+unparsed (raw source).
 
 **Its files** (#204). `evaluate.ts` is the interface: it runs a sheet (`evaluateSheet`, the
 rules, `iterate`, `typesetLine`) and re-exports the three files it is built on, so the app
@@ -353,8 +353,9 @@ line and on nothing else, assumptions and keywords). `formulas.test.ts` runs the
 every entry, feeds each a broken entry to show it fails, and holds that `formulas.ts` imports
 nothing and the reference no math.js; `panelWords.test.ts` runs the words in both tables. A
 later entry joins the set by its entry, its reference function and its words.
-**The bridge** (spec section 9a, How it is built and Formula results; ADR 0009, #398; nothing
-calls it yet, so no result changes and the bundles hold no nerdamer): `bridge.ts`,
+**The bridge** (spec section 9a, How it is built and Formula results; ADR 0009, #398; called by
+`evaluate.ts` from #399, so both bundles hold `nerdamer/core`, the plugin's with `buildFunction`
+stubbed by `esbuild.plugin.mjs`): `bridge.ts`,
 `createBridge(math, parse)` with the engine's instance and captured `parse`, gives
 `combine(node, { symbols, order })` for a formula already substituted (`resolve`): `symbols` the
 declared names with no value at that line, `order` every sheet name there in first-use order. It
@@ -371,6 +372,23 @@ then `tidy`, `ordered` and `restore`, once. nerdamer is `nerdamer/core`'s `Expre
 calls. `bridge.test.ts` holds the examples of 9a, each refusal and bound, and that the bridge's
 source calls nothing else of nerdamer's and every text it sends holds only placeholders, numbers,
 operators, `sqrt` and nerdamer's own `abs`.
+**Formulas with symbols** (spec section 9a, The symbols line and Formula results; #399; behind
+`SYMBOLS_ON`, `parseLine.ts`, the `__SYMBOLS__` define of `featureSwitches.ts`, true when there is
+no define, as in the tests). `readSymbols` reads `symbols`/`symbol` and its names before math.js
+(a `symbols` `ParsedLine`, which defines its names, so `definedAt` has them). In `evaluateSheet`
+the symbols line puts its names in `symbols` (declared, no value at this line) and its typeset
+form is `\mathrm{symbols}` and the names. Before a parsed line runs, `substitute` puts the
+`formulas` above into it with `resolve` (captured in `engine.ts` before it is disabled; a function
+or indexed assignment is left alone); if a symbol is still free, `formulaLine` makes it a
+**formula result** (`kind: 'formula'`: `tex` from `lineTex`, `text`, `node`, the `symbols` it holds
+in sheet order and the `first`). There a symbol before `(` is `formulaUnsupported`; a stand-in run
+in math.js (each free symbol at 1) turns only an undefined name into the line's error, as
+`explain` words it; then `bridge.combine`, whose refusals are `formulaTooLarge` and
+`formulaUnsupported` (an interim message until #402 words each case). The defined name joins
+`formulas`, and a result that typesets as the line's own right side (products made explicit) is
+`empty`. A later numeric assignment takes a name out of `symbols` and `formulas`; a later symbols
+line puts it back. Rules see a formula as a rule that isn't true (#402), and the Variables tab
+lists no formula (#405). `formulaResults.test.ts` holds 9a's examples line by line.
 App code must evaluate only
 through `evaluateSheet`: math.js functions that depend on the disabled
 names (`help`, `rationalize`, a `parser()`'s methods) no longer work. The
