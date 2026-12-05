@@ -1313,7 +1313,8 @@ reads. It adds no grammar.
    `∛` (`cbrt`) `ⁿ√` (`nthRoot`) `|x|` (`abs`) `n!` `( )` `[ ]` `<` `>` `≤` (`<=`) `≥` (`>=`).
 3. **Functions:** today's function suggestions, in that order.
 4. **Logic:** `if()`, `? :`, `==`, `!=`, `and`, `or`, `not`, `true`, `false`, a pair of quotes.
-5. **Sheet forms:** `solve`, `for`, `..`, `step`, `table()`, `plot()`, `in`, an index `[ ]`. A
+5. **Sheet forms:** `solve`, `for`, `..`, `step`, `table()`, `plot()`, `in`, an index `[ ]`, and
+   from the symbols release `symbols` ([section 9a](#the-symbols-line)). A
    button inserts its keyword only; its hover shows the whole form as a runnable example
    (`x = solve x^2 = 2, for x = 0 .. 10`).
 
@@ -3906,8 +3907,9 @@ uses the gutter, as a comment line's clause error does. Screen and print are the
 **Suggestions.** `symbols` joins the Sheet forms group of the [Symbols tab](#symbols-tab) catalogue
 and the typing list. Taking it adds a space, as `solve` does. Its hint is the only part translated:
 "names with no value, for a formula result" / "nomes sem valor, para um resultado em fórmula".
-The list stays closed while a symbol's name is typed (after `symbols ` and after each comma), but
-not inside a trailing `# note`. After `in` it offers units only, as today. The undefined-name
+The list stays closed while a symbol's name is typed (after `symbols ` and after each comma). That
+rule ends at a trailing `# note`, which is left to a note's own rule: no list in a comment
+([section 4](#while-editing-a-line)). After `in` it offers units only, as today. The undefined-name
 error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
 
 ### Formula results
@@ -7304,8 +7306,6 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
   fractions over 80 symbols), but in Node on a desktop only. That none ran without bound is not a
   proof that none does.
 - A symbols line's grey math in a comment line's slot, in print (on screen it passed, #399).
-- Suggestions that close after a comma on a symbols line don't misfire inside its trailing
-  `# note`.
 - nerdamer's maintenance (one committer on its ten latest commits, 24 open issues), checked again
   when the release is built.
 

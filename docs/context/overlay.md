@@ -29,7 +29,8 @@ mark, from M4c) (an empty one for a plain input or a dimensionless value).
 The gestures find a slot from the slots' screen boxes (`slotAt`), open its
 field on the canvas's click when the element hasn't moved, and follow hover
 from `pointerMove`; `suggest.ts` (pure) is the suggestions while a line is
-typed (spec section 4): `wordAt`, `suggest` and `accept` over the sheet's
+typed (spec section 4): `wordAt` (null on a symbols line's names but after `in`, by
+`isSymbolsLine`, spec section 9a, #403), `suggest` and `accept` over the sheet's
 names above the line (`sheetNames`), the constants, the functions and line
 forms (`functionSuggestions`, built from the Symbols catalogue's entries
 spelled as names, Greek left out) and the units, each detail worded from the

@@ -184,7 +184,8 @@ order, each a `SymbolEntry`: its `label` (ρ, √), its `spelling` (`rho`,
 name, read from `CONSTANT_GROUPS`), a sheet form's runnable `example`, and its
 `insert`, a `SymbolInsert`: `mode` (`name`, `word`, `prefix`, `spaced`,
 `tight`, `wrap`), `text` and `close`. `guess` is `hidden`: a typing
-suggestion, not a button. Its words are the text tables' (0.6.0, #293): a
+suggestion, not a button. `symbols` (spec section 9a, #403) is a Sheet forms `prefix`, last, only
+while `SYMBOLS_ON`. Its words are the text tables' (0.6.0, #293): a
 group's name is `symbols.groups`, and `symbolHint`, `symbolHover` and
 `filterSymbols` read an entry's hint by its group and spelling from the
 table they are given, the one shown by default. `constants.ts` holds no
@@ -374,8 +375,9 @@ calls. `bridge.test.ts` holds the examples of 9a, each refusal and bound, and th
 source calls nothing else of nerdamer's and every text it sends holds only placeholders, numbers,
 operators, `sqrt` and nerdamer's own `abs`.
 **Formulas with symbols** (spec section 9a, The symbols line and Formula results; #399; behind
-`SYMBOLS_ON`, `parseLine.ts`, the `__SYMBOLS__` define of `featureSwitches.ts`, true when there is
-no define, as in the tests). `readSymbols` reads `symbols`/`symbol` and its names before math.js (a
+`SYMBOLS_ON`, `lineForm.ts`, the `__SYMBOLS__` define of `featureSwitches.ts`, true when there is
+no define, as in the tests; `lineForm.ts` holds no math.js, so the catalogue and the suggestions read
+it too, with `isSymbolsLine`, the keyword test on a line's code, #403). `readSymbols` reads `symbols`/`symbol` and its names before math.js (a
 `symbols` `ParsedLine`, which defines its names, so `definedAt` has them); its note is kept, and any
 format clause is its `formatError`, `symbolsNoFormat` (#400). In `evaluateSheet` a name the line
 can't declare (`declarationRefusal`, `parseLine.ts`: a line form's keyword is `symbolIsLineForm`, a

@@ -1,6 +1,6 @@
 import type { ConstantRowGroup, SheetLine } from '../math/evaluate.ts'
 import { APP_UNITS } from '../math/appUnits.ts'
-import { FORMAT_COLORS, readFormatWord, TEXT_COLORS } from '../math/lineForm.ts'
+import { FORMAT_COLORS, isSymbolsLine, readFormatWord, TEXT_COLORS } from '../math/lineForm.ts'
 import { symbolHint, SYMBOLS } from '../math/symbols.ts'
 import { KINDS, NAMED_SI_UNITS, SI_PREFIXED, SLOT_UNITS, USCS } from '../math/unitSystems.ts'
 import { wordMessage } from '../text/engine.ts'
@@ -52,7 +52,7 @@ const WORD_CHAR = /[A-Za-z0-9_]/
 /**
  * The word being typed: the name that ends at the caret. Null when there is
  * none to complete: the caret is inside a word, after a number (`10k`, `2e3`),
- * in a comment or in a quoted title.
+ * in a comment or in a quoted title, or on a symbols line's name (section 9a).
  */
 export function wordAt(text: string, caret: number): { from: number; word: string; unitsOnly: boolean } | null {
   const before = text.slice(0, caret)
@@ -66,6 +66,9 @@ export function wordAt(text: string, caret: number): { from: number; word: strin
   if ((lead.match(/"/g)?.length ?? 0) % 2 === 1) return null
   // After `in` or `to`, a line reads a display unit: units and nothing else.
   const unitsOnly = /(?:^|[\s)])(?:in|to)\s+[^=,#]*$/.test(lead)
+  // On a symbols line every other word is a symbol's name, which nothing completes (section 9a).
+  // Its note is past the `#` above, so it is left to a note's own rule.
+  if (!unitsOnly && isSymbolsLine(before)) return null
   return { from, word, unitsOnly }
 }
 
