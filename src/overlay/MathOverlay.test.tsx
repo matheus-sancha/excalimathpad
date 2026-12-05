@@ -3148,4 +3148,12 @@ describe('formulas with symbols (docs/spec-v1.md section 9a; #399)', () => {
     // `in` on a symbols line comes with units (#401): until then it is the line's error.
     expect(rowOf('m1', 2).querySelector('.math-element__gutter')!.textContent).toBe('●')
   })
+
+  it('draws a symbols line’s note grey after the declaration, in the same slot (#400)', () => {
+    renderOverlay([anchorWith('symbols F # axial load')])
+
+    const note = rowOf('m1', 1).querySelector('.math-element__symbols .math-element__note')!
+    expect(note.textContent).toBe('axial load')
+    expect(note.previousElementSibling!.querySelector('.katex')).not.toBeNull()
+  })
 })

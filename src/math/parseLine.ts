@@ -9,7 +9,7 @@ import {
   type MathNode,
 } from 'mathjs'
 import type { DisplayUnit } from './display.ts'
-import { display, math, parse, parseSheet, solver } from './engine.ts'
+import { display, isEngineFunction, math, parse, parseSheet, solver } from './engine.ts'
 import { thrownMessage } from './functions.ts'
 import type { EngineMessage } from './messages.ts'
 import {
@@ -162,16 +162,18 @@ function parseLine(text: string): ParsedLine {
     if (wrong !== undefined) {
       return { kind: 'syntax-error', message: { code: 'renameNotAName', name: wrong }, defines: [], source: text }
     }
-    // Its format, its rules and its note come with the symbols line's other rules (#400).
+    // A trailing note draws after the declaration; a format clause, whatever it holds, is the
+    // line's error (every word makes a new format, so one still `NO_FORMAT` had none).
+    const formatted = form.format !== NO_FORMAT || form.rules.length > 0 || form.formatError !== null
     return {
       kind: 'symbols',
       keyword: declared.keyword,
       names: declared.names,
       defines: declared.names,
-      note: null,
+      note: form.note,
       format: NO_FORMAT,
       rules: [],
-      formatError: null,
+      formatError: formatted ? { code: 'symbolsNoFormat' } : null,
       display: null,
       displayText: null,
     }
@@ -354,6 +356,17 @@ export function isReservedName(name: string): boolean {
 }
 
 /**
+ * Why a symbols line can't declare a name (section 9a, The symbols line), or null when it can:
+ * a line form's keyword, or a function's name (`if` among them). A unit, a constant or a
+ * built-in value can be declared, and wins.
+ */
+export function declarationRefusal(name: string): EngineMessage | null {
+  if (RESERVED.includes(name)) return { code: 'symbolIsLineForm', name }
+  if (name === IF_FN || isEngineFunction(name)) return { code: 'symbolIsFunction', name }
+  return null
+}
+
+/**
  * Whether formulas with symbols are on (section 9a): `__SYMBOLS__`, set by both builds from
  * `featureSwitches.ts`, off in a release build until the symbols release (section 12a, Releases).
  * Node running the TypeScript as it is (the sweep's child) has no define, and runs as the tests do.
@@ -386,8 +399,8 @@ function statementNames(code: string): string[] {
 // `name = ...` or `name(args) = ...` (not `==`), for lines that do not parse.
 const ASSIGNMENT_TARGET = /^\s*([A-Za-z_]\w*)\s*(?:\([^)]*\))?\s*=(?!=)/
 
-/** Names that start a line form (ADR 0005): assigning to one is an error. */
-export const RESERVED = ['table', 'plot', 'solve']
+/** Names that start a line form (ADR 0005): assigning to one is an error. `symbols` and `symbol` from 9a. */
+export const RESERVED = ['table', 'plot', 'solve', ...(SYMBOLS_ON ? ['symbols', 'symbol'] : [])]
 
 /** The function a line defines, if it is a definition. */
 export function functionDefinitions(node: MathNode) {

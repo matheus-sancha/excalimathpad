@@ -143,6 +143,27 @@ describe('the panel’s words in Português (0.6.0)', () => {
     ])
   })
 
+  it('words what a symbols line can’t hold, in both tables (section 9a, The symbols line)', () => {
+    const lines = evaluateSheet([
+      { id: 'a', source: 'symbols sqrt\nsymbols solve\nsymbol if\nsymbols F @bold\nsymbols = 3' },
+    ]).get('a')!
+    const sheet = [{ anchorId: 'a', title: null, lines }]
+    expect(problemRows(sheet, ptBR).map((row) => wordMessage(ptBR.engine, row.message))).toEqual([
+      'sqrt é uma função e não pode ser um símbolo',
+      'solve é uma forma de linha e não pode ser um símbolo',
+      'if é uma função e não pode ser um símbolo',
+      'uma linha symbols não aceita formato',
+      'symbols é uma forma de linha: escolha outro nome',
+    ])
+    expect(problemRows(sheet, en).map((row) => wordMessage(en.engine, row.message))).toEqual([
+      "sqrt is a function and can't be a symbol",
+      "solve is a line form and can't be a symbol",
+      "if is a function and can't be a symbol",
+      'a symbols line takes no format',
+      'symbols is a line form: choose another name',
+    ])
+  })
+
   it('carries each count’s plural in the Rules list', () => {
     expect([ptBR.panel.rules.count(4, 30, 'points'), ptBR.panel.rules.count(1, 1, 'rows')]).toEqual(['4 de 30 pontos', '1 de 1 linha'])
     expect([en.panel.rules.count(4, 30, 'points'), en.panel.rules.count(1, 1, 'rows')]).toEqual(['4 of 30 points', '1 of 1 row'])
