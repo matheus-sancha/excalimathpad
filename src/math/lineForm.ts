@@ -2,6 +2,25 @@ import type { EngineMessage } from './messages.ts'
 import { scanCode } from './scan.ts'
 
 /**
+ * Whether formulas with symbols are on (section 9a): `__SYMBOLS__`, set by both builds from
+ * `featureSwitches.ts`, off in a release build until the symbols release (section 12a, Releases).
+ * Node running the TypeScript as it is (the sweep's child) has no define, and runs as the tests do.
+ * Here, with no math.js, so the pure modules (the Symbols catalogue, the suggestions) can read it.
+ */
+export const SYMBOLS_ON: boolean = typeof __SYMBOLS__ === 'undefined' || __SYMBOLS__
+
+/** A symbols line's keyword, then a name: anything else starting with the word is math.js's, as before. */
+export const SYMBOLS_LINE = /^\s*(symbols?)\s+(?=[A-Za-z_])/
+
+/**
+ * Whether a line's code (its text less its note and its format) is a symbols line (section 9a):
+ * for what reads the typed text before the sheet has run on it, the Format tab and the typing list.
+ */
+export function isSymbolsLine(code: string): boolean {
+  return SYMBOLS_ON && SYMBOLS_LINE.test(code)
+}
+
+/**
  * How a sheet line reads before math.js sees it (ADR 0005, docs/spec-v1.md
  * section 3): the comment, then the format clause. Pure, with no math.js.
  *

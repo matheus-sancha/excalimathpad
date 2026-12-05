@@ -1,5 +1,6 @@
 import { words, type Words } from '../text/words.ts'
 import { CONSTANT_GROUPS } from './constants.ts'
+import { SYMBOLS_ON } from './lineForm.ts'
 
 /**
  * The Symbols catalogue (docs/spec-v1.md section 4, Symbols tab, M4d): every
@@ -26,7 +27,7 @@ export const SYMBOL_GROUPS: readonly SymbolGroupId[] = ['greek', 'operators', 'f
  *   comes first (`a` + ρ gives `a rho`), so a click never quietly makes a
  *   different name.
  * - `word`: `true`, `false`. Kept apart from a name on either side.
- * - `prefix`: `not`, `solve`. Kept apart before, a space after.
+ * - `prefix`: `not`, `solve`, `symbols`. Kept apart before, a space after.
  * - `spaced`: a binary operator or a comparison. One space each side, never
  *   doubling one already there. With `close` (`? :`), the caret goes between.
  * - `tight`: `^`, `^2`, `!`, `[ ]`. As it is; with `close`, the caret between.
@@ -175,6 +176,15 @@ const FORMS: readonly SymbolEntry[] = [
     'r = 1 .. 10',
     'x = r[2]',
   ]),
+  // Section 9a, from the symbols release: a keyword, as `solve` is.
+  ...(SYMBOLS_ON
+    ? [
+        op('forms', 'symbols', 'symbols', { mode: 'prefix', text: 'symbols' }, [
+          'symbols F, d',
+          'sigma = F / (pi * d^2 / 4)',
+        ]),
+      ]
+    : []),
   {
     ...spaced('forms', 'guess', 'guess', [
       'f(a) = solve x^2 = a, guess x = 1',

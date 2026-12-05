@@ -189,6 +189,44 @@ describe('suggestions in a format clause (docs/spec-v1.md section 4, Suggestions
   })
 })
 
+describe('suggestions on a symbols line (docs/spec-v1.md section 9a, The symbols line)', () => {
+  it('offers symbols as solve is: its word and a space, with its hint', () => {
+    expect(names('sym')).toEqual(['symbols'])
+    expect(functionSuggestions().find((item) => item.name === 'symbols')).toEqual({
+      name: 'symbols',
+      kind: 'keyword',
+      detail: 'names with no value, for a formula result',
+      insert: 'symbols ',
+    })
+  })
+
+  it('offers nothing while a symbol’s name is typed: after the keyword and after each comma', () => {
+    expect(names('symbols F')).toBeNull()
+    expect(names('symbols si')).toBeNull()
+    expect(names('symbol co')).toBeNull()
+    expect(names('symbols F in kN, d')).toBeNull()
+    expect(names('symbols F,si')).toBeNull()
+    expect(names('  symbols F, d, co')).toBeNull()
+  })
+
+  it('offers units only after in, as on any line', () => {
+    expect(names('symbols F in k')).toEqual(names('v = 2 kN in k'))
+    expect(names('symbols F in kN, d in m')).toEqual(names('v = 2 m in m'))
+    expect(names('symbols F in k')).not.toContain('kappa')
+  })
+
+  it('leaves a trailing note to the note’s own rule, past every comma', () => {
+    expect(wordAt('symbols F, d # force, then si', 29)).toBeNull()
+    expect(names('symbols F # axial, si')).toBeNull()
+    expect(names('x = 1 # axial, si')).toBeNull()
+  })
+
+  it('reads any other line as before: a name that starts with symbols, or the word alone', () => {
+    expect(names('y = symbo', [variable('symbolsX')])).toEqual(['symbolsX', 'symbols'])
+    expect(names('x = symbols_a + si', [variable('symbols_a')])).toEqual(['sin', 'sign', 'sinh', 'sigma'])
+  })
+})
+
 describe('listGoesAbove (docs/spec-v1.md section 4, While editing a line, M4d)', () => {
   const room = { fieldTop: 300, fieldBottom: 324, listHeight: 168, visibleTop: 0 }
 

@@ -12,6 +12,7 @@ import { mathSelection } from '../canvas/mathSelection.ts'
 import { NO_COMMENT_FORMAT, NO_FORMAT } from '../math/lineForm.ts'
 import { FormatTab, type FormatActions } from '../panel/FormatTab.tsx'
 import { en } from '../text/en.ts'
+import { ptBR } from '../text/ptBR.ts'
 import { showLanguage } from '../text/words.ts'
 import {
   MathOverlay,
@@ -1930,6 +1931,28 @@ describe('the Format tab (docs/spec-v1.md section 4, Format tab, M4d)', () => {
       expect(tab()).toHaveTextContent(en.panel.format.noFormat)
       expect(rowNames()).toEqual([])
     }
+  })
+
+  // Section 9a, The symbols line: with one open, the tab shows what it shows for a blank line.
+  it.each([
+    ['en', en],
+    ['pt-BR', ptBR],
+  ] as const)('a symbols line shows the sample and takes no format, in %s', (language, w) => {
+    const block = language === 'en' ? 'Element 1' : 'Bloco 1'
+    showLanguage(language)
+    onTestFinished(() => showLanguage('en'))
+    withTab('symbols F, d # loads\nsymbol x\ny = 2')
+    for (const n of [1, 2]) {
+      openLine(n)
+      const drawn = within(tab()).getByRole('region', { name: w.panel.format.sample })
+      expect(drawn.querySelector('.math-element__symbols')).not.toBeNull()
+      expect(tab()).toHaveTextContent(w.panel.format.noFormat)
+      expect(rowNames()).toEqual([])
+      expect(caption()).toHaveTextContent(w.panel.format.captions.blank(w.panel.line(block, n)))
+    }
+    // A math line below it still has its rows.
+    openLine(3)
+    expect(rowNames()).not.toEqual([])
   })
 
   it('the link moves the edit: Add title ↑, Edit title ↑ from any line, First line ↓ on the title', () => {

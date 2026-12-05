@@ -55,12 +55,16 @@ describe('the Symbols catalogue (docs/spec-v1.md section 4, Symbols tab)', () =>
 
   it('Logic and Sheet forms', () => {
     expect(spellings('logic')).toEqual(['if', '? :', '==', '!=', 'and', 'or', 'not', 'true', 'false', '" "'])
-    expect(spellings('forms')).toEqual(['solve', 'for', '..', 'step', 'table', 'plot', 'in', '[ ]'])
+    expect(spellings('forms')).toEqual(['solve', 'for', '..', 'step', 'table', 'plot', 'in', '[ ]', 'symbols'])
   })
 
   it('a sheet form’s hover shows the whole form, and that form runs', () => {
     expect(symbolHover(tab.find((entry) => entry.spelling === 'solve')!)).toBe(
       'solve — a solved value\nx = solve x^2 = 2, for x = 0 .. 10',
+    )
+    // Section 9a: a symbols line, then a formula line that uses it.
+    expect(symbolHover(tab.find((entry) => entry.spelling === 'symbols')!)).toBe(
+      'symbols — names with no value, for a formula result\nsymbols F, d\nsigma = F / (pi * d^2 / 4)',
     )
     for (const entry of SYMBOLS.filter((each) => each.example)) {
       const lines = evaluateSheet([{ id: 'a', source: entry.example!.join('\n') }]).get('a')!

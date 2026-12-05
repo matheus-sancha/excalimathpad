@@ -64,8 +64,10 @@ Português).
 `ImagePicker.ts` is the **vault image picker**, a `FuzzySuggestModal` over
 the vault's image files that reads only the one picked (`readBinary`).
 `styles.css`
-is the view's own CSS (no padding, a full-height box), Print…'s hidden frame (transparent,
-in the viewport) and the **guard**: the
+is the view's own CSS (no padding, a full-height box; on a phone or tablet, under Obsidian's
+`body.is-mobile`, a bottom inset of Obsidian's `--view-bottom-spacing`, the height its floating
+navigation bar covers, none in a side drawer: spec section 8, On a phone), Print…'s hidden
+frame (transparent, in the viewport) and the **guard**: the
 build wraps the app's and Excalidraw's CSS in `@layer excalimathpad`
 (`APP_LAYER` in `esbuild.plugin.mjs`), and one rule gives every element in
 the view `all: revert-layer` with an id's weight, so Obsidian's and a theme's

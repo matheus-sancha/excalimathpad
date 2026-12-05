@@ -405,6 +405,7 @@ export const ptBR: Words = {
         in: 'o resultado em uma unidade',
         '[ ]': 'um valor de uma lista',
         guess: 'a estimativa inicial de uma função solve',
+        symbols: 'nomes sem valor, para um resultado em fórmula',
       },
     },
   },

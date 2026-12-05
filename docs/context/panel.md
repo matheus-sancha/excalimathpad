@@ -74,7 +74,8 @@ relay's `insert`, with the selected element when nothing is open. **The Format t
 the panel's element and its `titleFormat`, which `EvaluatedElement` carries)
 and what is open (`FormatTarget`, the overlay's `EditTarget`) into a
 `FormatView`: none, a title, a math line (its plain format and the
-"A rule sets …" notes), a comment line, or a blank one, each read from the
+"A rule sets …" notes), a comment line, or a blank one (a symbols line too, by
+`isSymbolsLine`: spec section 9a, #403), each read from the
 line's typed text with its stored format behind it (`FormatTarget.stored`,
 M4e, #195: as a condition being typed has it; a rule typed in the text comes
 before the stored ones); with its caption
