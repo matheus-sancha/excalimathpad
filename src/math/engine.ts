@@ -133,10 +133,17 @@ export function engineFunctionNames(): string[] {
     .sort()
 }
 
-/** Whether a name is a function math.js holds (`sqrt`, `max`), which a symbols line can't declare (section 9a). */
+/** `engineFunctionNames`, read once, for `isEngineFunction`. */
+let callable: ReadonlySet<string> | null = null
+
+/**
+ * Whether a line can call a name as one of math.js's functions (`sqrt`, `max`): a symbols line
+ * can't declare it (section 9a). The same names as `engineFunctionNames`, so `on`, `chain` or
+ * `Node`, which math.js holds but no line can call, can be declared.
+ */
 export function isEngineFunction(name: string): boolean {
-  // Its own: `toString` and the rest of Object's are no function a line can call.
-  return Object.hasOwn(math, name) && typeof (math as unknown as Record<string, unknown>)[name] === 'function'
+  callable ??= new Set(engineFunctionNames())
+  return callable.has(name)
 }
 
 /** What the engine knows of a name whatever the sheet holds, for a line's warnings (`warnings.ts`). */

@@ -198,6 +198,10 @@ describe('what a symbols line can’t declare (section 9a, The symbols line; #40
     expect(results('symbol if')[0]).toEqual({ kind: 'error', message: { code: 'symbolIsFunction', name: 'if' } })
   })
 
+  it('declares a name math.js holds that no line can call', () => {
+    expect(shows('symbols on, Node, chain\ny = 4 on Node chain / 2')).toEqual(['empty', 'formula 2 * on * Node * chain'])
+  })
+
   it('refuses a line-form keyword, as the line’s error', () => {
     for (const word of ['table', 'plot', 'solve', 'symbols', 'symbol']) {
       expect(results(`symbols x, ${word}`)[0]).toEqual({ kind: 'error', message: { code: 'symbolIsLineForm', name: word } })

@@ -3888,9 +3888,9 @@ and no `expand` or `factor` to call ([Not in this release](#not-in-this-release)
   A sheet with no symbols line evaluates exactly as before.
 - **A trailing `# note`** is allowed and draws grey after the declaration. **A format** typed on the
   line (`@bold`) is the line's error: `a symbols line takes no format`. Its names are still
-  declared, as a math line's value still reaches the lines below its format's error. With a symbols line open, the
-  [Format tab](#format-tab) shows what it shows for a blank line: the sample and "This line takes no
-  format."
+  declared, as a math line's value still reaches the lines below its format's error. With a
+  symbols line open, the [Format tab](#format-tab) shows what it shows for a blank line: the
+  sample and "This line takes no format."
 - **Reserved:** `symbols` and `symbol` become line-form names, like `table`, `plot` and `solve`.
   `symbols = 3` or `symbol(x) = …` is the line's error, `symbols is a line form: choose another name`.
   There is no migration and no rename offer for a sheet that used either as a name. The user
