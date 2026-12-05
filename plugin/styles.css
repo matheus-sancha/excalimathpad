@@ -11,6 +11,24 @@
   overflow: hidden;
 }
 
+/* Obsidian's floating navigation bar (section 8, On a phone): on a phone it
+   floats over the bottom of every view, and Obsidian gives the height it
+   covers as `--view-bottom-spacing`, unset or 0 where nothing floats (not in
+   Obsidian's API or documentation: read so by other plugins, section 17). The
+   view ends that far above the bottom, so Excalidraw's toolbar and the bottom
+   sheet sit clear of the bar; the strip behind it is the view's background,
+   not the canvas. Never on a computer: only under Obsidian's `is-mobile`. */
+body.is-mobile .workspace-leaf-content[data-type='excalimathpad-sheet'] > .view-content.excalimathpad-view {
+  box-sizing: border-box;
+  padding-bottom: var(--view-bottom-spacing, 0px);
+}
+
+/* A sheet in a phone's side drawer: the bar doesn't cover the drawer (another
+   plugin's finding, on Android). */
+body.is-mobile .workspace-drawer .workspace-leaf-content[data-type='excalimathpad-sheet'] > .view-content.excalimathpad-view {
+  padding-bottom: 0;
+}
+
 /* The guard: Obsidian styles every button, input, select and textarea in the
    window (its background, shadow, height, padding, font), and so would a
    community theme. Inside the view, every property of every element goes back
