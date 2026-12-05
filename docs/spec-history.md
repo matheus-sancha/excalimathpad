@@ -767,6 +767,10 @@ The items with a recorded result. Those still open are in
 
 **Symbols release**
 
+- `symbols L in in`: an inch unit after `in`, read as `splitDisplayUnit` reads `in in^2`.
+  **Passed (2026-12-05, #401, in `evaluateSheet`):** each name's part of the line goes through
+  `splitDisplayUnit`, so `symbols L in in, S in in^2` declares L a length in inches and S an area
+  in square inches; `y = 4 L / 2` shows its formula in `m`, and `L = 3 ft` below is silent.
 - The bridge on the app's own reading of a line: formats, app units, `in` clauses, value lines,
   and a formula mixed with a value. **Passed (2026-12-03, #399, in `evaluateSheet` and in the
   real plugin build with the switch on, in headless Chromium against the fake `obsidian`):** the

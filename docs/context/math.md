@@ -391,13 +391,29 @@ parameter of that name still warns), until a line fails to assign it. Its typese
 disabled; a function or indexed assignment is left alone); if a symbol is still free, `formulaLine`
 makes it a **formula result** (`kind: 'formula'`: `tex` from `lineTex`, `text`, `node`, the
 `symbols` it holds in sheet order and the `first`). There a symbol before `(` is
-`formulaUnsupported`; a stand-in run in math.js (each free symbol at 1) turns only an undefined name
-into the line's error, as `explain` words it; then `bridge.combine`, whose refusals are
+`formulaUnsupported`; then **the unit check** (#401), a stand-in run in math.js, turns only an
+undefined name (as `explain` words it) or a unit error (`isUnitError`, math.js's wordings, pinned by
+tests; a comparison's isn't one) into the line's error, `unitsDoNotMatch`; then `bridge.combine`, whose refusals are
 `formulaTooLarge` and `formulaUnsupported` (an interim message until #402 words each case). The
 defined name joins `formulas`, and a result that typesets as the line's own right side (products
 made explicit) is `empty`. A later numeric assignment takes a name out of `symbols` and `formulas`;
 a later symbols line puts it back. Rules see a formula as a rule that isn't true (#402), and the
 Variables tab lists no formula (#405). `formulaResults.test.ts` holds 9a's examples line by line.
+**Units on symbols** (#401): `readSymbols` splits each name's part with `splitDisplayUnit`, so the
+`symbols` `ParsedLine` has each name's `units` (as typed, and the math.js unit, read by
+`display.readTarget`) and the first `unknownUnit`, the line's error once its names are declared.
+`evaluateSheet` keeps each declared name's unit in `declaredUnits` (null for a pure number) until a
+line fails to assign it. The stand-ins (`standIn`) are 1 of the unit the sheet's system shows the
+declared kind in, unprefixed (`display.sheetUnit`: `N`, `m`; `lbf`, `ft` in USCS), and 1 for a pure
+number. The run's value gives the formula result its `unitKind` (`display.kindOf`) and its `unit`,
+the line's `in` or `display.sheetUnit` of its dimensions; its `unitSlot` is `display.nameSlot`, the
+kind's units by name with no values. A run with no quantity (a function's domain, a matrix) leaves
+both null and no slot. Two warnings come from the line as it runs (`ranWarnings`, after the
+warnings read before it): a formula whose `in` is another kind is `formulaIsIn` (`formulaUnit`: the
+kind's unit in the system, else the run's units composed, `N/m`), and a value assigned to a
+declared name of another kind is `declaredAs` (`checkDeclared`). The symbols line's typeset form
+draws each `\mathrm{in}` and its unit (`unitTex`, read outside the sheet's names) and carries
+`declared`: each name, its unit and its kind, for the Variables tab (#405).
 App code must evaluate only
 through `evaluateSheet`: math.js functions that depend on the disabled
 names (`help`, `rationalize`, a `parser()`'s methods) no longer work. The

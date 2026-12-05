@@ -840,10 +840,27 @@ function ResultCell({
     text = wordMessage(engine, result.message)
     content = text
   } else if (result.kind === 'formula') {
-    // Section 9a, In the result cell and print: like a number, in the app's inline KaTeX.
-    text = result.text
+    // Section 9a, In the result cell and print: like a number, in the app's inline KaTeX, its unit
+    // after it in the slot (#401): the sheet's unit for its kind, or the line's `in`.
+    text = result.unit === null ? result.text : `${result.text} ${result.unit}`
     const html = plain ? null : texToHtml(result.tex)
-    content = html === null ? result.text : <Html html={html} />
+    if (html === null) content = text
+    else {
+      const hovered = isHovered(slots, index)
+      content = (
+        <>
+          <Html html={html} />
+          {slot && (result.unit !== null || hovered) && (
+            <SlotBox
+              index={index}
+              hovered={hovered}
+              unitHtml={result.unit === null ? null : texToHtml(typesetUnit(result.unit))}
+              unitText={result.unit ?? ''}
+            />
+          )}
+        </>
+      )
+    }
   } else if (result.kind === 'roots') {
     // Section 9, Roots: written out in one row, the unit once in its slot, or a summary; details on hover.
     text = result.written ? result.text : wordMessage(engine, result.summary)

@@ -3879,6 +3879,9 @@ and no `expand` or `factor` to call ([Not in this release](#not-in-this-release)
 - **A unit on a symbol is optional:** `symbols F in kN, d in mm`. The unit sets the symbol's
   **kind** only (`kN` says F is a force). A symbol with no unit (`symbols x`) is a **pure number**,
   not "kind unknown", and the unit check holds it to that: `y = x + 2 m` is `Units do not match`.
+  Each `in` is read as a math line's is, so `symbols L in in` is L in inches. An unknown unit
+  (`symbols F in xyz`) is the line's error, `Unknown unit xyz`; the line's names are still
+  declared, that one as a pure number.
 - **Read before math.js** (ADR 0005), after the comment and format steps and **before** the display
   unit step, so every `in` belongs to the symbol before it.
 - **Scope: from that line down, in reading order,** across the whole sheet, in the sheet's one scope
@@ -3897,7 +3900,9 @@ and no `expand` or `factor` to call ([Not in this release](#not-in-this-release)
   A later symbols line that names it again makes it a symbol again from that line down.
 - **A later value of another kind** (`F = 40 mm` after `symbols F in kN`) still assigns, and gets an
   amber `⚠` warning on that line, `F was declared as a force`. It never changes a result. A value in
-  any unit of the declared kind (`F = 2500 N`) is silent.
+  any unit of the declared kind (`F = 2500 N`) is silent. A symbol with no unit is held to a pure
+  number here too (`x = 3 m` after `symbols x`: `x was declared as a pure number`), and a declared
+  unit off the kinds list is named as typed (`q was declared in kN/m`).
 - **Any other name with no value stays an error** (`Undefined symbol sigam`), so a typo still errors.
   A sheet with no symbols line evaluates exactly as before.
 - **A trailing `# note`** is allowed and draws grey after the declaration. **A format** typed on the
@@ -3972,7 +3977,9 @@ error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
   The check is math.js alone: nerdamer is not involved.
 - **`in <unit>` on a formula line is a kind check.** `sigma = F / A in MPa` checks that the formula
   is a pressure. A wrong kind is an amber `⚠` warning that gives the formula's unit only, composed in
-  the sheet's unit system: `sigma is in N/m`.
+  the sheet's unit system: `sigma is in N/m`. A kind on the list gives that kind's unit in the
+  system (`sigma is in Pa`); any other is composed from the units its symbols' kinds have in the
+  system (a force over a length is `N/m`); a pure number says so (`y is a pure number`).
   This differs from a number, where a wrong-kind unit is balanced silently ([section 5](#unit-slot)).
   The clause is kept, so once every symbol has a value the line shows its number in that unit, and
   balances it as section 5 says.
@@ -7313,8 +7320,6 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
 
 **Symbols release** (section 9a)
 
-- `symbols L in in`: an inch unit after `in`, read as `splitDisplayUnit` reads `in in^2`. Not tried
-  on a symbols line.
 - A build before `0.11.0` opening and saving a sheet with a symbols line keeps every line's text. Read from
   the spec and `sheetFormat.ts`, not run in such a build.
 - nerdamer's plain parse on a phone. Every input tried ran in under 50 ms (1.2 s at most, for 40

@@ -3168,8 +3168,25 @@ describe('formulas with symbols (docs/spec-v1.md section 9a; #399)', () => {
     expect(row.querySelector('.math-element__symbols .katex')).not.toBeNull()
     expect(row.querySelector('.math-element__result')).toBeNull()
     expect(row.querySelector('.math-element__gutter')).toBeNull()
-    // `in` on a symbols line comes with units (#401): until then it is the line's error.
-    expect(rowOf('m1', 2).querySelector('.math-element__gutter')!.textContent).toBe('●')
+    // Every `in kN` is drawn (#401): the one `in` that shows typeset.
+    const units = rowOf('m1', 2)
+    expect(units.querySelector('.math-element__gutter')).toBeNull()
+    expect(units.querySelector('.math-element__symbols .katex-mathml annotation')!.textContent).toBe(
+      '\\mathrm{symbols}\\;F\\;\\mathrm{in}\\;\\mathrm{kN}',
+    )
+  })
+
+  it('draws the sheet’s unit for a formula’s kind beside it, or the line’s `in`, and none for a pure number (#401)', () => {
+    renderOverlay([anchorWith('symbols F in kN, d in mm, x\nsigma = 8 F / (2 pi d^2)\ntau = 8 F / (2 pi d^2) in MPa\ny = 4 x / 2')])
+
+    const unitOf = (line: number) => rowOf('m1', line).querySelector<HTMLElement>('.is-formula .math-element__unit')
+    const texOf = (line: number) => unitOf(line)!.querySelector('annotation')!.textContent
+    expect(texOf(2)).toBe('\\mathrm{Pa}')
+    expect(unitOf(2)!.dataset.unitSlot).toBe('1')
+    expect(rowOf('m1', 2).querySelector<HTMLElement>('.is-formula')!.dataset.text).toBe('4 * F / (pi * d ^ 2) Pa')
+    expect(rowOf('m1', 2).querySelector('.is-formula .katex .mfrac')).not.toBeNull()
+    expect(texOf(3)).toBe('\\mathrm{MPa}')
+    expect(unitOf(4)).toBeNull()
   })
 
   it('draws a symbols line’s note grey after the declaration, in the same slot (#400)', () => {
