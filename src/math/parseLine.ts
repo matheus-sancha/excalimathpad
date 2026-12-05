@@ -16,6 +16,8 @@ import {
   hasTopLevelSemicolon,
   NO_FORMAT,
   readLine,
+  SYMBOLS_LINE,
+  SYMBOLS_ON,
   withFormat,
   type CommentFormat,
   type FormatRule,
@@ -365,16 +367,6 @@ export function declarationRefusal(name: string): EngineMessage | null {
   if (name === IF_FN || isEngineFunction(name)) return { code: 'symbolIsFunction', name }
   return null
 }
-
-/**
- * Whether formulas with symbols are on (section 9a): `__SYMBOLS__`, set by both builds from
- * `featureSwitches.ts`, off in a release build until the symbols release (section 12a, Releases).
- * Node running the TypeScript as it is (the sweep's child) has no define, and runs as the tests do.
- */
-export const SYMBOLS_ON: boolean = typeof __SYMBOLS__ === 'undefined' || __SYMBOLS__
-
-/** The keyword, then a name: anything else starting with the word is math.js's, as before. */
-const SYMBOLS_LINE = /^\s*(symbols?)\s+(?=[A-Za-z_])/
 
 /** A symbols line's keyword and its names, as typed between the commas; null for any other line. */
 function readSymbols(code: string): { keyword: 'symbols' | 'symbol'; names: string[] } | null {

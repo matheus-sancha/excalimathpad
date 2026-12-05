@@ -1,6 +1,6 @@
 import type { TitleFormat } from '../canvas/mathAnchor.ts'
 import type { RuleState, SheetLine } from '../math/evaluate.ts'
-import { readLine, withFormat, type CommentFormat, type FormatRule, type FormatWord, type LineFormat } from '../math/lineForm.ts'
+import { isSymbolsLine, readLine, withFormat, type CommentFormat, type FormatRule, type FormatWord, type LineFormat } from '../math/lineForm.ts'
 import { words, type Words } from '../text/words.ts'
 import { elementLabel, type PanelElement } from './sheetPanel.ts'
 
@@ -63,7 +63,7 @@ export type FormatView =
       ruleName: string | null
     })
   | (Open & { kind: 'comment'; line: SheetLine | null; format: CommentFormat })
-  /** A blank line, or a clause with no comment text: it takes no format. */
+  /** A blank line, a clause with no comment text, or a symbols line: it takes no format. */
   | (Open & { kind: 'blank'; line: SheetLine | null })
 
 export function formatView(
@@ -87,6 +87,8 @@ export function formatView(
   const form = readLine(withFormat(text, target.stored ?? ''))
   switch (form.kind) {
     case 'code':
+      // A symbols line takes no format (section 9a): the tab shows what it shows for a blank line.
+      if (isSymbolsLine(form.code)) return { kind: 'blank', anchorId, caption: captions.blank(where), link, text, line }
       return {
         kind: 'math',
         anchorId,

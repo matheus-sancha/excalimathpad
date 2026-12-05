@@ -105,6 +105,13 @@ describe('the panel’s words in Português (0.6.0)', () => {
       'sigma — também a constante Constante de Stefan–Boltzmann; uma folha pode usar o nome\ndigite _ para um subscrito: sigma_w',
     )
     expect(symbolHover(entry('solve'), ptBR)).toBe('solve — um valor resolvido\nx = solve x^2 = 2, for x = 0 .. 10')
+    // Section 9a: the hint is the only part translated; `symbols` stays English.
+    expect(symbolHint(entry('symbols'), ptBR)).toBe('nomes sem valor, para um resultado em fórmula')
+    expect(symbolHint(entry('symbols'), en)).toBe('names with no value, for a formula result')
+    expect(functionSuggestions(ptBR).find((item) => item.name === 'symbols')).toMatchObject({
+      detail: 'nomes sem valor, para um resultado em fórmula',
+      insert: 'symbols ',
+    })
     expect(filterSymbols('raiz', SYMBOLS, ptBR).map((each) => each.spelling)).toEqual(['sqrt', 'cbrt'])
   })
 

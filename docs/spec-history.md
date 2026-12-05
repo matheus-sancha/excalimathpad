@@ -786,6 +786,13 @@ The items with a recorded result. Those still open are in
   the real plugin build in headless Chromium):** `symbols F, d_o` drew in `--math-quiet`
   (`#868e96`) across `grid-column: 2 / -1`, as KaTeX, its names italic and the keyword upright,
   with no result cell. In print it stays in section 17.
+- Suggestions that close after a comma on a symbols line don't misfire inside its trailing
+  `# note`. **Passed (2026-12-05, #403, in `suggest.test.ts`):** the list stays closed on a
+  symbols line's names, after the keyword and after each comma, and opens for units after `in`.
+  Past the `#` the note's own rule holds, as on any line: no list, whatever commas the note
+  holds (`symbols F, d # force, then si` offers nothing, as `x = 1 # axial, si` doesn't). Matheus
+  chose that reading of "not inside a trailing `# note`" over a list in the note, which would
+  have been the one comment with a list (section 4, While editing a line).
 
 **The Excalidraw upgrade**
 

@@ -471,6 +471,7 @@ export const en = {
         in: 'the result in a unit',
         '[ ]': 'a value out of a list',
         guess: 'a solve function’s starting value',
+        symbols: 'names with no value, for a formula result',
       },
     },
   },

@@ -9,6 +9,6 @@ declare const __APP_VERSION__: string
 declare const __FORMULA_LIBRARY__: boolean
 /**
  * Formulas with symbols' build-time switch (section 9a; section 12a, Releases): off in a release
- * build until the symbols release ships. Read only through `SYMBOLS_ON` (`src/math/parseLine.ts`).
+ * build until the symbols release ships. Read only through `SYMBOLS_ON` (`src/math/lineForm.ts`).
  */
 declare const __SYMBOLS__: boolean
