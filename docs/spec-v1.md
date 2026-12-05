@@ -3252,6 +3252,19 @@ above, by the editor's width (1229 px until M4e).
   tool's refusal of a file over 4 MB, show as an Obsidian notice for the same 6 seconds, with
   the same words. A tablet and a computer keep Excalidraw's toast. (Chosen by Matheus over
   showing none, as the hint shows none, and over the app drawing its own.)
+- **Obsidian's floating navigation bar** (from 2026-12-05; seen covering Excalidraw's toolbar on
+  an iPhone on 2026-12-04, two days after Obsidian Mobile 1.16.0): where Obsidian's navigation
+  bar floats over the bottom of the view (its Floating navigation), the sheet's view ends above
+  it, so Excalidraw's bottom toolbar and the bottom sheet are whole and take a tap. The view
+  reads the height the bar covers from Obsidian's `--view-bottom-spacing` and leaves that much
+  empty at its bottom; the strip behind the bar is the view's background, not the canvas. Where
+  nothing floats the variable is unset or 0, and nothing moves. The rule applies only under
+  Obsidian's `body.is-mobile`, so a computer never changes, whatever a theme sets; a sheet in
+  a side drawer keeps no inset, since the bar doesn't cover the drawer (another plugin's
+  finding, on Android). The variable is in
+  neither Obsidian's API nor its documentation: two other plugins read it so, on Obsidian 1.14.
+  Whether 1.16's natively drawn bar still gives it is a hand check
+  ([section 17](#17-verify-first)), and the touch run holds the rule with a stand-in bar.
 - **No Math assistant** on a phone or a tablet through 1.0.0: the bottom sheet keeps
   six tabs ([Math assistant](#math-assistant)). From the formula library release it has seven,
   with Formulas: seven 40 px icons and ✕ fill 320 px ([section 8a](#the-formulas-tab)).
@@ -4953,7 +4966,9 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   `scripts/touch-run.mjs`, `npm run test:touch`) and Matheus's **device
   checklist** have passed on an iPhone, an iPad, an Android phone and an Android tablet: open
   from the vault, Add math, edit lines and the title, format and rules, Symbols and quick keys,
-  tips, save, close and reopen, a sync round trip, and the keyboard with the bottom sheet. It runs
+  tips, save, close and reopen, a sync round trip, the keyboard with the bottom sheet, and on a
+  phone with Obsidian's Floating navigation on, Excalidraw's toolbar and the bottom sheet whole
+  above its bar and taking a tap ([On a phone](#on-a-phone)). It runs
   before the first such release and before any release that changes touch, panel or overlay
   code, and its result, with devices and OS versions, goes in the release notes. If any device
   fails, that release ships `isDesktopOnly: true`.
@@ -7323,6 +7338,22 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
 - Inferred inputs on an own entry whose input is computed from a constant (`A_s = pi * 0.01 m^2`).
 - A tap on a tool in Excalidraw's toolbar ending a custom tool's placing (Add math's included), on a
   phone and a tablet. Expected from `setActiveTool`, not seen on a device.
+
+**Obsidian's floating navigation bar** (section 8, On a phone)
+
+- The overlap on the released `0.10.0`, through BRAT, on the iPhone and the iPad, before the fix:
+  seen only on the `0.10.0-probe.479` build, whose change is Print… alone, so expected on `0.10.0`
+  too. With it, the Obsidian Mobile version on each (Settings → About), and whether Floating
+  navigation is on.
+- That Obsidian 1.16 still gives `--view-bottom-spacing` on an iPhone, where it now draws the bar
+  natively, outside the web view. Read only from two other plugins, both on Obsidian 1.14; Obsidian's
+  documentation names `--safe-area-inset-*`, `--native-header-inset` and `--mobile-toolbar-height`
+  for its native bars and says nothing of how much they cover. If the fix leaves the toolbar
+  covered on the iPhone, this is why, and the next step is a probe build that shows those values.
+- An iPad: whether Floating navigation reaches a tablet at all, and if so, whether the variable
+  comes with it.
+- Full screen (on by default since Obsidian Mobile 1.11.7) hiding the bar while scrolling: whether
+  the variable drops to 0 then, or leaves an empty strip where the bar was.
 
 ## 18. Decision index
 

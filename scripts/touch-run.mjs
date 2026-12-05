@@ -21,7 +21,11 @@
 // its toast names Undo. The offer on a committed line (0.5.0, #262): on the
 // phone a row at the top of the bottom sheet, above the quick keys, which
 // opens the sheet for it and counts "1 of 2"; on the tablet the card; Rename
-// and Keep 40 px or more.
+// and Keep 40 px or more. On the phone, Obsidian's floating navigation bar (section 8, On a
+// phone): a stand-in pill over the view's bottom and `--view-bottom-spacing` on the body; the
+// view ends above it, every tool in Excalidraw's toolbar takes a tap and the bottom sheet sits
+// above it, with the control (no spacing: the pill covers the toolbar) and no inset without
+// Obsidian's `is-mobile`, as on a computer.
 // The tablet lies on its side (1180 px), where the panel docks; held upright
 // (820 px) it is too narrow to dock, so an edit opens no panel and Math
 // settings opens it floating, with the quick keys (M4e, #198). It
@@ -83,6 +87,8 @@ const page = `<!doctype html>
     FakeObsidian.Platform.isPhone = phone
     FakeObsidian.Platform.isTablet = !phone
     FakeObsidian.Platform.isMobile = true
+    // Obsidian marks a phone's or a tablet's body so (section 8, On a phone).
+    document.body.classList.add('is-mobile', phone ? 'is-phone' : 'is-tablet')
     const app = new FakeObsidian.App()
     app.vault.add(${JSON.stringify(FILE)}, sheet)
     const plugin = new module.exports.default(app, manifest)
@@ -742,6 +748,79 @@ try {
       }
       const unoffered = await sheetLines()
       row('undo takes back the renames and the lines', JSON.stringify(unoffered) === JSON.stringify(linesBefore), `${presses} presses${unoffered.some((l, i) => l !== linesBefore[i]) ? `; ${unoffered.filter((l, i) => l !== linesBefore[i]).join(' | ')}` : ''}`)
+
+      if (device.phone) {
+        // Obsidian's floating navigation bar (section 8, On a phone): a stand-in pill over the
+        // view's bottom, where Obsidian draws its own, and the height it covers given as Obsidian
+        // gives it, `--view-bottom-spacing` on the body. The control, with no spacing, shows the
+        // pill really covers Excalidraw's toolbar; without `is-mobile` (a computer) the view
+        // keeps no inset whatever the variable says.
+        if (await panelOpen()) await closePanel()
+        await tap(empty)
+        const floating = (spacing, mobile = true) =>
+          tab.evaluate(([spacing, mobile]) => {
+            document.body.classList.toggle('is-mobile', mobile)
+            if (spacing) document.body.style.setProperty('--view-bottom-spacing', spacing)
+            else document.body.style.removeProperty('--view-bottom-spacing')
+            if (!document.getElementById('stand-in-navbar')) {
+              const bar = document.createElement('div')
+              bar.id = 'stand-in-navbar'
+              bar.style.cssText = 'position:fixed;left:16px;right:16px;bottom:12px;height:56px;border-radius:28px;background:#222;z-index:9999'
+              document.body.append(bar)
+            }
+          }, [spacing, mobile])
+        const clearOfBar = () =>
+          tab.evaluate(() => {
+            const barTop = document.getElementById('stand-in-navbar').getBoundingClientRect().top
+            const tools = [...document.querySelectorAll('.App-toolbar .ToolIcon, .App-toolbar .dropdown-menu-button')]
+            const reached = tools.filter((tool) => {
+              const r = tool.getBoundingClientRect()
+              return tool.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+            })
+            const bottom = Math.max(...tools.map((tool) => tool.getBoundingClientRect().bottom))
+            const inset = getComputedStyle(document.querySelector('.excalimathpad-view')).paddingBottom
+            return { barTop, bottom, tools: tools.length, reached: reached.length, inset }
+          })
+        await floating(null)
+        await pause()
+        let seen = await clearOfBar()
+        row(
+          'control: with no spacing given, the stand-in bar covers the toolbar',
+          seen.inset === '0px' && seen.bottom > seen.barTop && seen.reached < seen.tools,
+          `toolbar to ${Math.round(seen.bottom)}, bar from ${Math.round(seen.barTop)}, ${seen.reached} of ${seen.tools} tools reached`,
+        )
+        await floating('76px', false)
+        await pause()
+        seen = await clearOfBar()
+        row('not on a phone or tablet (no is-mobile), the view keeps no inset', seen.inset === '0px', `inset ${seen.inset}`)
+        await floating('76px')
+        await pause()
+        seen = await clearOfBar()
+        row(
+          'with the floating bar, the view ends above it and every tool is reached',
+          seen.inset === '76px' && seen.bottom <= seen.barTop && seen.tools >= 8 && seen.reached === seen.tools,
+          `inset ${seen.inset}, toolbar to ${Math.round(seen.bottom)}, bar from ${Math.round(seen.barTop)}, ${seen.reached} of ${seen.tools} tools reached`,
+        )
+        const pressed = (id) => tab.locator(`.App-toolbar [data-testid="${id}"]`).first().getAttribute('aria-pressed')
+        await tap(await pointOf('.App-toolbar [data-testid="toolbar-hand"]', 1000))
+        const hand = await pressed('toolbar-hand')
+        await tap(await pointOf('.App-toolbar [data-testid="toolbar-selection"]', 1000))
+        row('a tap on a tool above the bar takes it', hand === 'true' && (await pressed('toolbar-selection')) === 'true', `hand pressed: ${hand}`)
+        await mathSettings()
+        const sheetBox = (await panelOpen()) ? await panel().boundingBox() : null
+        row(
+          'Math settings opens the bottom sheet above the bar',
+          !!sheetBox && sheetBox.y + sheetBox.height <= seen.barTop + 0.5,
+          sheetBox ? `sheet to ${Math.round(sheetBox.y + sheetBox.height)}, bar from ${Math.round(seen.barTop)}` : 'no sheet',
+        )
+        if (sheetBox) await closePanel()
+        row('its ✕ above the bar closes it', !(await panelOpen()))
+        await tab.evaluate(() => {
+          document.getElementById('stand-in-navbar').remove()
+          document.body.style.removeProperty('--view-bottom-spacing')
+        })
+        await pause()
+      }
 
       if (device.upright) {
         // Held upright the tablet is too narrow for the panel to dock (section 8, M4e, #198).
