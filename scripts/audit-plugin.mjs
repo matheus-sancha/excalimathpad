@@ -35,7 +35,8 @@ export const BUDGET = {
   // An interim step for formulas with symbols (#399): nerdamer/core, stubbed, took main.js from
   // 4,281,930 to 4,702,266, so this is the next 5,000 above. The symbols release's own raise,
   // measured from the whole bundle, replaces it (docs/spec-v1.md section 9a, How it is built: Size).
-  'main.js': 4_705_000,
+  // Units on symbols (#401) took main.js to 4,706,704: the next 5,000 above again.
+  'main.js': 4_710_000,
   'styles.css': 651_000,
 }
 

@@ -59,8 +59,10 @@ A **symbols line's row** (`is-symbols`, spec section 9a, The symbols line, #399)
 slot, `.math-element__symbols` (`grid-column: 2 / -1`, `--math-quiet`), drawn as KaTeX from its
 `typeset.tex`, with no result cell and the gutter only for an error; its note follows the TeX
 in the same slot, a `.math-element__note` that isn't a grid item there (#400). A **formula
-result** sits in `ResultCell` as a number does (`is-formula`, `data-text` its math.js text), its
-`tex` drawn by `texToHtml`.
+result** sits in `ResultCell` as a number does (`is-formula`, `data-text` its math.js text and its
+unit), its `tex` drawn by `texToHtml`, then its `unit` in a `SlotBox` (#401; an empty one on hover
+for a pure number). Its slot's list comes from the engine with no values (`display.nameSlot`), so
+`UnitField` shows each unit by name, and a choice writes `in <unit>` as for a number.
 The colour classes (`is-yellow`, `is-text-red` and the rest) are one palette in
 `MathOverlay.css`: each sets `--math-highlight` or `--math-line` on a title, a row, a table row or
 a rule's chip (`SheetPanel.css` reads the same two), and each of those reads them on its own class,

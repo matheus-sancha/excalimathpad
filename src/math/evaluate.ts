@@ -5,6 +5,7 @@ import {
   isOperatorNode,
   isSymbolNode,
   type MathNode,
+  type Unit,
 } from 'mathjs'
 import { createBridge } from './bridge.ts'
 import { SHORT_CONSTANTS } from './constants.ts'
@@ -33,7 +34,7 @@ import { indexParts, withoutIndexes } from './indexes.ts'
 import { IF_FN } from './conditionals.ts'
 import { AGGREGATES, isSheetList, listSummary, MAX_POINTS, SheetList, type Point } from './lists.ts'
 import { codeText, LimitError, matrixSize, tooManyValues, wordLimit } from './limits.ts'
-import { lineTex, nameTex, rangeTex, solveTex, textTex, type Names } from './typeset.ts'
+import { lineTex, nameTex, rangeTex, solveTex, textTex, unitTex, type Names } from './typeset.ts'
 import { bodyNames, lineWarnings, solveWarnings, usedNames } from './warnings.ts'
 import {
   declarationRefusal,
@@ -188,6 +189,8 @@ export function evaluateSheet(
   let lineValue: unknown = undefined
   let table: TableView | null = null
   let plot: PlotView | null = null
+  // Warnings the line found as it ran (#401): a later value's kind, a formula's `in`.
+  let ranWarnings: EngineMessage[] = []
   // The display unit each list was given on the line that defined it, for table columns.
   const listUnits = new Map<string, { unit: ShownUnit; text: string }>()
   // Section 9a: the declared symbols with no value at the line being read, each formula a line
@@ -198,6 +201,9 @@ export function evaluateSheet(
   // Warnings), until a line fails to assign one: then it falls back as any failed name does.
   const declared = new Set<string>()
   const formulas = new Map<string, MathNode>()
+  // Each declared name's unit as its symbols line gave it (#401): null for a pure number. A later
+  // value of another kind is a warning; a formula's stand-in for it is of this kind.
+  const declaredUnits = new Map<string, { unit: Unit; text: string } | null>()
   const order = [...definedAt.keys()]
   position = 0
   for (const { id, lines, sources } of sheet) {
@@ -253,7 +259,9 @@ export function evaluateSheet(
     table = null
     plot = null
     lineValue = undefined
+    ranWarnings = []
     const result = evaluateLine(line)
+    warnings.push(...ranWarnings)
     let typeset = typesetLine(line, names)
     const ruled = runRules(line, result, position - 1)
     if (ruled !== null) {
@@ -502,6 +510,7 @@ export function evaluateSheet(
         forget(scope, name)
         symbols.delete(name)
         declared.delete(name)
+        declaredUnits.delete(name)
         formulas.delete(name)
       }
       return { kind: 'error', message }
@@ -512,13 +521,16 @@ export function evaluateSheet(
     if (line.kind === 'symbols') {
       const refused = line.names.map(declarationRefusal).find((message) => message !== null)
       if (refused) return fail(refused)
-      for (const name of line.names) {
+      line.names.forEach((name, i) => {
         symbols.add(name)
         declared.add(name)
+        const unit = line.units[i]
+        declaredUnits.set(name, unit?.unit ? { unit: unit.unit, text: unit.text } : null)
         formulas.delete(name)
         failed.delete(name)
         forget(scope, name)
-      }
+      })
+      if (line.unknownUnit !== null) return { kind: 'error', message: { code: 'unknownUnit', name: line.unknownUnit } }
       return line.formatError === null ? { kind: 'empty' } : { kind: 'error', message: line.formatError }
     }
     const reserved = line.defines.find((name) => RESERVED.includes(name))
@@ -568,6 +580,7 @@ export function evaluateSheet(
         failed.delete(name)
         symbols.delete(name)
         formulas.delete(name)
+        if (declaredUnits.has(name)) checkDeclared(name, scope.peek(name))
       })
       // Reported after the line ran, so its value still reaches the lines
       // below, as for an unknown display unit (section 3).
@@ -673,12 +686,16 @@ export function evaluateSheet(
     // A symbol before `(` is a call: its own message comes with #402.
     const called = expression.filter((part) => isFunctionNode(part) && isSymbolNode(part.fn) && symbols.has(part.fn.name))
     if (called.length > 0) return fail({ code: 'formulaUnsupported' })
+    // The unit check (section 9a, Every formula is checked for units): each symbol stands in as one
+    // of its declared kind's unit in the sheet's system, a pure number as 1. Only a name with no
+    // value or a unit error fails the line: the stand-ins' domain, a comparison or a zero never do.
+    let probe: unknown
     try {
-      expression.compile().evaluate(new LayeredScope(scope, new Map(free.map((name) => [name, 1]))))
+      probe = expression.compile().evaluate(new LayeredScope(scope, new Map(free.map((name) => [name, standIn(name)]))))
     } catch (error) {
-      // Only a name with no value counts here: the stand-ins' domain or a zero never fail the line.
       const message = messageOf(error, expression, (name) => scope.peek(name))
       if (message.code === 'mathjs' && UNDEFINED_NAME.test(message.text)) return fail(explain(message, here, definedAt, failed))
+      if (isUnitError(error)) return fail({ code: 'unitsDoNotMatch' })
     }
     const combined = bridge.combine(expression, { symbols, order })
     if (!combined.ok) return fail({ code: combined.reason === 'tooLarge' ? 'formulaTooLarge' : 'formulaUnsupported' })
@@ -690,6 +707,18 @@ export function evaluateSheet(
     }
     if (line.formatError !== null) return { kind: 'error', message: line.formatError }
     if (line.display?.kind === 'unknown') return { kind: 'error', message: { code: 'unknownUnit', name: line.display.name } }
+    // Its kind, from the check's run; undefined when that run had no quantity (a domain, a matrix).
+    const dimensions = math.isUnit(probe) ? probe.dimensions : typeof probe === 'number' || math.isComplex(probe) ? null : undefined
+    const unitKind = dimensions === undefined ? null : display.kindOf(dimensions)
+    if (dimensions !== undefined) {
+      slot = { ...display.nameSlot(dimensions), chosen: line.displayText }
+      // Section 9a: `in <unit>` on a formula line is a kind check, a warning that gives its unit.
+      const wanted = line.display?.kind === 'unit' ? line.display.unit.dimensions : line.display?.kind === 'percent' ? null : undefined
+      if (wanted !== undefined && !sameDimensions(wanted, dimensions)) {
+        ranWarnings.push({ code: 'formulaIsIn', name: line.defines[0] ?? null, unit: formulaUnit(probe, dimensions) })
+      }
+    }
+    const unit = line.displayText ?? (dimensions === undefined ? null : display.sheetUnit(dimensions, settings))
     const tex = lineTex(combined.node, names).expression
     // `p r / t` reads as its own equation too: the bridge writes every product with `*`.
     const own = (isAssignmentNode(line.node) ? line.node.value : line.node).transform((part) =>
@@ -702,7 +731,47 @@ export function evaluateSheet(
     })
     const rank = (name: string) => order.indexOf(name)
     const inOrder = [...held].sort((a, b) => rank(a) - rank(b))
-    return { kind: 'formula', tex, text: combined.node.toString(), node: combined.node, symbols: inOrder, first: inOrder[0] ?? null }
+    return {
+      kind: 'formula',
+      tex,
+      text: combined.node.toString(),
+      node: combined.node,
+      symbols: inOrder,
+      first: inOrder[0] ?? null,
+      unit,
+      unitKind,
+    }
+  }
+
+  /** A symbol's stand-in for the unit check: one of its declared kind's unit in the sheet's system. */
+  function standIn(name: string): unknown {
+    const declaredUnit = declaredUnits.get(name)
+    const text = declaredUnit ? display.sheetUnit(declaredUnit.unit.dimensions, settings) : null
+    const target = text === null ? null : display.readTarget(text)
+    return target?.kind === 'unit' ? math.multiply(1, target.unit) : 1
+  }
+
+  /**
+   * A formula's unit for its kind warning, in the sheet's system: a kind's own unit (`Pa`), else
+   * its stand-ins' units composed (`N/m`); null for a pure number.
+   */
+  function formulaUnit(probe: unknown, dimensions: readonly number[] | null): string | null {
+    if (display.kindOf(dimensions) !== null || !math.isUnit(probe)) return display.sheetUnit(dimensions, settings)
+    return probe.formatUnits().replace(/ \/ /g, '/')
+  }
+
+  /** Section 9a: a later value of another kind than its symbol was declared is a warning (#401). */
+  function checkDeclared(name: string, value: unknown): void {
+    const dimensions = math.isUnit(value) ? value.dimensions : typeof value === 'number' ? null : undefined
+    if (dimensions === undefined) return
+    const declaredUnit = declaredUnits.get(name) ?? null
+    if (sameDimensions(declaredUnit?.unit.dimensions ?? null, dimensions)) return
+    ranWarnings.push({
+      code: 'declaredAs',
+      name,
+      kind: display.kindOf(declaredUnit?.unit.dimensions ?? null),
+      unit: declaredUnit?.text ?? null,
+    })
   }
 
   function runCode(node: MathNode): unknown {
@@ -1381,8 +1450,15 @@ function typesetLine(line: ParsedLine, names: Names): TypesetLine {
   if (line.kind === 'blank') return line.comment === null ? { kind: 'blank' } : { kind: 'comment', ...line.comment }
   if (line.kind === 'syntax-error') return { kind: 'unparsed', source: line.source }
   // Section 9a, Typeset: the keyword upright, then each name as a sheet name.
+  // Every `in kN` is drawn, upright: the one `in` that shows typeset (#401).
   if (line.kind === 'symbols') {
-    return { kind: 'symbols', tex: `\\mathrm{${line.keyword}}\\;${line.names.map(nameTex).join(',\\,')}`, note: line.note }
+    const declared = line.names.map((name, i) => {
+      const unit = line.units[i]
+      const kind = unit === null ? 'dimensionless' : unit.unit === null ? null : display.kindOf(unit.unit.dimensions)
+      return { name, unit: unit?.text ?? null, kind }
+    })
+    const parts = declared.map(({ name, unit }) => (unit === null ? nameTex(name) : `${nameTex(name)}\\;\\mathrm{in}\\;${declaredUnitTex(unit, names)}`))
+    return { kind: 'symbols', tex: `\\mathrm{${line.keyword}}\\;${parts.join(',\\,')}`, note: line.note, declared }
   }
   const { note, format } = line
   /** The row's cells; a typesetting bug must not hide the line, so it shows its code as text. */
@@ -1411,6 +1487,30 @@ function typesetLine(line: ParsedLine, names: Names): TypesetLine {
     case 'parsed':
       return row(() => lineTex(line.node, names), () => line.node.toString())
   }
+}
+
+/** A declared unit, read outside the sheet's names; one that isn't a unit shows as typed. */
+function declaredUnitTex(text: string, names: Names): string {
+  try {
+    return unitTex(parse(text), { ...names, isSheetName: () => false }) ?? textTex(text)
+  } catch {
+    return textTex(text)
+  }
+}
+
+/** Whether two quantities are of one kind; null is a pure number. */
+function sameDimensions(a: readonly number[] | null, b: readonly number[] | null): boolean {
+  const pure = (d: readonly number[] | null) => d === null || d.every((x) => x === 0)
+  if (pure(a) || pure(b)) return pure(a) && pure(b)
+  return a.length === b.length && a.every((d, i) => Math.abs(d - b[i]) < 1e-12)
+}
+
+/**
+ * A unit error from math.js (section 9a, the unit check): math.js's own wording, pinned by a test.
+ * A comparison's `Cannot compare units` is not one: a comparison never fails the check.
+ */
+function isUnitError(error: unknown): boolean {
+  return error instanceof Error && /^Units do not match|actual: Unit|expected: Unit|is no angle/.test(error.message)
 }
 
 function tableHeaderTex(node: MathNode, names: Names): string {

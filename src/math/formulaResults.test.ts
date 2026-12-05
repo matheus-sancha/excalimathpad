@@ -42,15 +42,23 @@ describe('the symbols line (section 9a, The symbols line)', () => {
 
   it('typesets the line as math, keyword upright, with no result', () => {
     const [line] = lines('symbols F, d_o')
-    expect(line.typeset).toEqual({ kind: 'symbols', tex: '\\mathrm{symbols}\\;F,\\,{d}_{o}', note: null })
+    expect(line.typeset).toEqual({
+      kind: 'symbols',
+      tex: '\\mathrm{symbols}\\;F,\\,{d}_{o}',
+      note: null,
+      declared: [
+        { name: 'F', unit: null, kind: 'dimensionless' },
+        { name: 'd_o', unit: null, kind: 'dimensionless' },
+      ],
+    })
     expect(line.result).toEqual({ kind: 'empty' })
     expect(line.variables).toEqual([])
-    expect(lines('symbol x')[0].typeset).toEqual({ kind: 'symbols', tex: '\\mathrm{symbol}\\;x', note: null })
+    expect(lines('symbol x')[0].typeset).toMatchObject({ kind: 'symbols', tex: '\\mathrm{symbol}\\;x', note: null })
   })
 
   it('draws a trailing note after the declaration', () => {
     const [line] = lines('symbols F # axial load')
-    expect(line.typeset).toEqual({ kind: 'symbols', tex: '\\mathrm{symbols}\\;F', note: 'axial load' })
+    expect(line.typeset).toMatchObject({ kind: 'symbols', tex: '\\mathrm{symbols}\\;F', note: 'axial load' })
     expect(line.result).toEqual({ kind: 'empty' })
   })
 
@@ -60,7 +68,7 @@ describe('the symbols line (section 9a, The symbols line)', () => {
       noFormat,
       noFormat,
       noFormat,
-      { kind: 'formula', tex: '2\\cdot F', text: '2 * F', node: expect.anything(), symbols: ['F'], first: 'F' },
+      { kind: 'formula', tex: '2\\cdot F', text: '2 * F', node: expect.anything(), symbols: ['F'], first: 'F', unit: null, unitKind: 'dimensionless' },
     ])
   })
 
@@ -88,7 +96,8 @@ describe('the symbols line (section 9a, The symbols line)', () => {
   })
 
   it('is an error where a name is not a name', () => {
-    expect(results('symbols F in kN')[0]).toEqual({ kind: 'error', message: { code: 'renameNotAName', name: 'F in kN' } })
+    expect(results('symbols F G')[0]).toEqual({ kind: 'error', message: { code: 'renameNotAName', name: 'F G' } })
+    expect(results('symbols F in kN, 2d in mm')[0]).toEqual({ kind: 'error', message: { code: 'renameNotAName', name: '2d' } })
   })
 })
 
@@ -161,7 +170,7 @@ describe('formula results (section 9a, Formula results)', () => {
 
 describe('a declared name wins (section 9a, The symbols line; #400)', () => {
   it('wins silently over a unit, a constant and a built-in value, from the line down', () => {
-    const sheet = lines('symbols F, h, E, R\na = F h / (E R)\nF = 10 kN\ny = 2 F\nz = h + 1')
+    const sheet = lines('symbols F in kN, h, E, R\na = F h / (E R)\nF = 10 kN\ny = 2 F\nz = h + 1')
     expect(sheet.map((line) => shown(line.result))).toEqual(['empty', 'empty', 'empty', '20 kN', 'formula 1 + h'])
     expect(sheet.map((line) => line.warnings)).toEqual([[], [], [], [], []])
     expect(shows('symbols F, h, E, R\nsigma = 4 F / (2 h E R)')[1]).toBe('formula 2 * F / (h * E * R)')
@@ -180,7 +189,7 @@ describe('a declared name wins (section 9a, The symbols line; #400)', () => {
   })
 
   it('makes a name a symbol again under a later symbols line, after a value, silently', () => {
-    const sheet = lines('symbols F\nF = 10 kN\ny = 2 F\nsymbols F\nz = 4 F / 2')
+    const sheet = lines('symbols F in kN\nF = 10 kN\ny = 2 F\nsymbols F\nz = 4 F / 2')
     expect(sheet.map((line) => shown(line.result))).toEqual(['empty', 'empty', '20 kN', 'empty', 'formula 2 * F'])
     expect(sheet.flatMap((line) => line.warnings)).toEqual([])
   })
@@ -212,5 +221,145 @@ describe('what a symbols line can’t declare (section 9a, The symbols line; #40
     const sheet = lines('symbols x, sqrt\ny = 2 x')
     expect(sheet[0].typeset.kind).toBe('symbols')
     expect(sheet[1].result).toEqual({ kind: 'error', message: { code: 'errorAbove', name: 'x' } })
+  })
+})
+
+describe('units on symbols and the unit check (section 9a; #401)', () => {
+  const UNITS = ['symbols F in kN, d in mm', 'A = pi * d^2 / 4', 'sigma = F / A in MPa', 'F = 10 kN', 'd = 20 mm', 'sigma_num = sigma in MPa'].join(
+    '\n',
+  )
+
+  /** A formula result's unit and its kind, or the line's result shown when it isn't a formula. */
+  const unitOf = (result: LineResult) => (result.kind === 'formula' ? [result.unit, result.unitKind] : shown(result))
+
+  it('runs the opening example with units line by line, the formula’s unit included', () => {
+    const sheet = lines(UNITS)
+    expect(sheet.map((line) => shown(line.result))).toEqual([
+      'empty',
+      'empty',
+      'formula 4 * F / (pi * d ^ 2)',
+      'empty',
+      'empty',
+      '31.83 MPa',
+    ])
+    expect(unitOf(sheet[2].result)).toEqual(['MPa', 'pressure'])
+    // `A` still shadows the ampere, as on any sheet; nothing here is of the wrong kind.
+    expect(sheet.flatMap((line) => line.warnings)).toEqual([{ code: 'shadows', name: 'A', what: 'unit' }])
+  })
+
+  it('shows a formula in the sheet’s unit for its kind with no `in`, unprefixed, in each system', () => {
+    const source = 'symbols F in kN, d in mm\nsigma = 8 F / (2 pi d^2)\nL = 4 d / 2\nk = 2 F / (4 d)'
+    const si = lines(source)
+    expect([unitOf(si[1].result), unitOf(si[2].result), unitOf(si[3].result)]).toEqual([
+      ['Pa', 'pressure'],
+      ['m', 'length'],
+      // A kind off the list shows as a number of it would: composed base units.
+      ['kg / s^2', null],
+    ])
+    const uscs = evaluateSheet([{ id: 'a', source }], { units: { system: 'uscs', custom: {} }, digits: 4 }).get('a')!
+    expect(unitOf(uscs[1].result)).toEqual(['psi', 'pressure'])
+  })
+
+  it('reads each `in` as the unit of the symbol before it, and draws it typeset', () => {
+    const [line] = lines('symbols F in kN, d in mm, x')
+    expect(line.typeset).toEqual({
+      kind: 'symbols',
+      tex: '\\mathrm{symbols}\\;F\\;\\mathrm{in}\\;\\mathrm{kN},\\,d\\;\\mathrm{in}\\;\\mathrm{mm},\\,x',
+      note: null,
+      declared: [
+        { name: 'F', unit: 'kN', kind: 'force' },
+        { name: 'd', unit: 'mm', kind: 'length' },
+        { name: 'x', unit: null, kind: 'dimensionless' },
+      ],
+    })
+    expect(line.result).toEqual({ kind: 'empty' })
+  })
+
+  it('reads `symbols L in in` as L in inches, as `in in^2` reads on a math line', () => {
+    const sheet = lines('symbols L in in, S in in^2\ny = 4 L / 2\nL = 3 ft')
+    expect(sheet[0].typeset.kind === 'symbols' && sheet[0].typeset.declared).toEqual([
+      { name: 'L', unit: 'in', kind: 'length' },
+      { name: 'S', unit: 'in^2', kind: 'area' },
+    ])
+    expect(unitOf(sheet[1].result)).toEqual(['m', 'length'])
+    expect(sheet[2].warnings).toEqual([])
+  })
+
+  it('makes an unknown unit on a symbol the line’s error, and still declares its names', () => {
+    const sheet = lines('symbols F in xyz, d in mm\ny = 4 d / 2')
+    expect(sheet[0].result).toEqual({ kind: 'error', message: { code: 'unknownUnit', name: 'xyz' } })
+    expect(unitOf(sheet[1].result)).toEqual(['m', 'length'])
+  })
+
+  it('makes a mismatch the line’s error, with no formula, and has an error above below it', () => {
+    expect(results('symbols F in kN, d in mm\nbad = F + d\ny = 2 bad')).toEqual([
+      { kind: 'empty' },
+      { kind: 'error', message: { code: 'unitsDoNotMatch' } },
+      { kind: 'error', message: { code: 'errorAbove', name: 'bad' } },
+    ])
+  })
+
+  it('holds a symbol with no unit to a pure number', () => {
+    expect(results('symbols x\ny = x + 2 m')[1]).toEqual({ kind: 'error', message: { code: 'unitsDoNotMatch' } })
+    // math.js's other wordings of a unit error, each read by the check: a unit where a number goes.
+    for (const formula of ['L + 2', '2 + L', 'sin(L)', 'exp(L)']) {
+      expect(results(`symbols L in m\ny = ${formula}`)[1], formula).toEqual({ kind: 'error', message: { code: 'unitsDoNotMatch' } })
+    }
+    expect(results('symbols x\ny = 2 sin(x) + exp(x) / 1')[1].kind).not.toBe('error')
+  })
+
+  it('never fails a line on a stand-in’s domain or a zero', () => {
+    // Each stand-in is 1: under each root and log it is out of the domain, or a zero.
+    const source = 'symbols x, L in m\na = sqrt(x - 2)\nb = log10(x - 1)\nc = sqrt(L - 2 m)\nd = log10(L / (1 m) - 1)\ne = 1 / (x - 1)'
+    expect(results(source).slice(1).map((result) => result.kind)).toEqual(['formula', 'empty', 'empty', 'empty', 'formula'])
+  })
+
+  it('warns on a later value of another kind, still assigns it, and is silent for any unit of the kind', () => {
+    const sheet = lines('symbols F in kN, x\nF = 40 mm\ny = 2 F\nF = 2500 N\nx = 3 m\nx = 4')
+    expect(sheet.map((line) => line.warnings)).toEqual([
+      [],
+      [{ code: 'declaredAs', name: 'F', kind: 'force', unit: 'kN' }],
+      [],
+      [],
+      [{ code: 'declaredAs', name: 'x', kind: 'dimensionless', unit: null }],
+      [],
+    ])
+    expect(shown(sheet[2].result)).toBe('80 mm')
+  })
+
+  it('names a declared unit off the kinds list by its unit', () => {
+    const [, value] = lines('symbols q in kN/m\nq = 3 kN')
+    expect(value.warnings).toEqual([{ code: 'declaredAs', name: 'q', kind: null, unit: 'kN/m' }])
+  })
+
+  it('checks a formula’s kind against its `in`: a wrong kind warns with its unit composed in the sheet’s system', () => {
+    const sheet = lines('symbols F in kN, A in mm\nsigma = 2 F / (2 A) in mm\nk = 2 F / (2 A) in N/m')
+    expect(sheet[1].warnings).toEqual([{ code: 'formulaIsIn', name: 'sigma', unit: 'N/m' }])
+    expect(unitOf(sheet[1].result)).toEqual(['mm', null])
+    expect(sheet[2].warnings).toEqual([])
+    // A kind on the list gives its unit in the system.
+    expect(lines('symbols F in kN, d in mm\nsigma = 4 F / (pi d^2) in mm')[1].warnings).toEqual([
+      { code: 'formulaIsIn', name: 'sigma', unit: 'Pa' },
+    ])
+  })
+
+  it('keeps the clause, so with the values given the line shows its number in that unit, balanced', () => {
+    const given = 'F = 10 kN\nA = 2 mm\nsigma = F / A in mm'
+    const sheet = lines(`symbols F in kN, A in mm\n${given}`)
+    expect(shown(sheet[3].result)).toBe(shown(lines(given)[2].result))
+    expect(shown(sheet[3].result)).toMatch(/mm/)
+    expect(sheet[3].warnings).toEqual([])
+  })
+
+  it('offers the formula’s kind in its unit slot, by name only, with no values', () => {
+    const [, sigma, , pure] = lines('symbols F in kN, d in mm\nsigma = 4 F / (pi d^2)\nsymbols x\ny = 2 x + 1')
+    expect(sigma.unitSlot).toEqual({
+      kind: 'pressure',
+      system: '',
+      options: ['Pa', 'kPa', 'MPa', 'mbar', 'bar', 'psi', 'ksi', 'atm'].map((unit) => ({ unit, text: '' })),
+      chosen: null,
+    })
+    expect(pure.unitSlot).toEqual({ kind: 'dimensionless', system: '', options: [{ unit: '%', text: '' }], chosen: null })
+    expect(lines('symbols F in kN, d in mm\nsigma = 4 F / (pi d^2) in MPa')[1].unitSlot?.chosen).toBe('MPa')
   })
 })

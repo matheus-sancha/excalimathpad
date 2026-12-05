@@ -164,6 +164,38 @@ describe('the panel’s words in Português (0.6.0)', () => {
     ])
   })
 
+  it('words the unit check and the kind warnings, each on its own line, in both tables (section 9a, #401)', () => {
+    const source = [
+      'symbols F in kN, d in mm, x, q in kN/m, z',
+      'bad = F + d',
+      'sigma = 4 F / (pi d^2) in mm',
+      'k = 2 F / (2 d) in mm',
+      'F = 40 mm',
+      'x = 3 m',
+      'q = 2 kN',
+      'y = 4 z / 2 in mm',
+    ].join('\n')
+    const sheet = [{ anchorId: 'a', title: null, lines: evaluateSheet([{ id: 'a', source }]).get('a')! }]
+    expect(problemRows(sheet, en).map((row) => [row.line, wordMessage(en.engine, row.message)])).toEqual([
+      [1, 'Units do not match'],
+      [2, 'sigma is in Pa'],
+      [3, 'k is in N/m'],
+      [4, 'F was declared as a force'],
+      [5, 'x was declared as a pure number'],
+      [6, 'q was declared in kN/m'],
+      [7, 'y is a pure number'],
+    ])
+    expect(problemRows(sheet, ptBR).map((row) => wordMessage(ptBR.engine, row.message))).toEqual([
+      'As unidades não correspondem',
+      'sigma está em Pa',
+      'k está em N/m',
+      'F foi declarado como uma força',
+      'x foi declarado como um número puro',
+      'q foi declarado em kN/m',
+      'y é um número puro',
+    ])
+  })
+
   it('carries each count’s plural in the Rules list', () => {
     expect([ptBR.panel.rules.count(4, 30, 'points'), ptBR.panel.rules.count(1, 1, 'rows')]).toEqual(['4 de 30 pontos', '1 de 1 linha'])
     expect([en.panel.rules.count(4, 30, 'points'), en.panel.rules.count(1, 1, 'rows')]).toEqual(['4 of 30 points', '1 of 1 row'])
