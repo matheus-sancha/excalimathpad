@@ -1005,6 +1005,12 @@
   padding-left: 0;
 }
 
+/* A symbols line's note shares the line's span (section 9a), so it keeps its gap: the sheet's
+   12 px at the sample's scale. */
+.is-line-sample .math-element__symbols .math-element__note {
+  padding-left: 10px;
+}
+
 /* A comment keeps its sizes in proportion: 13, 15, 20 and 26 px on the sheet. */
 .is-line-sample .math-element__comment {
   width: auto;
