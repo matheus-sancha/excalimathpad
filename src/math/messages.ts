@@ -161,6 +161,12 @@ export type EngineMessage =
   | { code: 'formulaTooLarge' }
   /** A formula the bridge can't take; the messages that name its symbol come with #402. */
   | { code: 'formulaUnsupported' }
+  /** A function's name declared on a symbols line (section 9a, The symbols line): `sqrt`, or `if`. */
+  | { code: 'symbolIsFunction'; name: string }
+  /** A line form's keyword declared on a symbols line: `solve`, `symbols`. */
+  | { code: 'symbolIsLineForm'; name: string }
+  /** A format typed on a symbols line. */
+  | { code: 'symbolsNoFormat' }
   // The app's own failure (section 4, Unexpected failures)
   | { code: 'unexpectedLine' }
   // A rename's refusals (section 4, Renaming a name)

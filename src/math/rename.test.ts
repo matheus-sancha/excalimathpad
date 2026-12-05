@@ -327,7 +327,7 @@ describe('what a rename refuses, and what it allows with a warning (section 4, T
     expect(refusal('broken')).toEqual({ kind: 'taken', message: 'broken is already a name on this sheet.' })
   })
 
-  it.each(['table', 'plot', 'solve', 'if'])('the reserved word %s', (word) => {
+  it.each(['table', 'plot', 'solve', 'if', 'symbols', 'symbol'])('the reserved word %s', (word) => {
     expect(refusal(word)).toEqual({ kind: 'reserved', message: `${word} is reserved.` })
   })
 

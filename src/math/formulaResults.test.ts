@@ -42,10 +42,26 @@ describe('the symbols line (section 9a, The symbols line)', () => {
 
   it('typesets the line as math, keyword upright, with no result', () => {
     const [line] = lines('symbols F, d_o')
-    expect(line.typeset).toEqual({ kind: 'symbols', tex: '\\mathrm{symbols}\\;F,\\,{d}_{o}' })
+    expect(line.typeset).toEqual({ kind: 'symbols', tex: '\\mathrm{symbols}\\;F,\\,{d}_{o}', note: null })
     expect(line.result).toEqual({ kind: 'empty' })
     expect(line.variables).toEqual([])
-    expect(lines('symbol x')[0].typeset).toEqual({ kind: 'symbols', tex: '\\mathrm{symbol}\\;x' })
+    expect(lines('symbol x')[0].typeset).toEqual({ kind: 'symbols', tex: '\\mathrm{symbol}\\;x', note: null })
+  })
+
+  it('draws a trailing note after the declaration', () => {
+    const [line] = lines('symbols F # axial load')
+    expect(line.typeset).toEqual({ kind: 'symbols', tex: '\\mathrm{symbols}\\;F', note: 'axial load' })
+    expect(line.result).toEqual({ kind: 'empty' })
+  })
+
+  it('makes a format typed on the line its error, and still declares its names', () => {
+    const noFormat = { kind: 'error', message: { code: 'symbolsNoFormat' } }
+    expect(results('symbols F @bold\nsymbols G @blod\nsymbols H @bold if result > 1\ny = 4 F / 2')).toEqual([
+      noFormat,
+      noFormat,
+      noFormat,
+      { kind: 'formula', tex: '2\\cdot F', text: '2 * F', node: expect.anything(), symbols: ['F'], first: 'F' },
+    ])
   })
 
   it('takes `symbol` as the same word', () => {
@@ -62,8 +78,13 @@ describe('the symbols line (section 9a, The symbols line)', () => {
     expect(shows('symbols x\ny = x * z')[1]).toBe('error Undefined symbol z')
   })
 
-  it('leaves a line that only starts with the word to math.js, as before', () => {
-    expect(shows('symbols = 3\ny = symbols * 2')).toEqual(['empty', '6'])
+  it('reserves both words: assigning one is the line’s error, and a use errors where it meets it', () => {
+    expect(results('symbols = 3\ny = symbols * 2\nsymbol(x) = x\nz = symbol(2)')).toEqual([
+      { kind: 'error', message: { code: 'lineFormName', name: 'symbols' } },
+      { kind: 'error', message: { code: 'errorAbove', name: 'symbols' } },
+      { kind: 'error', message: { code: 'lineFormName', name: 'symbol' } },
+      { kind: 'error', message: { code: 'errorAbove', name: 'symbol' } },
+    ])
   })
 
   it('is an error where a name is not a name', () => {
@@ -135,5 +156,57 @@ describe('formula results (section 9a, Formula results)', () => {
 
   it('leaves a sheet with no symbols line as it was', () => {
     expect(shows('a = 2\nb = a * 3 m\nc = b in mm\nd = y')).toEqual(['empty', '6 m', '6000 mm', 'error Undefined symbol y'])
+  })
+})
+
+describe('a declared name wins (section 9a, The symbols line; #400)', () => {
+  it('wins silently over a unit, a constant and a built-in value, from the line down', () => {
+    const sheet = lines('symbols F, h, E, R\na = F h / (E R)\nF = 10 kN\ny = 2 F\nz = h + 1')
+    expect(sheet.map((line) => shown(line.result))).toEqual(['empty', 'empty', 'empty', '20 kN', 'formula 1 + h'])
+    expect(sheet.map((line) => line.warnings)).toEqual([[], [], [], [], []])
+    expect(shows('symbols F, h, E, R\nsigma = 4 F / (2 h E R)')[1]).toBe('formula 2 * F / (h * E * R)')
+  })
+
+  it('takes a solve line’s solved name as a later value, silent too', () => {
+    const sheet = lines('symbols h\nh = solve x^2 = 2, for x = 0 .. 10')
+    expect(shown(sheet[1].result)).toBe('1.414')
+    expect(sheet[1].warnings).toEqual([])
+  })
+
+  it('falls back again after a value fails, and leaves a parameter of the name its warning', () => {
+    const sheet = lines('symbols F\nsq(F) = F^2\nF = 1 +\ny = 2 F')
+    expect(sheet[1].warnings).toEqual([{ code: 'shadows', name: 'F', what: 'unit' }])
+    expect(sheet[3].warnings).toEqual([{ code: 'readsAsUnit', name: 'F', what: 'unit', failed: true }])
+  })
+
+  it('makes a name a symbol again under a later symbols line, after a value, silently', () => {
+    const sheet = lines('symbols F\nF = 10 kN\ny = 2 F\nsymbols F\nz = 4 F / 2')
+    expect(sheet.map((line) => shown(line.result))).toEqual(['empty', 'empty', '20 kN', 'empty', 'formula 2 * F'])
+    expect(sheet.flatMap((line) => line.warnings)).toEqual([])
+  })
+
+  it('keeps the fallback warning on a use above the line', () => {
+    const [above] = lines('y = 2 F\nsymbols F')
+    expect(above.warnings).toEqual([{ code: 'readsAsUnit', name: 'F', what: 'unit', failed: false }])
+  })
+})
+
+describe('what a symbols line can’t declare (section 9a, The symbols line; #400)', () => {
+  it('refuses a function name, as the line’s error', () => {
+    expect(results('symbols sin')[0]).toEqual({ kind: 'error', message: { code: 'symbolIsFunction', name: 'sin' } })
+    expect(results('symbols F, max')[0]).toEqual({ kind: 'error', message: { code: 'symbolIsFunction', name: 'max' } })
+    expect(results('symbol if')[0]).toEqual({ kind: 'error', message: { code: 'symbolIsFunction', name: 'if' } })
+  })
+
+  it('refuses a line-form keyword, as the line’s error', () => {
+    for (const word of ['table', 'plot', 'solve', 'symbols', 'symbol']) {
+      expect(results(`symbols x, ${word}`)[0]).toEqual({ kind: 'error', message: { code: 'symbolIsLineForm', name: word } })
+    }
+  })
+
+  it('declares none of the line’s names when it is an error, so a use below has an error above', () => {
+    const sheet = lines('symbols x, sqrt\ny = 2 x')
+    expect(sheet[0].typeset.kind).toBe('symbols')
+    expect(sheet[1].result).toEqual({ kind: 'error', message: { code: 'errorAbove', name: 'x' } })
   })
 })

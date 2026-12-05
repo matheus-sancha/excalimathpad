@@ -78,9 +78,9 @@ export type TypesetLine =
   | { kind: 'unparsed'; source: string }
   /**
    * A symbols line (section 9a, The symbols line): a comment line's geometry, typeset as math,
-   * with no result cell.
+   * with no result cell, and its trailing note after it, grey.
    */
-  | { kind: 'symbols'; tex: string }
+  | { kind: 'symbols'; tex: string; note: string | null }
 
 /** One line of the sheet: what it computes and how it shows. */
 export interface SheetLine {

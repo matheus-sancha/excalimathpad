@@ -1764,7 +1764,9 @@ Problems tab. The name wins, and the warning doesn't change a result.
 - A constant's short name is free to take: `R`, `k` and `c` don't warn. `h` and `hbar` do,
   being units as well.
 - From the symbols release, a name declared on a symbols line doesn't warn, whatever it
-  shadows. A use above the declaration still does ([section 9a](#the-symbols-line)).
+  shadows. A use above the declaration still does ([section 9a](#the-symbols-line)), and so
+  does a use below a later value of it that failed, which falls back as above. A function
+  parameter of that name is a name of its own, and still warns.
 
 **A function body name not defined above** gets an amber `⚠` on the definition.
 
@@ -3874,7 +3876,8 @@ and no `expand` or `factor` to call ([Not in this release](#not-in-this-release)
   use below. A use **above** the line keeps today's fallback warning (`F reads as the unit F here:
   the variable is defined below`).
 - **A function name** (`sqrt`, `sin`, `max`) **or a line-form keyword** (`table`, `plot`, `solve`,
-  `if`, `symbols`, `symbol`) can't be declared. It is the line's error.
+  `if`, `symbols`, `symbol`) can't be declared. It is the line's error, and none of the line's names
+  is declared: each is a name whose definition failed, as on any line with an error.
 - **A later value wins from there down.** An assignment below the declaration (`F = 10 kN`) gives
   the name a value for the lines below it, as any assignment does. Formulas above stay formulas.
   A later symbols line that names it again makes it a symbol again from that line down.
@@ -3884,7 +3887,8 @@ and no `expand` or `factor` to call ([Not in this release](#not-in-this-release)
 - **Any other name with no value stays an error** (`Undefined symbol sigam`), so a typo still errors.
   A sheet with no symbols line evaluates exactly as before.
 - **A trailing `# note`** is allowed and draws grey after the declaration. **A format** typed on the
-  line (`@bold`) is the line's error: `a symbols line takes no format`. With a symbols line open, the
+  line (`@bold`) is the line's error: `a symbols line takes no format`. Its names are still
+  declared, as a math line's value still reaches the lines below its format's error. With a symbols line open, the
   [Format tab](#format-tab) shows what it shows for a blank line: the sample and "This line takes no
   format."
 - **Reserved:** `symbols` and `symbol` become line-form names, like `table`, `plot` and `solve`.

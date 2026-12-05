@@ -133,6 +133,12 @@ export function engineFunctionNames(): string[] {
     .sort()
 }
 
+/** Whether a name is a function math.js holds (`sqrt`, `max`), which a symbols line can't declare (section 9a). */
+export function isEngineFunction(name: string): boolean {
+  // Its own: `toString` and the rest of Object's are no function a line can call.
+  return Object.hasOwn(math, name) && typeof (math as unknown as Record<string, unknown>)[name] === 'function'
+}
+
 /** What the engine knows of a name whatever the sheet holds, for a line's warnings (`warnings.ts`). */
 export const ENGINE_FACTS = {
   isUnit: (name: string) => math.Unit.isValuelessUnit(name),

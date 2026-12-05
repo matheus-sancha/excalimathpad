@@ -35,7 +35,15 @@ import { AGGREGATES, isSheetList, listSummary, MAX_POINTS, SheetList, type Point
 import { codeText, LimitError, matrixSize, tooManyValues, wordLimit } from './limits.ts'
 import { lineTex, nameTex, rangeTex, solveTex, textTex, type Names } from './typeset.ts'
 import { bodyNames, lineWarnings, solveWarnings, usedNames } from './warnings.ts'
-import { definedNames, functionDefinitions, readStoredLine, RESERVED, splitLines, type ParsedLine } from './parseLine.ts'
+import {
+  declarationRefusal,
+  definedNames,
+  functionDefinitions,
+  readStoredLine,
+  RESERVED,
+  splitLines,
+  type ParsedLine,
+} from './parseLine.ts'
 import {
   UNEXPECTED_LINE,
   type LineResult,
@@ -186,6 +194,9 @@ export function evaluateSheet(
   // above assigned (its fraction, which `resolve` substitutes), and every sheet name in the order
   // it first appears, which orders a formula's products. All empty on a sheet with no symbols line.
   const symbols = new Set<string>()
+  // The names a symbols line above declared, which win silently from there down (section 5,
+  // Warnings), until a line fails to assign one: then it falls back as any failed name does.
+  const declared = new Set<string>()
   const formulas = new Map<string, MathNode>()
   const order = [...definedAt.keys()]
   position = 0
@@ -471,6 +482,7 @@ export function evaluateSheet(
       definedAbove: (name: string) => at(name).some((position) => position < here),
       definedBelow: (name: string) => at(name).some((position) => position > here),
       failed: (name: string) => failed.has(name),
+      declared: (name: string) => declared.has(name),
     }
     if (line.kind === 'parsed') return lineWarnings(line.node, facts)
     if (line.kind === 'solve') {
@@ -489,24 +501,29 @@ export function evaluateSheet(
         failed.add(name)
         forget(scope, name)
         symbols.delete(name)
+        declared.delete(name)
         formulas.delete(name)
       }
       return { kind: 'error', message }
     }
     if (line.kind === 'syntax-error') return fail(line.message)
-    const reserved = line.defines.find((name) => RESERVED.includes(name))
-    if (reserved !== undefined) return fail({ code: 'lineFormName', name: reserved })
-    if (line.defines.includes(IF_FN)) return fail({ code: 'ifIsFunction' })
-    // Section 9a: each name is a symbol from here down, with no value, until a line assigns it.
+    // Section 9a: each name is a symbol from here down, with no value, until a line assigns it. A
+    // name it can't declare fails them all; a format on it is reported once they are declared.
     if (line.kind === 'symbols') {
+      const refused = line.names.map(declarationRefusal).find((message) => message !== null)
+      if (refused) return fail(refused)
       for (const name of line.names) {
         symbols.add(name)
+        declared.add(name)
         formulas.delete(name)
         failed.delete(name)
         forget(scope, name)
       }
-      return { kind: 'empty' }
+      return line.formatError === null ? { kind: 'empty' } : { kind: 'error', message: line.formatError }
     }
+    const reserved = line.defines.find((name) => RESERVED.includes(name))
+    if (reserved !== undefined) return fail({ code: 'lineFormName', name: reserved })
+    if (line.defines.includes(IF_FN)) return fail({ code: 'ifIsFunction' })
     // `in <unit>` belongs on the line that calls a function (section 3).
     const definesFunction =
       line.kind === 'solve' ? line.params !== null : line.kind === 'parsed' && isFunctionAssignmentNode(line.node)
@@ -1364,7 +1381,9 @@ function typesetLine(line: ParsedLine, names: Names): TypesetLine {
   if (line.kind === 'blank') return line.comment === null ? { kind: 'blank' } : { kind: 'comment', ...line.comment }
   if (line.kind === 'syntax-error') return { kind: 'unparsed', source: line.source }
   // Section 9a, Typeset: the keyword upright, then each name as a sheet name.
-  if (line.kind === 'symbols') return { kind: 'symbols', tex: `\\mathrm{${line.keyword}}\\;${line.names.map(nameTex).join(',\\,')}` }
+  if (line.kind === 'symbols') {
+    return { kind: 'symbols', tex: `\\mathrm{${line.keyword}}\\;${line.names.map(nameTex).join(',\\,')}`, note: line.note }
+  }
   const { note, format } = line
   /** The row's cells; a typesetting bug must not hide the line, so it shows its code as text. */
   const row = (cells: () => { name: string | null; expression: string; aside?: string }, code: () => string): TypesetLine => {

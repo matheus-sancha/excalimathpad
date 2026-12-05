@@ -145,7 +145,7 @@ Each function the sheet defines is wrapped once its line has run
 (`functions.ts`, `createCalls`): the wrapper checks the argument count,
 stops recursion at a fixed depth, prefixes an error from its body with
 `in k(1 s): ` (`inCall`), and carries `sheetFunction` (name, parameters); `messageOf`
-turns math.js's errors (a value called, a function used as a number) into the app's codes. `table`, `plot` and `solve` can't be assigned, nor
+turns math.js's errors (a value called, a function used as a number) into the app's codes. `table`, `plot`, `solve` (and from 9a `symbols` and `symbol`) can't be assigned, nor
 `if` (a function, with its own message).
 **One statement** (spec section 3, ADR 0005 step 6): `hasTopLevelSemicolon`
 (`lineForm.ts`, pure) finds a `;` outside brackets and strings, and
@@ -375,9 +375,15 @@ operators, `sqrt` and nerdamer's own `abs`.
 **Formulas with symbols** (spec section 9a, The symbols line and Formula results; #399; behind
 `SYMBOLS_ON`, `parseLine.ts`, the `__SYMBOLS__` define of `featureSwitches.ts`, true when there is
 no define, as in the tests). `readSymbols` reads `symbols`/`symbol` and its names before math.js
-(a `symbols` `ParsedLine`, which defines its names, so `definedAt` has them). In `evaluateSheet`
-the symbols line puts its names in `symbols` (declared, no value at this line) and its typeset
-form is `\mathrm{symbols}` and the names. Before a parsed line runs, `substitute` puts the
+(a `symbols` `ParsedLine`, which defines its names, so `definedAt` has them); its note is kept,
+and any format clause is its `formatError`, `symbolsNoFormat` (#400). In `evaluateSheet`
+a name the line can't declare (`declarationRefusal`, `parseLine.ts`: a line form's keyword is
+`symbolIsLineForm`, a function's name or `if` `symbolIsFunction`) fails the line and every name
+on it; otherwise it puts its names in `symbols` (declared, no value at this line) and in
+`declared`, which `warnings.ts` reads as the `declared` fact: from there down a declared name
+neither shadows nor falls back (a parameter of that name still warns), until a line fails to
+assign it. Its typeset form is `\mathrm{symbols}` and the names, with the note. `symbols` and
+`symbol` join `RESERVED` while `SYMBOLS_ON`, so `isReservedName` (a rename) refuses them too. Before a parsed line runs, `substitute` puts the
 `formulas` above into it with `resolve` (captured in `engine.ts` before it is disabled; a function
 or indexed assignment is left alone); if a symbol is still free, `formulaLine` makes it a
 **formula result** (`kind: 'formula'`: `tex` from `lineTex`, `text`, `node`, the `symbols` it holds

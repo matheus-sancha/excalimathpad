@@ -24,6 +24,10 @@ import type { EngineMessage, ShadowedKind } from './messages.ts'
  *   function's own, its parameters, units and math.js's functions and
  *   constants. Functions bind late, so it still works if the name exists by
  *   the time of the call.
+ * - **A declared name wins silently** (section 9a, The symbols line): from its
+ *   symbols line down, a name it declares neither shadows nor falls back, on a
+ *   later value or on a use. A parameter of that name is a name of its own, and
+ *   still warns; a use above the line still falls back.
  */
 
 /** What the engine and the sheet know at the line being read. */
@@ -44,6 +48,8 @@ export interface WarningFacts {
   definedBelow(name: string): boolean
   /** The name's latest assignment above failed. */
   failed(name: string): boolean
+  /** A symbols line above declared the name, and nothing since has failed to assign it (section 9a). */
+  declared(name: string): boolean
 }
 
 /**
@@ -75,7 +81,7 @@ export function lineWarnings(node: MathNode, facts: WarningFacts): EngineMessage
   const { kind, clashes, taken } = nameChecks(facts)
 
   for (const { name, parameter } of definedNames(node)) {
-    if (!clashes(name)) continue
+    if (!clashes(name) || (!parameter && facts.declared(name))) continue
     if (parameter && facts.isSheetFunction(name)) continue
     // `R`, `k`, `c` are everyday variable names: taking one is no problem to flag.
     if (facts.isShortConstant(name) && !facts.isUnit(name)) continue
@@ -83,7 +89,7 @@ export function lineWarnings(node: MathNode, facts: WarningFacts): EngineMessage
   }
 
   for (const name of usedNames(node)) {
-    if (!clashes(name) || facts.inScope(name) || taken(name)) continue
+    if (!clashes(name) || facts.inScope(name) || taken(name) || facts.declared(name)) continue
     if (facts.failed(name)) add({ code: 'readsAsUnit', name, what: kind(name), failed: true })
     else if (facts.definedBelow(name)) add({ code: 'readsAsUnit', name, what: kind(name), failed: false })
   }
@@ -128,7 +134,8 @@ export function solveWarnings(parts: SolveWarningParts, facts: WarningFacts): En
     { name: unknown, parameter: false },
   ]
   for (const entry of defined) {
-    if (!clashes(entry.name)) continue
+    // The solved name is a later value; its parameters and unknown are names of their own.
+    if (!clashes(entry.name) || (entry === defined[0] && facts.declared(name))) continue
     if (entry.parameter && facts.isSheetFunction(entry.name)) continue
     if (facts.isShortConstant(entry.name) && !facts.isUnit(entry.name)) continue
     add({ code: 'shadows', name: entry.name, what: kind(entry.name) })
@@ -136,7 +143,7 @@ export function solveWarnings(parts: SolveWarningParts, facts: WarningFacts): En
   const sides = [parts.lhs, parts.rhs, ...(parts.guess ? [parts.guess] : []), ...(parts.range ? [parts.range.from, parts.range.to] : [])]
   if (params === null) {
     for (const used of sides.flatMap(usedNames)) {
-      if (used === unknown || !clashes(used) || facts.inScope(used) || taken(used)) continue
+      if (used === unknown || !clashes(used) || facts.inScope(used) || taken(used) || facts.declared(used)) continue
       if (facts.failed(used)) add({ code: 'readsAsUnit', name: used, what: kind(used), failed: true })
       else if (facts.definedBelow(used)) add({ code: 'readsAsUnit', name: used, what: kind(used), failed: false })
     }

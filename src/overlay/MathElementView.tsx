@@ -518,12 +518,16 @@ function TypesetRow({
       )
     case 'symbols': {
       // Section 9a, The symbols line: a comment's geometry, typeset as math, with no
-      // result cell; an error on it uses the gutter, as a comment's clause error does.
+      // result cell; an error on it uses the gutter, as a comment's clause error does. Its
+      // note follows in the same slot (no note column of its own); the plain text holds it.
       const html = katexReady ? texToHtml(typeset.tex) : null
       return (
         <>
           {result.kind === 'error' && <Gutter result={result} warnings={NO_WARNINGS} />}
-          <span className="math-element__symbols">{html === null ? text : <Html html={html} />}</span>
+          <span className="math-element__symbols">
+            {html === null ? text : <Html html={html} />}
+            {html !== null && typeset.note !== null && <span className="math-element__note">{typeset.note}</span>}
+          </span>
         </>
       )
     }
