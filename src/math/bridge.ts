@@ -110,6 +110,48 @@ const isOp = (node: MathNode, fn: string): node is OperatorNode => isOperatorNod
 const baseOf = (node: MathNode): MathNode => (isOp(node, 'pow') ? node.args[0] : node)
 const isAbsCall = (node: MathNode): boolean => isFunctionNode(node) && isSymbolNode(node.fn) && node.fn.name === 'abs'
 
+/** One term of a sum. `bracket`: a sum that is taken away, which keeps its brackets when drawn alone. */
+export interface SumTerm {
+  minus: boolean
+  node: MathNode
+  bracket: boolean
+}
+
+/**
+ * Where a long formula can break into lines (section 9a, In the result cell and print): the
+ * top-level `+` and `−` of its numerator, or of the whole formula when it has no bar, alone or
+ * under one square root.
+ */
+export interface BreakPoints {
+  root: boolean
+  terms: SumTerm[]
+  denominator: MathNode | null
+}
+
+const withoutBrackets = (node: MathNode): MathNode => (isParenthesisNode(node) ? withoutBrackets(node.content) : node)
+const isSum = (node: MathNode): boolean => isOp(node, 'add') || isOp(node, 'subtract')
+
+function sumTerms(node: MathNode): SumTerm[] {
+  const inner = withoutBrackets(node)
+  const taken = (part: MathNode): SumTerm => {
+    const term = withoutBrackets(part)
+    return { minus: true, node: term, bracket: isSum(term) }
+  }
+  if (isOp(inner, 'add')) return [...sumTerms(inner.args[0]), ...sumTerms(inner.args[1])]
+  if (isOp(inner, 'subtract')) return [...sumTerms(inner.args[0]), taken(inner.args[1])]
+  if (isOp(inner, 'unaryMinus')) return [taken(inner.args[0])]
+  return [{ minus: false, node: inner, bracket: false }]
+}
+
+/** A combined formula's break points; null when it has no sum of two terms to break. */
+export function breakPoints(node: MathNode): BreakPoints | null {
+  const root = isFunctionNode(node) && isSymbolNode(node.fn) && node.fn.name === 'sqrt' && node.args.length === 1
+  const inner = root ? withoutBrackets(node.args[0]) : node
+  const fraction = isOp(inner, 'divide') ? inner : null
+  const terms = sumTerms(fraction ? fraction.args[0] : inner)
+  return terms.length < 2 ? null : { root, terms, denominator: fraction ? fraction.args[1] : null }
+}
+
 /** A product's factors, outside any parentheses, with the signs of its unary minuses taken out. */
 function productFactors(node: MathNode): { negative: boolean; factors: MathNode[] } {
   let negative = false

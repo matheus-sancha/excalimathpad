@@ -165,6 +165,49 @@
   color: var(--math-error);
 }
 
+/* Section 9a, In the result cell and print: a formula wider than 320 px is drawn on a row of
+   its own (`.math-element__formula-row`). Its copy in the cell stays, so its width can be read
+   again, in a box of no size that clips it: nothing shows, and nothing sticks out of the
+   element on screen or on a printed page. The terms a broken sum is measured by are kept the
+   same way. */
+.math-element__formula.is-moved,
+.math-element__formula-terms {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+/* What is measured is a box of its own, so a `ResizeObserver` hears a font arrive in it. */
+.math-element__formula > .math-element__tex,
+.math-element__formula-terms > span {
+  display: inline-block;
+}
+
+/* The formula's own row: under its equation, inside its line's row (a second grid row of the
+   row, as a table is), at display size, led by a grey `=`, its unit after it. */
+.math-element__formula-row {
+  position: relative;
+  grid-column: 2 / -1;
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0 6px 28px;
+  color: var(--math-result);
+  white-space: pre;
+}
+
+.math-element__formula-equals {
+  color: var(--math-quiet);
+}
+
+.math-element__formula-row .math-unit-field {
+  top: 100%;
+  left: 28px;
+}
+
 /* Section 9a, The symbols line: a comment line's slot, typeset as math, in quiet grey. */
 .math-element__symbols {
   grid-column: 2 / -1;
@@ -361,6 +404,7 @@
 
 .math-element__row.is-text-color .math-element__equation,
 .math-element__row.is-text-color .math-element__result:not(.is-error),
+.math-element__row.is-text-color .math-element__formula-shown,
 .math-element__row.is-text-color .math-element__table td:not(.is-failed) {
   color: var(--math-line);
 }

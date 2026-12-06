@@ -64,6 +64,19 @@ result** sits in `ResultCell` as a number does (`is-formula`, `data-text` its ma
 unit), its `tex` drawn by `texToHtml`, then its `unit` in a `SlotBox` (#401; an empty one on hover
 for a pure number). Its slot's list comes from the engine with no values (`display.nameSlot`), so
 `UnitField` shows each unit by name, and a choice writes `in <unit>` as for a number.
+**A formula's own row** (spec section 9a, In the result cell and print; #404): `MathCells` passes
+the cell's typeset formula to `useIsWide`, which reads its `offsetWidth` against `FORMULA_CAP`
+(320) in a layout effect and again from a `ResizeObserver` (a font arriving). When it is wider,
+the cell is `is-moved`: its formula stays in `.math-element__formula.is-moved`, a box of no size
+that clips it, so the width can still be read, and `FormulaRow` draws
+`.math-element__formula-row` after the note, inside the line's row (`grid-column: 2 / -1`, a
+second grid row, as `TableBlock` is), with a grey `=`, the formula at display size and the unit's
+`SlotBox` and `UnitField`. With `result.breaks`, `FormulaRow` measures each term in
+`.math-element__formula-terms` (clipped the same way; its first child is the indent) and
+`formulaRow.ts` packs them (`lineStarts`) and writes the TeX (`brokenTex`, an `aligned` block
+under `\dfrac` and `\sqrt` where the formula has them). A line sample never moves its formula.
+jsdom lays nothing out, so the tests give the widths (`layOutWidths`, `src/test/layout.ts`), and
+the print run reads the real ones in Chromium.
 The colour classes (`is-yellow`, `is-text-red` and the rest) are one palette in
 `MathOverlay.css`: each sets `--math-highlight` or `--math-line` on a title, a row, a table row or
 a rule's chip (`SheetPanel.css` reads the same two), and each of those reads them on its own class,
@@ -241,6 +254,9 @@ open text as it is set, before the render that draws it.
 11, M5, #80; [print](print.md)): the title, a failed element's notice, each
 line and comment, a plot line whole, a table line as its line, header row and
 rows, from the body's top in scene units, the canvas's zoom taken out.
+`formulaRow.ts` is a formula's own row without the page (spec section 9a, #404): the 320 px
+`FORMULA_CAP`, `displayTex`, a term with its sign (`termTex`), the lines' packing (`lineStarts`)
+and the broken TeX (`brokenTex`); `formulaRow.test.ts` holds them, and that KaTeX renders it.
 `printRowNodes(body)` gives the same rows' nodes in the same order, which the
 print view reads in its copies; `printViews(stage)` gives each drawn element's
 view, laid-out size and rows, by anchor id, and the overlay's `--math-*` colours

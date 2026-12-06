@@ -15,6 +15,12 @@
 //   Letter landscape. Under ☰ → Language → Português (0.6.0) the pump sheet's
 //   footer reads `2 de 3` and the same ISO date, and an untitled sheet's name
 //   is Sem título.
+// - Formulas with symbols (section 9a, In the result cell and print; #404), in both builds: a
+//   sheet with a symbols line, a formula in its result cell and one wider than 320 px, which
+//   Chromium lays out on a row of its own, its sum broken into lines of 320 px at most. On
+//   paper: the symbols line, both formulas and their units, nothing twice, the page not shrunk.
+//   The feature is off in a release build until its release (`featureSwitches.ts`): build and
+//   run with `EXCALIMATHPAD_SYMBOLS=on` to check it. Off, the run checks the line isn't read.
 // - The window's title is the plain name while the dialog is open and comes
 //   back with its `●` after; the scene (its recovery copy), the `●` and the undo history are as
 //   they were, and the print view is gone.
@@ -44,6 +50,7 @@
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { featureOn } from '../featureSwitches.ts'
 import { readPdf } from './pdf-read.mjs'
 import { chromium, dist, REQUIRE_SHIM, root, serve } from './plugin-page.mjs'
 
@@ -91,6 +98,30 @@ const linesOf = async (file) =>
   )
 const PUMP = await linesOf('pump-sizing.md')
 const TRUE_POSITION = await linesOf('true-position.md')
+
+/**
+ * Whether the build holds formulas with symbols (section 9a). Off in a release build until the
+ * symbols release (`featureSwitches.ts`, #413); build and run with `EXCALIMATHPAD_SYMBOLS=on`.
+ */
+const SYMBOLS = featureOn('symbols', process.env, true)
+/**
+ * A sheet for a formula's own row (section 9a, In the result cell and print): `sigma`'s formula
+ * fits its result cell; `u`'s is twelve terms over `c`, wider than 320 px there, so it goes
+ * under its equation, where its numerator breaks into lines.
+ */
+const FORMULAS = [
+  'symbols N in kN, a in mm, b in mm, c in mm, d in mm, e in mm',
+  'A = a b',
+  'sigma = N / A',
+  'P_1 = a b + 2 a c - 3 a d + 4 a e + 5 b c - 6 b d',
+  'P_2 = 7 b e + 8 c d - 9 c e + 10 d e + 11 a^2 - 12 b^2',
+  'u = (P_1 + P_2) / c in mm # per width',
+  'k = 4 m',
+]
+/** The widest a formula is in its result cell, and a line of its own row (section 9a), in px. */
+const FORMULA_CAP = 320
+/** What an A4 portrait page holds across, in px: 210 mm less two 15 mm margins (section 11). */
+const A4_ROOM = ((210 - 30) / 25.4) * 96
 
 const heading = (id, x, y, text) => ({
   id, type: 'text', x, y, width: 220, height: 35, angle: 0, strokeColor: '#1e1e1e', backgroundColor: 'transparent',
@@ -198,7 +229,9 @@ const painted = (tab, frame = null) =>
         if (doc.defaultView.getComputedStyle(element).visibility !== 'visible' || element.getClientRects().length === 0) continue
         text += node.data
       }
-      return { text, footer: [...page.querySelectorAll('.print-view__footer > span')].map((span) => span.textContent) }
+      // The scale each slice of the sheet is drawn at (section 11, Scale): 1 unless the sheet is wider than the page.
+      const scales = [...page.querySelectorAll('[style*="scale("]')].map((box) => Number(box.style.transform.match(/scale\(([^)]+)\)/)?.[1]))
+      return { text, scales, footer: [...page.querySelectorAll('.print-view__footer > span')].map((span) => span.textContent) }
     })
   }, frame)
 
@@ -322,6 +355,64 @@ function checkSheet(where, name, rows, { read, pages, during }, { size = 'A4', o
       read.pages.every((p, i) => norm(p.text).replace(/[−-]/g, '').includes(norm(`${name}${today().replaceAll('-', '')}${i + 1}${of}${pages.length}`).replace(/[−-]/g, ''))),
     footers.map((f) => f.join(' · ')).join(' / '),
   )
+}
+
+/**
+ * The formulas sheet's rows as Chromium lays them out on screen: what each result cell and each
+ * own row paints (KaTeX's hidden MathML and anything out of sight left out), and the widths
+ * section 9a's rule reads.
+ */
+const formulaRows = (tab) =>
+  tab.evaluate(() => {
+    const paints = (node) => {
+      const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT)
+      let text = ''
+      for (let at = walker.nextNode(); at; at = walker.nextNode()) {
+        const element = at.parentElement
+        if (element.closest('.katex-mathml') || getComputedStyle(element).visibility !== 'visible') continue
+        text += at.data
+      }
+      return text
+    }
+    return [...document.querySelectorAll('.math-overlay > [data-anchor-id] [data-line]')].map((row) => {
+      const cell = row.querySelector('.math-element__result')
+      const own = row.querySelector('.math-element__formula-row')
+      const equation = row.querySelector('.math-element__equation')
+      return {
+        symbols: row.classList.contains('is-symbols') ? paints(row) : null,
+        cell: cell ? paints(cell) : null,
+        inCell: row.querySelector('.math-element__formula > .math-element__tex')?.offsetWidth ?? null,
+        own: own && {
+          paints: paints(own),
+          under: own.offsetTop >= equation.offsetTop + equation.offsetHeight,
+          width: own.querySelector('.math-element__formula-shown > .math-element__tex').offsetWidth,
+          tex: own.querySelector('.math-element__formula-shown annotation').textContent,
+        },
+        body: row.closest('.math-element__body').offsetWidth,
+      }
+    })
+  })
+
+/** The checks the formulas sheet answers, on screen and on paper, in either build (section 9a; #404). */
+function checkFormulas(where, rows, { read, pages, during }) {
+  if (!SYMBOLS) {
+    row(where, 'formulas with symbols are off in this build (featureSwitches.ts): the symbols line isn’t read', rows[0].symbols === null && rows.every((r) => r.own === null))
+    return
+  }
+  const [declared, , sigma, , , u] = rows
+  row(where, 'the symbols line is drawn as math across its row', declared.symbols !== null && norm(declared.symbols).startsWith('symbolsNinkN,ainmm'), declared.symbols)
+  row(where, `a formula of ${FORMULA_CAP} px or less stays in its result cell, its unit after it`, sigma.inCell > 0 && sigma.inCell <= FORMULA_CAP && sigma.own === null && norm(sigma.cell) === norm('a⋅b N Pa'), `${sigma.inCell} px, "${sigma.cell}"`)
+  row(where, `a formula wider than ${FORMULA_CAP} px there is on its own row, under its equation: =, the formula, its unit`, u.inCell > FORMULA_CAP && u.own !== null && u.own.under && norm(u.own.paints).startsWith('=') && norm(u.own.paints).includes('a⋅b+2⋅a⋅c−3⋅a⋅d+4⋅a⋅e') && norm(u.own.paints).endsWith('mm'), `${u.inCell} px in the cell, "${u.own?.paints}"`)
+  row(where, 'its result cell shows nothing', u.cell === '', `"${u.cell}"`)
+  row(where, `its numerator is broken into lines under one bar, none wider than ${FORMULA_CAP} px`, u.own !== null && u.own.width <= FORMULA_CAP && /^\\displaystyle \\dfrac\{\\begin\{aligned\}.+\\\\.+\\end\{aligned\}\}\{c\}$/.test(u.own.tex), `${u.own?.width} px`)
+  row(where, 'so the element is no wider than the page', u.body <= A4_ROOM, `${u.body} px of ${Math.round(A4_ROOM)}`)
+  const scales = pages.flatMap((p) => p.scales)
+  row(where, 'one A4 page, not shrunk: the sheet at 100%', read.pages.length === 1 && during.pages === 1 && paperOk(read, 'A4', 'portrait') && scales.length > 0 && scales.every((scale) => scale === 1), `${read.pages.length} pages, scale ${[...new Set(scales)].join(', ')}`)
+  const differ = lettersDiffer(read.pages[0]?.text ?? '', pages[0]?.text ?? '')
+  row(where, 'the PDF holds exactly the letters the page paints: no math missing, and the formula once', differ.length === 0, differ.slice(0, 8).join(', ') || 'same')
+  const all = norm(read.pages.map((p) => p.text).join(''))
+  const wanted = ['symbolsNinkN,ainmm', 'a⋅b+2⋅a⋅c−3⋅a⋅d+4⋅a⋅e', '+5⋅b⋅c−6⋅b⋅d+7⋅b⋅e', '+8⋅c⋅d−9⋅c⋅e+10⋅d⋅e', 'Pa', 'perwidth', '4m']
+  row(where, 'the symbols line, the formula’s lines and both units are on paper', wanted.every((part) => all.includes(part)) && count(all, 'a⋅b+2⋅a⋅c−3⋅a⋅d+4⋅a⋅e') === 1, wanted.filter((part) => !all.includes(part)).join(' | '))
 }
 
 const FRAME = 'iframe.excalimathpad-print-frame'
@@ -555,6 +646,20 @@ try {
     await context.close()
   }
 
+  // Formulas with symbols (section 9a, In the result cell and print; #404): a formula on its own row.
+  {
+    const where = 'formulas'
+    const { context, tab } = await open(where, {
+      name: 'formulas.excalimathpad',
+      text: sheetFile([math('calc', 40, 40, FORMULAS.join('\n'))]),
+    })
+    const rows = await formulaRows(tab)
+    const printed = await printWith(tab, fromMenu(tab))
+    await keep('formulas', printed.pdf)
+    checkFormulas(where, rows, printed)
+    await context.close()
+  }
+
   // Printing leaves the sheet as it was: a dirty sheet with an undo step, Ctrl+P with a line open.
   {
     const where = 'leaves alone'
@@ -719,6 +824,24 @@ try {
     checkPlugin(where, 'Choose Letter, landscape in the print dialog.', before, after, printed, opened)
     await context.close()
   }
+
+  // The plugin's own-row formula (section 9a; #404): the same sheet, from the "Print…" command.
+  {
+    const where = 'plugin formulas'
+    const opened = await openPlugin(where, { path: 'Calcs/formulas.excalimathpad', text: sheetFile([math('calc', 40, 40, FORMULAS.join('\n'))]) })
+    const { context, tab } = opened
+    const rows = await formulaRows(tab)
+    const printed = await printPluginWith(tab, () =>
+      tab.evaluate(() => {
+        const print = window.__plugin.commands.find((command) => command.id === 'print')
+        if (!FakeObsidian.runCommand(print)) throw new Error('Print… isn’t offered')
+      }),
+    )
+    await keep('plugin-formulas', printed.pdf)
+    checkFormulas(where, rows, printed)
+    row(where, 'no request: none blocked, and none made at all while printing', opened.blocked.length === 0 && opened.late.length === 0, [...opened.blocked, ...opened.late].slice(0, 3).join(' | '))
+    await context.close()
+  }
 } finally {
   await browser.close()
   server.close()
@@ -734,4 +857,4 @@ if (failed.length || errors.length || results.length === 0) {
   for (const error of errors) console.error(`  - ${error}`)
   process.exit(1)
 }
-console.log('Print run passed: the pump and true-position sheets through Print…, the footer, the title, the sheet left alone, the one line, section 17’s web items, and the plugin’s Print… in its frame.')
+console.log(`Print run passed: the pump and true-position sheets through Print…, the footer, the title, the sheet left alone, the one line, section 17’s web items, ${SYMBOLS ? 'a formula on its own row' : 'no symbols line (its switch is off)'}, and the plugin’s Print… in its frame.`)
