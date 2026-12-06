@@ -88,7 +88,7 @@ describe('the documents a build session reads (docs/spec-v1.md section 14, M4e, 
 
   it('keeps the spec at its path with every numbered section, so citations by number hold', () => {
     const numbers = [...read('docs/spec-v1.md').matchAll(/^## (\d+a?)\. /gm)].map((m) => m[1])
-    const expected = ['1', '2', '3', '4', '5', '6', '7', '8', '8a', '9', '9a', '10', '11', '12', '12a']
+    const expected = ['1', '2', '3', '4', '5', '6', '7', '8', '8a', '9', '9a', '10', '11', '11a', '12', '12a']
     expect(numbers).toEqual([...expected, '13', '14', '15', '16', '17', '18'])
     expect(read('docs/spec-v1.md')).toMatch(/^### The finish line$/m)
   })

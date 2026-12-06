@@ -55,12 +55,13 @@ Both homes read and write the same file.
 | Formats | Sheet-wide rules (an "applies to"); text size, italic or alignment on a math line; alignment on a comment line; a colour picker or hex colours; rules on a title or a comment line; formatting a selected element, or several lines at once, from the Format tab |
 | Programs | Mathcad's program block across lines (local names, `for`, `while`, `return`, the vertical bar); Calcpad-style `#if` / `#else` / `#end` lines; `ifs()` and `error()`; `<` and `>` on text; several statements on one line |
 | Plots | A second y axis; zoom, pan or hover values on curves; renamed axis titles; chosen colours |
-| Print | Printing a selection, frame or viewport; a scale setting; page guides on the canvas; Print on a phone or tablet; a preview inside Obsidian |
+| Print | Printing a selection, frame or viewport (from `0.14.0` a selection gives a picture, [section 11a](#11a-export)); a scale setting; page guides on the canvas; Print on a phone or tablet; a preview inside Obsidian |
+| Export | An SVG picture; a picture's background, theme or scale chosen in a dialog; a picture sent to a phone's share sheet, or opened once saved ([section 11a](#11a-export)) |
 | Editing | Cancelling a line edit; placing the caret at the clicked character; Greek or operator characters in the source (`ρ`, `≤`) and new operators (integral, derivative): the Symbols tab types the text the engine already reads; renaming a function's parameter, and a rename started from the open line with F2 ([Renaming a name](#renaming-a-name)) |
 | Help | A Help tab in the panel, an example sheet, or a PDF guide: the Math guide is one Markdown file shown in a dialog |
 | Language | Languages other than English and Brazilian Portuguese; following the browser's or Obsidian's language; translating the math (keywords, function names, units and the decimal `.` read and show the same in both, [Language](#language)); a Portuguese README, listing or issue forms; Excalidraw's own text where its Portuguese has none (until `0.6.0` this row also left out a translation of the app's own text) |
 | Assistant | A server, proxy, account or key of ours; Excalidraw's own AI items; the assistant writing to the sheet without an accepted proposal (in the first slice it writes nothing); a proposal that removes a line, changes a title or a text, or removes an element; one button that applies line changes and inserts new elements together; the chat on a phone or a tablet (until `0.15.0`); a conversation saved with the sheet or on the device; a file kept after its conversation ends; a PDF read, or a file shrunk or converted, on the device; a picture on the canvas or in the vault taken as an attachment; a table of which models take pictures; a second provider setup on one device; a provider SDK; a switch that leaves the sheet out of a Send; typeset formulas, images and clickable links in an answer ([Math assistant](#math-assistant)) |
-| Files | Excalidraw's image export; a supported round trip through plain Excalidraw; several sheets in one window; embedding a sheet in an Obsidian note (`![[…]]`, as a picture or a live sheet); resolving links between sheets, or to notes, from inside a sheet |
+| Files | Excalidraw's image export (from `0.14.0` Export… draws its own picture, [section 11a](#11a-export)); a supported round trip through plain Excalidraw; several sheets in one window; embedding a sheet in an Obsidian note (`![[…]]`, as a picture or a live sheet); resolving links between sheets, or to notes, from inside a sheet |
 | Platforms | The installed offline app (M6, until `0.13.0`); touch and mobile layouts in the web app; browsers other than Chrome and Edge on desktop (a save and open fallback exists, untested); the plugin on iOS below 16.4; Excalidraw's embeds and library browsing in the plugin (an embed loads a third-party page when a sheet opens, unasked: refused through 1.0.0, and it stays in the web app); live collaboration (it needs a relay server, storage and an account; a sheet is shared as a file or through a shared vault); the Sheet panel as a view in Obsidian's sidebar; a plugin settings tab |
 
 The web app makes no promises on a touch device. The plugin does, from M4d: a phone
@@ -156,7 +157,8 @@ a term that never reaches the screen. The words were agreed in
 | **Reach** | The lines one assignment feeds: from the line that assigns the name down to the next line that assigns the same name, in reading order (0.5.0) | alcance |
 | **Use** | A place in a reach's lines where the engine reads the name as that assignment: never a text, a note, a unit after `in`, a parameter or a solve's unknown (0.5.0) | uso |
 | **Offer** | The card beside a line committed with its name changed, asking whether its uses are renamed too. UI state, never saved (0.5.0) | sugestão |
-| **Print pages** | The sheet laid out for its Page setting. Computed at print time, never stored | páginas impressas |
+| **Print pages** | The sheet laid out for its Page setting. Computed at print time, never stored. From 0.14.0, Export…'s **Pages (PDF)** | páginas impressas; Páginas (PDF) |
+| **Picture** | The selection, or the whole sheet when nothing is selected, drawn as one PNG by Export… to copy or save (0.14.0, [section 11a](#11a-export)). Made at export time, never stored in the sheet | imagem |
 | **Unbreakable box** | A math line, table row, plot, or drawing that fits a page. A break doesn't pass through one | — |
 | **Language** | ☰'s choice of English or Português (Brasil), per device, never in the file. From 0.6.0 it sets the app's own text as well as Excalidraw's | Idioma |
 | **Text table** | One TypeScript module per language with the same keys, holding the app's own words (0.6.0, [section 14](#14-engineering-constraints)) | — |
@@ -283,10 +285,12 @@ acceptance sheet* (pump sheet). From M4d: *format bar* and *title's bar* (Format
 - Excalidraw's own file and export actions are never reachable. In the plugin, nor
   are Web Embed, Mermaid to Excalidraw, Browse libraries, Copy to clipboard as SVG
   and Excalidraw's command palette (M4d). From 0.7.0 Excalidraw's own AI items are off in
-  both homes.
+  both homes. From 0.14.0 Copy to clipboard as PNG is hidden in both homes too: Export…'s Copy
+  is the only PNG route ([section 11a](#11a-export)).
 - The Sheet panel shows only what the last evaluation produced.
 - The same scene, results and Page give the same print pages. Printing never changes
-  the scene.
+  the scene. The same scene, results and selection give the same picture on every device,
+  and exporting one never changes the scene either (0.14.0).
 
 **Plugin** (M4d)
 
@@ -2088,7 +2092,8 @@ Built in M1 (☰ file items, file name, Add math) and M2 (Math settings and the 
 M4d the label is **Math settings**, in sentence case in both homes (until M4d "Math
 Settings"), and so is every UI text, for Obsidian's lint. The Page
 row is built in M5 (#80), and Print… with it (#81): on the web, and in the plugin on a computer the "Print…"
-command and first ☰ item. There is no app bar: the chrome lives inside Excalidraw's own UI slots.
+command and first ☰ item. From `0.14.0` **Export…** takes Print…'s place in both homes
+([section 11a](#11a-export)). There is no app bar: the chrome lives inside Excalidraw's own UI slots.
 
 ```
 ☰  ● pump-sizing.excalimathpad      [ Excalidraw's toolbar … More tools ② ]      Library
@@ -2098,7 +2103,8 @@ command and first ☰ item. There is no app bar: the chrome lives inside Excalid
 ```
 
 - **☰ menu:** Open… (Ctrl+O), Save (Ctrl+S), Save as… (Ctrl+Shift+S) and Print… (Ctrl+P)
-  at the top. Excalidraw's own Open, Save to… and Export image… are removed. Its other
+  at the top; from `0.14.0` **Export…** (Ctrl+Shift+E) in Print…'s place, while Ctrl+P still goes
+  straight to the pages ([section 11a](#11a-export)). Excalidraw's own Open, Save to… and Export image… are removed. Its other
   items stay: Find on canvas, Help, Reset the canvas, dark mode, canvas background. From M4b the
   menu's last line is the [build stamp](#hosted-build), which is text, not an item. From M4d
   **Math guide** sits just above Excalidraw's Help ([Math guide](#math-guide)). From 0.5.0 a
@@ -2351,7 +2357,8 @@ From 0.5.0 for Excalidraw's own text, and from 0.6.0 for the app's, in both home
   `10 000` in Português with a narrow no-break space, in a limit's message and on plot ticks);
   file names written at creation (`Sem título.excalimathpad`, `<name> (conflito …)`,
   [section 7](#a-sheet-in-a-vault)); the save picker's file type (`Folha do Excalimathpad`);
-  the browser's own Print line (`Use Imprimir… no menu do app`); the print footer's `de` (the
+  the browser's own Print line (`Use Imprimir… no menu do app`; from 0.14.0
+  `Use Exportar… no menu do app`); a saved picture's untitled name (`Sem título.png`, 0.14.0); the print footer's `de` (the
   date stays ISO). Keys stay the same and only their names translate (`Negrito (Ctrl+B)`), and
   key names are written as the keyboard prints them (Ctrl, Shift, Alt, Enter, Esc, Tab,
   Delete, ↑ ↓), as Excalidraw's pt-BR writes them. A language never changes what a key does.
@@ -2475,7 +2482,8 @@ arrows, Home, End) do anything there.
   the Symbols or Constants tab, a unit slot and a plot's ⚙, and, in a vault, the image
   tool's key 9. A line or unit field open when View mode turns on is left, what was typed
   committed. The Sheet panel says so at its top ([section 13](#13-messages)). Reading is
-  whole: Variables, Problems, the Math guide, a jump, pan and zoom, and Print….
+  whole: Variables, Problems, the Math guide, a jump, pan and zoom, and Print… (from 0.14.0
+  Export…, [section 11a](#11a-export)).
 - **☰ → Math settings** shows while View mode is on, just above Math guide: Excalidraw
   takes away its toolbar there, More tools with it, so this is how the Sheet panel opens to
   be read. It opens the panel, or leaves it open; it never closes it. (Chosen by Matheus.)
@@ -2523,7 +2531,7 @@ rule it lives under is in [section 12a](#data-protection), its words in
   floats: a press on a reference or on the sheet closes it, and opening a line opens
   nothing. The conversation is kept and is there when the panel is opened again.
 - **Not on a phone or a tablet.** In the plugin on Obsidian's mobile app there is no Math
-  assistant tab and no More tools item, as there is no Print… there
+  assistant tab and no More tools item, as there was no Print… there
   ([section 11](#11-print)). The chat on those devices is not in v1
   ([section 1](#1-what-v1-is-and-what-it-isnt)).
 - **On an Obsidian older than 1.11.4** the tab is there and says so (section 13), holds
@@ -3189,7 +3197,9 @@ From M4d, in the plugin. The web app's chrome above is unchanged.
   version stamp (`0.1.0`) as text. The
   file items are gone ([A sheet in a vault](#a-sheet-in-a-vault)). From M5, on a computer,
   **Print…** is the first item, with no key, and a separator follows it; on a phone or tablet
-  there is none ([section 11](#11-print)).
+  there is none ([section 11](#11-print)). From `0.14.0` **Export…** is that first item on every
+  device, a phone and a tablet included, where its chooser has no Pages row
+  ([section 11a](#11a-export)).
 - **No file name** beside ☰ and no `document.title`: Obsidian's tab header names the sheet.
 - **The welcome screen** keeps the name and the hint, without Open…. On touch the hint reads
   "Tap More tools, then Add math, then tap the sheet".
@@ -3202,7 +3212,8 @@ From M4d, in the plugin. The web app's chrome above is unchanged.
   from the canvas or a line: Ctrl/Cmd+P, O, N, W, `,`, Shift+F, S (Obsidian's save), and
   Ctrl+Tab / Ctrl+Shift+Tab. A core key Obsidian acted on stops at the view, so the sheet
   doesn't act on it too (Excalidraw would answer Ctrl+P with a toast); one Obsidian left alone
-  goes on to the sheet. Ctrl+Shift+E stays swallowed. Everything else the sheet uses
+  goes on to the sheet. Ctrl+Shift+E stays swallowed; from `0.14.0` it opens Export…'s chooser,
+  as on the web ([section 11a](#11a-export)). Everything else the sheet uses
   stays the sheet's: M, Enter, Esc, ↑ ↓, Tab in suggestions, Ctrl+B/U/I, Ctrl+Z/Y,
   Excalidraw's letters, Ctrl+C/V/D/A/F, `?` and Alt+Shift+D.
 - **The Sheet panel** is Excalidraw's sidebar inside the tab, docking when the **tab** is
@@ -3214,14 +3225,16 @@ From M4d, in the plugin. The web app's chrome above is unchanged.
   its new items are all shown, and these stay hidden; from 0.7.0 the AI items, Text to
   diagram and Magic frame, are off in the web app as well, where Mermaid to Excalidraw
   stays, so the Math assistant is the only AI in the app); Browse libraries (the library keeps
-  the session's items); Copy to clipboard as SVG (Copy as PNG stays); Excalidraw's command
+  the session's items); Copy to clipboard as SVG (Copy as PNG stays until `0.14.0`, when it is
+  hidden in both homes and Export…'s Copy replaces it, [section 11a](#11a-export)); Excalidraw's command
   palette, whose keys (Ctrl+/, Ctrl+Shift+P) are swallowed.
 - **Obsidian's entries:** the commands **New sheet** (always), **Add math**, **Toggle Math
   settings** and **Open Math guide** (only while a sheet tab is active), with no default
   hotkeys; the ribbon icon (New sheet); no settings tab. Add math and Toggle Math settings do
   what their More tools items do, in the active tab, and Open Math guide what ☰ → Math guide does.
   From M5 **Print…** joins them on a computer only, and does what ☰ → Print… does; on a phone
-  or tablet it isn't registered ([section 11](#11-print)).
+  or tablet it isn't registered ([section 11](#11-print)). From `0.14.0` it is **Export…**, on every
+  device, and does what ☰ → Export… does ([section 11a](#11a-export)).
 - **Side by side and in a pop-out window** each sheet tab keeps its own keys, panel and
   dialogs. In a pop-out (desktop) the tab works as in the main window: drag, place, draw,
   Help and the other dialogs, copy and paste. Excalidraw listens on the main window there, so
@@ -3461,7 +3474,7 @@ the set: Wikipedia (CC BY-SA) and OpenStax (CC BY-NC-SA) don't fit the repositor
      formula wider than the row **scrolls sideways in its own row**, at full size; nothing is cut
      or shrunk, and the rest of the row stays still.
   5. **A pinned footer**, always in view: **Save to my formulas**, the line saying where the
-     library is kept, then **Export** and **Add this sheet's formulas** ([My formulas](#my-formulas)).
+     library is kept, then **Save as sheet…** and **Add this sheet's formulas** ([My formulas](#my-formulas)).
 - **One row is open at a time.** Opening a row closes the one that was open.
 - **A press in the tab never leaves an open line,** by the panel's rule ([Sheet panel](#sheet-panel)),
   except in the filter, a typed field.
@@ -3597,12 +3610,14 @@ block's input lines with one `symbols` line.
   the sheet, and neither marks the sheet dirty. **To change an entry's lines,** the user places it,
   edits it on the sheet, and saves it again with Replace: the sheet stays the only place math is
   edited.
-- **Export** writes an ordinary `.excalimathpad` sheet with one titled element per entry, each with
+- **Save as sheet…** writes an ordinary `.excalimathpad` sheet with one titled element per entry, each with
   its grouped drawings: through the Save picker or a download on the web, as a new sheet in the
   vault in the plugin (within its reach, [Data protection](#data-protection)). It opens in either
-  home, and it is how a library is handed to someone else.
+  home, and it is how a library is handed to someone else. It was named **Export** until
+  2026-12-06, when ☰'s Export… took that word ([section 11a](#11a-export)); it is built with the
+  new name from the start, with no switch.
   - **Its name is `My formulas.excalimathpad`** (`Minhas fórmulas.excalimathpad` under Português:
-    the language at export names it). On the web it is the name the Save picker suggests, or the
+    the language when it is saved names it). On the web it is the name the Save picker suggests, or the
     download's.
   - **In a vault it follows New sheet's rules** ([A sheet in a vault](#a-sheet-in-a-vault)): Obsidian's
     *Default location for new notes*, a taken name numbered (`My formulas 1`, `My formulas 2`…), and
@@ -3639,7 +3654,7 @@ block's input lines with one `symbols` line.
   - **Rows** (Write | Shows | Note, the Write cell in italics where it isn't math) for: Place on
     sheet and the click to place; an input set above, reused; a taken result name and its suffix;
     the toast for an input set only below; the figure, to the right and grouped; Save to my
-    formulas, Rename and Remove, Export, and Add this sheet's formulas.
+    formulas, Rename and Remove, Save as sheet…, and Add this sheet's formulas.
   - **One line per group, naming its entries** ("Stress: axial, bending, …, von Mises"). A CI test
     holds the English guide's lines equal to the names in `en.ts`, and the Português guide's to
     `ptBR.ts`.
@@ -3705,7 +3720,7 @@ At seams that exist today, plus one pure planner, each in CI:
   folding and its memory, one open row, and the footer's states and reasons.
 - **Storage,** through a fake port on the web and the fake `obsidian`'s `data.json` in the plugin:
   save, the name clash, rename, remove and its undo, a failed save.
-- **Export and import,** a round trip through the sheet file, grouped drawings included (prior art:
+- **Save as sheet… and import,** a round trip through the sheet file, grouped drawings included (prior art:
   the file module's tests).
 - **Placing,** in jsdom against the real Excalidraw (prior art: Add math's tests): the ghost box,
   the click, Esc, the figure to the right and grouped.
@@ -4373,6 +4388,13 @@ Decided in: [ranges](https://github.com/matheus-sancha/excalimathpad/issues/20),
 
 Built in M5. Print fits the sheet to the page width and flows down onto as many pages as it needs.
 
+**From `0.14.0`, Print… is Export…'s Pages (PDF)** ([section 11a](#11a-export); see Changes since
+agreed, 2026-12-06). Every rule of this section stands for the pages. Where it names Print… as an
+item or a command, that is now ☰ → Export… → Export pages…, and the plugin's "Print…" command is
+"Export…", on every device. Ctrl+P on the web still goes straight to the print dialog. The browser's
+own Print line reads `Use Export… from the app's menu`. Until that release, and in any build with
+Export's switch off, this section is as written.
+
 - **What prints:** the whole sheet. The content's bounds (every drawing and math element) map to
   the printable width. Pan and zoom don't affect it.
 - **Scale:** shrink only, capped at 100% (1 scene unit = 1 CSS pixel), from the left margin. There
@@ -4543,6 +4565,154 @@ Decided in: [print](https://github.com/matheus-sancha/excalimathpad/issues/21),
 [panel](https://github.com/matheus-sancha/excalimathpad/issues/32),
 [spec contents](https://github.com/matheus-sancha/excalimathpad/issues/38),
 [text colours](https://github.com/matheus-sancha/excalimathpad/issues/93).
+
+## 11a. Export
+
+Built in a beta of its own, `0.14.0`, due by Sunday 2027-02-14, before 1.0.0 by the cutoff
+([The test period](#the-test-period)), behind one build switch until its last issue (#488 to #491). **Export…
+takes Print…'s place** in ☰ and among the commands, in both homes. It offers two things: a
+**picture** of the selection, or of the whole sheet, as one PNG, to copy or to save; and the
+sheet's **pages** as a PDF, which is [section 11](#11-print)'s print exactly, through the print
+dialog. Until that release nothing here reaches a user, and Print… is as section 11 says.
+
+```
+┌ Export ─────────────────────── ✕ ┐
+│ Picture                           │
+│ Of the selection        (grey)    │
+│ [ Copy ]  [ Save… ]               │
+│                                   │
+│ Pages (PDF)                       │
+│ [ Export pages… ]                 │
+└───────────────────────────────────┘
+```
+
+The use is **a picture to paste into a report, an email or a document**, with no print dialog
+and no paper to choose, on a phone or a tablet too. Pages stay the calc sheet's paged
+deliverable: page breaks, a repeated table header, a footer.
+
+### The chooser
+
+- **One ☰ item and one command, "Export…",** in Print…'s place: the first ☰ item, a separator
+  below it. It opens a small in-app dialog, the **chooser**, with two rows: **Picture** with
+  **Copy** and **Save…**, and **Pages (PDF)** with **Export pages…**. Export pages… is section 11's
+  Print… exactly: the same print view, the same dialog, and in a vault the same paper notice
+  (`Choose A4, portrait in the print dialog.`). The chooser closes on Esc, ✕ or a click outside,
+  like the app's other dialogs.
+- **The area line.** Under Picture one grey line says what the picture holds, read from the
+  selection when the chooser opens: `Of the selection` or `Of the whole sheet`. On an empty sheet
+  it reads `The sheet is empty`, and Copy and Save… are dimmed. There is no thumbnail and no
+  Selection/Sheet toggle. Pages is the whole sheet either way, and on an empty sheet it behaves as
+  Print… does today.
+- **Keys on the web.** Ctrl+P goes straight to Pages, as Print… does today (taken over from the
+  browser, [section 11](#11-print)). Ctrl+Shift+E, Excalidraw's own export key, which the app
+  swallows today (`src/canvas/fileRoutes.ts`), opens the chooser.
+- **In a vault.** "Export…" is a command with no default hotkey, offered while a sheet tab is
+  active, as the other sheet commands are, and the first ☰ item. Inside a focused sheet tab
+  Ctrl+Shift+E opens the chooser, as on the web. Ctrl+P stays Obsidian's command palette.
+- **On a phone or a tablet.** In the plugin on Obsidian's mobile app (`Platform.isMobile`) the
+  chooser has **no Pages row**: there is no print there, as section 11 says. The ☰ item and the
+  command are there now, where Print… never was. The web app shows Pages everywhere, phones
+  included, and gains no phone promise ([section 1](#1-what-v1-is-and-what-it-isnt)).
+- **An open line** ends as Esc does (what was typed is kept, the element stays selected) when
+  Export… is chosen, from ☰, the command or Ctrl+Shift+E, before the chooser opens. Closing the
+  chooser doesn't reopen the line.
+- **After an action** the chooser closes at once. Copy ends with a short notice once the PNG is on
+  the clipboard (Excalidraw's toast on the web, Obsidian's `Notice` in a vault; on a phone the
+  app's toasts are already Obsidian's notice, [On a phone](#on-a-phone)). Save… hands over to the
+  save route ([Copy and Save…](#copy-and-save)), Export pages… to the print dialog. A failure shows
+  a notice ([section 13](#13-messages), Export) and leaves the sheet untouched.
+- **Nothing changes in the sheet.** Export adds no undo step, doesn't mark the sheet dirty and
+  keeps the `●` as it was, as print does. It is usable in View mode, as Print… is ("Reading is
+  whole", [The Excalidraw upgrade](#the-excalidraw-upgrade)).
+- **Excalidraw's own "Copy to clipboard as PNG"** draws a math element as its empty dashed box, so
+  it is hidden in both homes, as the plugin already hides Copy as SVG. Export's Copy is the only
+  PNG route.
+
+### What a picture holds
+
+- **Only what is selected,** by Excalidraw's own rule for what a selection brings along. An
+  unselected element is left out even when it lies inside the selection's bounds, so nothing is
+  ever cut by an edge. A container brings its bound text. A selected frame brings everything inside
+  it, clipped to the frame. A group is whole already, since a click on one member selects them
+  all. An arrow or a locked element comes only if it is selected itself (a marquee doesn't select a
+  locked element). An image is a drawing like any other. A selected math element is pictured whole:
+  its laid-out width and every row.
+- **Nothing selected is the whole sheet:** every element that isn't deleted, locked ones and math at
+  opacity 0 included (invisible, but counted in the bounds, as in print).
+- **The region** is the bounds of the pictured drawings (Excalidraw's `getCommonBounds`, rotation
+  included) together with each pictured math element's laid-out box (the overlay's body, rotated as
+  its anchor is), then a **margin of 16 scene units** on every side, for a selection and the whole
+  sheet alike.
+- **The scale** is 2, lowered just enough to stay under 4096 × 4096 px in area and 8192 px a side:
+  `min(2, √(4096² / (w·h)), 8192 / w, 8192 / h)` for a region `w` × `h` scene units. The rule is
+  the same on every device, so a sheet gives the same picture on a phone and a computer. There is
+  no floor, as in print: a very large sheet just gets small, and nothing says the scale was
+  lowered.
+- **An open line.** Export… ends it, which keeps its element selected, so the picture is that
+  element alone and the area line already says `Of the selection`. To picture the whole sheet,
+  press Esc twice first, as today. If ending the line removes an emptied element, the selection
+  loses it, as Esc does today.
+- **What's on paper applies** ([section 11](#11-print)): drawings, the typeset grid, results as
+  shown, tables, plots with their legend, points and circles, errors with their red `●`; no chrome,
+  selection, hover or `⚠`; a white background in light colours whatever the dark mode or canvas
+  background; each element at its anchor's opacity and laid-out width; a point's label without its
+  halo. The math is drawn over the drawings, as the overlay sits over the canvas on screen.
+- **What differs from print:** no footer (no file name, date or page count: the picture is the
+  content and its margin, and the name goes in the saved file's name); no page breaks and no
+  repeated table header; the scale is 2× lowered by the cap, not fitted to a page's width; no 15 mm
+  margins, only the 16 units.
+
+### Copy and Save…
+
+- **Copy** puts **one `image/png` item on the clipboard and nothing else**: no text or HTML beside
+  it. On iOS it pastes into Notes; the Photos app has no paste, so a picture reaches Photos only
+  through the share sheet, from Notes or from a saved file.
+- **The name** of a saved picture is **the sheet's name with `.png`**, for a selection and the whole
+  sheet alike: `pump-sizing.png`. An untitled web sheet suggests `Untitled.png` (`Sem título.png`
+  under Português: the language at export names it, as the library's Save as sheet… does). A plain
+  drawing opened as a sheet uses its own name (`plan.png` from `plan.excalidraw`).
+- **On the web,** Save… opens the Save picker with a PNG type (`PNG picture`, `Imagem PNG`) and the
+  suggested name. The picker has **its own memory**, its own `id`, not the sheet's, so pictures and
+  sheets each reopen in their own last folder. Where there is no picker (Firefox, Safari, a phone's
+  browser) it is a download under the same name, as Save falls back today. The picker asks before
+  it overwrites, as the browser always does. Cancelling it is no failure and shows nothing.
+- **In a vault,** Save… writes the PNG where **Obsidian's "Default location for new attachments"**
+  says, for the open sheet, under the same name. A taken name is numbered (`pump-sizing 1.png`), so
+  **a save never overwrites a file**, and the folder that setting names is made if it is missing.
+  The same on a phone and a tablet. A notice names the file with its path
+  (`Saved Attachments/pump-sizing 1.png`). The sheet stays in front: nothing opens, and the file
+  explorer isn't touched. A failed write shows the failure notice and leaves nothing behind.
+- **Data protection** gains that one write ([Data protection](#data-protection), Reach): nothing new
+  is read, nothing is listed and no request is made.
+
+### The Math guide
+
+The guide's Files and recovery section (15) says it in both languages, from the issue that turns
+Export on: Export… in ☰ (and, in a vault, the command) with its two rows; a picture holds only what
+is selected, and Esc twice pictures the whole sheet; where a saved picture goes in each home, and
+that Copy pastes into Notes on an iPhone, not into Photos; Ctrl+P prints the pages on the web, and
+Ctrl+Shift+E opens Export…; on a phone or a tablet, Picture only. Its keys table gains Ctrl+Shift+E,
+and its View mode line reads Export… for Print…. The Math assistant carries the guide on every
+Send, so it needs no change of its own.
+
+### Not in the Export release
+
+- **SVG:** PNG and PDF pages only; an SVG needs a second route for the math.
+- **An options dialog** (background, theme, scale): the picture looks like print, at 2×.
+- **A PDF of only the selection** ("print selection"): Pages stays the whole sheet, and a selection
+  gives a picture.
+- A picture on a phone's own share sheet, or one that opens after it is saved.
+
+Decided in: [map](https://github.com/matheus-sancha/excalimathpad/issues/477),
+[the PNG route](https://github.com/matheus-sancha/excalimathpad/issues/478)
+([`export-png-route.md`](research/export-png-route.md)),
+[the route in the built plugin and on a phone](https://github.com/matheus-sancha/excalimathpad/issues/479)
+([`export-png-probe.md`](research/export-png-probe.md)),
+[the flow](https://github.com/matheus-sancha/excalimathpad/issues/480),
+[what a picture holds](https://github.com/matheus-sancha/excalimathpad/issues/481),
+[where a saved picture goes](https://github.com/matheus-sancha/excalimathpad/issues/482),
+and the words and the library's renamed button, chosen by Matheus on 2026-12-06
+([the spec ticket](https://github.com/matheus-sancha/excalimathpad/issues/483)).
 
 ## 12. Offline PWA
 
@@ -4740,7 +4910,12 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   `App#secretStorage`, the one named exception above. From the assistant's third slice, one
   more: a file the user attaches to a message (picked in the system's Open dialog, pasted
   or dropped on the tab), from anywhere on the computer, is read into memory, sent on Send,
-  and never written to the vault. The plugin still lists nothing.
+  and never written to the vault. The plugin still lists nothing. From `0.14.0` it writes one
+  more file: a **picture the user saves with Export…** ([section 11a](#11a-export)), at a new path
+  that Obsidian's "Default location for new attachments" gives for the open sheet
+  (`app.fileManager.getAvailablePathForAttachment`), never overwriting a file, and the folder
+  that setting names if it is missing. Nothing new is read, and nothing is listed: the call checks
+  only whether its own candidate names exist.
 - **Identity:** `manifest.json`'s `author` is `matheus-sancha` and `authorUrl`
   `https://github.com/matheus-sancha`, with no email and no `fundingUrl`; the listing matches.
   `LICENSE` stays "Excalimathpad Contributors". Before listing, the history is rewritten to his
@@ -4784,7 +4959,10 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   - **No telemetry and no account.** Excalimathpad has no server; nothing goes to us.
   - **Nothing else outside your vault,** and **it reads only what you open:** the two
     bullets the README has today, as they are. From the release that brings attachments the
-    second adds: "and a file you attach to a message, which it reads only to send it."
+    second adds: "and a file you attach to a message, which it reads only to send it." From the
+    release that brings Export (`0.14.0`) its "It writes only that sheet, its `data.json`, the new
+    sheets you create and a conflict copy…" gains "and a picture you save with Export". The
+    issue that turns Export on writes it, so the README never promises ahead of the build.
 
   **In the browser:**
   - Static files, no telemetry, no account, as today. Until you set up the Math assistant, it
@@ -4923,7 +5101,8 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   made in: in CI that is the release form, so a switch left on fails the run. The switches are
   listed in `featureSwitches.ts`: the formula library ([section 8a](#8a-formula-library)) and
   formulas with symbols ([section 9a](#9a-formulas-with-symbols), from #399) now, and each later
-  feature as its first ticket merges. The symbols switch stops a symbols line being read, so a
+  feature as its first ticket merges: Export ([section 11a](#11a-export)) from its first issue, one
+  switch for the whole swap, so with it off the build is exactly today's Print…. The symbols switch stops a symbols line being read, so a
   release build reads `symbols F` as before; the bridge is in the bundle either way. The Math assistant had one from #420 until
   #314 shipped it in `0.7.0`, its proposals two, one per part, from #317 until #321, and its
   attachments one, from #326 until #329.
@@ -4961,6 +5140,13 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   - From the formula library release, for that release and any that changes an entry or a
     figure: "The book check: every changed entry and its figure checked against the cited
     edition, its formula, form and locator" ([section 8a](#the-book-check)).
+  - From the release that brings Export (`0.14.0`), for that release and any that changes
+    `src/print/`, Export's chooser or its save routes: "Export, in the test vault on the work
+    laptop and on a phone, and in the web app: select a table and a plot beside it, Copy, and
+    paste it into a document (on an iPhone, into Notes); Save… with nothing selected, and find
+    the PNG where Obsidian's attachment setting says (in the web app, in the Save picker's
+    folder); save again and see it numbered; Export pages… on the computer gives the PDF as
+    Print… did; in airplane mode on the phone, the picture still has its math." ([section 11a](#11a-export))
 - **A default model's retirement** (0.7.0): each built-in's default sits in one constant
   with its retirement date (or none announced) and the date it was last checked. The
   Release button refuses a release within 90 days of a known retirement date, or when any
@@ -4997,10 +5183,11 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   "before `1.0.0` is published"). Besides the draft's checklist and the device checklist on the
   four devices, Matheus checks by hand, on the work laptop in Obsidian: a format 1 sheet saved by
   `0.2.x` opens with its formats and saves as format 2; the pump sheet (steps 1 to 4) and the
-  true-position sheet show their values; Print… gives a clean PDF through the system dialog (and
-  in the web app in Chrome, step 4); the panel docks, drags and remembers its width; the plugin's
+  true-position sheet show their values; Print… (from `0.14.0` Export pages…) gives a clean PDF
+  through the system dialog (and in the web app in Chrome, step 4); the panel docks, drags and remembers its width; the plugin's
   start-up time is read; and the odd-values probe (about 8 minutes) has run. On the four devices,
-  also: no Print… command, the bottom sheet's sample, and a tablet docking by its width. Then
+  also: no Print… command (from `0.14.0`, Export… with no Pages row), the bottom sheet's sample,
+  and a tablet docking by its width. Then
   **every feature's own lines:** the Math assistant's four passes, proposals, attachments, the
   offline PWA (installed, opens a `.excalimathpad` from Windows, works offline), Export, and the
   phone chat on the devices. The week also exercises every feature. The lines are in
@@ -5273,7 +5460,7 @@ types math.js writes (`number or Complex`) keeps its names, with `or` as `ou`.
 | A save that fails | `Couldn't save pump-sizing.excalimathpad: <reason>` | `Não foi possível salvar pump-sizing.excalimathpad: <reason>` | M1 |
 | The picker or the file read fails | `Couldn't open the file: <reason>` | `Não foi possível abrir o arquivo: <reason>` | M1 |
 | Hint, one math element selected | `Double-click a line or press Enter to edit` (on touch: `Double-tap a line, or tap Edit in Math settings`, M4d; none on a phone from the Excalidraw upgrade) | `Clique duas vezes em uma linha ou pressione Enter para editar` (no toque: `Toque duas vezes em uma linha, ou toque em Editar em Configurações de cálculo`; nenhuma num celular) | M1 |
-| Browser's Print, on the web | `Use Print… from the app's menu` | `Use Imprimir… no menu do app` | M5 |
+| Browser's Print, on the web | `Use Print… from the app's menu`; from `0.14.0` `Use Export… from the app's menu` | `Use Imprimir… no menu do app`; from `0.14.0` `Use Exportar… no menu do app` | M5 |
 | The pages couldn't be built (notice) | `The pages couldn't be built, so nothing was printed.` | `Não foi possível montar as páginas, então nada foi impresso.` | M5 |
 
 **Unexpected failures** (M4e)
@@ -5451,7 +5638,7 @@ arrive, in whatever language, after `<provider> said:`.
 | The vault image picker's field | `Pick an image from the vault to place on the sheet` | `Escolha uma imagem do cofre para colocar na folha` | M4d |
 | A picked image over 4 MB (Excalidraw's own toast) | `File is too big. Maximum allowed size is 4MB.` | `O arquivo é muito grande. O tamanho máximo permitido é 4MB.` (Excalidraw's `errors.fileTooBig`, from 0.6.0) | M4d |
 | A newer or unreadable file | The two file messages above, in the view; it never writes the file | The two file messages above, in Português | M4d |
-| Print…, on a computer, before the system's print dialog opens (notice, until it closes) | `Choose A4, portrait in the print dialog.`, with the sheet's Page: `Choose Letter, landscape in the print dialog.` | `Escolha A4, retrato na janela de impressão.`, `Escolha Carta, paisagem na janela de impressão.` | M5 |
+| Print… (from `0.14.0` Export pages…), on a computer, before the system's print dialog opens (notice, until it closes) | `Choose A4, portrait in the print dialog.`, with the sheet's Page: `Choose Letter, landscape in the print dialog.` | `Escolha A4, retrato na janela de impressão.`, `Escolha Carta, paisagem na janela de impressão.` | M5 |
 | No regex lookbehind (iOS below 16.4) | `Excalimathpad needs iOS 16.4 or later.` | `O Excalimathpad precisa do iOS 16.4 ou mais recente.` | M4d |
 | Welcome hint, on touch | `Tap More tools, then Add math, then tap the sheet` | `Toque em Mais ferramentas, depois em Adicionar cálculo, e então toque na folha` | M4d |
 
@@ -5536,7 +5723,7 @@ Português column, were written for this spec and agreed by Matheus on 2026-11-2
 | A row's buttons | `Rename`, `Remove` | `Renomear`, `Remover` | Formula library release |
 | An own entry's grouped drawings | `With 1 drawing`, `With 2 drawings` | `Com 1 desenho`, `Com 2 desenhos` | Formula library release |
 | Remove (toast) | `Removed Bolt preload.` with `Undo` | `Bolt preload foi removida.` com `Desfazer` | Formula library release |
-| The footer's other buttons | `Export`, `Add this sheet's formulas` | `Exportar`, `Adicionar as fórmulas desta folha` | Formula library release |
+| The footer's other buttons | `Save as sheet…` (`Export` until 2026-12-06, [section 11a](#11a-export)), `Add this sheet's formulas` | `Salvar como folha…`, `Adicionar as fórmulas desta folha` | Formula library release |
 | Import, names already in My formulas | `3 of these formulas have names already in My formulas.` with `Replace`, `Keep both` and `Skip` | `3 destas fórmulas já têm nomes em Minhas fórmulas.` com `Substituir`, `Manter as duas` e `Pular` | Formula library release |
 | Import off, no titled element | `This sheet has no titled math element` | `Esta folha não tem bloco de cálculo com título` | Formula library release |
 | Import done (toast) | `Added 1 formula.`, `Added 5 formulas.`; with a skip, `Skipped Pump curve: its group holds an image.` after it (`Skipped Pump curve and Fan curve: their groups hold an image.`) | `1 fórmula adicionada.`, `5 fórmulas adicionadas.`; `Pump curve não entrou: o grupo tem uma imagem.` (`Pump curve e Fan curve não entraram: os grupos têm uma imagem.`) | Formula library release |
@@ -5550,6 +5737,27 @@ them. The whole Português column except `Fórmulas`, `Filtrar fórmulas` and `A
 written for this spec. All of it was agreed by Matheus on 2026-11-28; the opened row's labels were
 written while #373 was built and agreed by him on its review. An entry's own words (its name, description, notes, assumptions and
 keywords) are written with the set, in both tables.
+
+**Export** (the Export release, `0.14.0`; [section 11a](#11a-export))
+
+| When | Message | Português | Arrives |
+|---|---|---|---|
+| ☰'s item, the plugin's command and the chooser's heading | `Export…` (the heading `Export`, with ✕) | `Exportar…` (`Exportar`) | Export release |
+| The chooser's rows | `Picture`, with `Copy` and `Save…`; `Pages (PDF)`, with `Export pages…` | `Imagem`, com `Copiar` e `Salvar…`; `Páginas (PDF)`, com `Exportar páginas…` | Export release |
+| The area line, under Picture (grey) | `Of the selection`; `Of the whole sheet`; `The sheet is empty` (Copy and Save… dimmed) | `Da seleção`; `Da folha inteira`; `A folha está vazia` | Export release |
+| Copy done (toast on the web, notice in a vault) | `Picture copied.` | `Imagem copiada.` | Export release |
+| Save… done, in a vault (notice) | `Saved Attachments/pump-sizing 1.png` | `Salva em Attachments/pump-sizing 1.png` | Export release |
+| The picture couldn't be drawn (toast or notice) | `The picture couldn't be made, so nothing was copied.`; `…, so nothing was saved.` | `Não foi possível gerar a imagem, então nada foi copiado.`; `…, então nada foi salvo.` | Export release |
+| The clipboard refused the picture | `Couldn't copy the picture: <reason>` | `Não foi possível copiar a imagem: <reason>` | Export release |
+| A picture's write that fails | `Couldn't save pump-sizing.png: <reason>` | `Não foi possível salvar pump-sizing.png: <reason>` | Export release |
+| An untitled sheet's picture | `Untitled.png` | `Sem título.png` | Export release |
+| The web Save picker's file type | `PNG picture` | `Imagem PNG` | Export release |
+
+The area lines, `Untitled.png` and the chooser's rows come from the tickets in section 11a's Decided
+in; the notices, the failures and the file type were written for this spec in the shape of the rows
+beside them (`Couldn't save …: <reason>`), and the whole Português column was written for it. All of
+it, and the library's `Save as sheet…`, was agreed by Matheus on 2026-12-06. The paper notice is
+unchanged.
 
 ## 14. Engineering constraints
 
@@ -6588,6 +6796,95 @@ Google, the drop and the paste on the Sheet panel, and the file dialog inside Ob
   them, the three ways in and the request's shapes; `docs/context/plugin.md` the Reach
   rule's line.
 
+**0.14.0: Export**
+
+The behaviour is in [section 11a](#11a-export). Research:
+[`export-png-route.md`](research/export-png-route.md), the route measured in Chromium and WebKit,
+and [`export-png-probe.md`](research/export-png-probe.md), the route in the built plugin on an
+iPhone and an iPad.
+
+- **One build-time switch,** `export` in `featureSwitches.ts`, a constant of the build like the
+  others, for the whole swap: the ☰ item and the command, the chooser, Ctrl+Shift+E opening it,
+  and Excalidraw's Copy to clipboard as PNG hidden. With it off the build is exactly today's
+  Print…, which is how "all of Export waits" stays one switch if Export goes after 1.0.0. The
+  Formulas tab's Save as sheet… is not behind it. The issue that ships Export removes it.
+- **It lives in the print module** (`src/print/`), since a picture is the print view's parts on one
+  page: the region, the scale, the drawing and Copy. The homes hand App one more port each, for
+  Save…: on the web `src/main.tsx` passes one from `src/file/fileAccess.ts`, which stays out of the
+  plugin's bundle; in a vault `plugin/` passes one built on Obsidian's API.
+- **The region and the scale are pure functions** with no Excalidraw and no DOM. The region: from
+  the pictured elements' bounds (`getCommonBounds`, rotation included) and each pictured math
+  element's laid-out box, to the box plus 16 units, or none on an empty sheet. Which elements are
+  pictured is Excalidraw's own rule for exporting a selection (bound text with its container, a
+  frame's children, clipped to it), read from the pinned package, never copied out of it. The
+  scale: `min(2, √(4096² / (w·h)), 8192 / w, 8192 / h)`, the probe's `scaleFor`.
+- **The drawings** come from the canary's `exportScene({ type: 'canvas' })`, already in `main.js`:
+  every pictured element that isn't a math anchor, with the scene's files, the region as `x`, `y`,
+  `width` and `height` with `padding: 0` and `fit: 'none'`, the scale, `canvasBackgroundColor:
+  '#ffffff'` and `theme: 'light'`. Excalidraw's renderer draws the shapes, images and its fonts.
+- **The math** is the print view's copies of the pictured math elements (`buildPrintView`'s
+  parts), laid out as one page that is exactly the region at scale 1, with no margin, no footer and
+  a transparent background. They are serialised with `XMLSerializer` into
+  `<svg><foreignObject>…</foreignObject></svg>`, with the app's own style sheets as text in a
+  `<style>` inside the SVG, keeping only KaTeX's `@font-face` rules among the font faces, each a
+  `data:` URL. The SVG is decoded as an `<img>` from a **`data:` URL, never `blob:`**: Chromium
+  taints the canvas for `blob:` (measured), and `toBlob` then throws. It is drawn **once, at 1×,
+  scaled by `drawImage`** (the probe's `plain` variant, which placed everything on the iPhone; the
+  `zoom` and drawn-twice variants added nothing).
+- **KaTeX's faces offline.** The plugin's `styles.css` already holds them as `data:` URLs. On the
+  web they are files, and an SVG drawn as an image loads nothing by URL, so the woff2 files are
+  fetched once from the app's own address and inlined ([Data protection](#data-protection): the
+  web app loads its own files). The four families the plugin drops draw in a system font, as on
+  screen.
+- **Compose:** the math is drawn over the drawings' canvas, then `canvas.toBlob('image/png')`, and
+  the canvas and the image are let go. No `<style>` or `<link>` element is made in any document (the
+  `<style>` is text inside an image), no request, no new host and no library, so the bundle audit
+  and its allowlist are unchanged.
+- **Copy** calls `navigator.clipboard.write([new ClipboardItem({ 'image/png': picture })])` inside
+  the press's own handler, with the PNG still a promise: WebKit wants the press's activation, and
+  drawing takes 0.2 to 0.4 s (measured on the iPhone). It uses the clipboard of the window the
+  press was in, so in an Obsidian pop-out it is the pop-out's.
+- **Save… in a vault** asks `app.fileManager.getAvailablePathForAttachment(name, sheetPath)` for
+  the path (public since Obsidian 1.5.7, inside `minAppVersion` 1.7.2; it makes the attachment
+  folder and numbers a taken name), then writes with `vault.createBinary`, so Obsidian's file
+  index sees the file at once. The probe wrote with `vault.adapter.writeBinary` on iOS; the
+  issue's hand check confirms `createBinary` on the phone. **On the web** the port calls
+  `showSaveFilePicker` with `id: 'picture'` and the PNG type, or downloads where there is none.
+- **Excalidraw's Copy to clipboard as PNG** is hidden in both homes by the stylesheet rule that
+  hides Copy as SVG in the plugin (`SheetCanvas.css`), its selector pinned in
+  `vaultItems.excalidraw.test.tsx`, and its key (Shift+Alt+C in the pinned package, read from it)
+  is swallowed, with the control that it copies without the app.
+- **Ctrl+Shift+E** is already taken in `src/canvas/fileRoutes.ts`; with the switch on it opens the
+  chooser. Ctrl+P keeps going to `printSheet`.
+- **Size.** The picture path is inferred under 10 KB of `main.js` (the probe build was 6,606 bytes
+  over its commit, with a panel and three variants), out of the ~0.2 MB Export shares with the
+  phone chat. The issue that turns Export on measures the growth and raises `BUDGET` by the
+  earlier features' rule ([section 12a](#data-protection)). **An issue before it that takes
+  `main.js` over `BUDGET` raises it by an interim step,** to the next 5,000 bytes above what it
+  measures, said so beside the number, as in [section 9a](#how-it-is-built); the release's raise
+  replaces every interim step.
+- **Tests,** each in CI:
+  - The region and the scale, by unit test: every rule of [What a picture holds](#what-a-picture-holds),
+    a selection's bound text, frame, group, arrow and locked element, the whole sheet, the empty
+    sheet, and the cap at a sheet over 2048 × 2048 units.
+  - **The print run** (`scripts/print-run.mjs`) gains the picture, in both built homes, offline: the
+    probe's test sheet (a fraction, a root, a piecewise line, a 30-row table, a plot with a point and
+    a circle, a 50% element, a rotated one, Excalidraw text, a rectangle and an image, in dark mode)
+    gives a PNG of the size the scale rule says, with no request and no `<style>` or `<link>` added,
+    its math placed as on screen by the probe's measure (inked 8×8 blocks against the engine's own
+    paint at 2×); Copy puts one `image/png` on the clipboard; Export pages… prints as Print… did.
+  - In jsdom: the chooser (its rows, the area line, dimmed on an empty sheet, Esc and ✕, the open
+    line ended, no undo step and no dirty mark), Ctrl+Shift+E (`fileRoutes.excalidraw.test.tsx`), the
+    hidden PNG item and its key, the web port's picker and download, and in the plugin against the
+    fake `obsidian` the attachment path, a numbered name, the notice and a failed write that leaves
+    nothing.
+  - The touch run finds Export… with Picture and no Pages on a phone and a tablet; the pop-out run
+    exports from a pop-out window; the network-blocked run sees no request on Copy or Save…; the
+    panel words test holds every new word in both tables.
+- **Documents.** `docs/context/print.md` gains the picture, `canvas.md` Ctrl+Shift+E and the hidden
+  item, `file.md` the web's picture port, `plugin.md` the Reach line and the command, and
+  `CONTEXT.md`'s line for the print module says it draws the picture too.
+
 ## 15. Acceptance
 
 v1 is judged on the [pump sheet](acceptance/pump-sizing.md), with
@@ -6598,7 +6895,8 @@ The four steps:
 1. Type the sheet and check the values.
 2. Edit `D` to `128.2 mm`, and everything recalculates to the 5" column.
 3. Save, close, reopen: same layout, sources and results.
-4. Print to PDF: math typeset, table and plot on the pages, nothing cut mid-line.
+4. Print to PDF: math typeset, table and plot on the pages, nothing cut mid-line. From `0.14.0`
+   through ☰ → Export… → Export pages… ([section 11a](#11a-export)); the pages are the same.
 
 **Pass bar:** every result matches the reference to 4 significant figures.
 
@@ -6758,7 +7056,7 @@ by Matheus, and each answered with the next. From `0.8.0` the plan is the map
 | `0.11.0` | [Formulas with symbols](#9a-formulas-with-symbols), #399 to #409 | Due by Sunday 2027-01-10 | 2027-01-11 to 2027-01-24 |
 | `0.12.0` | [The formula library](#8a-formula-library), #374 to #394, with #393, which joins it to symbols since it ships second | Due by Sunday 2027-01-24 | 2027-01-25 to 2027-01-31 |
 | `0.13.0` | M6 [Offline PWA](#12-offline-pwa), the web app only | Due by Sunday 2027-01-31 | 2027-02-01 to 2027-02-14 |
-| `0.14.0` | Export ([#221](https://github.com/matheus-sancha/excalimathpad/issues/221)), on a map of its own | Sunday 2027-02-14, a forecast | 2027-02-15 to 2027-02-28 |
+| `0.14.0` | [Export](#11a-export) in place of Print…, #488 to #491 under [#221](https://github.com/matheus-sancha/excalimathpad/issues/221), from its map [Spec for 0.14.0: Export, a picture or pages, in place of Print…](https://github.com/matheus-sancha/excalimathpad/issues/477) ([its issue order](#the-test-period) below). Before 1.0.0: its map met the cutoff on 2026-12-06 | Due by Sunday 2027-02-14 | 2027-02-15 to 2027-02-28 |
 | `0.15.0` | The Math assistant's chat on a phone and a tablet, on a map of its own. The last beta | Sunday 2027-02-28, a forecast | 2027-03-01 to 2027-03-07: the quiet week |
 | `1.0.0` | The last beta's code, the documents and the version (#203); the history rewritten and the plugin submitted the same day (#150) | After a quiet week on the last beta; forecast Sunday 2027-03-07 | None |
 
@@ -6784,13 +7082,18 @@ by Matheus, and each answered with the next. From `0.8.0` the plan is the map
   ships second and carries #393. The next feature is built during the current beta's test week.
   The holiday weeks hold their dates: Matheus uses those betas himself, and a week only he used
   counts.
-- **The cutoff.** Export and the phone chat have no map yet, so their size is unknown. Each stays
+- **The cutoff.** Export and the phone chat had no map on 2026-11-28, so their size was unknown. Each stays
   before 1.0.0 only if its map is finished by Sunday 2027-01-31, the day `0.13.0` ships, and its
   tickets fit its forecast slot plus one Sunday (Export by 2027-02-21, the phone chat by
   2027-03-07). A feature that misses either goes to after 1.0.0. The last beta is then the one
   before it, the cut feature's version number goes unused, and the remaining feature moves up to
   the freed Sunday: with Export cut, the phone chat is `0.15.0` on 2027-02-14. So both maps start
-  in early January at the latest.
+  in early January at the latest. **Export's verdict (2026-12-06): before 1.0.0.** Its map was
+  finished on 2026-12-06, eight weeks early, and its four issues (#488 to #491, one build session
+  each, two small) fit its slot with 2027-02-21 to spare: `0.10.0`'s first four issues were
+  merged in two days. Its size is inferred under 10 KB of the ~0.2 MB. It still slides
+  by the rule above if it isn't green on its Sunday, and if it misses 2027-02-21 "all of Export
+  waits": its one switch stays off and Print… ships unchanged.
 - **The refactors.** #204 (`evaluate.ts` split, one scanner, one palette) is built in December,
   while proposals or attachments are under test, gated by `npm run check`, and ships unseen in the
   next beta cut after it merges. Symbols' engine issues (#399 to #402) wait for it, so they build
@@ -6825,7 +7128,7 @@ issues are closed with them when `0.5.0` is released ([#264](https://github.com/
 | Language select | `0.5.0`: [Language](#language), English and Português (Brasil), Excalidraw's own text only; the app's own text in `0.6.0` |
 | Web embed | Refused in the plugin through 1.0.0; it is in the web app ([section 1](#1-what-v1-is-and-what-it-isnt)) |
 | Live collaboration | Refused: not planned ([section 1](#1-what-v1-is-and-what-it-isnt)) |
-| Change from Print to Export | `0.14.0`, a forecast, in [#221](https://github.com/matheus-sancha/excalimathpad/issues/221), which covers the whole sheet as well as a selected area; after 1.0.0 if it misses the cutoff. Until then Print… to PDF is the export |
+| Change from Print to Export | `0.14.0`, in [#221](https://github.com/matheus-sancha/excalimathpad/issues/221): [Export…](#11a-export) takes Print…'s place, with a picture of the selection or the whole sheet and the pages as a PDF (specced on 2026-12-06, before 1.0.0 by the cutoff). Until then Print… to PDF is the export |
 | AI features (a calculation from an image or a PDF, a tutor, a drafted sheet) | On its own map ([#238](https://github.com/matheus-sancha/excalimathpad/issues/238)), as the [Math assistant](#math-assistant), one chat: the tutor first (`0.7.0`, it reads the sheet and answers), then the drafted sheet as proposals the user accepts (`0.9.0`), then an image or a PDF (`0.10.0`); `0.6.0` until 2026-11-21, and the later slices `0.7.x` until 2026-11-28 |
 
 **0.5.0's issue order** (added on 2026-11-20, on the map
@@ -7076,12 +7379,31 @@ route). The fourth makes the 192 and 512 px icons the manifest names and confirm
 build deploys from CI, since installing needs the public address. The fifth runs the hand checks
 (installed, opened from Windows, saved back, offline) and releases.
 
-**0.14.0 and 0.15.0, Export and the chat on a phone and a tablet.** Each needs a map of its own
-before it has issues: Export about six questions ([#221](https://github.com/matheus-sancha/excalimathpad/issues/221))
-and the upgrade's export API; the phone chat its device spikes (requests from Obsidian's mobile
+**0.14.0, Export** ([section 11a](#11a-export), #488 to #491, under
+[#221](https://github.com/matheus-sancha/excalimathpad/issues/221); added on 2026-12-06 from the map
+[Spec for 0.14.0: Export, a picture or pages, in place of Print…](https://github.com/matheus-sancha/excalimathpad/issues/477)):
+
+1. The picture: the selection or the whole sheet drawn into one PNG offline, and the switch (#488)
+2. The Export… chooser in ☰ and the commands, in Print…'s place, with Copy (#489)
+3. Save… writes the picture, through the Save picker or where a vault keeps attachments (#490)
+4. The Math guide, the hand checks, switching it on, and the release (#491)
+
+The picture comes first: it is the route the map's research and probe proved, now built as code
+with its tests, and nothing can be copied or saved before it exists. The chooser follows, with
+Copy, since Copy is the same in both homes and needs only the clipboard; it also swaps Print… for
+Export… behind the switch, so every later build is checked in the release form with Print… still
+there. Save… is third: it is the only part that differs by home (a new web port, Obsidian's
+attachment path) and the only new write, so it lands on a working chooser. The guide describes the
+finished feature, so it is last, with the hand checks on the work laptop, the iPhone and the web
+app, the measured `BUDGET` and the switch removed. The issues run one after another: each touches
+what the one before built. The formula library's Save as sheet… (#389) is built with that name from
+the start, so nothing in 0.12.0 is renamed by Export.
+
+**0.15.0, the chat on a phone and a tablet.** It needs a map of its own
+before it has issues: the phone chat its device spikes (requests from Obsidian's mobile
 app, `secretStorage` there, the keyboard under the bottom sheet, a camera photo), attachments for
-the photo, and the bottom sheet's fit against the Formulas tab. Their dates are forecasts until
-their maps are done, and the cutoff above decides whether each comes before 1.0.0.
+the photo, and the bottom sheet's fit against the Formulas tab. Its date is a forecast until
+its map is done, and the cutoff above decides whether it comes before 1.0.0.
 
 ### The finish line
 
@@ -7134,10 +7456,14 @@ the full hand check's lines inside condition 2, not a condition of its own.
 - The test period: the quiet week can pass on Matheus's use alone, so 1.0.0 can be listed without
   either tester having used the last beta. 1.0.0's forecast is Sunday 2027-03-07, and each fix that
   restarts the quiet week, and each feature that moves a Sunday, moves it a week.
-- The cutoff: Export and the phone chat have no map on 2026-11-28, so their size and their dates
-  are unknown. Size room before the 5,000,000-byte cap is about 0.2 MB after the library
-  ([the research](research/pre-1.0-features.md)), estimated, so a miss of about 0.1 MB leaves one of
-  them no room before 1.0.0.
+- The cutoff: the phone chat has no map, so its size and its date are unknown (Export's met the
+  cutoff on 2026-12-06, inferred under 10 KB). Size room before the 5,000,000-byte cap is about
+  0.2 MB after the library ([the research](research/pre-1.0-features.md)), estimated, so a miss of
+  about 0.1 MB leaves the phone chat no room before 1.0.0.
+- Export's picture rests on HTML drawn inside an SVG `foreignObject`, which WebKit has an open bug
+  about (math misplaced inside it). It didn't show on the iPhone and the iPad on 2026-12-05; a later
+  iOS, an Android phone, or Obsidian on the work laptop are unchecked
+  ([section 17](#17-verify-first)).
 - The Math assistant (`0.7.0`) is the first release that sends sheet content to a host. Whether
   Obsidian's review asks for a disclosure, and in what words, is unknown until submission.
 - The Excalidraw upgrade moves the app to unreleased code, chosen against the recommendation to
@@ -7173,8 +7499,9 @@ on a phone and a tablet, formulas with symbols and the formula library) now come
 - **Ideas from week 2 on,** in their weekly issues, and bugs of no three kinds that Matheus didn't
   pull in, such as a dropped PNG or SVG that carries a scene
   ([#49](https://github.com/matheus-sancha/excalimathpad/issues/49)).
-- **Export or the phone chat,** if the cutoff moves it here. It then ships as a minor release of its
-  own (`1.x.0`), with a test week of its own.
+- **The phone chat, or Export if it misses 2027-02-21,** if the cutoff moves it here (Export's map
+  met the cutoff on 2026-12-06). It then ships as a minor release of its own (`1.x.0`), with a test
+  week of its own.
 - **Size is shared.** With everything before 1.0.0, `main.js` is about 4.8 MB, about 0.2 MB under the
   5,000,000-byte cap ([the research](research/pre-1.0-features.md)). What comes after 1.0.0 takes from
   the same room.
@@ -7360,12 +7687,50 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
 - Full screen (on by default since Obsidian Mobile 1.11.7) hiding the bar while scrolling: whether
   the variable drops to 0 then, or leaves an empty strip where the bar was.
 
+**Export** (section 11a, `0.14.0`; the route's results are in [the history](spec-history.md#17-verify-first))
+
+- In Obsidian itself on the work laptop: the picture and Copy (the computer half ran in headless
+  Chromium against the fake `obsidian` only), and Copy from a real pop-out window, whose clipboard
+  and the press's activation belong to the pop-out.
+- A selection on a phone: the same code with a smaller region, not run there.
+- An Android phone and tablet: nothing ran on Android.
+- `vault.createBinary` and `getAvailablePathForAttachment` on iOS: the probe wrote with
+  `vault.adapter.writeBinary` beside the sheet, not to the attachment folder.
+- The web app's picture on a phone's browser (the download fallback) and in Firefox: the route ran
+  in desktop Chromium and Playwright's WebKit only.
+- The iPad's timings: its report didn't reach the vault's repository.
+- A later iOS or Obsidian Mobile that changes WebKit's `foreignObject` drawing: WebKit bugs 23113
+  and 291732 are still open.
+
 ## 18. Decision index
 
 The table of the tickets this spec came from, and the sections each fed, is in [`docs/spec-history.md`](spec-history.md#18-decision-index).
 Each section above ends with its own tickets.
 
 ## Changes since agreed
+
+- 2026-12-06, [sections 1](#1-what-v1-is-and-what-it-isnt), [2](#2-terms-and-invariants),
+  [8](#8-app-chrome), [8a](#my-formulas), [11](#11-print), [11a](#11a-export), [12a](#data-protection),
+  [13](#13-messages), [15](#15-acceptance) and [16](#16-milestones-and-finish-line), Export in place of
+  Print… (the map
+  [Spec for 0.14.0: Export, a picture or pages, in place of Print…](https://github.com/matheus-sancha/excalimathpad/issues/477),
+  each chosen by Matheus between 2026-12-04 and 2026-12-06):
+  - **Export… replaces Print… from `0.14.0`.** Section 11 agreed "Print… (Ctrl+P)" as a ☰ item and,
+    in the plugin, a command on a computer only, and section 16 put "Print… stays as specced for
+    1.0.0" with an area export after it. Now one item and command, Export…, opens a chooser: a
+    picture of the selection or the whole sheet (Copy, Save…) and the pages (Export pages…, section
+    11's print exactly). Ctrl+P still prints on the web. The plugin's command is on every device, with
+    no Pages row on a phone or a tablet. The pages, their breaks and what's on paper are unchanged.
+  - **Excalidraw's Copy to clipboard as PNG is hidden in both homes** (it stayed in the plugin), since
+    it draws a math element as an empty box. Ctrl+Shift+E, swallowed until now, opens Export….
+  - **The plugin writes one more file:** a picture the user saves, where Obsidian's attachment setting
+    says, never overwriting (Data protection, Reach).
+  - **The formula library's footer button is Save as sheet…, not Export,** so ☰'s Export… is the only
+    Export. It is built with the new name from the start, not behind Export's switch (chosen on
+    [the spec ticket](https://github.com/matheus-sancha/excalimathpad/issues/483) over the flow
+    ticket's switch, since the library ships first).
+  - One build switch keeps the swap all or nothing: if Export misses 2027-02-21, it goes after 1.0.0
+    whole and Print… ships unchanged.
 
 - 2026-12-02, [section 14](#14-engineering-constraints), 0.10.0, Size (Matheus, on #328): **the
   third slice may add 30,000 bytes to `main.js`, not 15,000.** The first three issues used

@@ -846,6 +846,28 @@ The items with a recorded result. Those still open are in
   paste can still bring one in: the restore puts it back, tested for both shapes in jsdom
   and Tab twice in Chromium, in the follow run.
 
+**Export** (`0.14.0`, spec section 11a; on the map [#477](https://github.com/matheus-sancha/excalimathpad/issues/477))
+
+- Which route draws a sheet's math and drawings into one PNG offline, within the bundle audit and about
+  0.2 MB. **Measured (2026-12-04, [#478](https://github.com/matheus-sancha/excalimathpad/issues/478),
+  [the research](research/export-png-route.md)):** no library. `exportScene({ type: 'canvas' })` draws
+  the drawings, and the print view's math copies are drawn over them from a `data:`-URL SVG
+  `foreignObject` with KaTeX's faces inlined, at 2×. In the built plugin with the network blocked, in
+  Chromium 158 and Playwright's WebKit 26.6, 0 of about 5,200 inked 8×8 blocks differed from the
+  engine's own paint (about 1,000 with KaTeX's faces removed); the core is 1,619 bytes minified; no
+  request and no `<style>` or `<link>` added. A `blob:` URL taints the canvas in Chromium.
+  html-to-image (13,175 bytes) took 8.9 s, made a `<style>` and failed in WebKit.
+- Whether that route holds in the built plugin, offline, on a computer and a phone (the go or no-go for
+  `0.14.0`). **Passed (2026-12-05, [#479](https://github.com/matheus-sancha/excalimathpad/issues/479),
+  [the probe](research/export-png-probe.md)):** on an iPhone (iOS 27) and an iPad in airplane mode, the
+  `plain` variant (SVG at 1×, `drawImage` at the scale) placed every fraction, root, brace, table row,
+  plot, point and circle, the 50% element and the rotated one, in KaTeX's fonts; `zoom` was the same and
+  drawing twice was byte-identical, so WebKit's `foreignObject` bug and late fonts didn't show. The
+  whole test sheet (3,221 × 2,772 units) drew at 1.371 under 4096² in 0.24 to 0.36 s on the iPhone,
+  0.43 s in desktop Chromium. Copy (`ClipboardItem` with the PNG as a promise, inside the tap) pasted
+  into Notes; Photos has no paste. `vault.adapter.writeBinary` wrote the PNG beside the sheet. The
+  probe build was 6,606 bytes over its commit's `main.js`.
+
 ## 18. Decision index
 
 | Ticket | Fed sections |
