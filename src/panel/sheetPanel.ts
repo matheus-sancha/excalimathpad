@@ -32,11 +32,19 @@ export interface VariableRow extends PanelTarget {
   name: string
   /** The typeset name: a function's signature, `H_s(Q)`, for a function. */
   tex: string
-  /** The number, or the table's `function`, `solve function` or `error`. */
+  /**
+   * The number, or the table's `function`, `solve function`, `error` or `symbol`; a formula as
+   * math.js text, for the row's accessible name.
+   */
   value: string
-  /** The unit, as the result shows it; blank for a function, an error or a plain number. */
+  /** A formula typeset, as its result cell shows it (section 9a, Everywhere else); null on any other row. */
+  valueTex: string | null
+  /**
+   * The unit, as the result shows it; blank for a function, an error or a plain number. A
+   * symbol's is the unit it was declared in, and a formula's the unit beside it in its cell.
+   */
   unit: string
-  kind: 'value' | 'function' | 'error'
+  kind: 'value' | 'function' | 'error' | 'symbol' | 'formula'
 }
 
 export interface VariableGroup {
@@ -82,6 +90,9 @@ export function variableGroups(sheet: readonly PanelElement[], filter = '', w: W
               anchorId: element.anchorId,
               line: lineIndex,
               name: variable.name,
+              tex: nameTex(variable.name),
+              valueTex: null,
+              unit: '',
             }
             switch (variable.kind) {
               case 'function':
@@ -89,19 +100,22 @@ export function variableGroups(sheet: readonly PanelElement[], filter = '', w: W
                   ...base,
                   tex: `${nameTex(variable.name)}\\left(${variable.params.map(nameTex).join(',')}\\right)`,
                   value: variable.solve ? w.panel.variables.solveFunction : w.panel.variables.function,
-                  unit: '',
                   kind: 'function',
                 }
               case 'error':
-                return { ...base, tex: nameTex(variable.name), value: w.panel.variables.error, unit: '', kind: 'error' }
+                return { ...base, value: w.panel.variables.error, kind: 'error' }
               case 'list':
-                return { ...base, tex: nameTex(variable.name), value: wordMessage(w.engine, variable.summary), unit: '', kind: 'value' }
+                return { ...base, value: wordMessage(w.engine, variable.summary), kind: 'value' }
+              // Section 9a, Everywhere else: a function's row's shape, with the declared unit.
+              case 'symbol':
+                return { ...base, value: w.panel.variables.symbol, unit: variable.unit ?? '', kind: 'symbol' }
+              case 'formula':
+                return { ...base, value: variable.text, valueTex: variable.tex, unit: variable.unit ?? '', kind: 'formula' }
               case 'value': {
                 const split = leadingNumber(variable.text)
                 const number = split && (split.rest === '' || split.rest.startsWith(' '))
                 return {
                   ...base,
-                  tex: nameTex(variable.name),
                   value: number ? split.number : variable.text,
                   unit: number ? split.rest.trim() : '',
                   kind: 'value',
@@ -119,7 +133,8 @@ export function problemRows(sheet: readonly PanelElement[], w: Words = words()):
   return sheet.flatMap((element, index) => {
     const label = elementLabel(element, index, w)
     return element.lines.flatMap((line, lineIndex) => {
-      const name = line.variables[0]?.name
+      // A symbols line assigns no name: its row names the line alone, as before its symbols were listed.
+      const name = line.typeset.kind === 'symbols' ? undefined : line.variables[0]?.name
       const where = `${w.panel.line(label, lineIndex + 1)}${name ? ` · ${name}` : ''}`
       const target = { anchorId: element.anchorId, line: lineIndex, where }
       const rows: ProblemRow[] = []

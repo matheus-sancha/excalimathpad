@@ -98,6 +98,19 @@ describe('the panel’s words in Português (0.6.0)', () => {
     expect(problemRows(sheet, ptBR).map((row) => row.where)).toEqual(['Bloco 1, linha 2 · y'])
   })
 
+  // Section 9a, Everywhere else: a symbol's row reads `símbolo`; a formula's is math, in no language.
+  it('reads a symbol’s row as símbolo', () => {
+    const lines = evaluateSheet([{ id: 'a', source: 'symbols F in kN, x\ny = 2 F' }]).get('a')!
+    const sheet = [{ anchorId: 'a', title: null, lines }]
+    expect(variableGroups(sheet, '', ptBR)[0].rows.map((row) => [row.value, row.unit])).toEqual([
+      ['símbolo', 'kN'],
+      ['símbolo', ''],
+      ['2 * F', 'N'],
+    ])
+    expect(variableGroups(sheet, '', en)[0].rows[0].value).toBe('symbol')
+    expect(ptBR.panel.variables.symbol).toBe('símbolo')
+  })
+
   it('words the Symbols hovers and filters by the Portuguese hint', () => {
     const entry = (spelling: string) => SYMBOLS.find((each) => each.spelling === spelling)!
     expect(symbolHover(entry('rho'), ptBR)).toBe('rho — digite _ para um subscrito: rho_w')

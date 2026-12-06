@@ -82,6 +82,89 @@ describe('Variables (docs/spec-v1.md section 8)', () => {
   })
 })
 
+describe('Variables: symbols and formulas (docs/spec-v1.md section 9a, Everywhere else)', () => {
+  const rowsOf = (source: string) =>
+    variableGroups(sheetOf({ source }))[0].rows.map(({ name, value, unit, kind, line }) => [name, value, unit, kind, line])
+
+  it('reads a symbol as "symbol", with the unit it was declared in, or none for a pure number', () => {
+    expect(rowsOf('symbols F in kN, q in kN/m, x')).toEqual([
+      ['F', 'symbol', 'kN', 'symbol', 0],
+      ['q', 'symbol', 'kN/m', 'symbol', 0],
+      ['x', 'symbol', '', 'symbol', 0],
+    ])
+    // The same shape as a function's row: its name typeset, and nothing typeset in its value.
+    const [F] = variableGroups(sheetOf({ source: 'symbol F in kN' }))[0].rows
+    expect(F).toMatchObject({ tex: 'F', valueTex: null, anchorId: 'm0' })
+  })
+
+  it('lists a symbol given a value below twice: as a symbol, then with its value', () => {
+    expect(rowsOf('symbols F in kN\ny = 2 F\nF = 10 kN\nz = 2 F')).toEqual([
+      ['F', 'symbol', 'kN', 'symbol', 0],
+      // The sheet's unit for a force, not the unit F was declared in.
+      ['y', '2 * F', 'N', 'formula', 1],
+      ['F', '10', 'kN', 'value', 2],
+      ['z', '20', 'kN', 'value', 3],
+    ])
+  })
+
+  it('shows a formula typeset, as its result cell does, with the sheet’s unit for its kind or the line’s `in`', () => {
+    const sheet = sheetOf({ source: 'symbols F in kN, d in mm\nA = pi * d^2 / 4\nsigma = F / A\nsigma_M = F / A in MPa' })
+    const [, , A, sigma, sigmaM] = variableGroups(sheet)[0].rows
+    const cell = sheet[0].lines[2].result
+    expect(cell).toMatchObject({ kind: 'formula', unit: 'Pa' })
+    expect(sigma).toMatchObject({
+      name: 'sigma',
+      kind: 'formula',
+      value: '4 * F / (pi * d ^ 2)',
+      valueTex: cell.kind === 'formula' ? cell.tex : '',
+      unit: 'Pa',
+      line: 2,
+    })
+    expect(sigmaM).toMatchObject({ kind: 'formula', valueTex: sigma.valueTex, unit: 'MPa' })
+    // A formula that reads as its own equation leaves its result cell empty; its row still shows it.
+    expect(sheet[0].lines[1].result).toEqual({ kind: 'empty' })
+    expect(A).toMatchObject({ name: 'A', kind: 'formula', value: 'pi * d ^ 2 / 4', unit: 'm^2' })
+    expect(A.valueTex).toBe('\\frac{\\pi\\cdot{ d}^{2}}{4}')
+  })
+
+  it('shows a pure formula with no unit, and still lists one whose cell shows a format’s or a unit’s error', () => {
+    expect(rowsOf('symbols x\ny = x + 1\nz = 2 x in xyz')).toEqual([
+      ['x', 'symbol', '', 'symbol', 0],
+      ['y', '1 + x', '', 'formula', 1],
+      ['z', '2 * x', '', 'formula', 2],
+    ])
+  })
+
+  it('reads a symbol declared in an unknown unit as a pure number, and a line that declares none as errors', () => {
+    expect(rowsOf('symbols F in xyz, d in mm\nsymbols sqrt, h')).toEqual([
+      ['F', 'symbol', '', 'symbol', 0],
+      ['d', 'symbol', 'mm', 'symbol', 0],
+      ['sqrt', 'error', '', 'error', 1],
+      ['h', 'error', '', 'error', 1],
+    ])
+  })
+
+  it('lists a formula once every symbol has a value as its value', () => {
+    const rows = rowsOf('symbols F in kN\nP = 2 F\nF = 10 kN\nP_n = P')
+    expect(rows[1]).toEqual(['P', '2 * F', 'N', 'formula', 1])
+    expect(rows[3]).toEqual(['P_n', '20', 'kN', 'value', 3])
+  })
+
+  it('filters symbols and formulas by name, as any row', () => {
+    const sheet = sheetOf({ source: 'symbols F in kN, d in mm\nsigma = 4 F / d^2' })
+    expect(variableGroups(sheet, 'sig')[0].rows.map((row) => row.name)).toEqual(['sigma'])
+    expect(variableGroups(sheet, 'f')[0].rows.map((row) => row.name)).toEqual(['F'])
+  })
+
+  it('names a formula’s line in Problems, and a symbols line by its line alone', () => {
+    const sheet = sheetOf({ source: 'symbols F in kN, d in xyz\nsigma = F / d^2 in mm' })
+    expect(problemRows(sheet).map(({ severity, message, where, line }) => [severity, message, where, line])).toEqual([
+      ['error', 'Unknown unit xyz', 'Element 1, line 1', 0],
+      ['warning', 'sigma is in N', 'Element 1, line 2 · sigma', 1],
+    ])
+  })
+})
+
 describe('Problems (docs/spec-v1.md section 8)', () => {
   it('lists errors and warnings in one list, in reading order, with where they are', () => {
     const sheet = sheetOf(

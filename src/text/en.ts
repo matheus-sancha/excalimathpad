@@ -137,6 +137,8 @@ export const en = {
       function: 'function',
       solveFunction: 'solve function',
       error: 'error',
+      /** A symbol's row (section 9a, Everywhere else). */
+      symbol: 'symbol',
     },
     problems: {
       none: 'No problems.',

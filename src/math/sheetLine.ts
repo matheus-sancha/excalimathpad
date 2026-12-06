@@ -127,7 +127,8 @@ export interface SheetLine {
   /**
    * What the line defines, for the Variables tab (section 8): each name with
    * its value in the sheet's system and Digits, even where the result cell
-   * stays empty (a plain input), a function's parameters, or `error`.
+   * stays empty (a plain input), a function's parameters, or `error`; a symbols
+   * line's symbols, and a formula line's formula (section 9a).
    */
   variables: readonly SheetVariable[]
   /**
@@ -257,6 +258,14 @@ export type SheetVariable =
   | { name: string; kind: 'error' }
   /** A list, by its summary (section 8). */
   | { name: string; kind: 'list'; summary: EngineMessage }
+  /** A symbol, on its symbols line (section 9a, Everywhere else): its unit as declared, null for a pure number. */
+  | { name: string; kind: 'symbol'; unit: string | null }
+  /**
+   * A formula (section 9a, Everywhere else): typeset as its result cell shows it, and as math.js
+   * text, with the unit beside it; also where the cell stays empty, a formula that reads as its
+   * own equation.
+   */
+  | { name: string; kind: 'formula'; tex: string; text: string; unit: string | null }
 
 /** One math element's source, as the sheet sees it. */
 export interface SheetBlock {

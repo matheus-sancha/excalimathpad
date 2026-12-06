@@ -45,7 +45,9 @@ export interface RenameProps {
 /**
  * A filter box, then every name in reading order, grouped by element. From
  * 0.5.0 every row ends in a ✎ that opens the rename form under it, one form
- * at a time; a press on the ✎ or in the form doesn't jump.
+ * at a time; a press on the ✎ or in the form doesn't jump. A symbol's row
+ * reads `symbol`, and a formula's shows its formula typeset (section 9a,
+ * Everywhere else).
  */
 export function VariablesTab({
   sheet,
@@ -86,6 +88,12 @@ export function VariablesTab({
               {group.rows.map((row) => {
                 const html = katexReady ? texToHtml(row.tex) : null
                 const unitHtml = katexReady && row.unit ? texToHtml(typesetUnit(row.unit)) : null
+                const valueHtml = katexReady && row.valueTex !== null ? texToHtml(row.valueTex) : null
+                const unit = (
+                  <span className="sheet-panel__unit">
+                    {unitHtml === null ? row.unit : <span dangerouslySetInnerHTML={{ __html: unitHtml }} />}
+                  </span>
+                )
                 const open = renaming?.key === row.key
                 return (
                   <li key={row.key}>
@@ -99,10 +107,21 @@ export function VariablesTab({
                         <span className="sheet-panel__name">
                           {html === null ? row.name : <span dangerouslySetInnerHTML={{ __html: html }} />}
                         </span>
-                        <span className="sheet-panel__value">{row.value}</span>
-                        <span className="sheet-panel__unit">
-                          {unitHtml === null ? row.unit : <span dangerouslySetInnerHTML={{ __html: unitHtml }} />}
-                        </span>
+                        {row.kind === 'formula' ? (
+                          // Section 9a, Everywhere else: the formula with its unit beside it, as in
+                          // the result cell; too wide for the row, the two go under the name.
+                          <span className="sheet-panel__formula">
+                            <span className="sheet-panel__value">
+                              {valueHtml === null ? row.value : <span dangerouslySetInnerHTML={{ __html: valueHtml }} />}
+                            </span>
+                            {unit}
+                          </span>
+                        ) : (
+                          <>
+                            <span className="sheet-panel__value">{row.value}</span>
+                            {unit}
+                          </>
+                        )}
                       </button>
                       <button
                         type="button"

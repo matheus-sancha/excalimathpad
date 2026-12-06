@@ -11,7 +11,20 @@ the badge's `errors`, the tabs' content, `onChange`). `sheetPanel.ts` (pure)
 turns the evaluated sheet (`EvaluatedElement`s, which `MathOverlay` hands
 out through `onEvaluated`) into Variables groups and Problems rows (every
 error and warning), and `errorCount`, the Problems badge (errors only, M4d);
-`SheetPanel.tsx` renders them, and a click asks App to jump. **The words**
+`SheetPanel.tsx` renders them, and a click asks App to jump. **A symbol's row and a
+formula's** (spec section 9a, Everywhere else, #405) come from the line's `variables`
+([math](math.md)): a `symbol` is a `VariableRow` of kind `symbol`, its value the
+table's `panel.variables.symbol` and its unit the declared one, drawn as a function's
+row is (`is-symbol`); a `formula` is one of kind `formula`, its `valueTex` the formula
+as the result cell typesets it, its `value` the same as math.js text (the row's
+accessible name) and its `unit` the one beside it in the cell. `VariablesTab` draws a
+formula and its unit in one box, `.sheet-panel__formula`, in a row that wraps
+(`is-formula`, flex): too wide for the row, the box goes under the name, at the
+right; wider than the panel, the formula scrolls sideways in its own
+`.sheet-panel__value` and the unit stays shown. A Problems row names a formula's line
+by its name, and a symbols line by its line alone. `SheetPanel.test.tsx` holds the
+two rows as drawn, `scripts/panel-run.mjs` their layout at 280 px in both languages
+and both builds, in a build with `EXCALIMATHPAD_SYMBOLS=on`. **The words**
 (0.6.0, #293): every word the tabs show is the text table's `panel` group
 ([text](text.md)), read with `useWords()` while each tab renders, and the
 catalogues' own words are the tables' `constants`, `symbols` and `kinds`

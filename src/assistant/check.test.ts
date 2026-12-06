@@ -44,6 +44,15 @@ describe('new math elements', () => {
     )
   })
 
+  // Section 9a: the Variables tab lists a symbol and a formula (#405); the card counts neither, as before.
+  it('don’t count a symbol or a formula as a name the sheet assigns, or as one a proposal assigns again', () => {
+    const symbols: SheetBlock = { id: 'a1', source: 'symbols F in kN, d in mm\nsigma = F / d^2\nQ = 30 L/s', formats: '' }
+    const gives = checkProposal(sheetOf(symbols), { elements: [element('Values', 'F = 10 kN', 'sigma = 2 MPa', 'Q = 25 L/s')], changes: [] })
+    expect(gives.reassigned).toEqual([{ name: 'Q', sheet: '30 L / s', here: '25 L / s' }])
+    const declares = checkProposal(sheetOf(pipe), { elements: [element('Symbols', 'symbols Q, D', 'v = Q / D')], changes: [] })
+    expect(declares.reassigned).toEqual([])
+  })
+
   it('count the assumed inputs: proposed lines carrying @yellow, never the model’s words', () => {
     const check = checkProposal(sheetOf(), {
       elements: [element('Inputs', 'rho = 998 kg/m^3 @yellow # density, check', 'mu = 1 cP # assumed, but not marked', 'g_0 = 9.81 m/s^2 @yellow')],

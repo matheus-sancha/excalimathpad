@@ -100,6 +100,7 @@ export const ptBR: Words = {
       function: 'função',
       solveFunction: 'função solve',
       error: 'erro',
+      symbol: 'símbolo',
     },
     problems: {
       none: 'Nenhum problema.',

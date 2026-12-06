@@ -400,7 +400,13 @@ made explicit) is `empty`. A formula result's `breaks` (#404) is where its own r
 `breakPoints` (`bridge.ts`) reads the combined node for the top-level terms of its numerator, or
 of the whole formula with no bar, under one `sqrt` or none, and `formulaLine` typesets each term
 without its sign and the denominator; null with fewer than two terms. A later numeric assignment takes a name out of `symbols` and `formulas`;
-a later symbols line puts it back. The Variables tab lists no formula (#405).
+a later symbols line puts it back. **For the Variables tab** (section 9a, Everywhere else, #405) a
+line's `variables` (`variablesOf`) hold two more kinds: a `symbol` for each name of a symbols line,
+with its unit as declared (null for a pure number, and for a unit that isn't one), or an `error`
+when the line could declare none; and a `formula` for a formula line's name, `lineFormula`'s `tex`,
+`text` and `unit`, which `formulaLine` sets once the bridge has combined it, so also where the
+result is `empty` (it reads as its own equation) or the line's error is its format's or its `in`'s.
+The typing list (`sheetNames`) and the assistant's proposal check (`assignedBy`) skip both kinds.
 `formulaResults.test.ts` holds 9a's examples line by line.
 **Outside the subset** (section 9a, Formula results; #402), in two parts. `needsValue(node, bound)`
 reads a node as typed and gives the first name with no value there: `formulaNeedsValue` (the
@@ -429,7 +435,7 @@ warnings read before it): a formula whose `in` is another kind is `formulaIsIn` 
 kind's unit in the system, else the run's units composed, `N/m`), and a value assigned to a
 declared name of another kind is `declaredAs` (`checkDeclared`). The symbols line's typeset form
 draws each `\mathrm{in}` and its unit (`unitTex`, read outside the sheet's names) and carries
-`declared`: each name, its unit and its kind, for the Variables tab (#405).
+`declared`: each name, its unit as typed and its kind.
 App code must evaluate only
 through `evaluateSheet`: math.js functions that depend on the disabled
 names (`help`, `rationalize`, a `parser()`'s methods) no longer work. The

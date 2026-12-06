@@ -123,6 +123,13 @@ describe('sheetNames', () => {
     expect(sheetNames(sheet, { anchorId: 'a', lineIndex: 0 })).toEqual([])
     expect(sheetNames(sheet, { anchorId: 'a', lineIndex: 2 }).map((item) => item.name)).toEqual(['q', 'D'])
   })
+
+  // Section 9a: the Variables tab lists a symbol and a formula (#405); the typing list is as it was.
+  it('offers neither a symbol nor a formula, and offers a symbol’s later value', () => {
+    const sheet = blocks([{ id: 'a', source: 'symbols F in kN, d in mm\nsigma = F / d^2\nF = 10 kN\nz = 1' }])
+    expect(sheetNames(sheet, { anchorId: 'a', lineIndex: 2 })).toEqual([])
+    expect(sheetNames(sheet, { anchorId: 'a', lineIndex: 3 })).toEqual([{ name: 'F', kind: 'variable', detail: '10 kN', insert: 'F' }])
+  })
 })
 
 describe('the fixed lists', () => {

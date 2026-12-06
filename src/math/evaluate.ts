@@ -203,6 +203,8 @@ export function evaluateSheet(
   const listUnits = new Map<string, { unit: ShownUnit; text: string }>()
   // The formula line being read holds this symbol first (section 9a), for a rule that reads `result`.
   let lineSymbol: string | null = null
+  // The formula the line being read assigns, as the Variables tab lists it (section 9a, #405).
+  let lineFormula: { tex: string; text: string; unit: string | null } | null = null
   // The formulas being read through the scope, to stop one that reads itself.
   const reading = new Set<string>()
   // The names a symbols line above declared, which win silently from there down (section 5,
@@ -268,6 +270,7 @@ export function evaluateSheet(
     plot = null
     lineValue = undefined
     lineSymbol = null
+    lineFormula = null
     ranWarnings = []
     const result = evaluateLine(line)
     warnings.push(...ranWarnings)
@@ -462,9 +465,20 @@ export function evaluateSheet(
 
   /** Read right after the line ran: a failed line has removed its names. */
   function variablesOf(line: ParsedLine): SheetVariable[] {
-    // A symbol's row and a formula's come with the Variables tab's ticket (section 9a, #405).
-    if (line.kind === 'blank' || line.kind === 'symbols') return []
-    return line.defines.filter((name) => !formulas.has(name)).map((name): SheetVariable => {
+    if (line.kind === 'blank') return []
+    // Section 9a, Everywhere else: a symbol by its declared unit; a line that could declare none
+    // failed each of its names.
+    if (line.kind === 'symbols') {
+      return line.names.map((name, i): SheetVariable => {
+        if (failed.has(name)) return { name, kind: 'error' }
+        // A unit that isn't one declares a pure number.
+        const unit = line.units[i]
+        return { name, kind: 'symbol', unit: unit?.unit ? unit.text : null }
+      })
+    }
+    return line.defines.map((name): SheetVariable => {
+      // A formula's name holds no value: its row is the formula.
+      if (lineFormula !== null && formulas.has(name)) return { name, kind: 'formula', ...lineFormula }
       if (line.kind === 'syntax-error' || failed.has(name) || !scope.holds(name)) {
         return { name, kind: 'error' }
       }
@@ -785,10 +799,16 @@ export function evaluateSheet(
       symbols.delete(name)
       forget(scope, name)
     }
-    if (line.formatError !== null) return { kind: 'error', message: line.formatError }
-    if (line.display?.kind === 'unknown') return { kind: 'error', message: { code: 'unknownUnit', name: line.display.name } }
     // Its kind, from the check's run; undefined when that run had no quantity (a domain, a matrix).
     const dimensions = math.isUnit(probe) ? probe.dimensions : typeof probe === 'number' || math.isComplex(probe) ? null : undefined
+    // The unit beside it: the line's `in`, else the sheet's unit for its kind. An unknown `in` is none.
+    const chosen = line.display !== null && line.display.kind !== 'unknown' ? line.displayText : null
+    const unit = chosen ?? (dimensions === undefined ? null : display.sheetUnit(dimensions, settings))
+    const tex = lineTex(combined.node, names).expression
+    // The Variables tab lists it also where the line's cell shows an error or stays empty (#405).
+    lineFormula = { tex, text: combined.node.toString(), unit }
+    if (line.formatError !== null) return { kind: 'error', message: line.formatError }
+    if (line.display?.kind === 'unknown') return { kind: 'error', message: { code: 'unknownUnit', name: line.display.name } }
     const unitKind = dimensions === undefined ? null : display.kindOf(dimensions)
     if (dimensions !== undefined) {
       slot = { ...display.nameSlot(dimensions), chosen: line.displayText }
@@ -798,8 +818,6 @@ export function evaluateSheet(
         ranWarnings.push({ code: 'formulaIsIn', name: line.defines[0] ?? null, unit: formulaUnit(probe, dimensions) })
       }
     }
-    const unit = line.displayText ?? (dimensions === undefined ? null : display.sheetUnit(dimensions, settings))
-    const tex = lineTex(combined.node, names).expression
     // `p r / t` reads as its own equation too: the bridge writes every product with `*`.
     // A product inside a product too (`2 a c`): `transform` doesn't go into a node it replaced.
     const explicit = (node: MathNode): MathNode =>
@@ -814,8 +832,7 @@ export function evaluateSheet(
     const points = breakPoints(combined.node)
     return {
       kind: 'formula',
-      tex,
-      text: combined.node.toString(),
+      ...lineFormula,
       node: combined.node,
       symbols: inOrder,
       first: inOrder[0] ?? null,
