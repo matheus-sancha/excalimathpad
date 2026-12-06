@@ -4067,9 +4067,19 @@ error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
   with its value, as any name defined twice does. A **formula's** row shows the formula typeset,
   with the sheet's unit for its kind beside it, as in the result cell. A formula too wide for its row
   goes under its name, as a constant's long value does, and is never cut.
+  - **A formula's unit stands in the unit column** the other rows share, so the units line up. Under
+    its name, the formula keeps its unit after it, at the row's right.
+  - **A formula wider than the panel itself scrolls sideways in its own box,** on one line, with its
+    unit still shown after it. Nothing else in the tab scrolls sideways.
+  - **A formula that reads as its own equation** (`A = pi * d^2 / 4`) has its row too, with its
+    formula, though its result cell is empty, as a plain input's row has its value. So has a
+    formula whose cell shows its format's error or an unknown `in`.
+  - **A symbol declared in an unknown unit** has a blank unit, since it is a pure number. A symbols
+    line that can't declare its names lists each as `error`, as any line with an error does.
 - **Problems tab.** No new behaviour. A jump lands on the line. The kind warning on a later value is
   listed on that assignment line. The kind warning from `in` and `Units do not match` are listed on
-  the formula's own line.
+  the formula's own line. A formula's line is named by the name it assigns, as any line is
+  ("Beam, line 3 · sigma"); a symbols line assigns none, so its row names the line alone.
 - **Tables and plots.** A `table(…)` or `plot(…)` argument that is still a formula is an **error in
   that line's result cell** that names the symbol with no value: `sigma is a formula; give F a value
   first`. So is an argument that uses a symbol directly (`table(x, x * F)`: `F is a symbol; give it
@@ -4178,7 +4188,9 @@ At seams that exist today, each in CI:
   stubbed.
 - **The panel words test** (`panelWords.test.ts`), for every new word in both tables.
 - **The panel run** (`scripts/panel-run.mjs`), for a symbol's and a formula's Variables rows at
-  280 px, in both languages.
+  280 px, in both languages and both builds. Until the release it checks them in a build made with
+  `EXCALIMATHPAD_SYMBOLS=on`, as the print run does; in a release build it checks the symbols line
+  isn't read.
 - **The print run** (`scripts/print-run.mjs`), for a symbols line and a formula on its own row, in
   both builds, with the widths read in Chromium. Until the release it checks them in a build made
   with `EXCALIMATHPAD_SYMBOLS=on`; in a release build, where the switch is off, it checks the

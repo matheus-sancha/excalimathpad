@@ -214,6 +214,9 @@ export function sheetNames(
     for (const [index, line] of block.lines.entries()) {
       if (block.id === at.anchorId && index >= at.lineIndex) break outer
       for (const variable of line.variables) {
+        // A symbol and a formula have no value or signature to show: neither is offered, as before
+        // the Variables tab listed them (section 9a, #405).
+        if (variable.kind === 'symbol' || variable.kind === 'formula') continue
         if (variable.kind === 'function') {
           const signature = `${variable.name}(${variable.params.join(', ')})`
           names.push({

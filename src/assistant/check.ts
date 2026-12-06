@@ -195,6 +195,14 @@ function valueOf(line: SheetLine | undefined, name: string): string | null {
   return variable?.kind === 'value' ? variable.text : null
 }
 
+/**
+ * The names a line assigns, as the card counts them: a symbol and a formula aren't among them, as
+ * before the Variables tab listed them (section 9a, #405).
+ */
+function assignedBy(line: SheetLine | undefined): SheetLine['variables'] {
+  return (line?.variables ?? []).filter((v) => v.kind !== 'symbol' && v.kind !== 'formula')
+}
+
 /** The proposal checked against the sheet as it is now. */
 export function checkProposal(
   sheet: CheckSheet,
@@ -207,7 +215,7 @@ export function checkProposal(
 
   // The sheet's names, each with the line that last assigns it.
   const assigned = new Map<string, SheetLine>()
-  for (const { id } of blocks) for (const line of base.get(id) ?? []) for (const v of line.variables) assigned.set(v.name, line)
+  for (const { id } of blocks) for (const line of base.get(id) ?? []) for (const v of assignedBy(line)) assigned.set(v.name, line)
 
   const elements: CheckedElement[] = []
   const reassigned: Reassigned[] = []
@@ -220,7 +228,7 @@ export function checkProposal(
       const lines = element.lines.map((text, at) => ({ text, line: results[at] }))
       for (const { line } of lines) {
         if (isAssumed(line)) assumed++
-        for (const v of line?.variables ?? []) {
+        for (const v of assignedBy(line)) {
           if (named.has(v.name) || !assigned.has(v.name)) continue
           named.add(v.name)
           reassigned.push({ name: v.name, sheet: valueOf(assigned.get(v.name), v.name), here: valueOf(line, v.name) })

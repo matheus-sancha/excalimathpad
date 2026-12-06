@@ -99,9 +99,52 @@
   color: var(--color-gray-50, #868e96);
 }
 
-.sheet-panel__row.is-function .sheet-panel__value {
+/* A symbol's row has a function's shape (section 9a, Everywhere else). */
+.sheet-panel__row.is-function .sheet-panel__value,
+.sheet-panel__row.is-symbol .sheet-panel__value {
   font-style: italic;
   color: var(--color-gray-50, #868e96);
+}
+
+/* A formula's row (section 9a, Everywhere else): the formula typeset, its unit
+   beside it, as in the result cell, in the other rows' unit column. One too
+   wide for its row goes under its name, still at the right, as a constant's
+   long value does. It is never cut: one wider than the panel itself scrolls
+   sideways in its box, its unit still shown. */
+.sheet-panel__row.is-formula {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 6px;
+  row-gap: 2px;
+}
+
+/* As wide as its name here, not a column: KaTeX's subscript runs a fraction of
+   a pixel past its box, which the 2 px keep inside (the gap is 8 px with them). */
+.sheet-panel__row.is-formula .sheet-panel__name {
+  flex: none;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding-right: 2px;
+}
+
+.sheet-panel__formula {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  margin-left: auto;
+}
+
+.sheet-panel__formula .sheet-panel__value {
+  min-width: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.sheet-panel__formula .sheet-panel__unit {
+  flex: none;
+  min-width: 3.5em;
 }
 
 .sheet-panel__row.is-error .sheet-panel__value {

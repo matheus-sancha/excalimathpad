@@ -52,7 +52,6 @@ describe('the symbols line (section 9a, The symbols line)', () => {
       ],
     })
     expect(line.result).toEqual({ kind: 'empty' })
-    expect(line.variables).toEqual([])
     expect(lines('symbol x')[0].typeset).toMatchObject({ kind: 'symbols', tex: '\\mathrm{symbol}\\;x', note: null })
   })
 
@@ -468,6 +467,73 @@ describe('a symbol outside the subset (section 9a, Formula results)', () => {
     // `a` keeps its name in `y`, then becomes a formula of `y`: reading it would never end.
     const [, , , , , read] = lines('symbols F\na = 2\ny = a * F\na = y * 2\nF = 1\ntable(1 .. 2, a)')
     expect(read.result).toMatchObject({ kind: 'error' })
+  })
+})
+
+describe('what a line defines, for the Variables tab (section 9a, Everywhere else; #405)', () => {
+  const variables = (source: string) => lines(source).map((line) => line.variables)
+
+  it('lists a symbols line’s symbols, each with the unit it was declared in', () => {
+    expect(variables('symbols F in kN, q in kN/m, x\nsymbol L in in')).toEqual([
+      [
+        { name: 'F', kind: 'symbol', unit: 'kN' },
+        { name: 'q', kind: 'symbol', unit: 'kN/m' },
+        { name: 'x', kind: 'symbol', unit: null },
+      ],
+      [{ name: 'L', kind: 'symbol', unit: 'in' }],
+    ])
+  })
+
+  it('declares a pure number for a unit that isn’t one, and keeps the symbols of a line with a format', () => {
+    expect(variables('symbols F in xyz, d in mm\nsymbols t @bold')).toEqual([
+      [
+        { name: 'F', kind: 'symbol', unit: null },
+        { name: 'd', kind: 'symbol', unit: 'mm' },
+      ],
+      [{ name: 't', kind: 'symbol', unit: null }],
+    ])
+  })
+
+  it('lists each name of a symbols line that can declare none as an error', () => {
+    expect(variables('symbols F, sqrt')).toEqual([
+      [
+        { name: 'F', kind: 'error' },
+        { name: 'sqrt', kind: 'error' },
+      ],
+    ])
+  })
+
+  it('lists a formula as its result shows it: typeset, as text, and its unit', () => {
+    const [, area, sigma, inMPa] = lines('symbols F in kN, d in mm\nA = pi * d^2 / 4\nsigma = F / A\ns = F / A in MPa')
+    const result = sigma.result
+    expect(result.kind).toBe('formula')
+    if (result.kind !== 'formula') return
+    expect(sigma.variables).toEqual([{ name: 'sigma', kind: 'formula', tex: result.tex, text: '4 * F / (pi * d ^ 2)', unit: 'Pa' }])
+    expect(inMPa.variables).toEqual([{ name: 's', kind: 'formula', tex: result.tex, text: result.text, unit: 'MPa' }])
+    // It reads as its own equation, so its cell is empty; the Variables tab still lists its formula.
+    expect(area.result).toEqual({ kind: 'empty' })
+    expect(area.variables).toEqual([{ name: 'A', kind: 'formula', tex: '\\frac{\\pi\\cdot{ d}^{2}}{4}', text: 'pi * d ^ 2 / 4', unit: 'm^2' }])
+  })
+
+  it('lists a formula whose cell shows its format’s error or an unknown unit’s, and a pure one with no unit', () => {
+    const [, bold, unknown, pure] = lines('symbols F in kN, x\ny = 2 F @nope\nz = 2 F in xyz\nw = x + 1')
+    expect(bold.result.kind).toBe('error')
+    expect(bold.variables).toEqual([{ name: 'y', kind: 'formula', tex: '2\\cdot F', text: '2 * F', unit: 'N' }])
+    expect(unknown.result).toEqual({ kind: 'error', message: { code: 'unknownUnit', name: 'xyz' } })
+    expect(unknown.variables).toEqual([{ name: 'z', kind: 'formula', tex: '2\\cdot F', text: '2 * F', unit: 'N' }])
+    expect(pure.variables).toEqual([{ name: 'w', kind: 'formula', tex: '1+ x', text: '1 + x', unit: null }])
+  })
+
+  it('lists a formula line that fails as an error, and a later value as a value', () => {
+    expect(variables('symbols F in kN, d in mm\nbad = F + d\nF = 10 kN\nP = 2 F')).toEqual([
+      [
+        { name: 'F', kind: 'symbol', unit: 'kN' },
+        { name: 'd', kind: 'symbol', unit: 'mm' },
+      ],
+      [{ name: 'bad', kind: 'error' }],
+      [{ name: 'F', kind: 'value', text: '10 kN' }],
+      [{ name: 'P', kind: 'value', text: '20 kN' }],
+    ])
   })
 })
 

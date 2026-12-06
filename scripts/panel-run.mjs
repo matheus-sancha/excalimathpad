@@ -29,6 +29,14 @@
 //   one per row, then the inputs, the source and Place on sheet dimmed; and a
 //   formula far wider than its row scrolls sideways in its own box, at full
 //   size, with the row's other content still.
+// - A symbol's and a formula's Variables rows (section 9a, Everywhere else, #405), in a build
+//   with formulas with symbols on (EXCALIMATHPAD_SYMBOLS=on; a release build has none until
+//   the symbols release), at 280 px, in English and in Português, in the plugin and the web
+//   app: a symbol reads `symbol` (`símbolo`) with its declared unit, or none; one given a
+//   value below is listed twice; a formula is typeset beside its name with its unit; one too
+//   wide for its row goes under its name, whole; and one wider than the panel scrolls
+//   sideways in its own box, its unit still shown, so nothing is cut. Off, the run checks
+//   the symbols line isn't read.
 // - The Format tab's sample (section 4, Format tab, M4e, #199), at 320 and at
 //   280 px: 13 px with 20 px rows in a box as wide as the panel; the `check`
 //   line on two rows, its result on the second with its rule; a line with two
@@ -106,6 +114,12 @@ const ONLY = process.env.PANEL_RUN_ONLY
  * `EXCALIMATHPAD_FORMULA_LIBRARY=on` to check the tab itself. Off, the run checks it isn't there.
  */
 const LIBRARY = featureOn('formulaLibrary', process.env, true)
+/**
+ * Whether the build holds formulas with symbols (section 9a). Off in a release build until the
+ * symbols release (`featureSwitches.ts`, #413); build and run with `EXCALIMATHPAD_SYMBOLS=on` to
+ * check the Variables tab's rows for them. Off, the run checks the symbols line isn't read.
+ */
+const SYMBOLS = featureOn('symbols', process.env, true)
 // The Math assistant, last, on a computer (section 8, Sheet panel); with the formula library,
 // Formulas after Constants (section 8a).
 const TABS = ['Format', 'Symbols', 'Variables', 'Problems', 'Constants', 'Formulas', 'Settings', 'Math assistant'].filter(
@@ -282,6 +296,43 @@ const READ = `
     const sideways = [side, ...side.querySelectorAll('*')].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1 && !e.matches('input, textarea, select, .sheet-tab, .sheet-tab__label, svg, svg *, .katex *') && getComputedStyle(e).overflowX !== 'visible')
     return { controls: shown.length, cut: cut.map(name), sideways: sideways.map(name) }
   }
+  // The Variables tab's rows as Chromium lays them out (section 9a, Everywhere else, #405).
+  window.__variables = () => {
+    const box = (element) => {
+      if (!element) return null
+      const { left, top, right, bottom, width, height } = element.getBoundingClientRect()
+      return { left, top, right, bottom, width, height }
+    }
+    const side = document.querySelector('.excalidraw .sidebar.sheet-sidebar')
+    return {
+      panel: box(side),
+      heading: [...side.querySelectorAll('.sheet-sidebar__heading')].find((h) => h.offsetParent)?.textContent ?? null,
+      // The panel and every box around the rows: none of them scrolls sideways.
+      sideways: [side, ...side.querySelectorAll('.sheet-panel, .sheet-panel__list, .sheet-panel__variable, .sheet-panel__row')].map((e) => e.scrollLeft),
+      rows: [...side.querySelectorAll('.sheet-panel__variable')].map((item) => {
+        const button = item.querySelector('.sheet-panel__row')
+        const value = button.querySelector('.sheet-panel__value')
+        const unit = button.querySelector('.sheet-panel__unit')
+        return {
+          kind: [...button.classList].find((name) => name.startsWith('is-'))?.slice(3) ?? null,
+          label: button.getAttribute('aria-label'),
+          item: box(item),
+          row: box(button),
+          name: box(button.querySelector('.sheet-panel__name')),
+          value: box(value),
+          valueText: value.textContent,
+          typeset: !!value.querySelector('.katex'),
+          // The formula's own box, less what it scrolls: whole when nothing of it is out of sight.
+          room: value.clientWidth,
+          needs: value.scrollWidth,
+          scrolled: value.scrollLeft,
+          unit: box(unit),
+          unitText: unit?.querySelector('annotation')?.textContent ?? unit?.textContent ?? '',
+          pencil: box(item.querySelector('.sheet-panel__rename')),
+        }
+      }),
+    }
+  }
   // Each chart as Chromium lays it out (section 10, Plots, M4e).
   window.__charts = () => {
     const box = (element) => {
@@ -445,6 +496,29 @@ const sheet = JSON.stringify({
   excalimathpad: { format: 1 },
 })
 
+/**
+ * The Variables tab's sheet for a symbol's and a formula's rows (section 9a, Everywhere else,
+ * #405): three symbols, one a pure number; `sigma`'s formula fits beside its name at 280 px;
+ * `tau_max`'s is too wide for that and fits under its name; `w`'s is ten terms over `d`, wider than
+ * the panel itself; and `F` gets a value below, so it is listed twice.
+ */
+const VARIABLE_LINES = [
+  'symbols F in kN, d in mm, x',
+  'A = pi * d^2 / 4',
+  'sigma = F / A in MPa',
+  'tau_max = (F + 2 F x + 3 F x^2 + 4 F x^3) / A',
+  'w = (F + 2 F x + 3 F x^2 + 4 F x^3 + 5 F x^4 + 6 F x^5 + 7 F x^6 + 8 F x^7 + 9 F x^8 + 10 F x^9) / d',
+  'F = 10 kN',
+]
+const variablesSheet = JSON.stringify({
+  type: 'excalidraw',
+  version: 2,
+  elements: [{ id: 'calc', type: 'rectangle', x: 40, y: 120, width: 160, height: 60, customData: { kind: 'math', source: VARIABLE_LINES.join('\n') } }],
+  appState: {},
+  files: {},
+  excalimathpad: { format: 1 },
+})
+
 // The charts' sheet (section 10, Plots, M4e): the true-position chart at each size, a point at
 // the circle's edge and at the chart's edges, the pump sheet's chart, and charts made to push text out.
 const PUMP_LINES = [...(await readFile(join(root, 'docs/acceptance/pump-sizing.md'), 'utf8')).matchAll(/^\| (c|\d+[a-z]?) \| `(.+?)` \|/gm)]
@@ -586,6 +660,80 @@ async function formulasTab(tab, row, least, language) {
     `${at}: a formula wider than its row scrolls sideways in its own box, at full size and on one line, the rest of the row still`,
     wide.scrolls && scrolled.scrollLeft > 50 && wide.lines === 1 && wide.size.every((size) => size === before.size[0]) && wide.height === before.height && wide.box.width === before.box.width && scrolled.others === before.others && wide.others === before.others && scrolled.sideways.every((x) => x === 0),
     `scrolled ${px(scrolled.scrollLeft)} px; ${wide.lines} line; ${wide.size[0]}, ${wide.height} px tall (was ${before.height}); others ${scrolled.others === before.others ? 'still' : `moved: ${before.others} → ${scrolled.others}`}`,
+  )
+}
+
+/**
+ * A symbol's and a formula's Variables rows, shown at 280 px (section 9a, Everywhere else, #405):
+ * a symbol reads `symbol` with its declared unit, or none; one given a value below is listed
+ * twice; a short formula is typeset beside its name, its unit beside it; a long one goes under
+ * its name, whole; one wider than the panel scrolls sideways in its own box under a real wheel,
+ * its unit still shown and the rest still. In a build with the switch off, no row is either.
+ */
+async function variableRows(tab, row, language) {
+  await tab.click(`.sheet-sidebar .sheet-tab >> nth=${TABS.indexOf('Variables')}`)
+  await tab.waitForTimeout(400)
+  const read = () => tab.evaluate(() => window.__variables())
+  let s = await read()
+  const words = language === 'en' ? { heading: 'Variables', symbol: 'symbol' } : { heading: 'Variáveis', symbol: 'símbolo' }
+  const across = (inner, outer) => !!inner && !!outer && inner.left >= outer.left - 0.5 && inner.right <= outer.right + 0.5
+  row('the panel is 280 px, on Variables', Math.abs(s.panel.width - 272) < 0.5 && s.heading === words.heading, `${px(s.panel.width)} px, ${s.heading}`)
+  const kinds = s.rows.map((r) => `${r.label} (${r.kind})`).join(' | ')
+  if (!SYMBOLS) {
+    row(
+      'formulas with symbols are off in this build (featureSwitches.ts): the symbols line isn’t read, so no row is a symbol’s or a formula’s',
+      s.rows.some((r) => r.label === 'F: 10 kN') && s.rows.every((r) => r.kind !== 'symbol' && r.kind !== 'formula'),
+      kinds,
+    )
+    return
+  }
+  const named = (name, kind) => s.rows.find((r) => r.label.startsWith(`${name}: `) && r.kind === kind)
+  const beside = (r) => !!r && r.value.top < r.name.bottom && r.value.bottom > r.name.top && r.value.left >= r.name.right - 0.5
+  const under = (r) => !!r && r.value.top >= r.name.bottom - 0.5
+  // The unit stands after its formula, on the formula's line, inside the row.
+  const unitAfter = (r) => !!r && !!r.unit && r.unit.width > 0 && r.unit.left >= r.value.right - 0.5 && r.unit.top < r.value.bottom && r.unit.bottom > r.value.top && across(r.unit, r.row)
+  const symbols = [named('F', 'symbol'), named('d', 'symbol'), named('x', 'symbol')]
+  row(
+    `a symbol’s row reads ${words.symbol}, with its declared unit after it, or none for a pure number`,
+    symbols.every((r) => r && r.valueText === words.symbol && beside(r) && across(r.row, s.panel) && across(r.pencil, s.panel)) &&
+      symbols.map((r) => r.label).join() === `F: ${words.symbol} kN,d: ${words.symbol} mm,x: ${words.symbol}` &&
+      symbols[0].unit.left >= symbols[0].value.right - 0.5 && across(symbols[0].unit, symbols[0].row),
+    symbols.map((r) => r?.label).join(' | '),
+  )
+  const twice = s.rows.filter((r) => r.label.startsWith('F: '))
+  row('a symbol given a value below is listed twice: as a symbol, then with its value', twice.map((r) => r.kind).join() === 'symbol,value' && twice[1].label === 'F: 10 kN', twice.map((r) => r.label).join(' | '))
+  const sigma = named('sigma', 'formula')
+  row(
+    'a formula is typeset beside its name, whole, with its unit after it',
+    sigma && sigma.typeset && beside(sigma) && sigma.needs <= sigma.room + 1 && unitAfter(sigma) && sigma.unitText.includes('MPa') && across(sigma.row, s.panel),
+    sigma && `${sigma.label}; ${px(sigma.value.width)} px beside a ${px(sigma.name.width)} px name in a ${px(sigma.row.width)} px row`,
+  )
+  const tau = named('tau_max', 'formula')
+  row(
+    'a formula too wide for its row goes under its name, with its unit, and is whole: nothing is cut',
+    tau && tau.typeset && under(tau) && tau.needs <= tau.room + 1 && unitAfter(tau) && across(tau.value, tau.row) && across(tau.row, s.panel),
+    tau && `${px(tau.value.width)} px ${under(tau) ? 'under' : 'beside'} a ${px(tau.name.width)} px name in a ${px(tau.row.width)} px row; needs ${tau.needs} of ${tau.room} px`,
+  )
+  const places = (state) => state.rows.map((r) => `${Math.round(r.item.left)},${Math.round(r.item.top)},${Math.round(r.item.width)}`).join(' ')
+  const before = places(s)
+  const wide = named('w', 'formula')
+  if (wide) {
+    await tab.mouse.move(wide.value.left + wide.value.width / 2, wide.value.top + wide.value.height / 2)
+    await tab.mouse.wheel(160, 0)
+    await tab.waitForTimeout(200)
+  }
+  s = await read()
+  const scrolled = named('w', 'formula')
+  const cut = await tab.evaluate(() => window.__cut())
+  row(
+    'a formula wider than the panel scrolls sideways in its own box, under its name, its unit still shown, the rows still',
+    wide && under(wide) && wide.needs > wide.room + 50 && across(wide.value, wide.row) && unitAfter(wide) && across(wide.row, s.panel) && scrolled.scrolled > 50 && places(s) === before && s.sideways.every((x) => x === 0),
+    wide && `needs ${wide.needs} of ${wide.room} px; scrolled ${px(scrolled.scrolled)} px; rows ${places(s) === before ? 'still' : 'moved'}`,
+  )
+  row(
+    'no control is cut by the panel’s edge, and nothing else scrolls sideways',
+    cut.cut.length === 0 && cut.sideways.length === 1 && /<span\.sheet-panel__value>$/.test(cut.sideways[0]),
+    `${cut.controls} controls${cut.cut.length ? `; cut: ${cut.cut.join(' | ')}` : ''}; scrolls: ${cut.sideways.join(' | ')}`,
   )
 }
 
@@ -1478,6 +1626,37 @@ try {
     row('its field, its two lists and its buttons fit: nothing is cut, nothing scrolls sideways', s.field.box.width >= 160 && s.listed.length === 2 && inside(s.rename.box, s.form) && inside(s.cancel, s.form) && cut.cut.length === 0 && cut.sideways.length === 0, `field ${px(s.field.box.width)} px${cut.cut.length ? `; cut: ${cut.cut.join(' | ')}` : ''}${cut.sideways.length ? `; scrolls: ${cut.sideways.join(' | ')}` : ''}`)
   })
 
+  // A symbol's and a formula's Variables rows (section 9a, Everywhere else, #405), at the panel's
+  // least width, in both languages, in the plugin and in the web app.
+  for (const language of ['en', 'pt-BR']) {
+    const named = language === 'en' ? '' : ` ${language}`
+    await run(`variables 280 px${named}`, 1280, async ({ tab, row, start }) => {
+      await start({ sheetPanelWidth: 280, ...(language === 'en' ? {} : { language }) }, variablesSheet)
+      await variableRows(tab, row, language)
+      if (SHOTS) await tab.screenshot({ path: join(SHOTS, `variables-280${named}.png`.replaceAll(' ', '-')) })
+    })
+    await run(`web variables 280 px${named}`, 1280, async ({ tab, row }) => {
+      // The web app's own memory: the panel's width and the language, before it starts.
+      await tab.addInitScript((chosen) => {
+        localStorage.setItem('excalimathpad.sheetPanelWidth', '280')
+        if (chosen !== 'en') localStorage.setItem('excalimathpad.language', chosen)
+      }, language)
+      await tab.goto(`${origin}/web/`)
+      await tab.waitForSelector('.excalidraw .sidebar.sheet-sidebar', { timeout: 30_000 })
+      // The sheet, dropped on the canvas as a file.
+      await tab.evaluate((text) => {
+        const transfer = new DataTransfer()
+        transfer.items.add(new File([text], 'symbols.excalimathpad', { type: 'application/json' }))
+        document.querySelector('.excalidraw canvas').dispatchEvent(new DragEvent('drop', { dataTransfer: transfer, bubbles: true, cancelable: true }))
+      }, variablesSheet)
+      await tab.waitForSelector('[data-anchor-id="calc"] .katex', { timeout: 30_000 })
+      await tab.evaluate((source) => new Function(source)(), READ)
+      await tab.waitForTimeout(800)
+      await variableRows(tab, row, language)
+      if (SHOTS) await tab.screenshot({ path: join(SHOTS, `web-variables-280${named}.png`.replaceAll(' ', '-')) })
+    }, { url: '/web/' })
+  }
+
   // The web app: the width survives a reload, in the browser's own storage.
   await run('web', 1280, async ({ tab, row, read, drag, docked }) => {
     const open = async () => {
@@ -1569,4 +1748,4 @@ if (failed.length || errors.length || results.length === 0) {
   process.exit(1)
 }
 for (const { where, ms } of timings.filter(({ where }) => where.includes('pt-BR'))) console.log(`${where}: the Português pass took ${(ms / 1000).toFixed(1)} s`)
-console.log(`Panel run passed: 320 px, ${COUNT} icon tabs, ${LIBRARY ? 'the Formulas tab and its opened row' : 'no Formulas tab (off in a release build)'}, the drag handle, docking by width, every tab usable at 280 px (the Math assistant’s setup card too), the Format tab’s sample, the charts, the Page row, the page breaks, a rename from a Variables row, the offer on a committed line, the Português pass and Language on the web.`)
+console.log(`Panel run passed: 320 px, ${COUNT} icon tabs, ${LIBRARY ? 'the Formulas tab and its opened row' : 'no Formulas tab (off in a release build)'}, the drag handle, docking by width, every tab usable at 280 px (the Math assistant’s setup card too), ${SYMBOLS ? 'a symbol’s and a formula’s Variables rows' : 'no symbol’s or formula’s row (its switch is off)'}, the Format tab’s sample, the charts, the Page row, the page breaks, a rename from a Variables row, the offer on a committed line, the Português pass and Language on the web.`)
