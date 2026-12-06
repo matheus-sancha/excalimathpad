@@ -158,11 +158,6 @@ describe('formula results (section 9a, Formula results)', () => {
     ])
   })
 
-  it('makes a form outside the subset the line’s error, with a plain message until #402', () => {
-    const unsupported = { kind: 'error', message: { code: 'formulaUnsupported' } }
-    expect(results('symbols x, M, h\ny = x > 2\nz = M (h / 2)').slice(1)).toEqual([unsupported, unsupported])
-  })
-
   it('leaves a sheet with no symbols line as it was', () => {
     expect(shows('a = 2\nb = a * 3 m\nc = b in mm\nd = y')).toEqual(['empty', '6 m', '6000 mm', 'error Undefined symbol y'])
   })
@@ -361,5 +356,113 @@ describe('units on symbols and the unit check (section 9a; #401)', () => {
     })
     expect(pure.unitSlot).toEqual({ kind: 'dimensionless', system: '', options: [{ unit: '%', text: '' }], chosen: null })
     expect(lines('symbols F in kN, d in mm\nsigma = 4 F / (pi d^2) in MPa')[1].unitSlot?.chosen).toBe('MPa')
+  })
+})
+
+// Outside the subset (#402): each form names the formula and its first symbol with no value, or
+// the symbol used there directly, and the lines below say the line has an error above.
+describe('a symbol outside the subset (section 9a, Formula results)', () => {
+  const HEAD = 'symbols F in kN, d in mm\nA = pi * d^2 / 4\nsigma = F / A\nx = 1 .. 3\n'
+  const formula = { kind: 'error', message: { code: 'formulaNeedsValue', name: 'sigma', symbol: 'F' } }
+  const symbol = { kind: 'error', message: { code: 'symbolNeedsValue', name: 'F' } }
+  const below = { kind: 'error', message: { code: 'errorAbove', name: 'c' } }
+  /** The results of `line` and of a line below that uses its name, under the example's head. */
+  const under = (line: string): LineResult[] => results(`${HEAD}${line}\nz = c + 1`).slice(4)
+
+  it.each([
+    ['a comparison', 'c = sigma > 3 MPa', formula],
+    ['if()', 'c = if(sigma > 1 MPa, 1, 2)', formula],
+    ['? :', 'c = sigma > 1 MPa ? 1 : 2', formula],
+    ['a range', 'c = 0 kN .. F', symbol],
+    ['a range’s step', 'c = 0 MPa .. 9 MPa step sigma', formula],
+    ['an index', 'c = sigma[2]', formula],
+    ['a matrix', 'c = [F, 1]', symbol],
+    ['a solve', 'c = solve y * sigma = 3 kN, for y = 0 m^2 .. 1 m^2', formula],
+    ['an operator the bridge refuses', 'c = F % 2', symbol],
+    ['a comparison inside a call', 'c = max(F > 2 kN, 1)', symbol],
+  ])('makes %s the line’s error, and the line below says so', (_form, line, error) => {
+    expect(under(line)).toEqual([error, below])
+  })
+
+  it('names the symbol with no value first in the sheet’s order, whatever the formula’s own order', () => {
+    // `d` is declared first here, so it is the one named.
+    expect(results('symbols d, F\nsigma = F / d^2\nc = sigma > 3')[2]).toEqual({
+      kind: 'error',
+      message: { code: 'formulaNeedsValue', name: 'sigma', symbol: 'd' },
+    })
+    // Once `d` has a value, the formula still needs `F`.
+    expect(results('symbols d, F\nsigma = F / d^2\nd = 20 mm\nc = sigma > 3')[3]).toEqual({
+      kind: 'error',
+      message: { code: 'formulaNeedsValue', name: 'sigma', symbol: 'F' },
+    })
+  })
+
+  it('names the first name the line reads, as typed, that has no value', () => {
+    expect(results('symbols a, b\nr = a / b\nc = r + (b > 2)\nc = 2 * (b > 2) + r').slice(2)).toEqual([
+      { kind: 'error', message: { code: 'formulaNeedsValue', name: 'r', symbol: 'a' } },
+      { kind: 'error', message: { code: 'symbolNeedsValue', name: 'b' } },
+    ])
+  })
+
+  it('makes a symbol before ( a call, as a value is', () => {
+    const call = { kind: 'error', message: { code: 'symbolNotFunction', name: 'M' } }
+    expect(results('symbols M, h\nc = M (h / 2)\nz = c + 1\nw = M (2)').slice(1)).toEqual([call, below, call])
+    // A value there keeps its own message, and math.js's function stays a function.
+    expect(shows('symbols h\nM = 3\nc = M (h / 2)\nw = sqrt (h)')).toEqual(['empty', 'empty', 'error valueNotFunction', 'empty'])
+  })
+
+  it('warns from a rule’s condition, and the line keeps its result', () => {
+    const [own, viaResult, plain, numeric] = lines(
+      `${HEAD}c = sigma @red if sigma > 3 MPa\ns_2 = sigma @red if result > 3 MPa\nsigma @red if result > 3 MPa\nn_1 = 3 @red if F > 3 kN`,
+    ).slice(4)
+    const rule = (condition: string, inner: object) => [{ code: 'rule', condition, inner }]
+    expect(shown(own.result)).toBe('formula 4 * F / (pi * d ^ 2)')
+    expect(own.warnings).toEqual(rule('sigma > 3 MPa', formula.message))
+    expect(own.ruleStates).toEqual([{ kind: 'warning', message: formula.message }])
+    // `result` on a formula line is the formula: named as the line's name, or as `result`.
+    expect(shown(viaResult.result)).toBe('formula 4 * F / (pi * d ^ 2)')
+    expect(viaResult.warnings).toEqual(rule('result > 3 MPa', { code: 'formulaNeedsValue', name: 's_2', symbol: 'F' }))
+    expect(plain.warnings).toEqual(rule('result > 3 MPa', { code: 'formulaNeedsValue', name: 'result', symbol: 'F' }))
+    // A numeric line keeps its number, and a symbol is never read as the unit of its name (farad).
+    expect(numeric.result).toEqual({ kind: 'empty' })
+    expect(numeric.warnings).toEqual(rule('F > 3 kN', symbol.message))
+  })
+
+  it('makes a formula in table() or plot() the line’s error, and draws nothing', () => {
+    const [table, tableOfSymbol, plot, single] = lines(`${HEAD}table(x, sigma)\ntable(x, x * F)\nplot(x, sigma)\ntable(sigma)`).slice(4)
+    expect([table.result, tableOfSymbol.result, plot.result, single.result]).toEqual([formula, symbol, formula, formula])
+    expect([table.table, tableOfSymbol.table, plot.plot, single.table]).toEqual([null, null, null, null])
+  })
+
+  it('reads a symbol in a function’s body as the call’s error, never as the unit of its name', () => {
+    expect(results('symbols F in kN\nf(y) = y * F\nc = f(2)').slice(2)).toEqual([
+      { kind: 'error', message: { code: 'inCall', name: 'f', args: ['2'], inner: symbol.message } },
+    ])
+  })
+
+  it('gives a formula’s number wherever a line reads it, once every symbol has a value', () => {
+    const [table, compared, ruled, solved, range, , called] = lines(
+      [
+        HEAD + 'F = 10 kN\nd = 20 mm',
+        'table(x, sigma in MPa)',
+        'c = sigma > 3 MPa',
+        'q = 3 MPa @red if sigma > 3 MPa',
+        'r = solve y * sigma = 3 kN, for y = 0 m^2 .. 1 m^2',
+        'r2 = 0 MPa .. sigma step 10 MPa',
+        'f(y) = y * sigma\ng = f(2) in MPa',
+      ].join('\n'),
+    ).slice(6)
+    expect(table.table?.rows.map((row) => row[1])).toEqual(Array.from({ length: 3 }, () => ({ ok: true, text: '31.83' })))
+    expect(shown(compared.result)).toBe('true')
+    expect([ruled.warnings, ruled.ruleStates]).toEqual([[], [{ kind: 'true' }]])
+    expect(shown(solved.result)).toBe('94.25 mm^2')
+    expect(range.result).toMatchObject({ kind: 'list' })
+    expect(shown(called.result)).toBe('63.66 MPa')
+  })
+
+  it('stops a formula that reads itself', () => {
+    // `a` keeps its name in `y`, then becomes a formula of `y`: reading it would never end.
+    const [, , , , , read] = lines('symbols F\na = 2\ny = a * F\na = y * 2\nF = 1\ntable(1 .. 2, a)')
+    expect(read.result).toMatchObject({ kind: 'error' })
   })
 })

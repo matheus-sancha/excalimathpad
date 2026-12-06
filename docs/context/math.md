@@ -390,15 +390,28 @@ parameter of that name still warns), until a line fails to assign it. Its typese
 `substitute` puts the `formulas` above into it with `resolve` (captured in `engine.ts` before it is
 disabled; a function or indexed assignment is left alone); if a symbol is still free, `formulaLine`
 makes it a **formula result** (`kind: 'formula'`: `tex` from `lineTex`, `text`, `node`, the
-`symbols` it holds in sheet order and the `first`). There a symbol before `(` is
-`formulaUnsupported`; then **the unit check** (#401), a stand-in run in math.js, turns only an
-undefined name (as `explain` words it) or a unit error (`isUnitError`, math.js's wordings, pinned by
+`symbols` it holds in sheet order and the `first`). A symbol before `(` is `symbolNotFunction`,
+read by `substitute` before anything runs; then **the unit check** (#401), a stand-in run in math.js, turns only an
+undefined name (as `explain` words it), a value called (`valueNotFunction`) or a unit error (`isUnitError`, math.js's wordings, pinned by
 tests; a comparison's isn't one) into the line's error, `unitsDoNotMatch`; then `bridge.combine`, whose refusals are
-`formulaTooLarge` and `formulaUnsupported` (an interim message until #402 words each case). The
+`formulaTooLarge` and, for `unsupported`, what `needsValue` reads from the line as typed. The
 defined name joins `formulas`, and a result that typesets as the line's own right side (products
 made explicit) is `empty`. A later numeric assignment takes a name out of `symbols` and `formulas`;
-a later symbols line puts it back. Rules see a formula as a rule that isn't true (#402), and the
-Variables tab lists no formula (#405). `formulaResults.test.ts` holds 9a's examples line by line.
+a later symbols line puts it back. The Variables tab lists no formula (#405).
+`formulaResults.test.ts` holds 9a's examples line by line.
+**Outside the subset** (section 9a, Formula results; #402), in two parts. `needsValue(node, bound)`
+reads a node as typed and gives the first name with no value there: `formulaNeedsValue` (the
+formula and its first symbol in sheet order, `symbolsIn`), `symbolNeedsValue`, or
+`symbolNotFunction` for a symbol before `(`; `needValues` throws it. The line forms that run their
+own nodes call it first: a table's and a plot's arguments (so nothing is drawn), a range's parts, a
+solved value's sides and range (the unknown is `bound`), and a rule's condition (`result` is
+`bound`), where it is the rule's warning; a rule that reads `result` on a formula line gets
+`formulaNeedsValue` with the line's name (`lineSymbol`). For every other reader (a function's body,
+a plot's clauses) the run's `SheetScope` takes a `StandsFor` (`engine.ts`): `has` is true for a
+symbol and a formula, so math.js never falls back to the unit, the constant or the built-in of
+that name, and `read` (`readStanding`) throws the same two messages, or gives a formula's value
+(`argValue` of its node, in the scope as it is) once its symbols all have one; `reading` stops a
+formula that reads itself (`endlessRecursion`).
 **Units on symbols** (#401): `readSymbols` splits each name's part with `splitDisplayUnit`, so the
 `symbols` `ParsedLine` has each name's `units` (as typed, and the math.js unit, read by
 `display.readTarget`) and the first `unknownUnit`, the line's error once its names are declared.

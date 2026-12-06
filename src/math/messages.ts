@@ -159,8 +159,16 @@ export type EngineMessage =
   // Formulas with symbols (section 9a)
   /** The bridge's size guard refused the formula (section 9a, Formula results). */
   | { code: 'formulaTooLarge' }
-  /** A formula the bridge can't take; the messages that name its symbol come with #402. */
-  | { code: 'formulaUnsupported' }
+  /**
+   * Outside the subset (section 9a, Formula results; #402): a formula with no value yet where a
+   * line needs one, in a comparison, a conditional, a range, an index, a matrix, a solve, a table
+   * or a plot. `symbol` is its first symbol with no value, in the sheet's order.
+   */
+  | { code: 'formulaNeedsValue'; name: string; symbol: string }
+  /** The same for a symbol used there directly. */
+  | { code: 'symbolNeedsValue'; name: string }
+  /** A symbol before `(`: a call, as a value's is. */
+  | { code: 'symbolNotFunction'; name: string }
   /** A function's name declared on a symbols line (section 9a, The symbols line): `sqrt`, or `if`. */
   | { code: 'symbolIsFunction'; name: string }
   /** A line form's keyword declared on a symbols line: `solve`, `symbols`. */

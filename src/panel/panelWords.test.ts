@@ -203,6 +203,34 @@ describe('the panel’s words in Português (0.6.0)', () => {
     ])
   })
 
+  it('words a symbol outside the subset as section 13 has it, in both tables (section 9a, #402)', () => {
+    const source = [
+      'symbols F in kN, d in mm, M, h',
+      'sigma = F / (pi * d^2 / 4)',
+      'c = sigma > 3 MPa',
+      'e_1 = [F, 1]',
+      'r = sigma @red if sigma > 3 MPa',
+      'w = M (h / 2)',
+      'x = 1 .. 3',
+      'table(x, sigma)',
+    ].join('\n')
+    const sheet = [{ anchorId: 'a', title: null, lines: evaluateSheet([{ id: 'a', source }]).get('a')! }]
+    expect(problemRows(sheet, en).map((row) => [row.line, wordMessage(en.engine, row.message)])).toEqual([
+      [2, 'sigma is a formula; give F a value first'],
+      [3, 'F is a symbol; give it a value first'],
+      [4, 'if sigma > 3 MPa: sigma is a formula; give F a value first'],
+      [5, 'M is a symbol, not a function: write M * (...) to multiply'],
+      [7, 'sigma is a formula; give F a value first'],
+    ])
+    expect(problemRows(sheet, ptBR).map((row) => wordMessage(ptBR.engine, row.message))).toEqual([
+      'sigma é uma fórmula; dê um valor a F primeiro',
+      'F é um símbolo; dê um valor a ele primeiro',
+      'if sigma > 3 MPa: sigma é uma fórmula; dê um valor a F primeiro',
+      'M é um símbolo, não uma função: escreva M * (...) para multiplicar',
+      'sigma é uma fórmula; dê um valor a F primeiro',
+    ])
+  })
+
   it('carries each count’s plural in the Rules list', () => {
     expect([ptBR.panel.rules.count(4, 30, 'points'), ptBR.panel.rules.count(1, 1, 'rows')]).toEqual(['4 de 30 pontos', '1 de 1 linha'])
     expect([en.panel.rules.count(4, 30, 'points'), en.panel.rules.count(1, 1, 'rows')]).toEqual(['4 of 30 points', '1 of 1 row'])

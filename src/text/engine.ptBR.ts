@@ -176,7 +176,9 @@ export const enginePtBR: EngineWords = {
   againstTex: ({ y, x }) => `${y}\\text{ em função de }${x}`,
 
   formulaTooLarge: () => 'esta fórmula é grande demais para combinar',
-  formulaUnsupported: () => 'esta linha não pode usar um símbolo sem valor',
+  formulaNeedsValue: ({ name, symbol }) => `${name} é uma fórmula; dê um valor a ${symbol} primeiro`,
+  symbolNeedsValue: ({ name }) => `${name} é um símbolo; dê um valor a ele primeiro`,
+  symbolNotFunction: ({ name }) => `${name} é um símbolo, não uma função: escreva ${name} * (...) para multiplicar`,
   symbolIsFunction: ({ name }) => `${name} é uma função e não pode ser um símbolo`,
   symbolIsLineForm: ({ name }) => `${name} é uma forma de linha e não pode ser um símbolo`,
   symbolsNoFormat: () => 'uma linha symbols não aceita formato',

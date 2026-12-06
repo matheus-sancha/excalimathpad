@@ -162,7 +162,15 @@ export function evaluateSheet(
     }
   }
 
-  const scope = new SheetScope(new Set([...definedAt.keys()].filter((name) => SHORT_CONSTANTS.has(name))))
+  // Section 9a: the declared symbols with no value at the line being read, and each formula a
+  // line above assigned (its fraction, which `resolve` substitutes). Both empty on a sheet with no
+  // symbols line. math.js reads such a name through the scope, never as a unit or a constant.
+  const symbols = new Set<string>()
+  const formulas = new Map<string, MathNode>()
+  const scope = new SheetScope(new Set([...definedAt.keys()].filter((name) => SHORT_CONSTANTS.has(name))), {
+    has: (name) => symbols.has(name) || formulas.has(name),
+    read: (name) => readStanding(name),
+  })
   // Each function the sheet defines is wrapped, to word its errors (section 13).
   const calls = createCalls(
     (value) => display.show(value, null, settings),
@@ -193,17 +201,17 @@ export function evaluateSheet(
   let ranWarnings: EngineMessage[] = []
   // The display unit each list was given on the line that defined it, for table columns.
   const listUnits = new Map<string, { unit: ShownUnit; text: string }>()
-  // Section 9a: the declared symbols with no value at the line being read, each formula a line
-  // above assigned (its fraction, which `resolve` substitutes), and every sheet name in the order
-  // it first appears, which orders a formula's products. All empty on a sheet with no symbols line.
-  const symbols = new Set<string>()
+  // The formula line being read holds this symbol first (section 9a), for a rule that reads `result`.
+  let lineSymbol: string | null = null
+  // The formulas being read through the scope, to stop one that reads itself.
+  const reading = new Set<string>()
   // The names a symbols line above declared, which win silently from there down (section 5,
   // Warnings), until a line fails to assign one: then it falls back as any failed name does.
   const declared = new Set<string>()
-  const formulas = new Map<string, MathNode>()
   // Each declared name's unit as its symbols line gave it (#401): null for a pure number. A later
   // value of another kind is a warning; a formula's stand-in for it is of this kind.
   const declaredUnits = new Map<string, { unit: Unit; text: string } | null>()
+  // Every sheet name in the order it first appears, which orders a formula's products and symbols.
   const order = [...definedAt.keys()]
   position = 0
   for (const { id, lines, sources } of sheet) {
@@ -259,6 +267,7 @@ export function evaluateSheet(
     table = null
     plot = null
     lineValue = undefined
+    lineSymbol = null
     ranWarnings = []
     const result = evaluateLine(line)
     warnings.push(...ranWarnings)
@@ -300,8 +309,7 @@ export function evaluateSheet(
   ): { format: LineFormat; warnings: EngineMessage[]; counts: EngineMessage[]; truth: boolean[]; states: RuleState[] } | null {
     if (line.kind === 'blank' || line.kind === 'syntax-error' || line.rules.length === 0) return null
     const none = () => line.rules.map(() => false)
-    // A rule on a formula line meets a symbol: its warning comes with #402.
-    if (result.kind === 'error' || result.kind === 'formula') {
+    if (result.kind === 'error') {
       return { format: line.format, warnings: [], counts: [], truth: none(), states: none().map(() => ({ kind: 'false' })) }
     }
     const warnings: EngineMessage[] = []
@@ -328,6 +336,8 @@ export function evaluateSheet(
         if (rule.condition === '') throw new SheetError({ code: 'notTrueOrFalse' })
         const node = parseSheet(rule.condition)
         if (isAssignmentNode(node) || isFunctionAssignmentNode(node)) throw new SheetError({ code: 'ruleAssigns' })
+        // Section 9a: a condition that names a symbol or a formula is the rule's warning.
+        needValues(node, ['result'])
         return { rule, node, code: node.compile(), usesResult: usedNames(node).includes('result'), skipped: false }
       } catch (error) {
         warn(rule, thrownMessage(error))
@@ -434,7 +444,9 @@ export function evaluateSheet(
     const single = value !== undefined && typeof value !== 'function'
     const truth = truths((index) => {
       if (!single && conditions[index]?.usesResult) {
-        skip(index, { code: 'ruleNeedsValue' })
+        // On a formula line, `result` is the formula (section 9a).
+        const formula = lineSymbol === null ? null : { name: line.defines[0] ?? 'result', symbol: lineSymbol }
+        skip(index, formula === null ? { code: 'ruleNeedsValue' } : { code: 'formulaNeedsValue', ...formula })
         return false
       }
       return decide(index, single ? new Map<string, unknown>([['result', value]]) : new Map<string, unknown>())
@@ -568,7 +580,9 @@ export function evaluateSheet(
       // line that still holds a symbol with no value is a formula.
       let code = line.kind === 'parsed' ? line.node : null
       if (line.kind === 'parsed' && (symbols.size > 0 || formulas.size > 0)) {
-        const { node, free } = substitute(line.node)
+        const { node, free, called } = substitute(line.node)
+        // A symbol before `(` is a call, as a value is (section 9a; ADR 0005).
+        if (called !== null) return fail({ code: 'symbolNotFunction', name: called })
         if (free.length > 0) return formulaLine(line, node, free, here, fail)
         code = node
       }
@@ -652,21 +666,83 @@ export function evaluateSheet(
   }
 
   /**
-   * A line's node with the formulas above substituted in (section 9a: math.js `resolve`), and
-   * the symbols with no value it then holds, as values, not as a call's name. A function's
-   * definition and an indexed assignment are left as they are.
+   * A line's node with the formulas above substituted in (section 9a: math.js `resolve`), the
+   * symbols with no value it then holds as values, and the first one it calls like a function. A
+   * function's definition and an indexed assignment are left as they are: their names are read
+   * through the scope when they run.
    */
-  function substitute(node: MathNode): { node: MathNode; free: string[] } {
-    if (isFunctionAssignmentNode(node) || (isAssignmentNode(node) && node.index)) return { node, free: [] }
+  function substitute(node: MathNode): { node: MathNode; free: string[]; called: string | null } {
+    if (isFunctionAssignmentNode(node) || (isAssignmentNode(node) && node.index)) return { node, free: [], called: null }
     const expression = isAssignmentNode(node) ? node.value : node
     const resolved = formulas.size === 0 ? expression : resolve(expression, formulas)
     const free = new Set<string>()
+    let called: string | null = null
     resolved.traverse((part, path, parent) => {
-      if (isSymbolNode(part) && symbols.has(part.name) && !(path === 'fn' && isFunctionNode(parent))) free.add(part.name)
+      if (!isSymbolNode(part) || !symbols.has(part.name)) return
+      if (path === 'fn' && isFunctionNode(parent)) called ??= part.name
+      else free.add(part.name)
     })
     const substituted =
       resolved === expression ? node : isAssignmentNode(node) ? new math.AssignmentNode(new math.SymbolNode(node.name), resolved) : resolved
-    return { node: substituted, free: [...free] }
+    return { node: substituted, free: [...free], called }
+  }
+
+  /** The symbols with no value a node holds, in the sheet's order (section 9a). */
+  function symbolsIn(node: MathNode): string[] {
+    const held = new Set<string>()
+    node.traverse((part) => {
+      if (isSymbolNode(part) && symbols.has(part.name)) held.add(part.name)
+    })
+    const rank = (name: string) => order.indexOf(name)
+    return [...held].sort((a, b) => rank(a) - rank(b))
+  }
+
+  /**
+   * Outside the subset (section 9a, Formula results): the first name in a node, as typed, that
+   * has no value here. A formula is named with its first symbol with no value, a symbol used
+   * directly by itself, and a symbol before `(` as the call it is. Null when every name has a
+   * value. `bound` are the node's own names (a solve's unknown, a rule's `result`).
+   */
+  function needsValue(node: MathNode, bound: readonly string[] = []): EngineMessage | null {
+    let found: EngineMessage | null = null
+    node.traverse((part, path, parent) => {
+      if (found !== null || !isSymbolNode(part) || bound.includes(part.name)) return
+      const { name } = part
+      const formula = formulas.get(name)
+      if (symbols.has(name)) {
+        found = path === 'fn' && isFunctionNode(parent) ? { code: 'symbolNotFunction', name } : { code: 'symbolNeedsValue', name }
+      } else if (formula !== undefined) {
+        const symbol = symbolsIn(formula).at(0)
+        if (symbol !== undefined) found = { code: 'formulaNeedsValue', name, symbol }
+      }
+    })
+    return found
+  }
+
+  /** Throws what `needsValue` finds: the error of a line that needs these names' values. */
+  function needValues(node: MathNode, bound?: readonly string[]): void {
+    const message = needsValue(node, bound)
+    if (message !== null) throw new SheetError(message)
+  }
+
+  /**
+   * What math.js gets for a name with no value of its own (section 9a), wherever a line reads it:
+   * in a function's body, a rule's condition, a solve. A symbol is the line's error, and so is a
+   * formula that still holds one. A formula whose symbols all have a value is its number, run
+   * in the scope as it is here.
+   */
+  function readStanding(name: string): unknown {
+    const formula = formulas.get(name)
+    if (formula === undefined) throw new SheetError({ code: 'symbolNeedsValue', name })
+    const symbol = symbolsIn(formula).at(0)
+    if (symbol !== undefined) throw new SheetError({ code: 'formulaNeedsValue', name, symbol })
+    if (reading.has(name)) throw new SheetError({ code: 'endlessRecursion', name })
+    reading.add(name)
+    try {
+      return argValue(formula)
+    } finally {
+      reading.delete(name)
+    }
   }
 
   /**
@@ -683,9 +759,6 @@ export function evaluateSheet(
     fail: (message: EngineMessage) => LineResult,
   ): LineResult {
     const expression = isAssignmentNode(node) ? node.value : node
-    // A symbol before `(` is a call: its own message comes with #402.
-    const called = expression.filter((part) => isFunctionNode(part) && isSymbolNode(part.fn) && symbols.has(part.fn.name))
-    if (called.length > 0) return fail({ code: 'formulaUnsupported' })
     // The unit check (section 9a, Every formula is checked for units): each symbol stands in as one
     // of its declared kind's unit in the sheet's system, a pure number as 1. Only a name with no
     // value or a unit error fails the line: the stand-ins' domain, a comparison or a zero never do.
@@ -695,10 +768,17 @@ export function evaluateSheet(
     } catch (error) {
       const message = messageOf(error, expression, (name) => scope.peek(name))
       if (message.code === 'mathjs' && UNDEFINED_NAME.test(message.text)) return fail(explain(message, here, definedAt, failed))
+      // A value before `(` is a call here too, not a function to keep whole.
+      if (message.code === 'valueNotFunction') return fail(message)
       if (isUnitError(error)) return fail({ code: 'unitsDoNotMatch' })
     }
     const combined = bridge.combine(expression, { symbols, order })
-    if (!combined.ok) return fail({ code: combined.reason === 'tooLarge' ? 'formulaTooLarge' : 'formulaUnsupported' })
+    if (!combined.ok) {
+      if (combined.reason === 'tooLarge') return fail({ code: 'formulaTooLarge' })
+      // Outside the subset: the line names the formula or the symbol that needs a value, as typed.
+      const typed = isAssignmentNode(line.node) ? line.node.value : line.node
+      return fail(needsValue(typed) ?? { code: 'symbolNeedsValue', name: free[0] })
+    }
     for (const name of line.defines) {
       formulas.set(name, combined.node)
       failed.delete(name)
@@ -724,13 +804,9 @@ export function evaluateSheet(
     const own = (isAssignmentNode(line.node) ? line.node.value : line.node).transform((part) =>
       isOperatorNode(part) && part.implicit ? new math.OperatorNode(part.op, part.fn, part.args) : part,
     )
+    const inOrder = symbolsIn(combined.node)
+    lineSymbol = inOrder[0] ?? null
     if (lineTex(own, names).expression === tex) return { kind: 'empty' }
-    const held = new Set<string>()
-    combined.node.traverse((part) => {
-      if (isSymbolNode(part) && symbols.has(part.name)) held.add(part.name)
-    })
-    const rank = (name: string) => order.indexOf(name)
-    const inOrder = [...held].sort((a, b) => rank(a) - rank(b))
     return {
       kind: 'formula',
       tex,
@@ -816,6 +892,8 @@ export function evaluateSheet(
       // Section 9, Roots: a range search never runs once per point.
       const clause = parts.range === null ? [] : [parts.range.from, parts.range.to]
       for (const node of [parts.lhs, parts.rhs, ...clause]) {
+        // Section 9a: a solve over a symbol or a formula with no value is the line's error.
+        needValues(node, [parts.unknown])
         const list = listsIn(node).find((name) => name !== parts.unknown)
         if (list !== undefined) {
           throw new SheetError({ code: 'rangeSolveList', name: list })
@@ -840,6 +918,7 @@ export function evaluateSheet(
   /** A range line (section 10): its list, assigned to its name if it has one. */
   function runRange(line: Extract<ParsedLine, { kind: 'range' }>): SheetList {
     const at = (node: MathNode): unknown => {
+      needValues(node)
       const value: unknown = node.compile().evaluate(scope)
       if (isSheetList(value)) throw new SheetError({ code: 'rangeSingleValues' })
       return value
@@ -856,6 +935,8 @@ export function evaluateSheet(
    */
   function runTable(line: Extract<ParsedLine, { kind: 'table' }>): { view: TableView; failed: EngineMessage | null } {
     if (line.args.length === 0) throw new SheetError({ code: 'tableNeedsList' })
+    // Section 9a, Tables and plots: an argument that is still a formula is the line's error.
+    line.args.forEach((arg) => needValues(arg.node))
     const columns = line.args.map((arg) => ({
       arg,
       value: argValue(arg.node),
@@ -890,6 +971,7 @@ export function evaluateSheet(
    */
   function runPlot(line: Extract<ParsedLine, { kind: 'plot' }>): { view: PlotView; failed: EngineMessage | null } {
     if (line.args.length < 2) throw new SheetError({ code: 'plotNeedsY' })
+    line.args.forEach((arg) => needValues(arg.node))
     const values = line.args.map((arg) => argValue(arg.node))
     const [xArg, ...yArgs] = line.args
     const xList = values[0]

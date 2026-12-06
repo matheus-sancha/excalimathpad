@@ -258,21 +258,36 @@ guardEngine(math)
 const TYPED_STUB = disabled('typed')
 
 /**
+ * The names with no value of their own on the line being read (section 9a): `read` gives what
+ * one stands for there, or throws the line's error.
+ */
+export interface StandsFor {
+  has: (name: string) => boolean
+  read: (name: string) => unknown
+}
+
+/**
  * The sheet's scope for one run. A constant's short name (`R`, `k`, `h`) that
  * the sheet also assigns somewhere is the sheet's name on every line: until
  * its line has run, or after it failed, math.js finds it here and gets
  * "Undefined symbol", which `explain` words as "defined below" or "has an
  * error above". Without this the line would quietly read the constant.
  *
+ * A name that stands for no value yet (section 9a: a declared symbol, a formula) is the
+ * sheet's too: math.js finds it here and gets what `standsFor` gives or throws, so it never
+ * reads as the unit, the constant or the built-in of that name.
+ *
  * `has` and `get` are what math.js calls. The engine's own reads use `holds`
  * and `peek`, which only see what a line really assigned.
  */
 export class SheetScope extends Map<string, unknown> {
   private readonly taken: ReadonlySet<string>
+  private readonly standsFor: StandsFor | null
 
-  constructor(taken: ReadonlySet<string>) {
+  constructor(taken: ReadonlySet<string>, standsFor: StandsFor | null = null) {
     super([['typed', TYPED_STUB]])
     this.taken = taken
+    this.standsFor = standsFor
   }
 
   holds(name: string): boolean {
@@ -284,10 +299,11 @@ export class SheetScope extends Map<string, unknown> {
   }
 
   override has(name: string): boolean {
-    return super.has(name) || this.taken.has(name)
+    return super.has(name) || this.taken.has(name) || (this.standsFor?.has(name) ?? false)
   }
 
   override get(name: string): unknown {
+    if (!super.has(name) && this.standsFor?.has(name)) return this.standsFor.read(name)
     // math.js's own error for a name it can't find, so `explain` reads it as it reads
     // math.js's: a taken name is always defined below or failed above, so it never shows.
     if (!super.has(name) && this.taken.has(name)) throw new Error(`Undefined symbol ${name}`)

@@ -142,7 +142,9 @@ export const engineEn: EngineWords = {
   againstTex: ({ y, x }) => `${y}\\text{ against }${x}`,
 
   formulaTooLarge: () => 'this formula is too large to combine',
-  formulaUnsupported: () => "this line can't use a symbol with no value",
+  formulaNeedsValue: ({ name, symbol }) => `${name} is a formula; give ${symbol} a value first`,
+  symbolNeedsValue: ({ name }) => `${name} is a symbol; give it a value first`,
+  symbolNotFunction: ({ name }) => `${name} is a symbol, not a function: write ${name} * (...) to multiply`,
   symbolIsFunction: ({ name }) => `${name} is a function and can't be a symbol`,
   symbolIsLineForm: ({ name }) => `${name} is a line form and can't be a symbol`,
   symbolsNoFormat: () => 'a symbols line takes no format',

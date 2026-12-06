@@ -3949,7 +3949,9 @@ error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
 
 - **A formula line** is a line whose expression, once the formulas above are substituted in, still
   holds a symbol that has no value at that line. It shows a formula. Once every symbol it reaches has
-  a value, it shows a number, as any line does (`sigma_num = sigma` above).
+  a value, it shows a number, as any line does (`sigma_num = sigma` above). That number is what
+  every other reader of the name gets too: a table's or a plot's argument, a range's ends, a solve,
+  a rule's condition and a function's body.
 - **Substitution** is math.js `resolve`: each formula name above is replaced by its formula.
 - **One fraction, and nothing else.** The result is written as one numerator over one denominator,
   and common factors cancel: `sigma = F / A` with `A = pi * d^2 / 4` gives `4 F / (π d²)`.
@@ -3981,8 +3983,22 @@ error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
   (`F is a symbol; give it a value first`). The lines below that use the line get `has an error
   above`. In a rule's condition the same text is the usual rule warning
   (`if sigma > 3 MPa: sigma is a formula; give F a value first`), and the line keeps its result.
+  - **The name is the first one the line reads, as typed,** that has no value: with `r = a / b`
+    above, `r + (b > 2)` names `r`. The symbol named with a formula is the first in the order the
+    names first appear on the sheet, among those that still have no value at that line.
+  - **Every other form the formula's engine doesn't take** gives the same error: the `%` and `!`
+    operators, a text, a comparison inside a call's arguments (`max(F > 2 kN, 1)`).
+  - **On a formula line, a rule's `result` is the formula.** The warning names the line's name
+    (`if result > 3 MPa: sigma is a formula; give F a value first`), or `result` on a line that
+    assigns none.
+  - **A symbol never reads as the unit, the constant or the built-in of its name,** in any of
+    these places. `0 .. F` and `@red if F > 3 kN` are the error and the warning above, not a range
+    or a comparison in farads.
+  - **In a function's body** a symbol or a formula with no value is the calling line's error, with
+    the call in front as for any error in a body: `in f(2): F is a symbol; give it a value first`.
 - **A symbol before `(` is a call, as a value is** (ADR 0005). `M (h/2)` with `M` a symbol is the
-  line's error, `M is a symbol, not a function: write M * (...) to multiply`.
+  line's error, `M is a symbol, not a function: write M * (...) to multiply`. A value there keeps
+  its own message on a formula line too (`M is a value, not a function: …`).
 - **Every formula is checked for units.** The app evaluates the substituted formula in math.js with a
   stand-in value of the declared unit for each symbol (a pure number for a symbol with no unit). The
   build picks the stand-ins, under this rule: only
@@ -4043,8 +4059,9 @@ error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
   the formula's own line.
 - **Tables and plots.** A `table(…)` or `plot(…)` argument that is still a formula is an **error in
   that line's result cell** that names the symbol with no value: `sigma is a formula; give F a value
-  first`. Nothing is drawn. Formula names are not hidden from suggestions inside `table()` or
-  `plot()`.
+  first`. So is an argument that uses a symbol directly (`table(x, x * F)`: `F is a symbol; give it
+  a value first`). Nothing is drawn. Formula names are not hidden from suggestions inside `table()`
+  or `plot()`.
 - **Rename** ([Renaming a name](#renaming-a-name)). From a **symbol's** ✎, a rename covers its entry
   on the symbols line and every later line that reads **or assigns** that name, left sides included,
   down to the next symbols line that declares it again. So `F = 10 kN` below becomes
@@ -5689,7 +5706,6 @@ are quoted and the rest were written for this spec.
 | The same in a rule's condition (warning) | `if sigma > 3 MPa: sigma is a formula; give F a value first` | `if sigma > 3 MPa: sigma é uma fórmula; dê um valor a F primeiro` | Symbols release |
 | A symbol called like a function | `M is a symbol, not a function: write M * (...) to multiply` | `M é um símbolo, não uma função: escreva M * (...) para multiplicar` | Symbols release |
 | A formula too large to combine | `this formula is too large to combine` | `esta fórmula é grande demais para combinar` | Symbols release |
-| A symbol or a formula outside the subset, until the three rows above word it (#402) | `this line can't use a symbol with no value` | `esta linha não pode usar um símbolo sem valor` | Interim, from #399 |
 | The rename form, a symbol's later assignments | `Also renames F = 10 kN (Beam, line 5).` | `Também renomeia F = 10 kN (Beam, linha 5).` | Symbols release |
 | A formula whose units don't match | `Units do not match`, math.js's, as on a number | `As unidades não correspondem` | Symbols release |
 | A formula passed to `table()` or `plot()` | `sigma is a formula; give F a value first` | `sigma é uma fórmula; dê um valor a F primeiro` | Symbols release |
