@@ -35,6 +35,7 @@ import { leadingNumber } from '../math/numbers.ts'
 import type { EngineMessage } from '../math/messages.ts'
 import { wordMessage, wordPreview } from '../text/engine.ts'
 import { useWords, type Words } from '../text/words.ts'
+import { brokenTex, displayTex, FORMULA_CAP, lineStarts, termTex } from './formulaRow.ts'
 import { texToHtml, useKatexReady } from './katex.ts'
 import { UnitField } from './UnitField.tsx'
 import { PlotChart } from './PlotChart.tsx'
@@ -619,6 +620,11 @@ function MathCells({
         )}
       </span>
     )
+  // Section 9a: a formula wider than 320 px in the result cell goes on a row of its own. The
+  // sample's long formula is the Variables tab's own rule.
+  const formula = result.kind === 'formula' && sample === undefined ? result : null
+  const [inCell, setInCell] = useState<HTMLElement | null>(null)
+  const moved = useIsWide(inCell, formula?.tex ?? null)
   return (
     <>
       <Gutter result={result} warnings={warnings} />
@@ -629,8 +635,11 @@ function MathCells({
         index={index}
         details={line.solveDetails}
         preview={line.listPreview}
+        formulaRef={formula === null ? undefined : setInCell}
+        moved={moved}
       />
       {typeset.note !== null && <span className="math-element__note">{typeset.note}</span>}
+      {formula !== null && moved && <FormulaRow result={formula} slot={line.unitSlot} index={index} />}
       {line.table !== null &&
         (sample === undefined ? (
           <TableBlock table={line.table} index={index} />
@@ -812,6 +821,8 @@ function ResultCell({
   index = -1,
   details = null,
   preview = null,
+  formulaRef,
+  moved = false,
 }: {
   result: LineResult
   plain?: boolean
@@ -819,6 +830,10 @@ function ResultCell({
   index?: number
   details?: SolveDetails | null
   preview?: SheetLine['listPreview']
+  /** Gets the formula as the cell typesets it, which `useIsWide` measures. */
+  formulaRef?: (node: HTMLElement | null) => void
+  /** The formula is on its own row (`FormulaRow`): the cell stays empty. */
+  moved?: boolean
 }) {
   const slots = useContext(SlotsContext)
   const words = useWords()
@@ -846,18 +861,14 @@ function ResultCell({
     const html = plain ? null : texToHtml(result.tex)
     if (html === null) content = text
     else {
-      const hovered = isHovered(slots, index)
+      // A moved formula stays here, out of sight and out of the flow, so its width is read again
+      // when a font arrives.
       content = (
         <>
-          <Html html={html} />
-          {slot && (result.unit !== null || hovered) && (
-            <SlotBox
-              index={index}
-              hovered={hovered}
-              unitHtml={result.unit === null ? null : texToHtml(typesetUnit(result.unit))}
-              unitText={result.unit ?? ''}
-            />
-          )}
+          <span className={`math-element__formula${moved ? ' is-moved' : ''}`}>
+            <span ref={formulaRef} className="math-element__tex" dangerouslySetInnerHTML={{ __html: html }} />
+          </span>
+          {!moved && <FormulaUnit unit={result.unit} slot={slot} index={index} />}
         </>
       )
     }
@@ -894,10 +905,10 @@ function ResultCell({
     // A plain input: an empty slot on hover (section 5, Unit slot).
     content = <SlotBox index={index} hovered unitHtml={null} />
   }
-  const open = slot !== null && slots.open === index && (slots.openColumn ?? null) === null && !plain
+  const open = slot !== null && slots.open === index && (slots.openColumn ?? null) === null && !plain && !moved
   return (
     <span
-      className={`math-element__result is-${result.kind}`}
+      className={`math-element__result is-${result.kind}${moved ? ' is-moved' : ''}`}
       data-text={text}
       data-tip={result.kind === 'error' ? problemTip(result, wordMessage(engine, result.message)) : undefined}
       // An unexpected failure's raw text is under its words on every hover (section 4, Unexpected failures).
@@ -911,6 +922,97 @@ function ResultCell({
           onApply={(unit) => slots.apply(index, unit)}
           onCancel={slots.cancel}
         />
+      )}
+    </span>
+  )
+}
+
+/** A formula's unit in its slot (section 9a): the sheet's unit for its kind, or the line's `in`. */
+function FormulaUnit({ unit, slot, index }: { unit: string | null; slot: SheetLine['unitSlot']; index: number }) {
+  const slots = useContext(SlotsContext)
+  const hovered = isHovered(slots, index)
+  if (!slot || (unit === null && !hovered)) return null
+  return (
+    <SlotBox index={index} hovered={hovered} unitHtml={unit === null ? null : texToHtml(typesetUnit(unit))} unitText={unit ?? ''} />
+  )
+}
+
+/**
+ * Whether a formula is wider than 320 px as the result cell typesets it (section 9a, In the
+ * result cell and print). Read from the layout, and again when the formula's box changes: KaTeX's
+ * fonts arrive after the first layout.
+ */
+function useIsWide(node: HTMLElement | null, tex: string | null): boolean {
+  const [wide, setWide] = useState(false)
+  useLayoutEffect(() => {
+    if (node === null) return
+    const read = () => setWide(node.offsetWidth > FORMULA_CAP)
+    read()
+    const observer = new ResizeObserver(read)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [node, tex])
+  // No formula in the cell: nothing is wide, whatever the last one measured.
+  return node !== null && wide
+}
+
+/** A formula's own row with no break: every term on the first line. */
+const ONE_LINE: readonly number[] = [0]
+
+/**
+ * A formula's own row (section 9a, In the result cell and print), under its equation and inside
+ * its line's row, as a table is, so it counts toward the box, the line's hit area and the row the
+ * print pages measure: a grey `=`, the formula at display size, then its unit in the slot.
+ *
+ * A sum on top that is wider than 320 px breaks into lines. Each term is measured at display
+ * size in a box that is out of sight, and `lineStarts` packs them.
+ */
+function FormulaRow({
+  result,
+  slot,
+  index,
+}: {
+  result: Extract<LineResult, { kind: 'formula' }>
+  slot: SheetLine['unitSlot']
+  index: number
+}) {
+  const slots = useContext(SlotsContext)
+  const [terms, setTerms] = useState<HTMLElement | null>(null)
+  const [measured, setStarts] = useState<readonly number[]>(ONE_LINE)
+  // Nothing to break: one line, whatever the last formula measured.
+  const starts = terms === null ? ONE_LINE : measured
+  const { breaks, tex } = result
+  useLayoutEffect(() => {
+    if (terms === null) return
+    const read = () => {
+      const [indent, ...widths] = Array.from(terms.children, (term) => (term as HTMLElement).offsetWidth)
+      const next = lineStarts(widths, FORMULA_CAP, indent)
+      setStarts((was) => (was.join() === next.join() ? was : next))
+    }
+    read()
+    const observer = new ResizeObserver(read)
+    for (const term of terms.children) observer.observe(term)
+    return () => observer.disconnect()
+  }, [terms, tex])
+  const html = texToHtml(displayTex(breaks !== null && starts.length > 1 ? brokenTex(breaks, starts) : tex))
+  const equals = texToHtml('=')
+  const open = slot !== null && slots.open === index && (slots.openColumn ?? null) === null
+  return (
+    <span className="math-element__formula-row">
+      <span className="math-element__formula-equals">{equals === null ? '=' : <Html html={equals} />}</span>
+      <span className="math-element__formula-shown">
+        {html === null ? result.text : <Html html={html} />}
+        <FormulaUnit unit={result.unit} slot={slot} index={index} />
+      </span>
+      {open && (
+        <UnitField slot={slot} isUnit={slots.isUnit} onApply={(unit) => slots.apply(index, unit)} onCancel={slots.cancel} />
+      )}
+      {breaks !== null && (
+        <span ref={setTerms} className="math-element__formula-terms" aria-hidden="true">
+          {['\\quad', ...breaks.terms.map((term, at) => displayTex(termTex(term, at === 0)))].map((part, at) => (
+            <span key={at} dangerouslySetInnerHTML={{ __html: texToHtml(part) ?? '' }} />
+          ))}
+        </span>
       )}
     </span>
   )

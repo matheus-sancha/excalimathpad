@@ -4045,6 +4045,19 @@ error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
   other formulas and every number stay in the result column. So one long formula neither widens its element nor shrinks the printed
   sheet. On that row a long numerator breaks into lines under one fraction bar, at its top-level `+`
   and `−` signs, because KaTeX can't break inside a fraction.
+  - **Where it is measured:** on the formula as the result cell typesets it, small fractions
+    included, and again when a font arrives. A formula of exactly 320 px stays in the cell.
+  - **The lines of a broken numerator** are 320 px wide at most, at display size. Each holds as
+    many terms as fit, in order, and every line after the first is indented. A term wider than
+    320 px has a line to itself and is never cut, and a sum inside brackets isn't a break point,
+    so such a row can be wider than 320 px. A numerator that fits on one line isn't broken.
+  - **A sum with no bar breaks the same way,** and when one square root holds the whole formula
+    the lines are inside the root.
+  - **The row belongs to its line:** it is inside the line's row, so a double-click on it opens
+    the line, its unit slot works there as in the cell, and the note stays beside the equation.
+    The cell keeps its column rule, and holds no mark that points at the row below.
+  - **In print** the equation and its formula are one row: a page break never falls between them
+    ([section 11](#11-print), Page breaks).
 
 ### Everywhere else
 
@@ -4166,7 +4179,10 @@ At seams that exist today, each in CI:
 - **The panel words test** (`panelWords.test.ts`), for every new word in both tables.
 - **The panel run** (`scripts/panel-run.mjs`), for a symbol's and a formula's Variables rows at
   280 px, in both languages.
-- **The print run** (`scripts/print-run.mjs`), for a symbols line and a formula on its own row.
+- **The print run** (`scripts/print-run.mjs`), for a symbols line and a formula on its own row, in
+  both builds, with the widths read in Chromium. Until the release it checks them in a build made
+  with `EXCALIMATHPAD_SYMBOLS=on`; in a release build, where the switch is off, it checks the
+  symbols line isn't read.
 - **The assistant's listing test**, for `(formula)` and the symbols line.
 
 Decided in: [map](https://github.com/matheus-sancha/excalimathpad/issues/343),
@@ -4424,7 +4440,8 @@ Export's switch off, this section is as written.
 
 **Page breaks:**
 
-- Never cut: a math line, comment row, table row or whole plot.
+- Never cut: a math line, comment row, table row or whole plot. A line whose formula is on its
+  own row ([section 9a](#in-the-result-cell-and-print)) is one line with it.
 - A drawing that fits on one page stays whole. A taller one doesn't hold back the break. Excalidraw
   text counts as a drawing.
 - A break is one horizontal line across the full width. It moves up to the nearest clean gap, so
@@ -7668,7 +7685,6 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
 - nerdamer's plain parse on a phone. Every input tried ran in under 50 ms (1.2 s at most, for 40
   fractions over 80 symbols), but in Node on a desktop only. That none ran without bound is not a
   proof that none does.
-- A symbols line's grey math in a comment line's slot, in print (on screen it passed, #399).
 - nerdamer's maintenance (one committer on its ten latest commits, 24 open issues), checked again
   when the release is built.
 

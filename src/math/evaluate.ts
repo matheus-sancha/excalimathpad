@@ -7,7 +7,7 @@ import {
   type MathNode,
   type Unit,
 } from 'mathjs'
-import { createBridge } from './bridge.ts'
+import { breakPoints, createBridge } from './bridge.ts'
 import { SHORT_CONSTANTS } from './constants.ts'
 import type { DisplaySettings, DisplayUnit, ShownUnit } from './display.ts'
 import {
@@ -801,12 +801,17 @@ export function evaluateSheet(
     const unit = line.displayText ?? (dimensions === undefined ? null : display.sheetUnit(dimensions, settings))
     const tex = lineTex(combined.node, names).expression
     // `p r / t` reads as its own equation too: the bridge writes every product with `*`.
-    const own = (isAssignmentNode(line.node) ? line.node.value : line.node).transform((part) =>
-      isOperatorNode(part) && part.implicit ? new math.OperatorNode(part.op, part.fn, part.args) : part,
-    )
+    // A product inside a product too (`2 a c`): `transform` doesn't go into a node it replaced.
+    const explicit = (node: MathNode): MathNode =>
+      node.transform((part) =>
+        isOperatorNode(part) && part.implicit ? new math.OperatorNode(part.op, part.fn, part.args.map(explicit)) : part,
+      )
+    const own = explicit(isAssignmentNode(line.node) ? line.node.value : line.node)
     const inOrder = symbolsIn(combined.node)
     lineSymbol = inOrder[0] ?? null
     if (lineTex(own, names).expression === tex) return { kind: 'empty' }
+    const texOf = (part: MathNode): string => lineTex(part, names).expression
+    const points = breakPoints(combined.node)
     return {
       kind: 'formula',
       tex,
@@ -816,6 +821,14 @@ export function evaluateSheet(
       first: inOrder[0] ?? null,
       unit,
       unitKind,
+      breaks: points && {
+        root: points.root,
+        terms: points.terms.map(({ minus, node, bracket }) => ({
+          minus,
+          tex: bracket ? `\\left(${texOf(node)}\\right)` : texOf(node),
+        })),
+        denominator: points.denominator && texOf(points.denominator),
+      },
     }
   }
 

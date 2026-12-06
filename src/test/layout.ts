@@ -68,3 +68,22 @@ export function layOutBodies(sizeOf: (anchorId: string) => { width: number; heig
     Object.defineProperty(proto, 'offsetHeight', original.height)
   }
 }
+
+/**
+ * Gives every element `widthOf` answers for that `offsetWidth` (null leaves it as it is), until
+ * the returned function restores it: a formula's width in its result cell, a term's in its own
+ * row (section 9a).
+ */
+export function layOutWidths(widthOf: (element: HTMLElement) => number | null) {
+  const proto = HTMLElement.prototype
+  const original = Object.getOwnPropertyDescriptor(proto, 'offsetWidth')!
+  Object.defineProperty(proto, 'offsetWidth', {
+    configurable: true,
+    get(this: HTMLElement) {
+      return widthOf(this) ?? original.get!.call(this)
+    },
+  })
+  return () => {
+    Object.defineProperty(proto, 'offsetWidth', original)
+  }
+}

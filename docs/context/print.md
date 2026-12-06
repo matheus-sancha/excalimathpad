@@ -22,7 +22,9 @@ each a slice of the scene from `top` to `bottom`, the table headers repeated abo
 The rows come from the overlay: `printRows(body)` (`src/overlay/printRows.ts`) reads a math
 element's laid-out body (the title, a failed element's notice, each line and comment row, a plot
 line whole, a table line as its line, header row and rows), in scene units whatever the canvas's
-zoom. jsdom lays nothing out, so `scripts/panel-run.mjs` bundles both and checks the breaks on
+zoom. A formula on its own row (spec section 9a, #404) is inside its line's row, so the line's
+row is measured with it and no break falls between them; the copy the result cell keeps for
+measuring is clipped in a box of no size, so it neither prints nor widens a page. jsdom lays nothing out, so `scripts/panel-run.mjs` bundles both and checks the breaks on
 boxes Chromium lays out: the pump sheet on all four pages, staggered elements, a tall rectangle
 and a heading (spec section 17, M5, in [the history](../spec-history.md#17-verify-first)).
 
@@ -47,7 +49,10 @@ in the language shown, and leaves nothing behind. The footer's name is the route
 App's `printOnTheWeb` gives the file's, or `words().file.untitled` (Sem título) unsaved.
 `styles` is CSS the document lacks, for a frame. `printView.test.ts` and `printSheet.test.ts` hold it
 in jsdom; the **print run** (`scripts/print-run.mjs`, read back by `scripts/pdf-read.mjs`) holds the
-web's Print… in real Chromium PDFs.
+web's Print… in real Chromium PDFs. Its formulas sheet (spec section 9a, #404) is a symbols line
+and a formula on its own row, in both builds: with the `symbols` switch on it reads the widths
+Chromium lays out and the scale each page is drawn at; with it off, as in a release build, it
+checks the symbols line isn't read.
 
 The parts it is given come from the modules that know them: the drawings from `src/canvas/printScene.ts`
 (`drawingBoxes`, `anchorPlaces`, `drawingsSvg`), the views and rows from `src/overlay/printRows.ts`

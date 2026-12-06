@@ -52,6 +52,9 @@ export type LineResult =
    * unit its value will show in; null for a pure number. `unitKind` is the kind the unit check
    * found, `dimensionless` for a pure number, null off the kinds list or when the check's run had
    * no value (a stand-in out of a function's domain).
+   *
+   * `breaks` is where a formula on its own row can break into lines (#404), null when it has no
+   * sum to break.
    */
   | {
       kind: 'formula'
@@ -62,7 +65,19 @@ export type LineResult =
       first: string | null
       unit: string | null
       unitKind: Kind | 'dimensionless' | null
+      breaks: FormulaBreaks | null
     }
+
+/**
+ * A formula's break points, typeset (section 9a, In the result cell and print): the terms of its
+ * numerator's sum, or of the whole formula when it has no bar (`denominator` null), each without
+ * its sign; `root` when one square root holds it all.
+ */
+export interface FormulaBreaks {
+  root: boolean
+  terms: readonly { minus: boolean; tex: string }[]
+  denominator: string | null
+}
 
 /**
  * A line as the grid shows it (docs/spec-v1.md section 4), with its cells' TeX.

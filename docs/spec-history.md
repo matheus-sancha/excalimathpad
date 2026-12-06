@@ -790,6 +790,11 @@ The items with a recorded result. Those still open are in
   the real plugin build in headless Chromium):** `symbols F, d_o` drew in `--math-quiet`
   (`#868e96`) across `grid-column: 2 / -1`, as KaTeX, its names italic and the keyword upright,
   with no result cell. In print it stays in section 17.
+- A symbols line's grey math in a comment line's slot, in print. **Passed (2026-12-06, #404, the
+  print run in headless Chromium, both builds made with `EXCALIMATHPAD_SYMBOLS=on`):** `symbols N
+  in kN, a in mm, …` printed across its row as KaTeX, in grey, its text in the PDF once. On the
+  same page a formula 449 px wide in its result cell printed on its own row, its twelve-term
+  numerator on four lines 279 px wide under one bar, with `mm` after it, the page at 100%.
 - Suggestions that close after a comma on a symbols line don't misfire inside its trailing
   `# note`. **Passed (2026-12-05, #403, in `suggest.test.ts`):** the list stays closed on a
   symbols line's names, after the keyword and after each comma, and opens for units after `in`.

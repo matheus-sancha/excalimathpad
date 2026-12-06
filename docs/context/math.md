@@ -396,7 +396,10 @@ undefined name (as `explain` words it), a value called (`valueNotFunction`) or a
 tests; a comparison's isn't one) into the line's error, `unitsDoNotMatch`; then `bridge.combine`, whose refusals are
 `formulaTooLarge` and, for `unsupported`, what `needsValue` reads from the line as typed. The
 defined name joins `formulas`, and a result that typesets as the line's own right side (products
-made explicit) is `empty`. A later numeric assignment takes a name out of `symbols` and `formulas`;
+made explicit) is `empty`. A formula result's `breaks` (#404) is where its own row can break:
+`breakPoints` (`bridge.ts`) reads the combined node for the top-level terms of its numerator, or
+of the whole formula with no bar, under one `sqrt` or none, and `formulaLine` typesets each term
+without its sign and the denominator; null with fewer than two terms. A later numeric assignment takes a name out of `symbols` and `formulas`;
 a later symbols line puts it back. The Variables tab lists no formula (#405).
 `formulaResults.test.ts` holds 9a's examples line by line.
 **Outside the subset** (section 9a, Formula results; #402), in two parts. `needsValue(node, bound)`

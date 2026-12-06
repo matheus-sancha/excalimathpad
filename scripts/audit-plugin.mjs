@@ -36,7 +36,8 @@ export const BUDGET = {
   // 4,281,930 to 4,702,266, so this is the next 5,000 above. The symbols release's own raise,
   // measured from the whole bundle, replaces it (docs/spec-v1.md section 9a, How it is built: Size).
   // Units on symbols (#401) took main.js to 4,706,704: the next 5,000 above again.
-  'main.js': 4_710_000,
+  // A formula's own row (#404) took it from 4,708,828 to 4,712,031: the next 5,000 above again.
+  'main.js': 4_715_000,
   'styles.css': 651_000,
 }
 

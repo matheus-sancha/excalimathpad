@@ -68,7 +68,7 @@ describe('the symbols line (section 9a, The symbols line)', () => {
       noFormat,
       noFormat,
       noFormat,
-      { kind: 'formula', tex: '2\\cdot F', text: '2 * F', node: expect.anything(), symbols: ['F'], first: 'F', unit: null, unitKind: 'dimensionless' },
+      { kind: 'formula', tex: '2\\cdot F', text: '2 * F', node: expect.anything(), symbols: ['F'], first: 'F', unit: null, unitKind: 'dimensionless', breaks: null },
     ])
   })
 
@@ -102,6 +102,10 @@ describe('the symbols line (section 9a, The symbols line)', () => {
 })
 
 describe('formula results (section 9a, Formula results)', () => {
+  it('shows nothing for a line that reads as its own equation, a product of three included', () => {
+    expect(shows('symbols a, b, c\nA = a b\nP = a b + 2 a c\nQ = 2 a b c')).toEqual(['empty', 'empty', 'empty', 'empty'])
+  })
+
   it('names the symbols a formula still holds, in reading order, and the first', () => {
     const sigma = results(EXAMPLE)[2]
     expect(sigma.kind === 'formula' && [sigma.symbols, sigma.first, sigma.tex]).toEqual([
@@ -464,5 +468,41 @@ describe('a symbol outside the subset (section 9a, Formula results)', () => {
     // `a` keeps its name in `y`, then becomes a formula of `y`: reading it would never end.
     const [, , , , , read] = lines('symbols F\na = 2\ny = a * F\na = y * 2\nF = 1\ntable(1 .. 2, a)')
     expect(read.result).toMatchObject({ kind: 'error' })
+  })
+})
+
+describe('where a long formula can break (section 9a, In the result cell and print; #404)', () => {
+  const breaks = (source: string) => {
+    const result = results(source).at(-1)!
+    return result.kind === 'formula' ? result.breaks : undefined
+  }
+
+  it('gives the numerator’s terms, each without its sign, and the denominator', () => {
+    expect(breaks('symbols N, M, V, h\nw = N - M / h + V')).toEqual({
+      root: false,
+      terms: [
+        { minus: true, tex: 'M' },
+        { minus: false, tex: 'N\\cdot h' },
+        { minus: false, tex: 'V\\cdot h' },
+      ],
+      denominator: 'h',
+    })
+  })
+
+  it('gives a sum with no bar its terms, and the terms under one square root', () => {
+    expect(breaks('symbols a, b\nc = 2 a\ny = c + b - 2')).toMatchObject({ root: false, denominator: null, terms: { length: 3 } })
+    expect(breaks('symbols a, b\nc = a^2\ny = sqrt(c + b^2)')).toEqual({
+      root: true,
+      terms: [
+        { minus: false, tex: '{ a}^{2}' },
+        { minus: false, tex: '{ b}^{2}' },
+      ],
+      denominator: null,
+    })
+  })
+
+  it('has nothing to break in a formula with no sum on top', () => {
+    expect(breaks('symbols F, d\nA = pi * d^2 / 4\nsigma = F / A')).toBeNull()
+    expect(breaks('symbols a, b\ny = 2 sqrt(a + b) / b\nz = y')).toBeNull()
   })
 })

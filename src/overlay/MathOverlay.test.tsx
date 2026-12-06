@@ -6,7 +6,7 @@ import type { AppState } from '@excalidraw/excalidraw/types'
 import { DARK_THEME_FILTER } from '../canvas/layers.ts'
 import { createMathAnchorElements, NO_TITLE_FORMAT } from '../canvas/mathAnchor.ts'
 import { linePoint } from '../test/gestures.ts'
-import { fireResizeObservers, layOutBodies } from '../test/layout.ts'
+import { fireResizeObservers, layOutBodies, layOutWidths } from '../test/layout.ts'
 import { linesOf, resultsOf as sheetResults } from '../test/sheetView.ts'
 import { mathSelection } from '../canvas/mathSelection.ts'
 import { NO_COMMENT_FORMAT, NO_FORMAT } from '../math/lineForm.ts'
@@ -3195,5 +3195,94 @@ describe('formulas with symbols (docs/spec-v1.md section 9a; #399)', () => {
     const note = rowOf('m1', 1).querySelector('.math-element__symbols .math-element__note')!
     expect(note.textContent).toBe('axial load')
     expect(note.previousElementSibling!.querySelector('.katex')).not.toBeNull()
+  })
+})
+
+describe('a formula’s own row (docs/spec-v1.md section 9a, In the result cell and print; #404)', () => {
+  const SHEET = 'symbols N in kN, M in kN m, V in kN, h in mm\nw = N - M / h + V\nsigma = 2 N / (2 h^2)'
+
+  /**
+   * jsdom lays nothing out: `width` is each formula's width in its result cell, by its line, and
+   * every term of a broken sum is 150 px, after an 18 px indent.
+   */
+  function layOutFormulas(width: (line: number) => number) {
+    const restore = layOutWidths((element) => {
+      if (element.parentElement?.classList.contains('math-element__formula')) {
+        return width(Number(element.closest<HTMLElement>('[data-line]')!.dataset.line) + 1)
+      }
+      if (element.parentElement?.classList.contains('math-element__formula-terms')) {
+        return element.previousElementSibling === null ? 18 : 150
+      }
+      return null
+    })
+    onTestFinished(restore)
+  }
+  const ownRow = (line: number) => rowOf('m1', line).querySelector<HTMLElement>('.math-element__formula-row')
+  const cell = (line: number) => rowOf('m1', line).querySelector<HTMLElement>('.math-element__result')!
+  const shownTex = (line: number) => ownRow(line)!.querySelector('.math-element__formula-shown annotation')!.textContent
+
+  it('moves a formula wider than 320 px under its equation, led by `=`, with its unit, and empties the cell', () => {
+    layOutFormulas((line) => (line === 2 ? 321 : 320))
+    renderOverlay([anchorWith(SHEET)])
+
+    const row = ownRow(2)!
+    expect(row.querySelector('.math-element__formula-equals')!.textContent).toContain('=')
+    expect(row.querySelector('.math-element__formula-shown .katex')).not.toBeNull()
+    const unit = row.querySelector<HTMLElement>('.math-element__unit')!
+    expect(unit.querySelector('annotation')!.textContent).toBe('\\mathrm{N}')
+    expect(unit.dataset.unitSlot).toBe('1')
+    // In the note's place in the row, after the result cell: a second grid row of the line's row.
+    expect(row.previousElementSibling).toBe(cell(2))
+    // The cell keeps its rule and the result as text; what it shows is out of sight, and it has no slot.
+    expect(cell(2)).toHaveClass('is-formula', 'is-moved')
+    expect(cell(2).dataset.text).toBe('(-M + N * h + V * h) / h N')
+    expect(cell(2).querySelector('.math-element__formula')).toHaveClass('is-moved')
+    expect(cell(2).querySelector('.math-element__unit')).toBeNull()
+  })
+
+  it('keeps a formula of 320 px or less in the result cell', () => {
+    layOutFormulas((line) => (line === 2 ? 321 : 320))
+    renderOverlay([anchorWith(SHEET)])
+
+    expect(ownRow(3)).toBeNull()
+    expect(cell(3)).not.toHaveClass('is-moved')
+    expect(cell(3).querySelector('.math-element__formula')).not.toHaveClass('is-moved')
+    expect(cell(3).querySelector('.math-element__formula .katex .mfrac')).not.toBeNull()
+    expect(cell(3).querySelector('.math-element__unit annotation')!.textContent).toBe('\\mathrm{Pa}')
+  })
+
+  it('breaks a long numerator into lines under one fraction bar, at its top-level signs', () => {
+    layOutFormulas(() => 400)
+    renderOverlay([anchorWith(SHEET)])
+
+    // Three terms of 150 px: two fit in 320 px, the third starts a line.
+    expect(shownTex(2)).toBe('\\displaystyle \\dfrac{\\begin{aligned}&-M{}+N\\cdot h\\\\&\\quad {}+V\\cdot h\\end{aligned}}{h}')
+    // Nothing to break: the formula as it is, at display size.
+    expect(shownTex(3)).toBe('\\displaystyle \\frac{ N}{{ h}^{2}}')
+    expect(ownRow(3)!.querySelector('.math-element__formula-terms')).toBeNull()
+  })
+
+  it('measures again when a font arrives', () => {
+    let width = 400
+    layOutFormulas(() => width)
+    renderOverlay([anchorWith(SHEET)])
+    expect(ownRow(2)).not.toBeNull()
+
+    width = 300
+    fireResizeObservers()
+
+    expect(ownRow(2)).toBeNull()
+    expect(cell(2)).not.toHaveClass('is-moved')
+    expect(cell(2).querySelector('.math-element__unit')).not.toBeNull()
+  })
+
+  it('goes back to the cell when the line is no longer a formula', () => {
+    layOutFormulas(() => 400)
+    renderOverlay([anchorWith(SHEET)])
+
+    type(openLine(2), 'w = 2 + 2')
+    fireEvent.keyDown(openField()!, { key: 'Escape' })
+
+    expect(ownRow(2)).toBeNull()
   })
 })
