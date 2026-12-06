@@ -1,0 +1,63 @@
+{
+  "web": {
+    "sample": [
+      "@font-face { font-display: block; font-family: KaTeX_AMS; font-style: normal; font-weight: 400; src: url(\"data:font/woff2;base64,d09GMgABAAAAAG2sAA4AAAAA+ZAAAG1TAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAhlQ",
+      "@font-face { font-display: block; font-family: KaTeX_Caligraphic; font-style: normal; font-weight: 700; src: url(\"data:font/woff2;base64,d09GMgABAAAAABsAAA4AAAAAMGwAABqtAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    ],
+    "dataFaces": 27,
+    "W": 667,
+    "H": 374,
+    "fontUrlsInKatexFaces": 59,
+    "woff2Inlined": 19,
+    "msFetchingFonts": 123,
+    "box": {
+      "x": 560,
+      "y": 420,
+      "width": 667,
+      "height": 374
+    }
+  },
+  "requestsWhileDrawing": [
+    "/assets/KaTeX_AMS-Regular-BQhdFMY1.woff2",
+    "/assets/KaTeX_Caligraphic-Bold-Dq_IR9rO.woff2",
+    "/assets/KaTeX_Caligraphic-Regular-Di6jR-x-.woff2",
+    "/assets/KaTeX_Fraktur-Bold-CL6g_b3V.woff2",
+    "/assets/KaTeX_Fraktur-Regular-CTYiF6lA.woff2",
+    "/assets/KaTeX_Main-Bold-Cx986IdX.woff2",
+    "/assets/KaTeX_Main-BoldItalic-DxDJ3AOS.woff2",
+    "/assets/KaTeX_Main-Italic-NWA7e6Wa.woff2",
+    "/assets/KaTeX_Main-Regular-B22Nviop.woff2",
+    "/assets/KaTeX_Math-BoldItalic-CZnvNsCZ.woff2",
+    "/assets/KaTeX_Math-Italic-t53AETM-.woff2",
+    "/assets/KaTeX_SansSerif-Bold-D1sUS0GD.woff2",
+    "/assets/KaTeX_SansSerif-Italic-C3H0VqGB.woff2",
+    "/assets/KaTeX_SansSerif-Regular-DDBCnlJ7.woff2",
+    "/assets/KaTeX_Script-Regular-D3wIWfF6.woff2",
+    "/assets/KaTeX_Size1-Regular-mCD8mA8B.woff2",
+    "/assets/KaTeX_Size2-Regular-Dy4dx90m.woff2",
+    "/assets/KaTeX_Size4-Regular-Dl5lxZxV.woff2",
+    "/assets/KaTeX_Typewriter-Regular-CO6r4hn1.woff2"
+  ],
+  "asIsVsScreen": {
+    "size": [
+      1334,
+      748,
+      1334,
+      748
+    ],
+    "inkPixelsInReference": 31949,
+    "differingPixels": 46978,
+    "differingShareOfInk": 1.4704
+  },
+  "inlinedVsScreen": {
+    "size": [
+      1334,
+      748,
+      1334,
+      748
+    ],
+    "inkPixelsInReference": 31949,
+    "differingPixels": 8871,
+    "differingShareOfInk": 0.2777
+  }
+}

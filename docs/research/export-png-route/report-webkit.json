@@ -1,0 +1,126 @@
+{
+  "browser": "webkit 26.6",
+  "foreignObject": {
+    "W": 793.6875,
+    "H": 900,
+    "pages": 2,
+    "katexFaces": 12,
+    "allFaces": 17,
+    "cssChars": {
+      "all": 734565,
+      "katexOnly": 603985,
+      "noFaces": 363380
+    },
+    "drawingsSvgStyleChars": 22453,
+    "svgChars": 895073,
+    "data": {
+      "ok": true,
+      "ms": 723,
+      "canvas": [
+        1588,
+        1800
+      ],
+      "pngBytes": 327651
+    },
+    "blob": {
+      "ok": false,
+      "error": "EncodingError: Loading was canceled.",
+      "ms": 5
+    }
+  },
+  "requestsDuringForeignObject": [
+    "blob:http://127.0.0.1:33045/f45beae1-9cf0-4bb1-9074-5cb26eed5506"
+  ],
+  "externalInsideSvgImage": "drawn, canvas readable",
+  "requestsFromExternalProbe": [],
+  "vsChromiumPaint": {
+    "size": [
+      1588,
+      1800,
+      1588,
+      1800
+    ],
+    "inkPixelsInReference": 77000,
+    "differingPixels": 73690,
+    "differingShareOfInk": 0.957,
+    "bestShift": [
+      1,
+      0
+    ],
+    "differingAtBestShift": 45707,
+    "shareOfInkAtBestShift": 0.5936
+  },
+  "noFontsVsChromiumPaint": {
+    "size": [
+      1588,
+      1800,
+      1588,
+      1800
+    ],
+    "inkPixelsInReference": 77000,
+    "differingPixels": 111708,
+    "differingShareOfInk": 1.4508,
+    "bestShift": [
+      1,
+      1
+    ],
+    "differingAtBestShift": 108205,
+    "shareOfInkAtBestShift": 1.4053
+  },
+  "zoomVsChromiumPaint": {
+    "size": [
+      1588,
+      1800,
+      1588,
+      1800
+    ],
+    "inkPixelsInReference": 77000,
+    "differingPixels": 56463,
+    "differingShareOfInk": 0.7333,
+    "bestShift": [
+      0,
+      1
+    ],
+    "differingAtBestShift": 49706,
+    "shareOfInkAtBestShift": 0.6455
+  },
+  "routeB": {
+    "region": {
+      "x": -63.90680418871584,
+      "y": -63.90680418871584,
+      "width": 1454.8098196168714,
+      "height": 1649.6780378362823
+    },
+    "s": 0.545561,
+    "drawingsCanvas": [
+      1587,
+      1800
+    ],
+    "msDrawings": 563,
+    "msTotal": 870,
+    "mathSvgChars": 871540,
+    "pngBytes": 330235
+  },
+  "routeBvsRouteA": {
+    "size": [
+      1588,
+      1800,
+      1588,
+      1800
+    ],
+    "inkPixelsInA": 77187,
+    "differingPixels": 4712,
+    "differingShareOfInk": 0.061
+  },
+  "htmlToImage": {
+    "ok": false,
+    "error": "undefined: [object Event]",
+    "styleElementsCreated": 1,
+    "fetches": []
+  },
+  "requestsDuringHtmlToImage": [],
+  "blockedOffMachine": [
+    "blob:http://127.0.0.1:33045/f45beae1-9cf0-4bb1-9074-5cb26eed5506"
+  ],
+  "pageErrors": []
+}

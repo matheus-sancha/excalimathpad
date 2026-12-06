@@ -1,0 +1,29 @@
+{
+  "browser": "chromium 158.0.8127.36",
+  "blocked": [],
+  "errors": [
+    "console error: Permissions policy violation: unload is not allowed in this document."
+  ],
+  "pumpOnScreen": {
+    "x": 690,
+    "y": 542.5,
+    "width": 1029,
+    "height": 2262
+  },
+  "selection": "- **plain**: saved `Calcs/Export probe test - probe selection plain.png`; {\"area\":\"selection\",\"variant\":\"plain\",\"region\":{\"x\":24,\"y\":24,\"width\":1061,\"height\":2354},\"scale\":2,\"picture\":\"2122 × 4708 px\",\"drawings\":2,\"math\":1,\"msDrawings\":23,\"drawingsCanvas\":\"2122 × 4708\",\"svgChars\":803670,\"msSvgAndDecode\":132,\"msCompose\":190,\"pngBytes\":964575,\"msTotal\":349}\n- **zoom**: saved `Calcs/Export probe test - probe selection zoom.png`; {\"area\":\"selection\",\"variant\":\"zoom\",\"region\":{\"x\":24,\"y\":24,\"width\":1061,\"height\":2354},\"scale\":2,\"picture\":\"2122 × 4708 px\",\"drawings\":2,\"math\":1,\"msDrawings\":21,\"drawingsCanvas\":\"2122 × 4708\",\"svgChars\":803653,\"msSvgAndDecode\":130,\"msCompose\":141,\"pngBytes\":970504,\"msTotal\":294}\n- **twice**: saved `Calcs/Export probe test - probe selection twice.png`; {\"area\":\"selection\",\"variant\":\"twice\",\"region\":{\"x\":24,\"y\":24,\"width\":1061,\"height\":2354},\"scale\":2,\"picture\":\"2122 × 4708 px\",\"drawings\":2,\"math\":1,\"msDrawings\":20,\"drawingsCanvas\":\"2122 × 4708\",\"svgChars\":803670,\"msSvgAndDecode\":23,\"msCompose\":112,\"pngBytes\":964575,\"msTotal\":157}\n- `<style>`/`<link>` added to the document: none\n\nWritten to \"Export probe report.md\".",
+  "whole": "- **plain**: saved `Calcs/Export probe test - probe whole plain.png`; {\"area\":\"whole\",\"variant\":\"plain\",\"region\":{\"x\":24,\"y\":24,\"width\":2792,\"height\":2717},\"scale\":1.487,\"picture\":\"4152 × 4041 px\",\"drawings\":5,\"math\":5,\"msDrawings\":45,\"drawingsCanvas\":\"4152 × 4041\",\"svgChars\":860987,\"msSvgAndDecode\":174,\"msCompose\":208,\"pngBytes\":1054172,\"msTotal\":429}\n- **zoom**: saved `Calcs/Export probe test - probe whole zoom.png`; {\"area\":\"whole\",\"variant\":\"zoom\",\"region\":{\"x\":24,\"y\":24,\"width\":2792,\"height\":2717},\"scale\":1.487,\"picture\":\"4152 × 4041 px\",\"drawings\":5,\"math\":5,\"msDrawings\":30,\"drawingsCanvas\":\"4152 × 4041\",\"svgChars\":860987,\"msSvgAndDecode\":155,\"msCompose\":265,\"pngBytes\":1058975,\"msTotal\":452}\n- **twice**: saved `Calcs/Export probe test - probe whole twice.png`; {\"area\":\"whole\",\"variant\":\"twice\",\"region\":{\"x\":24,\"y\":24,\"width\":2792,\"height\":2717},\"scale\":1.487,\"picture\":\"4152 × 4041 px\",\"drawings\":5,\"math\":5,\"msDrawings\":38,\"drawingsCanvas\":\"4152 × 4041\",\"svgChars\":860987,\"msSvgAndDecode\":123,\"msCompose\":213,\"pngBytes\":1054172,\"msTotal\":376}\n- `<style>`/`<link>` added to the document: none\n\nWritten to \"Export probe report.md\".",
+  "copy": "Copied in 415 ms. Paste it into Notes and Photos now.",
+  "clipboardTypes": [
+    "image/png"
+  ],
+  "vaultWrites": [
+    "Calcs/Export probe test - probe selection plain.png",
+    "Calcs/Export probe test - probe selection zoom.png",
+    "Calcs/Export probe test - probe selection twice.png",
+    "Calcs/Export probe report.md",
+    "Calcs/Export probe test - probe whole plain.png",
+    "Calcs/Export probe test - probe whole zoom.png",
+    "Calcs/Export probe test - probe whole twice.png"
+  ],
+  "added": []
+}

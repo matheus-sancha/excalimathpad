@@ -1,0 +1,345 @@
+// Probe for #478 (Export's PNG route): the built plugin's own print view, drawn into a PNG at 2x
+// through an SVG foreignObject and a <canvas>, offline; the drawings from the canary's exportScene as a
+// canvas under it (route B); and html-to-image on the same page for comparison.
+//
+// It opens the pump sheet and the true-position sheet (docs/acceptance/), a third math element at 50%
+// opacity, an Excalidraw heading (Nunito), a rectangle and a PNG image element in the built
+// `dist-plugin/main.js` against the fake `obsidian`, every request off this machine blocked and logged,
+// and starts Print…. While the frame's dialog would be open, the frame holds the whole print view (the
+// drawings' SVG with Excalidraw's fonts inside it, the math copies, the app's styles as constructed
+// sheets). The probe then:
+//   1. (route A) serialises page 1 of that view, with the frame's CSS text (only KaTeX's @font-face
+//      kept), into one SVG foreignObject, decodes it as an <img> (data: URL and blob: URL), draws it
+//      at 2x on a canvas and reads the PNG back (a tainted canvas throws there); and once more with the
+//      2x made by CSS `zoom` inside the SVG, drawn 1:1;
+//   2. draws it again with no @font-face at all, to see that KaTeX's fonts inside the SVG are what
+//      draws the math;
+//   3. shoots the same page as the engine paints it at deviceScaleFactor 2 (an offline page of its own)
+//      and counts the pixels that differ from the canvas's PNG (blocks.py.txt compares 8x8 blocks);
+//   4. draws a small SVG whose foreignObject names an image and a font on another host, built in an
+//      inert document, to see that an SVG drawn as an image makes no request;
+//   5. runs html-to-image 1.11.13's toBlob on the same page in the frame, counting the <style>
+//      elements it creates and the requests it makes;
+//   6. (route B) draws the drawings with exportScene({ type: 'canvas' }) for page 1's region at 2x,
+//      white and light, and page 1 without its drawings' SVG (transparent) over it.
+//
+// Run, after `npm run build:plugin`, from a scratch folder holding:
+//   raster.iife.js  rasterise.js.txt bundled: esbuild rasterise.js --bundle --format=iife --global-name=Raster
+//   h2i.iife.js     html-to-image bundled as an IIFE that sets window.htmlToImage = { toBlob }
+//   ex.js           `import { exportScene } from '@excalidraw/excalidraw'; window.exportScene = exportScene`,
+//                   bundled from the repo (NODE_PATH=<repo>/node_modules esbuild … --bundle --format=iife
+//                   --minify --loader:.woff2=file --loader:.css=empty); route B only, its fonts served
+//                   from the package (the plugin's own build has them as data: URLs)
+// node probe-foreignobject.mjs <repo> <out-dir>; PROBE_BROWSER=webkit for Playwright's WebKit
+// (`npx playwright install webkit` into a PLAYWRIGHT_BROWSERS_PATH of its own, and its Linux libraries).
+
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { crc32, deflateSync } from 'node:zlib'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const [repo, out] = process.argv.slice(2)
+const here = dirname(fileURLToPath(import.meta.url))
+const { chromium, dist, REQUIRE_SHIM, serve } = await import(join(repo, 'scripts/plugin-page.mjs'))
+// PROBE_BROWSER=webkit runs the same probe in Playwright's WebKit (its Linux build: WebCore's SVG and
+// foreignObject code as Safari has it, not iOS itself). The "reference" is then WebKit's own paint.
+const { createRequire } = await import('node:module')
+const engine = process.env.PROBE_BROWSER === 'webkit' ? createRequire(join(repo, 'package.json'))('playwright').webkit : chromium
+await mkdir(out, { recursive: true })
+const RASTER = await readFile(join(here, 'raster.iife.js'), 'utf8')
+const H2I = await readFile(join(here, 'h2i.iife.js'), 'utf8')
+
+const pluginPage = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Probe</title>
+<link rel="stylesheet" href="/plugin/styles.css">
+<style>html,body{margin:0;height:100%}.workspace,.workspace-leaf,.workspace-leaf-content,.view-content{height:100%}</style>
+</head><body>
+<script src="/plugin/fake-obsidian.js"></script>
+<script>${REQUIRE_SHIM}</script>
+<script src="/plugin/main.js"></script>
+<script>
+  window.__open = async (path, sheet, manifest) => {
+    const app = new FakeObsidian.App()
+    app.vault.add(path, sheet)
+    const plugin = new module.exports.default(app, manifest)
+    await plugin.onload()
+    const leaf = app.workspace.getLeaf()
+    await leaf.openFile(new FakeObsidian.TFile(path))
+    app.workspace.setActiveLeaf(leaf)
+    window.__app = app; window.__plugin = plugin; window.__leaf = leaf
+  }
+</script>
+</body></html>`
+const EX = join(here, 'ex.js')
+const exPackage = join(repo, 'node_modules/@excalidraw/excalidraw/dist/prod')
+const { server, origin } = await serve({
+  pages: { '/plugin.html': pluginPage },
+  // Route B only: a second copy of the canary's exportScene (ex.js, bundled from the repo's package), and its fonts from the package.
+  route: async (path) => (path === '/ex.js' ? readFile(EX) : path.startsWith('/exfonts/') ? readFile(join(exPackage, path.slice('/exfonts/'.length))) : undefined),
+  pluginAt: '/plugin',
+  webAt: '/web/',
+})
+
+const linesOf = async (file) =>
+  [...(await readFile(join(repo, 'docs/acceptance', file), 'utf8')).matchAll(/^\| (c|\d+[a-z]?) \| `(.+?)` \|(?: (`.+?`|—) \|)?/gm)].map(
+    ([, , source, stored]) => (stored && stored !== '—' ? `${source} ${stored.slice(1, -1)}` : source),
+  )
+const base = { angle: 0, strokeColor: '#1e1e1e', backgroundColor: 'transparent', fillStyle: 'solid', strokeWidth: 2, strokeStyle: 'solid', roughness: 1, opacity: 100, groupIds: [], frameId: null, roundness: null, seed: 1, version: 1, versionNonce: 1, isDeleted: false, boundElements: null, updated: 1, link: null, locked: false }
+const heading = { ...base, id: 'heading', type: 'text', x: 40, y: 40, width: 220, height: 35, text: 'Pump sizing', originalText: 'Pump sizing', fontSize: 28, fontFamily: 6, textAlign: 'left', verticalAlign: 'top', containerId: null, lineHeight: 1.25, autoResize: true }
+const box = { ...base, id: 'box', type: 'rectangle', x: 700, y: 90, width: 260, height: 140, backgroundColor: '#ffec99', strokeColor: '#e03131' }
+// A 64x48 PNG (a blue and orange split), made here, for an image element: the scene's images must draw too.
+const tinyPng = (() => {
+  const w = 64, h = 48
+  const raw = Buffer.alloc((w * 3 + 1) * h)
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = y * (w * 3 + 1) + 1 + x * 3; const left = x < w / 2; raw[o] = left ? 25 : 247; raw[o + 1] = left ? 113 : 103; raw[o + 2] = left ? 194 : 7 }
+  const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(td)); return Buffer.concat([len, td, crc]) }
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))])
+})()
+const FILE_ID = 'f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0'
+const image = { ...base, id: 'pic', type: 'image', x: 1000, y: 120, width: 128, height: 96, fileId: FILE_ID, status: 'saved', scale: [1, 1], crop: null }
+const files = { [FILE_ID]: { id: FILE_ID, mimeType: 'image/png', dataURL: `data:image/png;base64,${tinyPng.toString('base64')}`, created: 1 } }
+const math = (id, x, y, source) => ({ id, type: 'rectangle', x, y, width: 160, height: 60, customData: { kind: 'math', source } })
+const sheet = JSON.stringify({
+  type: 'excalidraw', version: 2, appState: {}, files, excalimathpad: { format: 1 },
+  elements: [heading, box, image, math('pump', 40, 100, (await linesOf('pump-sizing.md')).join('\n')), math('tp', 700, 300, (await linesOf('true-position.md')).join('\n')), { ...math('faint', 1000, 1000, 'faint = 2 m / 3 s @bold @red'), opacity: 50 }],
+})
+
+const FRAME = 'iframe.excalimathpad-print-frame'
+const browser = await engine.launch()
+const report = { browser: `${process.env.PROBE_BROWSER ?? 'chromium'} ${browser.version()}` }
+try {
+  const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 1 })
+  const blocked = []
+  const requests = []
+  await context.route('**/*', (route) => {
+    const url = route.request().url()
+    requests.push(url.slice(0, 120))
+    if (url.startsWith(`${origin}/`)) return route.continue()
+    blocked.push(url)
+    return route.abort('blockedbyclient')
+  })
+  await context.addInitScript((frame) => {
+    if (!window.frameElement?.matches(frame)) return
+    const host = window.parent
+    window.print = () => new Promise((resolve) => { host.__framePrints = host.__framePrints ?? []; host.__framePrints.push({ resolve }) })
+  }, FRAME)
+  const tab = await context.newPage()
+  const errors = []
+  tab.on('pageerror', (e) => errors.push(e.message))
+  await tab.goto(`${origin}/plugin.html`)
+  const manifest = JSON.parse(await readFile(join(dist, 'manifest.json'), 'utf8'))
+  await tab.evaluate(([t, m]) => window.__open('Calcs/pump-sizing.excalimathpad', t, m), [sheet, manifest])
+  await tab.waitForSelector('.math-element .katex', { timeout: 30_000 })
+  await tab.waitForTimeout(1500)
+  await tab.addScriptTag({ content: RASTER })
+  await tab.evaluate(() => {
+    const print = window.__plugin.commands.find((c) => c.id === 'print')
+    if (!FakeObsidian.runCommand(print)) throw new Error('no Print…')
+  })
+  await tab.waitForFunction(() => (window.__framePrints?.length ?? 0) > 0, null, { timeout: 30_000 })
+  const before = requests.length
+
+  // 1 to 2: the foreignObject route, on page 1 of the print view.
+  const fo = await tab.evaluate(async (frameSel) => {
+    const doc = document.querySelector(frameSel).contentDocument
+    const view = doc.querySelector('.print-view')
+    const page = view.querySelector('.print-view__page')
+    const { width: W, height: H } = page.getBoundingClientRect()
+    const override = `.print-view{position:static!important;left:0!important}.print-view__page{height:${H}px!important}`
+    const cssKatex = Raster.cssOf(doc, (family) => family.startsWith('KaTeX_')) + override
+    const cssNone = Raster.cssOf(doc, () => false) + override
+    const clone = view.cloneNode(true)
+    for (const other of [...clone.querySelectorAll(':scope > .print-view__page')].slice(1)) other.remove()
+    const fontsInSvg = [...clone.querySelectorAll('svg style')].map((s) => s.textContent.length).reduce((a, b) => a + b, 0)
+    const b64 = async (blob) => { const buf = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000)); return btoa(s) }
+    const result = { W, H, pages: view.querySelectorAll('.print-view__page').length, katexFaces: (cssKatex.match(/@font-face/g) ?? []).length, allFaces: (Raster.cssOf(doc).match(/@font-face/g) ?? []).length, cssChars: { all: Raster.cssOf(doc).length, katexOnly: cssKatex.length, noFaces: cssNone.length }, drawingsSvgStyleChars: fontsInSvg }
+    const svg = Raster.svgOf(clone, cssKatex, W, H)
+    result.svgChars = svg.length
+    for (const via of ['data', 'blob']) {
+      const t0 = performance.now()
+      try {
+        const canvas = await Raster.drawSvg(svg, W, H, 2, { via })
+        canvas.getContext('2d').getImageData(0, 0, 1, 1) // throws on a tainted canvas
+        const png = await Raster.pngOf(canvas)
+        result[via] = { ok: true, ms: Math.round(performance.now() - t0), canvas: [canvas.width, canvas.height], pngBytes: png.size, png: via === 'data' ? await b64(png) : undefined }
+      } catch (error) {
+        result[via] = { ok: false, error: `${error.name}: ${error.message}`, ms: Math.round(performance.now() - t0) }
+      }
+    }
+    // The zoomed SVG: drawn 1:1 onto the canvas, the 2x made by CSS zoom inside it.
+    {
+      const zoomed = Raster.svgOf(clone, cssKatex, W, H, 2)
+      const canvas = await Raster.drawSvg(zoomed, W, H, 2)
+      result.zoomPng = await b64(await Raster.pngOf(canvas))
+    }
+    const none = await Raster.drawSvg(Raster.svgOf(clone, cssNone, W, H), W, H, 2)
+    result.noFontsPng = await b64(await Raster.pngOf(none))
+    return result
+  }, FRAME)
+  report.foreignObject = { ...fo, data: { ...fo.data, png: undefined }, noFontsPng: undefined, zoomPng: undefined }
+  await writeFile(join(out, 'fo-zoom-page1-2x.png'), Buffer.from(fo.zoomPng, 'base64'))
+  await writeFile(join(out, 'fo-page1-2x.png'), Buffer.from(fo.data.png, 'base64'))
+  await writeFile(join(out, 'fo-page1-2x-no-katex-fonts.png'), Buffer.from(fo.noFontsPng, 'base64'))
+  report.requestsDuringForeignObject = requests.slice(before)
+
+  // 4: an SVG image names an image and a font on other hosts; nothing may be requested.
+  const beforeExt = requests.length
+  report.externalInsideSvgImage = await tab.evaluate(async () => {
+    const css = '@font-face{font-family:Far;src:url(https://fonts.example.org/far.woff2)} p{font-family:Far}'
+    // Built in an inert document, so nothing loads before it is drawn.
+    const node = document.implementation.createHTMLDocument('').createElement('div')
+    node.innerHTML = '<p>far</p><img src="https://images.example.org/far.png" width="10" height="10">'
+    const svg = Raster.svgOf(node, css, 100, 40)
+    try { const c = await Raster.drawSvg(svg, 100, 40, 2); c.getContext('2d').getImageData(0, 0, 1, 1); return 'drawn, canvas readable' } catch (e) { return `${e.name}: ${e.message}` }
+  })
+  await tab.waitForTimeout(500)
+  report.requestsFromExternalProbe = requests.slice(beforeExt)
+
+  // 3: the same page as Chromium paints it at 2x, offline, and the pixels that differ.
+  const copy = await tab.evaluate((frameSel) => {
+    const doc = document.querySelector(frameSel).contentDocument
+    return { html: doc.documentElement.outerHTML, css: doc.adoptedStyleSheets.map((s) => [...s.cssRules].map((r) => r.cssText).join('\n')) }
+  }, FRAME)
+  {
+    const ref = await browser.newContext({ deviceScaleFactor: 2, viewport: { width: Math.ceil(fo.W), height: Math.ceil(fo.H) } })
+    await ref.route('**/*', (r) => r.abort())
+    const p = await ref.newPage()
+    await p.setContent(`<!doctype html>${copy.html}`)
+    await p.evaluate(async ([css, H]) => {
+      document.adoptedStyleSheets = [...css, `.print-view{position:static!important;left:0!important}.print-view__page{height:${H}px!important}body{margin:0}`].map((t) => { const s = new CSSStyleSheet(); s.replaceSync(t); return s })
+      await document.fonts.ready
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+    }, [copy.css, fo.H])
+    const shot = await p.locator('.print-view__page').first().screenshot()
+    await writeFile(join(out, 'chromium-page1-2x.png'), shot)
+    const compare = async (a, b) => p.evaluate(async ([a, b]) => {
+      const load = async (s) => { const i = new Image(); i.src = `data:image/png;base64,${s}`; await i.decode(); return i }
+      const [x, y] = [await load(a), await load(b)]
+      const w = Math.min(x.width, y.width), h = Math.min(x.height, y.height)
+      const px = (img) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0); return g.getImageData(0, 0, w, h).data }
+      const [d1, d2] = [px(x), px(y)]
+      let ink = 0
+      for (let i = 0; i < d2.length; i += 4) if (d2[i] + d2[i + 1] + d2[i + 2] < 600) ink++
+      // The pixels that differ, at the best of the shifts of up to 3 px either way (a whole-page offset
+      // of a pixel or two, from how each engine rounds the page's box, is not a misplaced element).
+      const differAt = (dx, dy) => {
+        let differ = 0
+        for (let y = 3; y < h - 3; y++) for (let x = 3; x < w - 3; x++) {
+          const i = (y * w + x) * 4, j = ((y + dy) * w + (x + dx)) * 4
+          if (Math.max(Math.abs(d1[j] - d2[i]), Math.abs(d1[j + 1] - d2[i + 1]), Math.abs(d1[j + 2] - d2[i + 2])) > 48) differ++
+        }
+        return differ
+      }
+      let best = { dx: 0, dy: 0, differ: differAt(0, 0) }
+      const unshifted = best.differ
+      for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { if (!dx && !dy) continue; const d = differAt(dx, dy); if (d < best.differ) best = { dx, dy, differ: d } }
+      return { size: [x.width, x.height, y.width, y.height], inkPixelsInReference: ink, differingPixels: unshifted, differingShareOfInk: +(unshifted / ink).toFixed(4), bestShift: [best.dx, best.dy], differingAtBestShift: best.differ, shareOfInkAtBestShift: +(best.differ / ink).toFixed(4) }
+    }, [a, b])
+    report.vsChromiumPaint = await compare(fo.data.png, shot.toString('base64'))
+    report.noFontsVsChromiumPaint = await compare(fo.noFontsPng, shot.toString('base64'))
+    report.zoomVsChromiumPaint = await compare(fo.zoomPng, shot.toString('base64'))
+    await ref.close()
+  }
+
+  // 6: route B. The drawings from the canary's exportScene as a canvas (the region of page 1, at 2x, white, light), and
+  // the math alone (page 1 without its drawings' SVG, transparent) drawn over it through the foreignObject.
+  await tab.evaluate((o) => { window.EXCALIDRAW_ASSET_PATH = `${o}/exfonts/` }, origin)
+  await tab.addScriptTag({ url: `${origin}/ex.js` })
+  const sceneElements = JSON.parse(sheet).elements.filter((e) => !e.customData)
+  const routeB = await tab.evaluate(async ([frameSel, elements, files]) => {
+    const doc = document.querySelector(frameSel).contentDocument
+    const view = doc.querySelector('.print-view')
+    const page = view.querySelector('.print-view__page')
+    const { width: W, height: H } = page.getBoundingClientRect()
+    const slice = page.querySelector(':scope > .print-view__frame > .print-view__band:last-child > .print-view__slice') ?? page.querySelector('.print-view__slice')
+    const [, s, cx, top] = /scale\(([\d.]+)\) translate\((-?[\d.]+)px, (-?[\d.]+)px\)/.exec(slice.style.transform).map(Number)
+    const frameBox = page.querySelector('.print-view__frame').getBoundingClientRect()
+    const m = frameBox.left - page.getBoundingClientRect().left
+    const mt = frameBox.top - page.getBoundingClientRect().top
+    const region = { x: -cx - m / s, y: -top - mt / s, width: W / s, height: H / s }
+    const t0 = performance.now()
+    const drawings = await window.exportScene({
+      type: 'canvas',
+      data: { elements, files },
+      config: { ...region, padding: 0, scale: 2 * s, canvasBackgroundColor: '#ffffff', theme: 'light', fit: 'none' },
+    })
+    const tDrawings = Math.round(performance.now() - t0)
+    const clone = view.cloneNode(true)
+    for (const other of [...clone.querySelectorAll(':scope > .print-view__page')].slice(1)) other.remove()
+    for (const svg of clone.querySelectorAll('.print-view__slice > svg')) svg.remove()
+    const css = Raster.cssOf(doc, (f) => f.startsWith('KaTeX_')) + `.print-view{position:static!important;left:0!important}.print-view__page{height:${H}px!important}.print-view,.print-view__page{background:transparent!important}`
+    const svg = Raster.svgOf(clone, css, W, H)
+    const canvas = await Raster.drawSvg(svg, W, H, 2, { under: drawings })
+    canvas.getContext('2d').getImageData(0, 0, 1, 1)
+    const png = await Raster.pngOf(canvas)
+    const buf = new Uint8Array(await png.arrayBuffer()); let b = ''; for (let i = 0; i < buf.length; i += 0x8000) b += String.fromCharCode(...buf.subarray(i, i + 0x8000))
+    return { region, s, drawingsCanvas: [drawings.width, drawings.height], msDrawings: tDrawings, msTotal: Math.round(performance.now() - t0), mathSvgChars: svg.length, pngBytes: png.size, png: btoa(b) }
+  }, [FRAME, sceneElements, JSON.parse(sheet).files])
+  await writeFile(join(out, 'route-b-page1-2x.png'), Buffer.from(routeB.png, 'base64'))
+  report.routeB = { ...routeB, png: undefined }
+  {
+    const ref = await browser.newContext()
+    const p = await ref.newPage()
+    report.routeBvsRouteA = await p.evaluate(async ([a, b]) => {
+      const load = async (s) => { const i = new Image(); i.src = `data:image/png;base64,${s}`; await i.decode(); return i }
+      const [x, y] = [await load(a), await load(b)]
+      const w = Math.min(x.width, y.width), h = Math.min(x.height, y.height)
+      const px = (img) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0); return g.getImageData(0, 0, w, h).data }
+      const [d1, d2] = [px(x), px(y)]
+      let differ = 0, ink = 0
+      for (let i = 0; i < d1.length; i += 4) {
+        if (d2[i] + d2[i + 1] + d2[i + 2] < 600) ink++
+        if (Math.max(Math.abs(d1[i] - d2[i]), Math.abs(d1[i + 1] - d2[i + 1]), Math.abs(d1[i + 2] - d2[i + 2])) > 48) differ++
+      }
+      return { size: [x.width, x.height, y.width, y.height], inkPixelsInA: ink, differingPixels: differ, differingShareOfInk: +(differ / ink).toFixed(4) }
+    }, [routeB.png, fo.data.png])
+    await ref.close()
+  }
+
+  // 5: html-to-image on the same page, inside the frame, with KaTeX's faces handed in (fontEmbedCSS).
+  const beforeH2i = requests.length
+  report.htmlToImage = await tab.evaluate(async ([frameSel, code]) => {
+    const frame = document.querySelector(frameSel)
+    const win = frame.contentWindow
+    const doc = frame.contentDocument
+    win.eval(code)
+    const made = { style: 0 }
+    const create = doc.createElement.bind(doc)
+    const createHost = document.createElement.bind(document)
+    doc.createElement = (name, ...rest) => { if (String(name).toLowerCase() === 'style') made.style++; return create(name, ...rest) }
+    document.createElement = (name, ...rest) => { if (String(name).toLowerCase() === 'style') made.style++; return createHost(name, ...rest) }
+    const fetches = []
+    const realFetch = win.fetch.bind(win)
+    win.fetch = (url, ...rest) => { fetches.push(String(url).slice(0, 60)); return realFetch(url, ...rest) }
+    const faces = (Raster.cssOf(doc, (f) => f.startsWith('KaTeX_')).match(/@font-face\s*\{[^}]*\}/g) ?? []).join('\n')
+    const page = doc.querySelector('.print-view__page')
+    // The page lies off the screen in the frame (printCss); html-to-image clones it with its computed styles.
+    const view = doc.querySelector('.print-view')
+    view.style.left = '0px'
+    const t0 = performance.now()
+    try {
+      const blob = await win.htmlToImage.toBlob(page, { pixelRatio: 2, backgroundColor: '#ffffff', fontEmbedCSS: faces })
+      const buf = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000))
+      return { ok: true, facesHandedIn: (faces.match(/@font-face/g) ?? []).length, ms: Math.round(performance.now() - t0), pngBytes: blob.size, styleElementsCreated: made.style, fetches, png: btoa(s) }
+    } catch (e) {
+      return { ok: false, error: `${e?.name}: ${e?.message ?? e}`, styleElementsCreated: made.style, fetches }
+    } finally {
+      view.style.left = ''
+      doc.createElement = create
+      document.createElement = createHost
+    }
+  }, [FRAME, H2I])
+  if (report.htmlToImage.png) await writeFile(join(out, 'html-to-image-page1-2x.png'), Buffer.from(report.htmlToImage.png, 'base64'))
+  report.htmlToImage.png = undefined
+  report.requestsDuringHtmlToImage = requests.slice(beforeH2i)
+  report.blockedOffMachine = blocked
+  report.pageErrors = errors
+  await tab.evaluate(() => window.__framePrints.at(-1).resolve())
+  await context.close()
+} finally {
+  await browser.close()
+  server.close()
+}
+console.log(JSON.stringify(report, null, 2))
+await writeFile(join(out, 'report.json'), JSON.stringify(report, null, 2))
