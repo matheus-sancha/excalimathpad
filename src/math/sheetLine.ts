@@ -3,6 +3,7 @@ import type { UnitSlot } from './display.ts'
 import type { CommentFormat, LineFormat } from './lineForm.ts'
 import type { EngineMessage } from './messages.ts'
 import type { SolveDetails } from './solve.ts'
+import type { Kind } from './unitSystems.ts'
 
 /*
  * What the engine gives back (section 4): one `SheetLine` per line of the
@@ -46,6 +47,11 @@ export type LineResult =
    * once the formulas above are substituted in, so it shows as one fraction. `tex` is the
    * fraction typeset, `text` the same as math.js text; `symbols` are the symbols with no value it
    * still holds, in reading order, so `first` is the one a message names.
+   *
+   * `unit` is the unit beside it (#401): the line's `in`, else the sheet's unit for its kind, the
+   * unit its value will show in; null for a pure number. `unitKind` is the kind the unit check
+   * found, `dimensionless` for a pure number, null off the kinds list or when the check's run had
+   * no value (a stand-in out of a function's domain).
    */
   | {
       kind: 'formula'
@@ -54,6 +60,8 @@ export type LineResult =
       node: MathNode
       symbols: readonly string[]
       first: string | null
+      unit: string | null
+      unitKind: Kind | 'dimensionless' | null
     }
 
 /**
@@ -78,9 +86,19 @@ export type TypesetLine =
   | { kind: 'unparsed'; source: string }
   /**
    * A symbols line (section 9a, The symbols line): a comment line's geometry, typeset as math,
-   * with no result cell.
+   * with no result cell, and its trailing note after it, grey.
    */
-  | { kind: 'symbols'; tex: string }
+  | { kind: 'symbols'; tex: string; note: string | null; declared: readonly DeclaredSymbol[] }
+
+/**
+ * A symbol as its symbols line declares it (section 9a, #401): its unit as typed, null for a pure
+ * number, and that unit's kind (`dimensionless` for none, null off the kinds list).
+ */
+export interface DeclaredSymbol {
+  name: string
+  unit: string | null
+  kind: Kind | 'dimensionless' | null
+}
 
 /** One line of the sheet: what it computes and how it shows. */
 export interface SheetLine {

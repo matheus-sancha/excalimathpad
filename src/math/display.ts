@@ -57,6 +57,19 @@ export interface Display {
   show(value: unknown, unit: ShownUnit | null, settings: DisplaySettings): string
   /** The slot's list for a value, or null for a value with no unit to choose (a matrix, a string). */
   slot(value: unknown, settings: DisplaySettings): UnitSlot | null
+  /**
+   * Formulas with symbols (section 9a, #401). The kind of a quantity's dimensions:
+   * `dimensionless` for a pure number, null off the kinds list.
+   */
+  kindOf(dimensions: readonly number[] | null): Kind | 'dimensionless' | null
+  /**
+   * The unit a number of these dimensions shows in, unprefixed, in the sheet's system: `Pa` for a
+   * stress in SI with prefixes, `psi` in USCS; a named SI unit, else composed base units. Null
+   * for a pure number. A formula's unit, and a symbol's stand-in.
+   */
+  sheetUnit(dimensions: readonly number[] | null, settings: DisplaySettings): string | null
+  /** A formula's slot: Sheet units, then its kind's units, by name only (section 9a). */
+  nameSlot(dimensions: readonly number[] | null): UnitSlot
 }
 
 /**
@@ -68,6 +81,8 @@ export function createDisplay(math: MathJsInstance, parse: (text: string) => Mat
   const slotUnits = new Map<string, Unit>()
 
   const kinds = KINDS.map((kind) => ({ kind, dimensions: math.unit(KIND_REFERENCE[kind]).dimensions }))
+
+  const isPure = (dimensions: readonly number[] | null) => dimensions === null || dimensions.every((d) => d === 0)
 
   function kindOf(dimensions: readonly number[]): Kind | null {
     return kinds.find((entry) => sameDimensions(entry.dimensions, dimensions))?.kind ?? null
@@ -175,6 +190,19 @@ export function createDisplay(math: MathJsInstance, parse: (text: string) => Mat
         system,
         options: SLOT_UNITS[kind].map((unit) => ({ unit, text: show(value, slotUnit(unit), settings) })),
       }
+    },
+    kindOf(dimensions) {
+      return isPure(dimensions) ? 'dimensionless' : kindOf(dimensions)
+    },
+    sheetUnit(dimensions, settings) {
+      if (isPure(dimensions)) return null
+      const { units, plain } = choices(dimensions, settings)
+      return units.includes(plain) ? plain : units[0]
+    },
+    nameSlot(dimensions) {
+      if (isPure(dimensions)) return { kind: 'dimensionless', system: '', options: [{ unit: '%', text: '' }] }
+      const kind = kindOf(dimensions)
+      return { kind, system: '', options: kind === null ? [] : SLOT_UNITS[kind].map((unit) => ({ unit, text: '' })) }
     },
   }
 

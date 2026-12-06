@@ -12,6 +12,7 @@ import { mathSelection } from '../canvas/mathSelection.ts'
 import { NO_COMMENT_FORMAT, NO_FORMAT } from '../math/lineForm.ts'
 import { FormatTab, type FormatActions } from '../panel/FormatTab.tsx'
 import { en } from '../text/en.ts'
+import { ptBR } from '../text/ptBR.ts'
 import { showLanguage } from '../text/words.ts'
 import {
   MathOverlay,
@@ -1932,6 +1933,28 @@ describe('the Format tab (docs/spec-v1.md section 4, Format tab, M4d)', () => {
     }
   })
 
+  // Section 9a, The symbols line: with one open, the tab shows what it shows for a blank line.
+  it.each([
+    ['en', en],
+    ['pt-BR', ptBR],
+  ] as const)('a symbols line shows the sample and takes no format, in %s', (language, w) => {
+    const block = language === 'en' ? 'Element 1' : 'Bloco 1'
+    showLanguage(language)
+    onTestFinished(() => showLanguage('en'))
+    withTab('symbols F, d # loads\nsymbol x\ny = 2')
+    for (const n of [1, 2]) {
+      openLine(n)
+      const drawn = within(tab()).getByRole('region', { name: w.panel.format.sample })
+      expect(drawn.querySelector('.math-element__symbols')).not.toBeNull()
+      expect(tab()).toHaveTextContent(w.panel.format.noFormat)
+      expect(rowNames()).toEqual([])
+      expect(caption()).toHaveTextContent(w.panel.format.captions.blank(w.panel.line(block, n)))
+    }
+    // A math line below it still has its rows.
+    openLine(3)
+    expect(rowNames()).not.toEqual([])
+  })
+
   it('the link moves the edit: Add title ↑, Edit title ↑ from any line, First line ↓ on the title', () => {
     const { scene } = withTab('x = 2\ny = 3')
     openLine(2)
@@ -3145,7 +3168,32 @@ describe('formulas with symbols (docs/spec-v1.md section 9a; #399)', () => {
     expect(row.querySelector('.math-element__symbols .katex')).not.toBeNull()
     expect(row.querySelector('.math-element__result')).toBeNull()
     expect(row.querySelector('.math-element__gutter')).toBeNull()
-    // `in` on a symbols line comes with units (#401): until then it is the line's error.
-    expect(rowOf('m1', 2).querySelector('.math-element__gutter')!.textContent).toBe('●')
+    // Every `in kN` is drawn (#401): the one `in` that shows typeset.
+    const units = rowOf('m1', 2)
+    expect(units.querySelector('.math-element__gutter')).toBeNull()
+    expect(units.querySelector('.math-element__symbols .katex-mathml annotation')!.textContent).toBe(
+      '\\mathrm{symbols}\\;F\\;\\mathrm{in}\\;\\mathrm{kN}',
+    )
+  })
+
+  it('draws the sheet’s unit for a formula’s kind beside it, or the line’s `in`, and none for a pure number (#401)', () => {
+    renderOverlay([anchorWith('symbols F in kN, d in mm, x\nsigma = 8 F / (2 pi d^2)\ntau = 8 F / (2 pi d^2) in MPa\ny = 4 x / 2')])
+
+    const unitOf = (line: number) => rowOf('m1', line).querySelector<HTMLElement>('.is-formula .math-element__unit')
+    const texOf = (line: number) => unitOf(line)!.querySelector('annotation')!.textContent
+    expect(texOf(2)).toBe('\\mathrm{Pa}')
+    expect(unitOf(2)!.dataset.unitSlot).toBe('1')
+    expect(rowOf('m1', 2).querySelector<HTMLElement>('.is-formula')!.dataset.text).toBe('4 * F / (pi * d ^ 2) Pa')
+    expect(rowOf('m1', 2).querySelector('.is-formula .katex .mfrac')).not.toBeNull()
+    expect(texOf(3)).toBe('\\mathrm{MPa}')
+    expect(unitOf(4)).toBeNull()
+  })
+
+  it('draws a symbols line’s note grey after the declaration, in the same slot (#400)', () => {
+    renderOverlay([anchorWith('symbols F # axial load')])
+
+    const note = rowOf('m1', 1).querySelector('.math-element__symbols .math-element__note')!
+    expect(note.textContent).toBe('axial load')
+    expect(note.previousElementSibling!.querySelector('.katex')).not.toBeNull()
   })
 })

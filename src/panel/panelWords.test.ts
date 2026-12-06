@@ -105,6 +105,13 @@ describe('the panel’s words in Português (0.6.0)', () => {
       'sigma — também a constante Constante de Stefan–Boltzmann; uma folha pode usar o nome\ndigite _ para um subscrito: sigma_w',
     )
     expect(symbolHover(entry('solve'), ptBR)).toBe('solve — um valor resolvido\nx = solve x^2 = 2, for x = 0 .. 10')
+    // Section 9a: the hint is the only part translated; `symbols` stays English.
+    expect(symbolHint(entry('symbols'), ptBR)).toBe('nomes sem valor, para um resultado em fórmula')
+    expect(symbolHint(entry('symbols'), en)).toBe('names with no value, for a formula result')
+    expect(functionSuggestions(ptBR).find((item) => item.name === 'symbols')).toMatchObject({
+      detail: 'nomes sem valor, para um resultado em fórmula',
+      insert: 'symbols ',
+    })
     expect(filterSymbols('raiz', SYMBOLS, ptBR).map((each) => each.spelling)).toEqual(['sqrt', 'cbrt'])
   })
 
@@ -140,6 +147,59 @@ describe('the panel’s words in Português (0.6.0)', () => {
     expect(problemRows(sheet, en).map((row) => wordMessage(en.engine, row.message))).toEqual([
       'this formula is too large to combine',
       'this formula is too large to combine',
+    ])
+  })
+
+  it('words what a symbols line can’t hold, in both tables (section 9a, The symbols line)', () => {
+    const lines = evaluateSheet([
+      { id: 'a', source: 'symbols sqrt\nsymbols solve\nsymbol if\nsymbols F @bold\nsymbols = 3' },
+    ]).get('a')!
+    const sheet = [{ anchorId: 'a', title: null, lines }]
+    expect(problemRows(sheet, ptBR).map((row) => wordMessage(ptBR.engine, row.message))).toEqual([
+      'sqrt é uma função e não pode ser um símbolo',
+      'solve é uma forma de linha e não pode ser um símbolo',
+      'if é uma função e não pode ser um símbolo',
+      'uma linha symbols não aceita formato',
+      'symbols é uma forma de linha: escolha outro nome',
+    ])
+    expect(problemRows(sheet, en).map((row) => wordMessage(en.engine, row.message))).toEqual([
+      "sqrt is a function and can't be a symbol",
+      "solve is a line form and can't be a symbol",
+      "if is a function and can't be a symbol",
+      'a symbols line takes no format',
+      'symbols is a line form: choose another name',
+    ])
+  })
+
+  it('words the unit check and the kind warnings, each on its own line, in both tables (section 9a, #401)', () => {
+    const source = [
+      'symbols F in kN, d in mm, x, q in kN/m, z',
+      'bad = F + d',
+      'sigma = 4 F / (pi d^2) in mm',
+      'k = 2 F / (2 d) in mm',
+      'F = 40 mm',
+      'x = 3 m',
+      'q = 2 kN',
+      'y = 4 z / 2 in mm',
+    ].join('\n')
+    const sheet = [{ anchorId: 'a', title: null, lines: evaluateSheet([{ id: 'a', source }]).get('a')! }]
+    expect(problemRows(sheet, en).map((row) => [row.line, wordMessage(en.engine, row.message)])).toEqual([
+      [1, 'Units do not match'],
+      [2, 'sigma is in Pa'],
+      [3, 'k is in N/m'],
+      [4, 'F was declared as a force'],
+      [5, 'x was declared as a pure number'],
+      [6, 'q was declared in kN/m'],
+      [7, 'y is a pure number'],
+    ])
+    expect(problemRows(sheet, ptBR).map((row) => wordMessage(ptBR.engine, row.message))).toEqual([
+      'As unidades não correspondem',
+      'sigma está em Pa',
+      'k está em N/m',
+      'F foi declarado como uma força',
+      'x foi declarado como um número puro',
+      'q foi declarado em kN/m',
+      'y é um número puro',
     ])
   })
 

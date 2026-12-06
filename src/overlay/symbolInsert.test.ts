@@ -117,6 +117,7 @@ const CASES: Record<string, { line: string; fill?: string }> = {
   'in': { line: 'v = 3 m/s|km/h' },
   'guess': { line: 'f(c) = solve x^2 = c,|x = 1' },
   'solve': { line: 'x = |x^2 = 2, for x = 0 .. 10' },
+  'symbols': { line: '|F, d' },
   '^': { line: 'x = a|3' },
   '[ ]': { line: 'x = l|', fill: '2' },
   'nthRoot': { line: 'x = «8, 3»' },

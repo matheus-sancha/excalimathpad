@@ -49,6 +49,10 @@ async function mount({ elements = anchors, overlay = true } = {}) {
   }
 }
 
+/** A formula with symbols (section 9a, #401) on its second line. */
+const formulaAnchors = createMathAnchorElements([
+  { id: 'f1', x: 100, y: 50, width: 400, height: 72, source: 'symbols F in kN, d in mm\nsigma = 8 F / (2 pi d^2)' },
+])
 
 /** Each slot's box on screen: scene x 300 to 340 on its element's row. */
 function stubSlotBoxes() {
@@ -57,7 +61,7 @@ function stubSlotBoxes() {
     const line = this.dataset.unitSlot
     const element = this.closest<HTMLElement>('[data-anchor-id]')
     if (line === undefined || !element) return original.call(this)
-    const anchor = anchors.find((a) => a.id === element.dataset.anchorId)!
+    const anchor = [...anchors, ...formulaAnchors].find((a) => a.id === element.dataset.anchorId)!
     const top = anchor.y + ROW_TOP + ROW_HEIGHT * Number(line)
     return DOMRect.fromRect({ x: anchor.x + 300, y: top, width: 40, height: ROW_HEIGHT })
   }
@@ -96,6 +100,23 @@ describe('the unit slot (docs/spec-v1.md section 5)', () => {
     const options = within(screen.getByRole('listbox', { name: 'Unidades' })).getAllByRole('option').map((option) => option.textContent)
     expect(options[0]).toBe('Unidades da folha45.43 kPa')
     expect(options).toContain('bar0.4543 bar')
+  })
+
+  it('a formula’s slot lists Sheet units, then its kind’s units by name only, and writes `in <unit>` (section 9a, #401)', async () => {
+    const { sourceOf } = await mount({ elements: formulaAnchors })
+    expect(document.querySelector('[data-anchor-id="f1"] .math-element__unit')).toHaveTextContent('Pa')
+
+    clickOnCanvas(onSlot('f1', 2))
+
+    expect(unitField()).toHaveFocus()
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Sheet units',
+      ...['Pa', 'kPa', 'MPa', 'mbar', 'bar', 'psi', 'ksi', 'atm'],
+    ])
+    fireEvent.change(unitField()!, { target: { value: 'MPa' } })
+    fireEvent.keyDown(unitField()!, { key: 'Enter' })
+    expect(sourceOf('f1')).toBe('symbols F in kN, d in mm\nsigma = 8 F / (2 pi d^2) in MPa')
+    await waitFor(() => expect(document.querySelector('[data-anchor-id="f1"] .math-element__unit')).toHaveTextContent('MPa'))
   })
 
   it('choosing a unit writes it before the note, as one line commit', async () => {

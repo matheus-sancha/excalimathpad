@@ -161,6 +161,24 @@ export type EngineMessage =
   | { code: 'formulaTooLarge' }
   /** A formula the bridge can't take; the messages that name its symbol come with #402. */
   | { code: 'formulaUnsupported' }
+  /** A function's name declared on a symbols line (section 9a, The symbols line): `sqrt`, or `if`. */
+  | { code: 'symbolIsFunction'; name: string }
+  /** A line form's keyword declared on a symbols line: `solve`, `symbols`. */
+  | { code: 'symbolIsLineForm'; name: string }
+  /** A format typed on a symbols line. */
+  | { code: 'symbolsNoFormat' }
+  /**
+   * A warning: a later value of another kind than the symbol was declared (#401). `kind` is the
+   * declared unit's kind, `dimensionless` for a pure number, or null off the kinds list: then
+   * `unit` names it. `F was declared as a force`.
+   */
+  | { code: 'declaredAs'; name: string; kind: Kind | 'dimensionless' | null; unit: string | null }
+  /**
+   * A warning: `in <unit>` on a formula line names another kind (#401). `unit` is the formula's
+   * unit in the sheet's system: `sigma is in N/m`; null for a pure number. `name` is null on a
+   * bare expression.
+   */
+  | { code: 'formulaIsIn'; name: string | null; unit: string | null }
   // The app's own failure (section 4, Unexpected failures)
   | { code: 'unexpectedLine' }
   // A rename's refusals (section 4, Renaming a name)

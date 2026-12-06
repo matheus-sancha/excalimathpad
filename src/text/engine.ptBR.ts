@@ -177,6 +177,12 @@ export const enginePtBR: EngineWords = {
 
   formulaTooLarge: () => 'esta fórmula é grande demais para combinar',
   formulaUnsupported: () => 'esta linha não pode usar um símbolo sem valor',
+  symbolIsFunction: ({ name }) => `${name} é uma função e não pode ser um símbolo`,
+  symbolIsLineForm: ({ name }) => `${name} é uma forma de linha e não pode ser um símbolo`,
+  symbolsNoFormat: () => 'uma linha symbols não aceita formato',
+  declaredAs: ({ name, kind, unit }) =>
+    `${name} foi declarado ${kind === null ? `em ${unit}` : kind === 'dimensionless' ? 'como um número puro' : `como ${KINDS[kind]}`}`,
+  formulaIsIn: ({ name, unit }) => `${name ?? 'a fórmula'} ${unit === null ? 'é um número puro' : `está em ${unit}`}`,
 
   unexpectedLine: () => 'esta linha encontrou um erro inesperado no Excalimathpad',
 

@@ -92,4 +92,15 @@ describe('formatView (docs/spec-v1.md section 4, Format tab)', () => {
       caption: 'Título — Bomba',
     })
   })
+
+  // Section 9a, The symbols line: it takes no format, so it opens as a blank line does.
+  it('opens a symbols line as a blank line, a format typed on it too', () => {
+    const sheet = sheetOf('symbols F, d\nsymbol x @bold # load\nsymbolsX = 2')
+    const at = (lineIndex: number, text: string) => formatView(sheet, { anchorId: 'm1', lineIndex, text })
+    expect(at(0, 'symbols F, d')).toMatchObject({ kind: 'blank', caption: 'Line — Element 1, line 1', text: 'symbols F, d' })
+    expect(at(1, 'symbol x @bold # load')).toMatchObject({ kind: 'blank' })
+    expect(at(0, 'symbols F, d')).toHaveProperty('line.typeset.kind', 'symbols')
+    // A name that only starts with the word is a math line's.
+    expect(at(2, 'symbolsX = 2')).toMatchObject({ kind: 'math' })
+  })
 })

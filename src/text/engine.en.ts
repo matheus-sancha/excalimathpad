@@ -143,6 +143,12 @@ export const engineEn: EngineWords = {
 
   formulaTooLarge: () => 'this formula is too large to combine',
   formulaUnsupported: () => "this line can't use a symbol with no value",
+  symbolIsFunction: ({ name }) => `${name} is a function and can't be a symbol`,
+  symbolIsLineForm: ({ name }) => `${name} is a line form and can't be a symbol`,
+  symbolsNoFormat: () => 'a symbols line takes no format',
+  declaredAs: ({ name, kind, unit }) =>
+    `${name} was declared ${kind === null ? `in ${unit}` : kind === 'dimensionless' ? 'as a pure number' : `as ${kindName({ kind })}`}`,
+  formulaIsIn: ({ name, unit }) => `${name ?? 'the formula'} ${unit === null ? 'is a pure number' : `is in ${unit}`}`,
 
   unexpectedLine: () => 'this line hit an unexpected error in Excalimathpad',
 

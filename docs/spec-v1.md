@@ -1313,7 +1313,8 @@ reads. It adds no grammar.
    `∛` (`cbrt`) `ⁿ√` (`nthRoot`) `|x|` (`abs`) `n!` `( )` `[ ]` `<` `>` `≤` (`<=`) `≥` (`>=`).
 3. **Functions:** today's function suggestions, in that order.
 4. **Logic:** `if()`, `? :`, `==`, `!=`, `and`, `or`, `not`, `true`, `false`, a pair of quotes.
-5. **Sheet forms:** `solve`, `for`, `..`, `step`, `table()`, `plot()`, `in`, an index `[ ]`. A
+5. **Sheet forms:** `solve`, `for`, `..`, `step`, `table()`, `plot()`, `in`, an index `[ ]`, and
+   from the symbols release `symbols` ([section 9a](#the-symbols-line)). A
    button inserts its keyword only; its hover shows the whole form as a runnable example
    (`x = solve x^2 = 2, for x = 0 .. 10`).
 
@@ -1764,7 +1765,9 @@ Problems tab. The name wins, and the warning doesn't change a result.
 - A constant's short name is free to take: `R`, `k` and `c` don't warn. `h` and `hbar` do,
   being units as well.
 - From the symbols release, a name declared on a symbols line doesn't warn, whatever it
-  shadows. A use above the declaration still does ([section 9a](#the-symbols-line)).
+  shadows. A use above the declaration still does ([section 9a](#the-symbols-line)), and so
+  does a use below a later value of it that failed, which falls back as above. A function
+  parameter of that name is a name of its own, and still warns.
 
 **A function body name not defined above** gets an amber `⚠` on the definition.
 
@@ -3250,6 +3253,19 @@ above, by the editor's width (1229 px until M4e).
   tool's refusal of a file over 4 MB, show as an Obsidian notice for the same 6 seconds, with
   the same words. A tablet and a computer keep Excalidraw's toast. (Chosen by Matheus over
   showing none, as the hint shows none, and over the app drawing its own.)
+- **Obsidian's floating navigation bar** (from 2026-12-05; seen covering Excalidraw's toolbar on
+  an iPhone on 2026-12-04, two days after Obsidian Mobile 1.16.0): where Obsidian's navigation
+  bar floats over the bottom of the view (its Floating navigation), the sheet's view ends above
+  it, so Excalidraw's bottom toolbar and the bottom sheet are whole and take a tap. The view
+  reads the height the bar covers from Obsidian's `--view-bottom-spacing` and leaves that much
+  empty at its bottom; the strip behind the bar is the view's background, not the canvas. Where
+  nothing floats the variable is unset or 0, and nothing moves. The rule applies only under
+  Obsidian's `body.is-mobile`, so a computer never changes, whatever a theme sets; a sheet in
+  a side drawer keeps no inset, since the bar doesn't cover the drawer (another plugin's
+  finding, on Android). The variable is in
+  neither Obsidian's API nor its documentation: two other plugins read it so, on Obsidian 1.14.
+  Whether 1.16's natively drawn bar still gives it is a hand check
+  ([section 17](#17-verify-first)), and the touch run holds the rule with a stand-in bar.
 - **No Math assistant** on a phone or a tablet through 1.0.0: the bottom sheet keeps
   six tabs ([Math assistant](#math-assistant)). From the formula library release it has seven,
   with Formulas: seven 40 px icons and ✕ fill 320 px ([section 8a](#the-formulas-tab)).
@@ -3863,6 +3879,9 @@ and no `expand` or `factor` to call ([Not in this release](#not-in-this-release)
 - **A unit on a symbol is optional:** `symbols F in kN, d in mm`. The unit sets the symbol's
   **kind** only (`kN` says F is a force). A symbol with no unit (`symbols x`) is a **pure number**,
   not "kind unknown", and the unit check holds it to that: `y = x + 2 m` is `Units do not match`.
+  Each `in` is read as a math line's is, so `symbols L in in` is L in inches. An unknown unit
+  (`symbols F in xyz`) is the line's error, `Unknown unit xyz`; the line's names are still
+  declared, that one as a pure number.
 - **Read before math.js** (ADR 0005), after the comment and format steps and **before** the display
   unit step, so every `in` belongs to the symbol before it.
 - **Scope: from that line down, in reading order,** across the whole sheet, in the sheet's one scope
@@ -3874,19 +3893,23 @@ and no `expand` or `factor` to call ([Not in this release](#not-in-this-release)
   use below. A use **above** the line keeps today's fallback warning (`F reads as the unit F here:
   the variable is defined below`).
 - **A function name** (`sqrt`, `sin`, `max`) **or a line-form keyword** (`table`, `plot`, `solve`,
-  `if`, `symbols`, `symbol`) can't be declared. It is the line's error.
+  `if`, `symbols`, `symbol`) can't be declared. It is the line's error, and none of the line's names
+  is declared: each is a name whose definition failed, as on any line with an error.
 - **A later value wins from there down.** An assignment below the declaration (`F = 10 kN`) gives
   the name a value for the lines below it, as any assignment does. Formulas above stay formulas.
   A later symbols line that names it again makes it a symbol again from that line down.
 - **A later value of another kind** (`F = 40 mm` after `symbols F in kN`) still assigns, and gets an
   amber `⚠` warning on that line, `F was declared as a force`. It never changes a result. A value in
-  any unit of the declared kind (`F = 2500 N`) is silent.
+  any unit of the declared kind (`F = 2500 N`) is silent. A symbol with no unit is held to a pure
+  number here too (`x = 3 m` after `symbols x`: `x was declared as a pure number`), and a declared
+  unit off the kinds list is named as typed (`q was declared in kN/m`).
 - **Any other name with no value stays an error** (`Undefined symbol sigam`), so a typo still errors.
   A sheet with no symbols line evaluates exactly as before.
 - **A trailing `# note`** is allowed and draws grey after the declaration. **A format** typed on the
-  line (`@bold`) is the line's error: `a symbols line takes no format`. With a symbols line open, the
-  [Format tab](#format-tab) shows what it shows for a blank line: the sample and "This line takes no
-  format."
+  line (`@bold`) is the line's error: `a symbols line takes no format`. Its names are still
+  declared, as a math line's value still reaches the lines below its format's error. With a
+  symbols line open, the [Format tab](#format-tab) shows what it shows for a blank line: the
+  sample and "This line takes no format."
 - **Reserved:** `symbols` and `symbol` become line-form names, like `table`, `plot` and `solve`.
   `symbols = 3` or `symbol(x) = …` is the line's error, `symbols is a line form: choose another name`.
   There is no migration and no rename offer for a sheet that used either as a name. The user
@@ -3902,8 +3925,9 @@ uses the gutter, as a comment line's clause error does. Screen and print are the
 **Suggestions.** `symbols` joins the Sheet forms group of the [Symbols tab](#symbols-tab) catalogue
 and the typing list. Taking it adds a space, as `solve` does. Its hint is the only part translated:
 "names with no value, for a formula result" / "nomes sem valor, para um resultado em fórmula".
-The list stays closed while a symbol's name is typed (after `symbols ` and after each comma), but
-not inside a trailing `# note`. After `in` it offers units only, as today. The undefined-name
+The list stays closed while a symbol's name is typed (after `symbols ` and after each comma). That
+rule ends at a trailing `# note`, which is left to a note's own rule: no list in a comment
+([section 4](#while-editing-a-line)). After `in` it offers units only, as today. The undefined-name
 error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
 
 ### Formula results
@@ -3953,7 +3977,9 @@ error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
   The check is math.js alone: nerdamer is not involved.
 - **`in <unit>` on a formula line is a kind check.** `sigma = F / A in MPa` checks that the formula
   is a pressure. A wrong kind is an amber `⚠` warning that gives the formula's unit only, composed in
-  the sheet's unit system: `sigma is in N/m`.
+  the sheet's unit system: `sigma is in N/m`. A kind on the list gives that kind's unit in the
+  system (`sigma is in Pa`); any other is composed from the units its symbols' kinds have in the
+  system (a force over a length is `N/m`); a pure number says so (`y is a pure number`).
   This differs from a number, where a wrong-kind unit is balanced silently ([section 5](#unit-slot)).
   The clause is kept, so once every symbol has a value the line shows its number in that unit, and
   balances it as section 5 says.
@@ -4949,7 +4975,9 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   `scripts/touch-run.mjs`, `npm run test:touch`) and Matheus's **device
   checklist** have passed on an iPhone, an iPad, an Android phone and an Android tablet: open
   from the vault, Add math, edit lines and the title, format and rules, Symbols and quick keys,
-  tips, save, close and reopen, a sync round trip, and the keyboard with the bottom sheet. It runs
+  tips, save, close and reopen, a sync round trip, the keyboard with the bottom sheet, and on a
+  phone with Obsidian's Floating navigation on, Excalidraw's toolbar and the bottom sheet whole
+  above its bar and taking a tap ([On a phone](#on-a-phone)). It runs
   before the first such release and before any release that changes touch, panel or overlay
   code, and its result, with devices and OS versions, goes in the release notes. If any device
   fails, that release ships `isDesktopOnly: true`.
@@ -7292,16 +7320,12 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
 
 **Symbols release** (section 9a)
 
-- `symbols L in in`: an inch unit after `in`, read as `splitDisplayUnit` reads `in in^2`. Not tried
-  on a symbols line.
 - A build before `0.11.0` opening and saving a sheet with a symbols line keeps every line's text. Read from
   the spec and `sheetFormat.ts`, not run in such a build.
 - nerdamer's plain parse on a phone. Every input tried ran in under 50 ms (1.2 s at most, for 40
   fractions over 80 symbols), but in Node on a desktop only. That none ran without bound is not a
   proof that none does.
 - A symbols line's grey math in a comment line's slot, in print (on screen it passed, #399).
-- Suggestions that close after a comma on a symbols line don't misfire inside its trailing
-  `# note`.
 - nerdamer's maintenance (one committer on its ten latest commits, 24 open issues), checked again
   when the release is built.
 
@@ -7319,6 +7343,22 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
 - Inferred inputs on an own entry whose input is computed from a constant (`A_s = pi * 0.01 m^2`).
 - A tap on a tool in Excalidraw's toolbar ending a custom tool's placing (Add math's included), on a
   phone and a tablet. Expected from `setActiveTool`, not seen on a device.
+
+**Obsidian's floating navigation bar** (section 8, On a phone)
+
+- The overlap on the released `0.10.0`, through BRAT, on the iPhone and the iPad, before the fix:
+  seen only on the `0.10.0-probe.479` build, whose change is Print… alone, so expected on `0.10.0`
+  too. With it, the Obsidian Mobile version on each (Settings → About), and whether Floating
+  navigation is on.
+- That Obsidian 1.16 still gives `--view-bottom-spacing` on an iPhone, where it now draws the bar
+  natively, outside the web view. Read only from two other plugins, both on Obsidian 1.14; Obsidian's
+  documentation names `--safe-area-inset-*`, `--native-header-inset` and `--mobile-toolbar-height`
+  for its native bars and says nothing of how much they cover. If the fix leaves the toolbar
+  covered on the iPhone, this is why, and the next step is a probe build that shows those values.
+- An iPad: whether Floating navigation reaches a tablet at all, and if so, whether the variable
+  comes with it.
+- Full screen (on by default since Obsidian Mobile 1.11.7) hiding the bar while scrolling: whether
+  the variable drops to 0 then, or leaves an empty strip where the bar was.
 
 ## 18. Decision index
 

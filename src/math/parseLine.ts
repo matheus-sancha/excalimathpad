@@ -7,15 +7,19 @@ import {
   isParenthesisNode,
   isSymbolNode,
   type MathNode,
+  type Unit,
 } from 'mathjs'
 import type { DisplayUnit } from './display.ts'
-import { display, math, parse, parseSheet, solver } from './engine.ts'
+import { display, isEngineFunction, math, parse, parseSheet, solver } from './engine.ts'
 import { thrownMessage } from './functions.ts'
 import type { EngineMessage } from './messages.ts'
 import {
   hasTopLevelSemicolon,
   NO_FORMAT,
   readLine,
+  splitDisplayUnit,
+  SYMBOLS_LINE,
+  SYMBOLS_ON,
   withFormat,
   type CommentFormat,
   type FormatRule,
@@ -108,7 +112,19 @@ export type ParsedLine =
    * A symbols line (section 9a, The symbols line): `symbols F, d` or `symbol F`. Each name is a
    * symbol from this line down, a name that stands for a quantity with no value yet.
    */
-  | (LineParts & { kind: 'symbols'; keyword: 'symbols' | 'symbol'; names: readonly string[]; defines: readonly string[] })
+  | (LineParts & {
+      kind: 'symbols'
+      keyword: 'symbols' | 'symbol'
+      names: readonly string[]
+      /**
+       * Each name's unit, from its `in <unit>` (#401), as typed, which sets only its kind; null for
+       * a pure number. A unit that isn't one has no `unit`: the line's `unknownUnit`.
+       */
+      units: readonly ({ unit: Unit | null; text: string } | null)[]
+      /** The first `in` whose target isn't a known unit: the line's error, its names still declared. */
+      unknownUnit: string | null
+      defines: readonly string[]
+    })
   /** A solve line (section 9): it defines one name, a value or a solve function. */
   | (LineParts & {
       kind: 'solve'
@@ -162,16 +178,25 @@ function parseLine(text: string): ParsedLine {
     if (wrong !== undefined) {
       return { kind: 'syntax-error', message: { code: 'renameNotAName', name: wrong }, defines: [], source: text }
     }
-    // Its format, its rules and its note come with the symbols line's other rules (#400).
+    // Each `in` is read as a math line's is, so `L in in` is L in inches (section 9a).
+    const targets = declared.units.map((unit) => (unit === null ? null : { text: unit, target: display.readTarget(unit) }))
+    const unknown = targets.find((entry) => entry !== null && entry.target?.kind !== 'unit')
+    // A trailing note draws after the declaration; a format clause, whatever it holds, is the
+    // line's error (every word makes a new format, so one still `NO_FORMAT` had none).
+    const formatted = form.format !== NO_FORMAT || form.rules.length > 0 || form.formatError !== null
     return {
       kind: 'symbols',
       keyword: declared.keyword,
       names: declared.names,
+      units: targets.map((entry) =>
+        entry === null ? null : { unit: entry.target?.kind === 'unit' ? entry.target.unit : null, text: entry.text },
+      ),
+      unknownUnit: unknown ? (unknown.target?.kind === 'unknown' ? unknown.target.name : unknown.text) : null,
       defines: declared.names,
-      note: null,
+      note: form.note,
       format: NO_FORMAT,
       rules: [],
-      formatError: null,
+      formatError: formatted ? { code: 'symbolsNoFormat' } : null,
       display: null,
       displayText: null,
     }
@@ -354,22 +379,31 @@ export function isReservedName(name: string): boolean {
 }
 
 /**
- * Whether formulas with symbols are on (section 9a): `__SYMBOLS__`, set by both builds from
- * `featureSwitches.ts`, off in a release build until the symbols release (section 12a, Releases).
- * Node running the TypeScript as it is (the sweep's child) has no define, and runs as the tests do.
+ * Why a symbols line can't declare a name (section 9a, The symbols line), or null when it can:
+ * a line form's keyword, or a function's name (`if` among them). A unit, a constant or a
+ * built-in value can be declared, and wins.
  */
-export const SYMBOLS_ON: boolean = typeof __SYMBOLS__ === 'undefined' || __SYMBOLS__
+export function declarationRefusal(name: string): EngineMessage | null {
+  if (RESERVED.includes(name)) return { code: 'symbolIsLineForm', name }
+  if (name === IF_FN || isEngineFunction(name)) return { code: 'symbolIsFunction', name }
+  return null
+}
 
-/** The keyword, then a name: anything else starting with the word is math.js's, as before. */
-const SYMBOLS_LINE = /^\s*(symbols?)\s+(?=[A-Za-z_])/
-
-/** A symbols line's keyword and its names, as typed between the commas; null for any other line. */
-function readSymbols(code: string): { keyword: 'symbols' | 'symbol'; names: string[] } | null {
+/**
+ * A symbols line's keyword, and its names and units as typed between the commas: each part's
+ * `in <unit>` comes off as a math line's does (`splitDisplayUnit`). Null for any other line.
+ */
+function readSymbols(code: string): { keyword: 'symbols' | 'symbol'; names: string[]; units: (string | null)[] } | null {
   const match = SYMBOLS_LINE.exec(code)
   if (match === null) return null
+  const parts = code
+    .slice(match[0].length)
+    .split(',')
+    .map((part) => splitDisplayUnit(part.trim()))
   return {
     keyword: match[1] as 'symbols' | 'symbol',
-    names: code.slice(match[0].length).split(',').map((name) => name.trim()),
+    names: parts.map((part) => part.expression.trim()),
+    units: parts.map((part) => part.displayUnit),
   }
 }
 
@@ -386,8 +420,8 @@ function statementNames(code: string): string[] {
 // `name = ...` or `name(args) = ...` (not `==`), for lines that do not parse.
 const ASSIGNMENT_TARGET = /^\s*([A-Za-z_]\w*)\s*(?:\([^)]*\))?\s*=(?!=)/
 
-/** Names that start a line form (ADR 0005): assigning to one is an error. */
-export const RESERVED = ['table', 'plot', 'solve']
+/** Names that start a line form (ADR 0005): assigning to one is an error. `symbols` and `symbol` from 9a. */
+export const RESERVED = ['table', 'plot', 'solve', ...(SYMBOLS_ON ? ['symbols', 'symbol'] : [])]
 
 /** The function a line defines, if it is a definition. */
 export function functionDefinitions(node: MathNode) {
