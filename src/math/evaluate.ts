@@ -80,7 +80,7 @@ export {
   type ConstantRow,
   type ConstantRowGroup,
 } from './engine.ts'
-export { isAssignableName, isReservedName, parseCondition, readSheetLine, splitLines, type ParsedLine } from './parseLine.ts'
+export { declarationRefusal, isAssignableName, isReservedName, parseCondition, readSheetLine, splitLines, type ParsedLine } from './parseLine.ts'
 export * from './sheetLine.ts'
 
 /** A matrix or a math.js range of up to this many values is shown whole (section 10, M4e). */

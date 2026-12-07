@@ -48,7 +48,9 @@ a time (`renaming`: the row's key and its `RenameTarget`). `renameForm.ts`
 typed, settings)` gives the lines to write, each named by its element
 (`elementLabel`) with its text cut into marked parts (and its stored clause
 where the name stands in it), the reason under the field (the refusal, or
-the shadow warning), the lines whose result would differ, `canRename`, and
+the shadow warning), the lines whose result would differ, `also` (a symbol's
+later assignments, the plan's, each with its place and its text; spec section 9a, Everywhere
+else, #406), `canRename`, and
 the `plan` itself; null when the line no longer assigns the name.
 The form's words are the table's `panel.rename` (its heading's words before
 and after the name, which is code and never breaks), and the toast's are
@@ -57,7 +59,9 @@ reads is a `RenameElement`: the panel's element with its `source` and
 `formats`, which `EvaluatedElement` carries. `RenameForm.tsx` draws it: a
 `type="text"` field that takes the keyboard as it mounts, the old name
 selected (so an open line is left, section 8), Enter and Esc on the field,
-and Rename and Cancel. The view is made from `useDeferredValue` of the
+and Rename and Cancel; under the count, one `.sheet-rename__also` sentence for each of the
+view's `also` lines, from the table's `panel.rename.also` (its words before the line, which is
+code, and after it with the place). The view is made from `useDeferredValue` of the
 field's text, so a key is drawn before its check runs the engine twice
 (spec section 14, 0.5.0); Rename plans again if the check shown is for an
 older text. It writes nothing: `onRename` hands App a `RenameRequest` (the
@@ -65,7 +69,9 @@ target, the new name, the plan), `onCancel` says the form closed unwritten,
 and `onGone` that its line stopped assigning the name. By touch
 (`[data-math-touch]`) and in the bottom sheet the ✎ and the buttons are
 40 px (`SheetPanel.css`); `scripts/panel-run.mjs` holds the form on the pump
-sheet and at 280 px, `scripts/touch-run.mjs` by touch. A row of a
+sheet and at 280 px, and, in a build with formulas with symbols on, a symbol's rename at 280 px
+in both languages (its sentence, its refusal, the write across two elements and its undo);
+`scripts/touch-run.mjs` by touch. A row of a
 line the app itself failed on (`ProblemRow.unexpected`, spec section 4,
 Unexpected failures) shows the failure's raw text under its message, and
 `FailureActions` after its button. **The Symbols

@@ -130,6 +130,51 @@ describe('the rename form’s view', () => {
   })
 })
 
+describe('a symbol’s rename form (section 9a, Everywhere else)', () => {
+  const BEAM = [
+    element('a', 'symbols F in kN, d in mm\nsigma = F / (pi * d^2 / 4) in MPa', 'Beam'),
+    element('b', 'F = 10 kN # axial\nd = 20 mm\nsigma_num = sigma in MPa\nF = F * 2'),
+  ]
+  const F = { id: 'a', line: 0, name: 'F' }
+
+  it('counts every line changed, and names each later assignment it renames too', () => {
+    const view = renameFormView(BEAM, F, 'F_ax')!
+    expect(view.lines.map(({ where, text }) => [where, shown(text)])).toEqual([
+      ['Beam, line 1', 'symbols [F] in kN, d in mm'],
+      ['Beam, line 2', 'sigma = [F] / (pi * d^2 / 4) in MPa'],
+      ['Element 2, line 1', '[F] = 10 kN # axial'],
+      ['Element 2, line 4', '[F] = [F] * 2'],
+    ])
+    expect(view.also.map(({ where, text }) => [where, shown(text)])).toEqual([
+      ['Element 2, line 1', 'F = 10 kN # axial'],
+      ['Element 2, line 4', 'F = F * 2'],
+    ])
+    expect(view.changes).toEqual([])
+    expect(view.reason).toBeNull()
+    expect(view.canRename).toBe(true)
+  })
+
+  it('names them in Português too', () => {
+    const view = renameFormView(BEAM, F, 'F_ax', undefined, ptBR)!
+    expect(view.also.map(({ where }) => where)).toEqual(['Bloco 2, linha 1', 'Bloco 2, linha 4'])
+  })
+
+  it('a value’s row and a formula’s have none: one assignment', () => {
+    expect(renameFormView(BEAM, { id: 'b', line: 0, name: 'F' }, 'F_ax')!.also).toEqual([])
+    expect(renameFormView(BEAM, { id: 'a', line: 1, name: 'sigma' }, 'stress')!.also).toEqual([])
+    expect(renameFormView(SHEET, RHO, 'rho_w')!.also).toEqual([])
+  })
+
+  it('is silent for a unit’s name, and refuses a function’s in the symbols line’s own words', () => {
+    const unit = renameFormView(BEAM, { id: 'a', line: 0, name: 'd' }, 'm')!
+    expect([unit.reason, unit.canRename]).toEqual([null, true])
+    const refused = renameFormView(BEAM, F, 'sin')!
+    expect(inEnglish(refused.reason)).toEqual({ kind: 'refused', message: "sin is a function and can't be a symbol" })
+    expect(refused.canRename).toBe(false)
+    expect(renameFormView(BEAM, F, 'symbols')!.canRename).toBe(false)
+  })
+})
+
 describe('the rename’s words (section 13)', () => {
   it('names the ✎, the field and the counts', () => {
     expect(en.panel.rename.start('rho')).toBe('Rename rho')
@@ -144,6 +189,12 @@ describe('the rename’s words (section 13)', () => {
     expect([pt.lines(7), pt.lines(1)]).toEqual(['Altera 7 linhas:', 'Altera 1 linha:'])
     expect([pt.results(2), pt.results(1)]).toEqual(['Isto altera 2 resultados:', 'Isto altera 1 resultado:'])
     expect([pt.rename, pt.cancel]).toEqual(['Renomear', 'Cancelar'])
+  })
+
+  it('says a symbol’s later assignment in both languages (section 13, Symbols release)', () => {
+    const sentence = (w: typeof en, where: string) => `${w.panel.rename.also.before} F = 10 kN ${w.panel.rename.also.after(where)}`
+    expect(sentence(en, en.panel.line('Beam', 5))).toBe('Also renames F = 10 kN (Beam, line 5).')
+    expect(sentence(ptBR, ptBR.panel.line('Beam', 5))).toBe('Também renomeia F = 10 kN (Beam, linha 5).')
   })
 
   it('names each line in the language it is given', () => {

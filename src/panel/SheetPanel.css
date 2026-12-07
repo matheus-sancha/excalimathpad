@@ -912,8 +912,14 @@ li + li > .sheet-panel__constant {
 }
 
 .sheet-rename__reason,
+.sheet-rename__also,
 .sheet-rename__source {
   overflow-wrap: anywhere;
+}
+
+/* A symbol's later assignment, renamed with it (section 9a): a sentence, its line kept as typed. */
+.sheet-rename__also code {
+  white-space: pre-wrap;
 }
 
 /* The lists are what will be written; a long one scrolls inside, so Rename

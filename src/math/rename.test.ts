@@ -651,3 +651,182 @@ describe('the offer on a committed line (section 4, The offer, on a committed li
     expect(applyRename(blocks, found.lines)[0].source).toBe(applyRename([block], form.lines)[0].source)
   }, 30_000)
 })
+
+describe('a symbol’s rename (section 9a, Everywhere else)', () => {
+  const beam = [
+    'symbols F in kN, d in mm', // 0
+    'A = pi * d^2 / 4', // 1
+    'sigma = F / A in MPa', // 2
+    'F = 10 kN # the load F', // 3
+    'd = 20 mm', // 4
+    'sigma_num = sigma in MPa', // 5
+    'F = F * 2', // 6
+    'big = F in kN', // 7
+    'symbols F in kN', // 8
+    'tau = F / A in MPa', // 9
+    'F = 5 kN', // 10
+  ]
+
+  it('covers its entry on the symbols line and every later line that reads or assigns it, down to the next symbols line that declares it', () => {
+    const found = plan(beam, 0, 'F', 'F_ax')
+    expect(applyRename(sheet(beam), found.lines)[0].source.split('\n')).toEqual([
+      'symbols F_ax in kN, d in mm',
+      'A = pi * d^2 / 4',
+      'sigma = F_ax / A in MPa',
+      'F_ax = 10 kN # the load F',
+      'd = 20 mm',
+      'sigma_num = sigma in MPa',
+      'F_ax = F_ax * 2',
+      'big = F_ax in kN',
+      'symbols F in kN',
+      'tau = F / A in MPa',
+      'F = 5 kN',
+    ])
+    expect(written(found)).toEqual([0, 2, 3, 6, 7])
+    expect(found.refusal).toBeNull()
+  })
+
+  it('names each later assignment it renames too, and changes no result', () => {
+    const found = plan(beam, 0, 'F', 'F_ax')
+    expect(found.also).toEqual([
+      { id: 'a', line: 3 },
+      { id: 'a', line: 6 },
+    ])
+    expect(found.changes).toEqual([])
+    expect(found.warning).toBeNull()
+    // `sigma_num = sigma` keeps its number: every use moved with the symbol.
+    const before = evaluateSheet(sheet(beam)).get('a')!
+    const after = evaluateSheet(applyRename(sheet(beam), found.lines)).get('a')!
+    expect(before[5].result).toEqual({ kind: 'value', text: '31.83 MPa' })
+    expect(after[5].result).toEqual(before[5].result)
+    expect(after[7].result).toEqual(before[7].result)
+  })
+
+  it('the second declaration renames its own reach, to the sheet’s end', () => {
+    const found = plan(beam, 8, 'F', 'F_t')
+    expect(written(found)).toEqual([8, 9, 10])
+    expect(found.also).toEqual([{ id: 'a', line: 10 }])
+    expect(found.changes).toEqual([])
+  })
+
+  it('another name on the same symbols line is left as it is', () => {
+    const found = plan(beam, 0, 'd', 'dia')
+    expect(applyRename(sheet(beam), found.lines)[0].source.split('\n').slice(0, 5)).toEqual([
+      'symbols F in kN, dia in mm',
+      'A = pi * dia^2 / 4',
+      'sigma = F / A in MPa',
+      'F = 10 kN # the load F',
+      'dia = 20 mm',
+    ])
+    expect(found.also).toEqual([{ id: 'a', line: 4 }])
+    expect(found.changes).toEqual([])
+  })
+
+  it('a later value in another element is renamed and named too', () => {
+    const blocks: SheetBlock[] = [
+      { id: 'a', source: 'symbols F in kN\nsigma = F / (2 mm^2) in MPa' },
+      { id: 'b', source: 'F = 10 kN\nsigma_num = sigma in MPa' },
+    ]
+    const found = planRename(blocks, { id: 'a', line: 0, name: 'F' }, 'F_ax')!
+    expect(applyRename(blocks, found.lines).map(({ source }) => source)).toEqual([
+      'symbols F_ax in kN\nsigma = F_ax / (2 mm^2) in MPa',
+      'F_ax = 10 kN\nsigma_num = sigma in MPa',
+    ])
+    expect(found.also).toEqual([{ id: 'b', line: 0 }])
+    expect(found.changes).toEqual([])
+  })
+
+  it('leaves what a rename leaves alone: a parameter, a solve’s unknown, a unit, a note, and a use above the line', () => {
+    const lines = [
+      'early = 2 * x', // 0: above the declaration
+      'symbols x, m in m', // 1
+      'g(x) = x * 2', // 2: the parameter
+      'r = solve x^2 = 4, x in 0 .. 5', // 3: the unknown
+      'y = x + 1 # x, a note', // 4
+      'x = 3', // 5
+      'h(t) = t * x', // 6: a body reads the sheet's name
+    ]
+    const found = plan(lines, 1, 'x', 'k')
+    expect(applyRename(sheet(lines), found.lines)[0].source.split('\n')).toEqual([
+      'early = 2 * x',
+      'symbols k, m in m',
+      'g(x) = x * 2',
+      'r = solve x^2 = 4, x in 0 .. 5',
+      'y = k + 1 # x, a note',
+      'k = 3',
+      'h(t) = t * k',
+    ])
+    expect(found.also).toEqual([{ id: 'a', line: 5 }])
+    // The symbol `m` moves, the unit after `in` doesn't.
+    expect(renamed(lines, 1, 'm', 'len')[1]).toBe('symbols x, len in m')
+  })
+
+  it('a rename from a value’s or a formula’s row is one assignment, as before', () => {
+    const value = plan(beam, 3, 'F', 'F_ax')
+    expect(written(value)).toEqual([3, 6])
+    expect(applyRename(sheet(beam), value.lines)[0].source.split('\n').slice(0, 7)).toEqual([
+      'symbols F in kN, d in mm',
+      'A = pi * d^2 / 4',
+      'sigma = F / A in MPa',
+      'F_ax = 10 kN # the load F',
+      'd = 20 mm',
+      'sigma_num = sigma in MPa',
+      'F = F_ax * 2',
+    ])
+    expect(value.also).toEqual([])
+    const formula = plan(beam, 2, 'sigma', 'stress')
+    expect(written(formula)).toEqual([2, 5])
+    expect(formula.also).toEqual([])
+  })
+
+  it('follows what the line would raise: a unit’s name is silent on a symbol', () => {
+    const lines = ['symbols P in kN', 'sigma = P / (2 mm^2) in MPa', 'P = 10 kN', 'n = sigma in MPa']
+    for (const unit of ['F', 'm', 'g']) {
+      const found = plan(lines, 0, 'P', unit)
+      expect(found.refusal, unit).toBeNull()
+      expect(found.warning, unit).toBeNull()
+      expect(found.changes, unit).toEqual([])
+    }
+    // On a value's row the same name still warns: typing it there would.
+    expect(plan(['P = 10', 'a = P * 2'], 0, 'P', 'F').warning).toBe('F shadows the unit F')
+  })
+
+  it.each(['sin', 'sqrt', 'max'])('refuses a function’s name, which a symbols line can’t declare: %s', (name) => {
+    const found = plan(beam, 0, 'F', name)
+    expect(found.refusal).toEqual({ kind: 'reserved', message: `${name} is a function and can't be a symbol` })
+    expect(found.lines.map(({ text }) => text)).toEqual(written(found).map((line) => beam[line]))
+    // A value may still take it, with its warning, as a typed line may.
+    expect(plan(beam, 4, 'd', name).refusal).toBeNull()
+  })
+
+  it.each(['symbols', 'symbol', 'table', 'if'])('refuses the reserved word %s', (word) => {
+    expect(plan(beam, 0, 'F', word).refusal).toEqual({ kind: 'reserved', message: `${word} is reserved.` })
+  })
+
+  it('refuses a name the sheet already assigns or declares', () => {
+    expect(plan(beam, 0, 'F', 'd').refusal).toEqual({ kind: 'taken', message: 'd is already a name on this sheet.' })
+    expect(plan(beam, 0, 'F', 'sigma').refusal).toEqual({ kind: 'taken', message: 'sigma is already a name on this sheet.' })
+  })
+
+  it('a formula keeps its shape under any new name', () => {
+    for (const to of ['a', 'z', 'F2', 'Zeta']) {
+      expect(plan(beam, 0, 'F', to).changes, `F to ${to}`).toEqual([])
+      expect(plan(beam, 0, 'd', to).changes, `d to ${to}`).toEqual([])
+    }
+  })
+
+  it('the offer on a symbols line that declares one name follows the same reach', () => {
+    const lines = ['symbols F_ax in kN', 'sigma = F / (2 mm^2) in MPa', 'F = 10 kN', 'n = sigma in MPa', 'symbols F', 'k = F * 2']
+    const found = planOffer(sheet(lines), { id: 'a', line: 0, from: 'F', to: 'F_ax' })!
+    expect(applyRename(sheet(lines), found.lines)[0].source.split('\n')).toEqual([
+      'symbols F_ax in kN',
+      'sigma = F_ax / (2 mm^2) in MPa',
+      'F_ax = 10 kN',
+      'n = sigma in MPa',
+      'symbols F',
+      'k = F * 2',
+    ])
+    expect(found.also).toEqual([{ id: 'a', line: 2 }])
+    expect(found.changes).toEqual([])
+  })
+})

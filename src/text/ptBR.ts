@@ -208,6 +208,7 @@ export const ptBR: Words = {
       field: (name) => `Renomear ${name} para`,
       lines: (count) => (count === 1 ? 'Altera 1 linha:' : `Altera ${count} linhas:`),
       results: (count) => (count === 1 ? 'Isto altera 1 resultado:' : `Isto altera ${count} resultados:`),
+      also: { before: 'Também renomeia', after: (where) => `(${where}).` },
       rename: 'Renomear',
       cancel: 'Cancelar',
     },
