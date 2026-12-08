@@ -2727,7 +2727,7 @@ E2  (no title)
 | `E<n>  title: "<title>"`, `E<n>  (no title)` | A math element |
 | `T<n>  text: "<text>"` | A text element; a line break in it is written `\n` |
 | `  <n> \| <source>` | A line, as the engine reads it |
-| `    = <result>` | The line's result as shown; `= (input)`, `= (function)` for a line that shows none; a comment line has no `=` row. From the symbols release a formula is `= 4 F / (pi d^2) Pa (formula)` and a symbols line `(symbols: F in kN, d in mm)` ([section 9a](#everywhere-else)) |
+| `    = <result>` | The line's result as shown; `= (input)`, `= (function)` for a line that shows none; a comment line has no `=` row. From the symbols release a formula is `= 4 F / (pi d^2) Pa (formula)` and a symbols line `= (symbols: F in kN, d in mm)` ([section 9a](#everywhere-else)) |
 | `    ! error: <message>` | The line's error |
 | `    ~ warning: <message>` | A warning, one row each |
 | `    solve: <details>` | A solve line's details, on one row: a guess solve's `guess, Brent, <n> iterations, residual <r>, bracket <a> .. <b>`; a range solve's `range <range>, scan + Brent, <n> points, <k> roots found in the range: <root>, residual <r>; …, <m> crossings rejected as poles or jumps` (a root that only touches zero adds `(touching)`) |
@@ -4117,6 +4117,25 @@ error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
   line goes as `(symbols: F in kN, d in mm)`. A formula line with an error is the usual
   `! error: …`. The assistant's instructions don't change: every Send already carries the Math
   guide, which teaches the form, and "do not redo the arithmetic" already covers a combined formula.
+  - **A formula's text is a line of source that reads back as that formula.** A product is
+    written with a space and a power with no spaces: `4 F / (pi d^2)`. A product keeps its `*`
+    where a space would read as something else: before a bracket (`2 m * (a + 3 mm)`, because a
+    name before `(` is a call), before a number, and after a division (`a / b * c`).
+  - **The unit is the one beside the formula on the sheet:** the line's `in`, else the sheet's
+    unit for its kind (`= 4 F / (pi d^2) MPa (formula)` on `sigma = F / A in MPa`). A pure
+    number has none: `= 3 x / 2 (formula)`.
+  - **A formula that reads as its own equation goes as a formula too,** though its result cell
+    is empty: `A = pi * d^2 / 4` goes with `= pi d^2 / 4 m^2 (formula)`, not `= (input)`. The
+    exception is such a formula on a line that assigns no name (`F / d^2` alone), which is
+    marked `= (input)`.
+  - **A symbols line's row is `= (symbols: …)`, under its line,** as `= (input)` is: each name
+    it declares, with its unit as declared, and a pure number as its name alone
+    (`= (symbols: x, L in m)`). A symbols line with an error that still declares its names (an
+    unknown unit, a format) has the row and its `! error:` row after it, the name with the
+    unknown unit as a pure number. One that declares none (a function's name) has the error
+    row alone.
+  - **A proposal's card and a repair turn write a line's rows as the listing does,** so they
+    show the same two forms.
 - **Math guide** ([Math guide](#math-guide)). A section of its own, **Formulas with symbols**
   (`Fórmulas com símbolos`), placed after Solve as section 8, so the guide has 18 sections. It has
   Write | Shows | Note rows and one grey block with the `sigma = F / A`, `A = pi * d^2 / 4` →

@@ -384,6 +384,15 @@ then `tidy`, `ordered` and `restore`, once. nerdamer is `nerdamer/core`'s `Expre
 calls. `bridge.test.ts` holds the examples of 9a, each refusal and bound, and that the bridge's
 source calls nothing else of nerdamer's and every text it sends holds only placeholders, numbers,
 operators, `sqrt` and nerdamer's own `abs`.
+**A formula as a line of source** (spec section 9a, Everywhere else, Math assistant; #407;
+`formulaText.ts`): `formulaSource(text)` takes a formula's `text` (math.js's own writing,
+`4 * F / (pi * d ^ 2)`) and gives `4 F / (pi d^2)` for the [assistant](assistant.md)'s listing.
+It parses the text, marks a product implicit where a space still reads as that product (the right
+side starts with a name; the left is no division and no product that kept its `*`), lets
+math.js write it (`implicit: 'hide'`) and closes up `^`. It then parses what it wrote and
+compares the two with every product explicit and every bracket written; if they differ, or
+anything throws, it gives `text` back, so what goes is always the formula.
+`formulaText.test.ts` holds 9a's examples, each place the `*` stays, and the reading back.
 **Formulas with symbols** (spec section 9a, The symbols line and Formula results; #399; behind
 `SYMBOLS_ON`, `lineForm.ts`, the `__SYMBOLS__` define of `featureSwitches.ts`, true when there is
 no define, as in the tests; `lineForm.ts` holds no math.js, so the catalogue and the suggestions read
