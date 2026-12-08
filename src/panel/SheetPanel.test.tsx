@@ -83,3 +83,61 @@ describe('the Variables tab’s symbol and formula rows (section 9a, Everywhere 
     expect(row('sigma: 4 * F / (pi * d ^ 2) MPa')).toHaveClass('is-formula')
   })
 })
+
+describe('a symbol’s rename form (section 9a, Everywhere else)', () => {
+  const pencil = (name: string, at = 0) => screen.getAllByRole('button', { name: `Rename ${name}` })[at]
+  const form = () => document.querySelector('.sheet-rename')!
+  const also = () => [...form().querySelectorAll('.sheet-rename__also')].map((line) => line.textContent)
+
+  it('counts every line changed and says each later assignment it renames too', () => {
+    const onRename = vi.fn()
+    render(<VariablesTab sheet={sheetOf(SOURCE)} onJump={vi.fn()} onRename={onRename} />)
+
+    fireEvent.click(pencil('F'))
+    expect(form().querySelector('.sheet-rename__count')).toHaveTextContent('Changes 3 lines:')
+    expect(also()).toEqual(['Also renames F = 10 kN (Bar, line 4).'])
+    // The sentence stands under the count, above the list.
+    expect(form().querySelector('.sheet-rename__count + .sheet-rename__also + .sheet-rename__lines')).not.toBeNull()
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Rename F to' }), { target: { value: 'F_ax' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Rename' }))
+    const { plan } = onRename.mock.calls[0][0]
+    expect(plan.lines.map(({ line, text }: { line: number; text: string }) => [line, text])).toEqual([
+      [0, 'symbols F_ax in kN, d in mm, x'],
+      [2, 'sigma = F_ax / A in MPa'],
+      [3, 'F_ax = 10 kN'],
+    ])
+    expect(plan.changes).toEqual([])
+  })
+
+  it('says it in Português', () => {
+    showLanguage('pt-BR')
+    render(<VariablesTab sheet={sheetOf(SOURCE)} onJump={vi.fn()} onRename={vi.fn()} />)
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Renomear F' })[0])
+    expect(form().querySelector('.sheet-rename__count')).toHaveTextContent('Altera 3 linhas:')
+    expect(also()).toEqual(['Também renomeia F = 10 kN (Bar, linha 4).'])
+  })
+
+  it('a value’s row keeps today’s form: one assignment, and no such sentence', () => {
+    render(<VariablesTab sheet={sheetOf(SOURCE)} onJump={vi.fn()} onRename={vi.fn()} />)
+
+    fireEvent.click(pencil('F', 1))
+    expect(form().querySelector('.sheet-rename__count')).toHaveTextContent('Changes 1 line:')
+    expect(also()).toEqual([])
+  })
+
+  it('refuses a function’s name under the field, and is silent for a unit’s', async () => {
+    render(<VariablesTab sheet={sheetOf(SOURCE)} onJump={vi.fn()} onRename={vi.fn()} />)
+
+    fireEvent.click(pencil('x'))
+    const field = screen.getByRole('textbox', { name: 'Rename x to' })
+    fireEvent.change(field, { target: { value: 'sin' } })
+    expect(await screen.findByRole('status')).toHaveTextContent("sin is a function and can't be a symbol")
+    expect(screen.getByRole('button', { name: 'Rename' })).toBeDisabled()
+
+    fireEvent.change(field, { target: { value: 'm' } })
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Rename' })).toBeEnabled())
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+})

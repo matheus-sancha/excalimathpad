@@ -47,6 +47,8 @@ export interface RenameFormView {
   reason: { kind: 'refused' | 'warning'; message: EngineMessage } | null
   /** The lines whose result would differ (amber, allowed). */
   changes: RenameFormLine[]
+  /** A symbol's later assignments, renamed with it (section 9a, Everywhere else): one sentence each, under the count. */
+  also: RenameFormLine[]
   /** False while the name is refused: Rename is dimmed. */
   canRename: boolean
 }
@@ -94,6 +96,7 @@ export function renameFormView(
           ? { kind: 'warning', message: plan.warning }
           : null,
     changes: plan.changes.map((ref) => line(ref, [], [])),
+    also: plan.also.map((ref) => line(ref, [], [])),
     canRename: plan.refusal === null,
   }
 }

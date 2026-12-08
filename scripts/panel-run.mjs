@@ -37,6 +37,13 @@
 //   wide for its row goes under its name, whole; and one wider than the panel scrolls
 //   sideways in its own box, its unit still shown, so nothing is cut. Off, the run checks
 //   the symbols line isn't read.
+// - A symbol's rename (section 9a, Everywhere else, #406), in the same build, at 280 px, in
+//   English and in Português: the symbol's ✎ opens the form with every line it changes
+//   counted, the later value in another element among them, and one sentence under the count
+//   naming it ("Also renames F = 10 kN (Load, line 1)."), inside the panel; a unit's name is
+//   allowed and silent, `sin` is refused in the symbols line's own words; Rename writes the
+//   symbols line, the uses and the later value with every result as it was, and one Ctrl+Z
+//   puts them back. A value's row keeps today's form, with no such sentence.
 // - The Format tab's sample (section 4, Format tab, M4e, #199), at 320 and at
 //   280 px: 13 px with 20 px rows in a box as wide as the panel; the `check`
 //   line on two rows, its result on the second with its rule; a line with two
@@ -208,16 +215,18 @@ const READ = `
     const form = side?.querySelector('.sheet-rename')
     const field = form?.querySelector('.sheet-rename__field')
     const reason = form?.querySelector('.sheet-rename__reason')
-    const button = (name) => [...(form?.querySelectorAll('.sheet-rename__button') ?? [])].find((b) => b.textContent === name)
+    const primary = form?.querySelector('.sheet-rename__button.is-primary')
     return {
       panel: box(side),
       form: box(form),
       field: field ? { value: field.value, focused: document.activeElement === field, selected: field.value.slice(field.selectionStart, field.selectionEnd), box: box(field) } : null,
       reason: reason ? { text: reason.textContent, warning: reason.classList.contains('is-warning'), color: getComputedStyle(reason).color } : null,
       counts: [...(form?.querySelectorAll('.sheet-rename__count') ?? [])].map((p) => ({ text: p.textContent, color: getComputedStyle(p).color })),
+      also: [...(form?.querySelectorAll('.sheet-rename__also') ?? [])].map((p) => ({ text: p.textContent, box: box(p), after: p.previousElementSibling?.className ?? null })),
       listed: [...(form?.querySelectorAll('.sheet-rename__lines') ?? [])].map((list) => [...list.querySelectorAll('li')].map((li) => ({ where: li.querySelector('.sheet-rename__where').textContent, source: li.querySelector('.sheet-rename__source').textContent, marked: [...li.querySelectorAll('mark')].map((m) => m.textContent) }))),
-      rename: button('Rename') ? { disabled: button('Rename').disabled, box: box(button('Rename')) } : null,
-      cancel: box(button('Cancel')),
+      // By their place, not their words: the form is read in Português too (#406).
+      rename: primary ? { disabled: primary.disabled, box: box(primary) } : null,
+      cancel: box(form?.querySelector('.sheet-rename__button:not(.is-primary)')),
       rows: [...(side?.querySelectorAll('.sheet-panel__rename') ?? [])].map((b) => b.getAttribute('aria-label')),
       lines: [...document.querySelectorAll('[data-anchor-id] [data-line]')].map((row) => ({
         id: row.closest('[data-anchor-id]').dataset.anchorId,
@@ -568,6 +577,22 @@ const RENAME_SHEET = JSON.stringify({
     height: 60,
     customData: { kind: 'math', source: PUMP_ROWS.filter(({ n }) => n >= from && n <= to).map(({ source }) => source).join('\n'), ...(title ? { title } : {}) },
   })),
+  appState: {},
+  files: {},
+  excalimathpad: { format: 2 },
+})
+/**
+ * A symbol's rename (section 9a, Everywhere else, #406): `F` declared in one element, used in a
+ * formula there, and given its value in another, where a line reads the formula's number.
+ */
+const SYMBOL_RENAME_SHEET = JSON.stringify({
+  type: 'excalidraw',
+  version: 2,
+  elements: [
+    // The run's loader waits for the element named `calc`.
+    { id: 'calc', title: 'Beam', y: 120, source: ['symbols F in kN, d in mm', 'A = pi * d^2 / 4', 'sigma = F / A in MPa'] },
+    { id: 'load', title: 'Load', y: 320, source: ['F = 10 kN', 'd = 20 mm', 'sigma_num = sigma in MPa'] },
+  ].map(({ id, title, y, source }) => ({ id, type: 'rectangle', x: 40, y, width: 160, height: 60, customData: { kind: 'math', source: source.join('\n'), title } })),
   appState: {},
   files: {},
   excalimathpad: { format: 2 },
@@ -1626,6 +1651,79 @@ try {
     row('its field, its two lists and its buttons fit: nothing is cut, nothing scrolls sideways', s.field.box.width >= 160 && s.listed.length === 2 && inside(s.rename.box, s.form) && inside(s.cancel, s.form) && cut.cut.length === 0 && cut.sideways.length === 0, `field ${px(s.field.box.width)} px${cut.cut.length ? `; cut: ${cut.cut.join(' | ')}` : ''}${cut.sideways.length ? `; scrolls: ${cut.sideways.join(' | ')}` : ''}`)
   })
 
+  // A symbol's rename (section 9a, Everywhere else, #406), at the panel's least width, in both
+  // languages. A build with the switch off reads no symbols line, so it has no such row.
+  for (const language of SYMBOLS ? ['en', 'pt-BR'] : []) {
+    const named = language === 'en' ? '' : ` ${language}`
+    const w =
+      language === 'en'
+        ? { tab: 'Variables', pencil: 'Rename F', count: 'Changes 3 lines:', one: 'Changes 1 line:', also: 'Also renames F = 10 kN (Load, line 1).', rename: 'Rename', refused: "sin is a function and can't be a symbol", toast: 'Renamed F to F_ax in 3 lines. Ctrl+Z takes it back.', where: ['Beam, line 1', 'Beam, line 3', 'Load, line 1'] }
+        : { tab: 'Variáveis', pencil: 'Renomear F', count: 'Altera 3 linhas:', one: 'Altera 1 linha:', also: 'Também renomeia F = 10 kN (Load, linha 1).', rename: 'Renomear', refused: 'sin é uma função e não pode ser um símbolo', toast: null, where: ['Beam, linha 1', 'Beam, linha 3', 'Load, linha 1'] }
+    await run(`symbol rename 280 px${named}`, 1280, async ({ tab, row, start }) => {
+      await start({ sheetPanelWidth: 280, ...(language === 'en' ? {} : { language }) }, SYMBOL_RENAME_SHEET)
+      await tab.click(`.sheet-sidebar .sheet-tab >> nth=${TABS.indexOf('Variables')}`)
+      const shot = async (name) => SHOTS && (await tab.screenshot({ path: join(SHOTS, `symbol-rename-${name}${named}.png`.replaceAll(' ', '-')) }))
+      const read = async (name, wait = 400) => {
+        await tab.waitForTimeout(wait)
+        if (name) await shot(name)
+        return tab.evaluate(() => window.__rename())
+      }
+      const retype = async (text) => {
+        await tab.keyboard.press('Control+A')
+        await tab.keyboard.type(text, { delay: 60 })
+      }
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+      const sources = (s) => s.lines.map((l) => l.source)
+      const results = (s) => s.lines.map((l) => l.result)
+      const pencils = tab.locator(`.sheet-sidebar [aria-label="${w.pencil}"]`)
+
+      const before = await read('launch', 800)
+      row('the sheet is up: a symbol in Beam, its value in Load, and the formula’s number below it', sources(before).length === 6 && before.lines.some((l) => l.source === 'sigma_num = sigma in MPa' && l.result.startsWith('31.83 MPa')) && before.rows.filter((name) => name === w.pencil).length === 2, before.lines.map((l) => `${l.source} → ${l.result.split('|')[0]}`).join(' | '))
+
+      // The symbol's row is the first of the two named F; the second is its value's.
+      await pencils.nth(0).click()
+      let s = await read('form')
+      const listed = s.listed[0] ?? []
+      row('a symbol’s ✎ counts every line it changes, the later value in the other element among them', s.counts[0]?.text === w.count && same(listed.map((l) => l.where), w.where) && listed.every((l) => same(l.marked, ['F'])), `${s.counts[0]?.text} ${listed.map((l) => `${l.where}: ${l.source}`).join(' | ')}`)
+      row('one sentence under the count names the later assignment it renames too', s.also.length === 1 && s.also[0].text === w.also && s.also[0].after === 'sheet-rename__count', s.also.map((a) => a.text).join(' | '))
+      let cut = await tab.evaluate(() => window.__cut())
+      row('the panel is 280 px, and the form and its sentence are inside it: nothing cut, nothing scrolls sideways', Math.abs(s.panel.width - 272) < 0.5 && inside(s.form, s.panel) && inside(s.also[0]?.box, s.form) && cut.cut.length === 0 && cut.sideways.length === 0, `form ${px(s.form?.width)} px in ${px(s.panel.width)} px${cut.cut.length ? `; cut: ${cut.cut.join(' | ')}` : ''}${cut.sideways.length ? `; scrolls: ${cut.sideways.join(' | ')}` : ''}`)
+
+      await retype('m')
+      s = await read('unit')
+      row('a unit’s name is allowed and silent: a symbols line may declare it', s.field?.value === 'm' && s.rename && !s.rename.disabled && s.reason === null && s.counts.length === 1, s.reason?.text ?? 'no reason, no changed result')
+      await retype('sin')
+      s = await read('refused')
+      row('sin is refused in the symbols line’s own words, Rename dimmed', s.rename?.disabled && s.reason?.text === w.refused && !s.reason.warning, s.reason?.text)
+
+      await retype('F_ax')
+      s = await read('typed')
+      row('a new name: Rename is enabled, no result would change, and nothing is written yet', s.rename && !s.rename.disabled && s.reason === null && s.counts.length === 1 && same(sources(s), sources(before)))
+      await tab.locator('.sheet-rename__button', { hasText: w.rename }).click()
+      s = await read('renamed', 200)
+      row(
+        'Rename writes the symbols line, the use and the later value, in both elements',
+        same(sources(s), ['symbols F_ax in kN, d in mm', 'A = pi * d^2 / 4', 'sigma = F_ax / A in MPa', 'F_ax = 10 kN', 'd = 20 mm', 'sigma_num = sigma in MPa']),
+        sources(s).join(' | '),
+      )
+      // The formula's own cell names its symbol, so it reads the new name; every number stays.
+      const numbers = (state) => state.lines.filter((l) => !l.source.startsWith('sigma =')).map((l) => l.result)
+      row('every number is as it was: sigma_num keeps 31.83 MPa', same(numbers(s), numbers(before)) && s.lines.some((l) => l.source === 'sigma_num = sigma in MPa' && l.result.startsWith('31.83 MPa')), s.lines.map((l) => l.result.split('|')[0]).join(' | '))
+      if (w.toast) row('the toast counts the three lines', s.toast === w.toast, s.toast)
+      row('the form closes, and both rows show the new name', s.form === null && s.rows.filter((name) => name === `${w.pencil}_ax`).length === 2 && !s.rows.includes(w.pencil), s.rows.join(' | '))
+
+      await tab.keyboard.press('Control+Z')
+      s = await read('undone')
+      row('one Ctrl+Z puts every line back', same(sources(s), sources(before)) && same(results(s), results(before)))
+
+      // The value's own row: today's rule, one assignment, and no sentence.
+      await pencils.nth(1).click()
+      s = await read('value form')
+      cut = await tab.evaluate(() => window.__cut())
+      row('the value’s row keeps today’s form: its one line, and no such sentence', s.counts[0]?.text === w.one && s.also.length === 0 && same((s.listed[0] ?? []).map((l) => l.source), ['F = 10 kN']) && cut.cut.length === 0, `${s.counts[0]?.text} ${(s.listed[0] ?? []).map((l) => l.source).join(' | ')}`)
+    })
+  }
+
   // A symbol's and a formula's Variables rows (section 9a, Everywhere else, #405), at the panel's
   // least width, in both languages, in the plugin and in the web app.
   for (const language of ['en', 'pt-BR']) {
@@ -1748,4 +1846,4 @@ if (failed.length || errors.length || results.length === 0) {
   process.exit(1)
 }
 for (const { where, ms } of timings.filter(({ where }) => where.includes('pt-BR'))) console.log(`${where}: the Português pass took ${(ms / 1000).toFixed(1)} s`)
-console.log(`Panel run passed: 320 px, ${COUNT} icon tabs, ${LIBRARY ? 'the Formulas tab and its opened row' : 'no Formulas tab (off in a release build)'}, the drag handle, docking by width, every tab usable at 280 px (the Math assistant’s setup card too), ${SYMBOLS ? 'a symbol’s and a formula’s Variables rows' : 'no symbol’s or formula’s row (its switch is off)'}, the Format tab’s sample, the charts, the Page row, the page breaks, a rename from a Variables row, the offer on a committed line, the Português pass and Language on the web.`)
+console.log(`Panel run passed: 320 px, ${COUNT} icon tabs, ${LIBRARY ? 'the Formulas tab and its opened row' : 'no Formulas tab (off in a release build)'}, the drag handle, docking by width, every tab usable at 280 px (the Math assistant’s setup card too), ${SYMBOLS ? 'a symbol’s and a formula’s Variables rows, a symbol’s rename' : 'no symbol’s or formula’s row (its switch is off)'}, the Format tab’s sample, the charts, the Page row, the page breaks, a rename from a Variables row, the offer on a committed line, the Português pass and Language on the web.`)

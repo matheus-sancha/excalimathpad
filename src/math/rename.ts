@@ -2,6 +2,7 @@ import { isAssignmentNode, isFunctionAssignmentNode, isSymbolNode, type MathNode
 import type { DisplaySettings } from './display.ts'
 import {
   DEFAULT_DISPLAY,
+  declarationRefusal,
   evaluateSheet,
   isAssignableName,
   isReservedName,
@@ -41,11 +42,20 @@ import { sameResult } from './sameResult.ts'
  * one. So `rho = rho * 1.1` keeps its left side at the end of a reach, and its
  * right side when it starts one.
  *
+ * **A symbol's reach is its declaration** (section 9a, Everywhere else): a
+ * target on a symbols line renames the name's entry there and every later line
+ * that reads or assigns it, left sides included, down to the next symbols line
+ * that declares it again. So a later value moves with its symbol, and no
+ * result changes. The plan names those later assignments (`also`).
+ *
  * Only the name's own characters are replaced, in the line's text and in its
  * stored clause, so spacing, notes and clauses stay as typed.
  */
 
-/** One assignment: the element, the line in it (from 0), and the name that line assigns. */
+/**
+ * One assignment: the element, the line in it (from 0), and the name that line assigns. On a
+ * symbols line it is a symbol's declaration, and the rename is the symbol's (section 9a).
+ */
 export interface RenameTarget {
   id: string
   line: number
@@ -97,6 +107,11 @@ export interface RenamePlan {
   warning: EngineMessage | null
   /** The lines whose result would differ after the rename, in reading order. Said, not refused. */
   changes: readonly RenameLineRef[]
+  /**
+   * A symbol's rename (section 9a, Everywhere else): the later lines among `lines` whose own
+   * assignment of the name is renamed with it, in reading order. Empty for any other rename.
+   */
+  also: readonly RenameLineRef[]
 }
 
 /**
@@ -112,7 +127,7 @@ export function planRename(
   const sheet = readSheet(blocks)
   const found = findUses(sheet, target)
   if (found === null) return null
-  const refusal = refusalOf(sheet, target.name, newName)
+  const refusal = refusalOf(sheet, target.name, newName, declares(sheet, target))
   const lines = found.map(({ row, uses, storedUses }): RenamedLine => ({
     id: row.id,
     line: row.line,
@@ -121,7 +136,8 @@ export function planRename(
     uses,
     storedUses,
   }))
-  if (refusal !== null) return { lines, refusal, warning: null, changes: [] }
+  const also = alsoOf(found, target)
+  if (refusal !== null) return { lines, refusal, warning: null, changes: [], also }
 
   // "Changes a result" is the engine run twice (section 14): on the sheet as it is and renamed.
   const before = evaluateSheet(blocks, settings)
@@ -134,7 +150,7 @@ export function planRename(
   })
   const warning =
     after.get(target.id)?.[target.line]?.warnings.find((shown) => shown.code === 'shadows' && shown.name === newName) ?? null
-  return { lines, refusal, warning, changes }
+  return { lines, refusal, warning, changes, also }
 }
 
 /**
@@ -214,7 +230,9 @@ export function planOffer(
     ]
   })
   if (lines.length === 0) return null
-  if (!check) return { lines, refusal: null, warning: null, changes: [] }
+  // The line itself already holds the new name: only the later assignments are named.
+  const also = alsoOf(found, target).filter((ref) => lines.some((written) => written.id === ref.id && written.line === ref.line))
+  if (!check) return { lines, refusal: null, warning: null, changes: [], also }
   const before = evaluateSheet(asBefore, settings)
   const after = evaluateSheet(applyRename(asBefore, all), settings)
   const same = sameResult([from, to])
@@ -223,7 +241,7 @@ export function planOffer(
     const b = after.get(at)?.[index]
     return a !== undefined && b !== undefined && same(a, b) ? [] : [{ id: at, line: index }]
   })
-  return { lines, refusal: null, warning: null, changes }
+  return { lines, refusal: null, warning: null, changes, also }
 }
 
 /**
@@ -301,21 +319,51 @@ function readSheet(blocks: readonly SheetBlock[]): Row[] {
 
 const assigns = (line: ParsedLine, name: string) => line.kind !== 'blank' && line.defines.includes(name)
 
+/** Whether `target` is a symbol's declaration: a symbols line that names it (section 9a). */
+function declares(sheet: readonly Row[], target: RenameTarget): boolean {
+  const row = sheet.find(({ id, line }) => id === target.id && line === target.line)
+  return row !== undefined && row.parsed.kind === 'symbols' && assigns(row.parsed, target.name)
+}
+
+/** A line of a reach that holds the name: where it stands, and whether the line's own assignment of it is renamed. */
+interface FoundLine {
+  row: Row
+  uses: NameSpan[]
+  storedUses: NameSpan[]
+  assigned: boolean
+}
+
+/** The later lines of a reach whose own assignment of the name is renamed: a symbol's later values. */
+function alsoOf(found: readonly FoundLine[], target: RenameLineRef): RenameLineRef[] {
+  return found
+    .filter(({ row, assigned }) => assigned && !(row.id === target.id && row.line === target.line))
+    .map(({ row }) => ({ id: row.id, line: row.line }))
+}
+
 /**
  * The lines of `target`'s reach that hold the name, each with where it stands:
  * the assigning line first. Null when `target` assigns no such name.
  */
-function findUses(sheet: readonly Row[], target: RenameTarget): { row: Row; uses: NameSpan[]; storedUses: NameSpan[] }[] | null {
+function findUses(sheet: readonly Row[], target: RenameTarget): FoundLine[] | null {
   const { name } = target
   const from = sheet.findIndex((row) => row.id === target.id && row.line === target.line)
   if (name === '' || from === -1 || !assigns(sheet[from].parsed, name)) return null
-  const next = sheet.findIndex((row, at) => at > from && assigns(row.parsed, name))
-  const to = next === -1 ? sheet.length - 1 : next
+  // A symbol's reach ends above the next symbols line that declares it; an assignment's, on the
+  // next line that assigns it, whose right side still reads it.
+  const symbol = sheet[from].parsed.kind === 'symbols'
+  const next = sheet.findIndex(
+    (row, at) => at > from && assigns(row.parsed, name) && (!symbol || row.parsed.kind === 'symbols'),
+  )
+  const to = next === -1 ? sheet.length - 1 : symbol ? next - 1 : next
   const marker = markerFor(sheet)
   const inReach = (role: Role, at: number) =>
-    role === 'target' ? at === from : role === 'before' ? at > from : role === 'after' ? next === -1 || at < next : false
+    role === 'bound'
+      ? false
+      : // Every line down to `to` reads or assigns the symbol itself, left sides included.
+        symbol ||
+        (role === 'target' ? at === from : role === 'before' ? at > from : next === -1 || at < next)
 
-  const found: { row: Row; uses: NameSpan[]; storedUses: NameSpan[] }[] = []
+  const found: FoundLine[] = []
   for (let at = from; at <= to; at++) {
     const row = sheet[at]
     let whole: string | null = null
@@ -335,7 +383,7 @@ function findUses(sheet: readonly Row[], target: RenameTarget): { row: Row; uses
     const storedUses = usesIn(row.stored, (swapped) => readSheetLine(row.shown, swapped))
     // The name the line assigns has to be found in it, or there is nothing to rename.
     if (at === from && !assigned) return null
-    if (uses.length > 0 || storedUses.length > 0) found.push({ row, uses, storedUses })
+    if (uses.length > 0 || storedUses.length > 0) found.push({ row, uses, storedUses, assigned })
   }
   return found
 }
@@ -480,11 +528,14 @@ function symbolReads(node: MathNode, marker: string, name: string, own: readonly
 }
 
 /** Why `newName` can't be the new name, or null (section 4, The form; wording in section 13). */
-function refusalOf(sheet: readonly Row[], name: string, newName: string): RenameRefusal | null {
+function refusalOf(sheet: readonly Row[], name: string, newName: string, symbol: boolean): RenameRefusal | null {
   if (newName === name) return { kind: 'same', message: null }
   if (newName.trim() === '') return { kind: 'empty', message: null }
   if (!isAssignableName(newName)) return { kind: 'not-a-name', message: { code: 'renameNotAName', name: newName } }
   if (isReservedName(newName)) return { kind: 'reserved', message: { code: 'renameReserved', name: newName } }
+  // A rename allows what typing allows (section 9a): a symbols line can't declare a function's name.
+  const undeclarable = symbol ? declarationRefusal(newName) : null
+  if (undeclarable !== null) return { kind: 'reserved', message: undeclarable }
   if (sheet.some((row) => assigns(row.parsed, newName))) {
     return { kind: 'taken', message: { code: 'renameTaken', name: newName } }
   }

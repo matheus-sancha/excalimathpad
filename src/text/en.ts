@@ -264,6 +264,11 @@ export const en = {
       field: (name: string) => `Rename ${name} to`,
       lines: (count: number) => (count === 1 ? 'Changes 1 line:' : `Changes ${count} lines:`),
       results: (count: number) => (count === 1 ? 'This changes 1 result:' : `This changes ${count} results:`),
+      /**
+       * Under the count, for a symbol (section 9a): a later assignment renamed with it, the line
+       * kept whole as code between the words, then where it is: "Also renames `F = 10 kN` (Beam, line 5)."
+       */
+      also: { before: 'Also renames', after: (where: string) => `(${where}).` },
       rename: 'Rename',
       cancel: 'Cancel',
     },

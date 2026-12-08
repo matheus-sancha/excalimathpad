@@ -4094,6 +4094,24 @@ error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
   F = 10 kN (Beam, line 5).`). No result changes, since every use moves with it. The warning under the field follows whatever the line
   would raise, because a rename allows what typing allows. Renaming a symbol to `F` is silent, and
   renaming it to `sin` is refused.
+  - **The sentence stands under the count, above the list,** one for each later assignment, in
+    reading order. It shows the line as typed, its note included, and names its place as the list
+    does. A value's row and a formula's row never show it.
+  - **A name a symbols line can't declare is refused in that line's own words,** under the field,
+    with Rename dimmed: `sin is a function and can't be a symbol` ([section 13](#13-messages)). A
+    line form's keyword and `if` keep the form's `… is reserved.`, and a name the sheet already
+    assigns or declares is refused as before. A value's row may still take a function's name with
+    its warning, as a typed line may.
+  - **The reach ends above the next symbols line that names the symbol,** whether or not that
+    line could declare its names. Inside it, what any rename leaves alone is left alone: a function's
+    parameter of that name, a solve's unknown, the unit after `in`, a note, and a use above the
+    declaration.
+  - **The offer follows the same reach.** A symbols line that declares one name, committed with
+    that name changed, offers the rename of every later line that reads or assigns the old name,
+    its later values included, so no result changes. Its card shows no sentence: its count opens
+    the list. A symbols line that declares two names or more makes no offer, as any line that
+    assigns more than one name.
+  - **The toast counts every line written,** the later assignments among them.
 - **Math assistant** ([Math assistant](#math-assistant)). In the sheet's listing, a formula goes as
   linear math.js text with its kind's unit and a marker, `= 4 F / (pi d^2) Pa (formula)`. A symbols
   line goes as `(symbols: F in kN, d in mm)`. A formula line with an error is the usual

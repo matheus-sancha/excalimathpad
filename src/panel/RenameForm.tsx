@@ -104,6 +104,12 @@ export function RenameForm({ sheet, target, settings, onRename, onCancel, onGone
         </p>
       )}
       <p className="sheet-rename__count">{words.lines(view.lines.length)}</p>
+      {/* Section 9a, Everywhere else: a symbol's later values move with it, and the form says which. */}
+      {view.also.map((line) => (
+        <p key={line.key} className="sheet-rename__also">
+          {words.also.before} <code>{line.text.map((part) => part.text).join('').trim()}</code> {words.also.after(line.where)}
+        </p>
+      ))}
       <Lines lines={view.lines} label={words.lines(view.lines.length)} />
       {view.changes.length > 0 && (
         <>

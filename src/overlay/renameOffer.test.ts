@@ -1,6 +1,7 @@
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { elementLabel } from '../panel/sheetPanel.ts'
 import type { SheetBlock } from '../math/evaluate.ts'
+import { assignedName } from '../math/rename.ts'
 import { followOffers, noteCommit, offerLines, type RenameOffer } from './renameOffer.ts'
 import { en } from '../text/en.ts'
 import { ptBR } from '../text/ptBR.ts'
@@ -60,6 +61,21 @@ describe('following the scene (followOffers)', () => {
     expect(followOffers(waiting, blocks('rho_w = 1000\na = rho_w * 2'))).toEqual([])
     expect(followOffers(waiting, blocks('rho = 1000\na = rho * 2'))).toEqual([])
     expect(followOffers(waiting, [{ id: 'other', source: 'a = rho' }])).toEqual([])
+  })
+
+  it('on a symbols line that declares one name, carries the symbol’s later values too (section 9a, Everywhere else)', () => {
+    const [shown] = followOffers(
+      [offer(0, 'F', 'F_ax')],
+      blocks('symbols F_ax in kN\nsigma = F / (2 mm^2) in MPa', 'F = 10 kN\nn = sigma in MPa\nsymbols F\nk = F * 2'),
+    )
+    expect(shown.plan.lines.map(({ id, line, text }) => [id, line, text])).toEqual([
+      ['a', 1, 'sigma = F_ax / (2 mm^2) in MPa'],
+      ['b1', 0, 'F_ax = 10 kN'],
+    ])
+    expect(shown.plan.also).toEqual([{ id: 'b1', line: 0 }])
+    // A symbols line with two names assigns no one name: its commit makes no offer.
+    expect(assignedName('symbols F_ax in kN')).toBe('F_ax')
+    expect(assignedName('symbols F_ax in kN, d in mm')).toBeNull()
   })
 
   it('follows its line when a split or a join above it moves it, if one line there assigns the new name', () => {

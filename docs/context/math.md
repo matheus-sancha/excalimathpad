@@ -296,7 +296,8 @@ newName, settings)` takes the sheet's blocks in reading order, one assignment
 them as they are), the `refusal` if there is one, a code (with a refusal a line's
 text is as it is, and nothing may be written), the shadow `warning` (the line's own
 `shadows` warning, found by its code and name), and
-`changes`, the lines whose result would differ. Null for a line that doesn't
+`changes`, the lines whose result would differ, and `also`, a symbol's later
+assignments renamed with it (below; empty for any other rename). Null for a line that doesn't
 assign the name. **The offer** (spec section 4, The offer, on a committed
 line, #262) has its own entry: `planOffer(blocks, { id, line, from, to },
 settings, check)` swaps the line's own `to` back to `from` (the places
@@ -323,10 +324,19 @@ body, a solve function's parts); `bound`, the line's own (a parameter, a
 solve's unknown, a rule's `result`). `findUses` keeps a role by where the
 line is in the reach: `target` on the line renamed, `before` below it down
 to the next line that assigns the name, `after` from it down to the line
-before that one. A line that didn't parse reads as the names its text
+before that one. **A symbol's rename** (spec section 9a, Everywhere else, #406) is a target on
+a `symbols` line (`declares`): its reach runs from that line to the line above the next `symbols`
+line that defines the name, and every role but `bound` is in it on every line there, so a later
+value's left side moves too. `alsoOf` gives the plan's `also`: the later lines whose own
+assignment was renamed (`FoundLine.assigned`). `planOffer` reads the same reach for a symbols
+line that declares one name. `refusalOf` adds one refusal for a symbol: what a symbols line
+can't declare (`declarationRefusal`, which `evaluate.ts` exports with the reader), in that
+line's own message, as a `reserved` refusal. The shadow warning needs no rule: the renamed
+symbols line raises none. A line that didn't parse reads as the names its text
 assigns and nothing else. "Changes a result" is `evaluateSheet` twice,
 compared by `sameResult` (`sameResult.ts`, a message by its code and arguments, the two names made one; a proposal's line change calls it with none, [assistant](assistant.md)). `rename.test.ts` holds it: a test for each
-use, each thing left alone, each refusal and each "changes a result", and
+use, each thing left alone, each refusal and each "changes a result", a symbol's
+reach, its `also` lines and its refusals, and
 every name of the Math guide's examples (read by
 `src/test/guideExamples.ts`, which `math-guide.test.ts` shares) and of both
 acceptance sheets renamed and renamed back.
