@@ -1,6 +1,7 @@
 import type { SceneText } from '../canvas/sceneTexts.ts'
 import type { DisplaySettings } from '../math/display.ts'
 import type { SheetLine, SolveDetails, TableView } from '../math/evaluate.ts'
+import { formulaSource } from '../math/formulaText.ts'
 import { lineFormats, withFormat } from '../math/lineForm.ts'
 import type { EngineMessage } from '../math/messages.ts'
 import { readTable } from '../math/tableLine.ts'
@@ -179,9 +180,17 @@ function lineRows(number: number, text: string, line: SheetLine | undefined, w: 
   if (!line) return rows
   const word = (message: EngineMessage) => oneRow(wordMessage(w.engine, message))
   const { result, typeset } = line
+  // A symbols line's row is the names it declares, so there is none where it can declare none.
+  if (typeset.kind === 'symbols') {
+    const declared = line.variables.flatMap((v) => (v.kind === 'symbol' ? [v.unit === null ? v.name : `${v.name} in ${v.unit}`] : []))
+    if (declared.length > 0) rows.push(`    = (symbols: ${declared.join(', ')})`)
+  }
   switch (result.kind) {
     case 'value':
       rows.push(`    = ${oneRow(result.text)}`)
+      break
+    case 'formula':
+      rows.push(formulaRow(result))
       break
     case 'roots':
       rows.push(`    = ${oneRow(result.written ? result.text : wordMessage(w.engine, result.summary))}`)
@@ -199,7 +208,10 @@ function lineRows(number: number, text: string, line: SheetLine | undefined, w: 
     case 'empty':
       // A comment line and a blank line have no `=` row; a table and a plot have their own.
       if (typeset.kind === 'math' && line.table === null && line.plot === null) {
-        rows.push(`    = ${line.variables.some((v) => v.kind === 'function') ? '(function)' : '(input)'}`)
+        // A formula that reads as its own equation shows none, and is a formula all the same.
+        const formula = line.variables.find((v) => v.kind === 'formula')
+        if (formula) rows.push(formulaRow(formula))
+        else rows.push(`    = ${line.variables.some((v) => v.kind === 'function') ? '(function)' : '(input)'}`)
       }
       break
   }
@@ -212,6 +224,14 @@ function lineRows(number: number, text: string, line: SheetLine | undefined, w: 
   for (const warning of line.warnings) rows.push(`    ~ warning: ${word(warning)}`)
   if (line.solveDetails !== null) rows.push(`    solve: ${solveText(line.solveDetails)}`)
   return rows
+}
+
+/**
+ * A formula's row (section 9a, Everywhere else): the formula as a line of source, the unit
+ * beside it on the sheet, and the mark.
+ */
+function formulaRow({ text, unit }: { text: string; unit: string | null }): string {
+  return `    = ${formulaSource(text)}${unit === null ? '' : ` ${unit}`} (formula)`
 }
 
 /** A table as its headers, its first rows (at most `limit`) and its row count. */

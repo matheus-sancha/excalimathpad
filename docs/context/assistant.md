@@ -108,13 +108,20 @@ stored clause; a result, an error and a warning are worded through `wordMessage`
 language given, and every mark is English. An empty result is `(function)` when the line
 defines a function and `(input)` otherwise (a table and a plot have their own rows, a
 comment line none): the engine marks neither, so a bare expression whose value is a function
-reads as `(input)`. A table's headers are its arguments as typed (`readTable`) with the
+reads as `(input)`. **From the symbols release** (section 9a, Everywhere else, #407) a
+formula's row is `= <source> <unit> (formula)`: `formulaSource` ([math](math.md)) of its
+`text`, and its `unit`, from the `formula` result, or from the line's `formula` variable where
+the cell is empty (a formula that reads as its own equation; one that assigns no name has no
+variable, so it reads as `(input)`). A symbols line's row is `= (symbols: F in kN, d in mm)`,
+from the line's `symbol` variables, so it goes beside an error that still declares the names and
+not where the line declares none. `resultRows` and `listedLine` give the same rows. A table's headers are its arguments as typed (`readTable`) with the
 column's unit, and its first `TABLE_ROWS` (20) rows; a plot, its points and its failed
 points; a solve line, its `solveDetails` on one `solve:` row. A line break in a text or a
 message is written `\n` in a text, and folded to a space in a row. Nothing else of the scene
 reaches it: the input holds no file name, no image, no shape, no title format, no rule state,
 no Result colour and no Page, and the map's ids are never written into the text.
-`listing.test.ts` holds the form mark for mark, what it never holds, the cap, the map, and
+`listing.test.ts` holds the form mark for mark, what it never holds, the cap, the map, the
+formula's and the symbols line's rows, and
 every acceptance sheet and Math guide example in both languages. **The map**
 (`ListingMap`): each label (`E2`, `E2:3`, `T1`) to its anchor or text element, the line's
 index from 0 and the line's text as sent, and an element's title as sent. `chipTarget(map,

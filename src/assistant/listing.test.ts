@@ -6,12 +6,13 @@ import { evaluateSheet, type SheetBlock, type SheetLine } from '../math/evaluate
 import { storeFormats } from '../math/lineForm.ts'
 import { examples, sections } from '../test/guideExamples.ts'
 import { wordsFor } from '../text/words.ts'
-import { chipTarget, LISTING_LIMIT, listSheet, type ListedElement, type ListingInput } from './listing.ts'
+import { chipTarget, LISTING_LIMIT, listSheet, resultRows, type ListedElement, type ListingInput } from './listing.ts'
 
 /**
  * The listing (spec section 8, Math assistant, The listing; section 14, 0.7.0), run on the
  * real engine's evaluation: its form mark for mark, what it never holds, the cap, the map and
- * a chip against the scene now, and every acceptance sheet and Math guide example.
+ * a chip against the scene now, and every acceptance sheet and Math guide example. From the
+ * symbols release (section 9a, Everywhere else), a formula's row and a symbols line's.
  */
 
 const ACCEPTANCE = import.meta.glob<string>('../../docs/acceptance/*.md', { query: '?raw', import: 'default', eager: true })
@@ -296,6 +297,112 @@ describe('the listing', () => {
     expect(portuguese.kind === 'tooLong' && portuguese.message).toBe(
       `Esta folha é longa demais para enviar: ${String(portuguese.kind === 'tooLong' && portuguese.length).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202F')} caracteres, e o limite é 200\u202F000. Nada foi enviado.`,
     )
+  })
+})
+
+describe('formulas with symbols in the listing', () => {
+  // Section 9a's sheet, with a formula in the sheet's own unit, two with an error and a bare one.
+  const beam = [
+    'symbols F in kN, d in mm  # the load and the bar',
+    'A = pi * d^2 / 4',
+    'sigma = F / A in MPa',
+    'tau = F / A',
+    'bad = F + d',
+    'table(d, sigma)',
+    '2 * F / A',
+    'F = 10 kN',
+    'd = 20 mm',
+    'sigma_num = sigma in MPa',
+  ].join('\n')
+
+  it('gives a formula as source with its unit and (formula), and a symbols line as (symbols: …)', () => {
+    const listing = listed(listSheet(input([{ id: 'a', title: 'Beam', at: [0, 0], source: beam }])))
+    expect(listing.text).toBe(
+      [
+        'unit system: SI with prefixes, Digits: 4',
+        '',
+        'E1  title: "Beam"',
+        '  1 | symbols F in kN, d in mm  # the load and the bar',
+        '    = (symbols: F in kN, d in mm)',
+        // It reads as its own equation, so its cell is empty: a formula all the same, in the sheet's unit.
+        '  2 | A = pi * d^2 / 4',
+        '    = pi d^2 / 4 m^2 (formula)',
+        '    ~ warning: A shadows the unit A',
+        '  3 | sigma = F / A in MPa',
+        '    = 4 F / (pi d^2) MPa (formula)',
+        '  4 | tau = F / A',
+        '    = 4 F / (pi d^2) Pa (formula)',
+        '    ~ warning: tau shadows the built-in tau',
+        // A formula line with an error is the usual row.
+        '  5 | bad = F + d',
+        '    ! error: Units do not match',
+        '  6 | table(d, sigma)',
+        '    ! error: d is a symbol; give it a value first',
+        '  7 | 2 * F / A',
+        '    = 8 F / (pi d^2) Pa (formula)',
+        '  8 | F = 10 kN',
+        '    = (input)',
+        '  9 | d = 20 mm',
+        '    = (input)',
+        '  10 | sigma_num = sigma in MPa',
+        '    = 31.83 MPa',
+        '',
+      ].join('\n'),
+    )
+    expectShape(listing.text)
+    // A line's label is the line as typed: a chip on a symbols line jumps like any other.
+    expect(listing.map.get('E1:1')).toEqual({ kind: 'line', anchorId: 'a', line: 0, text: 'symbols F in kN, d in mm  # the load and the bar' })
+  })
+
+  it('keeps both marks English in Português, and words a formula’s error there', () => {
+    const portuguese = listed(listSheet(input([{ id: 'a', at: [0, 0], source: beam }], [], DEFAULT_SETTINGS, pt))).text
+    expect(portuguese).toContain('    = (symbols: F in kN, d in mm)')
+    expect(portuguese).toContain('    = 4 F / (pi d^2) MPa (formula)')
+    expect(portuguese).toContain('    ! error: As unidades não correspondem')
+    expect(portuguese).toContain('    ! error: d é um símbolo; dê um valor a ele primeiro')
+    expectShape(portuguese)
+  })
+
+  it('gives a pure number no unit: a symbol by its name alone, a formula with only its mark', () => {
+    const listing = listed(listSheet(input([{ id: 'a', at: [0, 0], source: 'symbol x, L in m\nr = x / 2 + x\ny = sin(pi * x) / L' }])))
+    expect(listing.text).toContain(['  1 | symbol x, L in m', '    = (symbols: x, L in m)'].join('\n'))
+    expect(listing.text).toContain(['  2 | r = x / 2 + x', '    = 3 x / 2 (formula)'].join('\n'))
+    expect(listing.text).toContain(['  3 | y = sin(pi * x) / L', '    = sin(pi x) / L m^-1 (formula)'].join('\n'))
+  })
+
+  it('lists the names a symbols line still declares beside its error, and none where it declares none', () => {
+    const source = 'symbols q in xyz, w in kN/m\nsymbols sin, z\nsymbols k @bold'
+    const listing = listed(listSheet(input([{ id: 'a', at: [0, 0], source }])))
+    expect(listing.text).toBe(
+      [
+        'unit system: SI with prefixes, Digits: 4',
+        '',
+        'E1  (no title)',
+        // An unknown unit: the names are declared, that one as a pure number.
+        '  1 | symbols q in xyz, w in kN/m',
+        '    = (symbols: q, w in kN/m)',
+        '    ! error: Unknown unit xyz',
+        // A function's name: none of the line's names is declared.
+        '  2 | symbols sin, z',
+        "    ! error: sin is a function and can't be a symbol",
+        '  3 | symbols k @bold',
+        '    = (symbols: k)',
+        '    ! error: a symbols line takes no format',
+        '',
+      ].join('\n'),
+    )
+    expectShape(listing.text)
+  })
+
+  it('marks a formula with no name that reads as its own line as showing none, as the engine names no formula there', () => {
+    const listing = listed(listSheet(input([{ id: 'a', at: [0, 0], source: 'symbols F in kN, d in mm\nF / d^2' }])))
+    expect(listing.text).toContain(['  2 | F / d^2', '    = (input)'].join('\n'))
+  })
+
+  it('gives a proposal’s card the same rows', () => {
+    const lines = evaluateSheet([{ id: 'a', source: beam }], DEFAULT_SETTINGS).get('a') ?? []
+    expect(resultRows('symbols F in kN, d in mm', lines[0], en)).toEqual(['= (symbols: F in kN, d in mm)'])
+    expect(resultRows('sigma = F / A in MPa', lines[2], en)).toEqual(['= 4 F / (pi d^2) MPa (formula)'])
   })
 })
 
