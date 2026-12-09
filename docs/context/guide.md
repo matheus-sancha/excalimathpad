@@ -16,7 +16,11 @@ can't draw, fails the build. `guideModule` is the module both builds hand
 the app for `?guide` (typed in `mathGuide.d.ts`): the tree as JSON, so the
 bundle holds no Markdown code and nothing sets `innerHTML`. `?text` (`guideTextModule`,
 typed in `src/assistant/guideText.d.ts`, 0.7.0, #310) is the file's own text, unchanged,
-for the Math assistant's model: a second copy in the bundle, read nowhere else. `MathGuide.tsx`
+for the Math assistant's model: a second copy in the bundle, read nowhere else. Both builds pass
+each file through `guideAsBuilt` first (spec section 12a, Releases, #408): while a feature's switch
+is off, `withoutSection` drops the section `SWITCHED_SECTIONS` names for it and moves the later
+ones up one, in headings, contents and links, so `?guide` and `?text` both lack it; today that is
+Formulas with symbols, until `0.11.0`. The tests and the dev server have it on. `MathGuide.tsx`
 is the dialog: React draws the tree in a box that scrolls and starts at
 the top (the contents list) with the keyboard; it closes on Esc, ✕ or a
 click outside that also started outside; its links scroll within it; its

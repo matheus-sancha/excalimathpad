@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import guide from '../../docs/math-guide.md?raw'
-import { guideTree, slug } from '../guide/markdown.ts'
+import { guideAsBuilt, guideTree, slug, SWITCHED_SECTIONS } from '../guide/markdown.ts'
 import { examples, GUIDE_PT_BR, guideIn, LINES, sections, shape, type Shows } from '../test/guideExamples.ts'
 import { evaluateSheet, type EnglishLine as SheetLine } from '../test/english.ts'
 import { evaluateSheet as evaluateRaw, type SheetLine as RawLine } from './evaluate.ts'
@@ -238,6 +238,32 @@ describe('the Portuguese Math guide (docs/math-guide.pt-BR.md, 0.6.0)', () => {
         return ok ? [] : [`${where}: ${source}\n  guide:  ${JSON.stringify(shows)}\n  engine: ${JSON.stringify(actual)}`]
       })
       expect(failures.join('\n')).toBe('')
+    })
+  }
+})
+
+/**
+ * The guide a release build carries until `0.11.0` (section 12a, Releases; section 8, Math guide):
+ * while the symbols switch is off, both builds leave Formulas with symbols out, so the guide is
+ * the 18 sections and 676 lines it was, and teaches no form the build doesn't read.
+ */
+describe('the Math guide in a build with the symbols switch off', () => {
+  for (const [language, text, titles] of [
+    ['English', guide, SECTIONS],
+    ['Português', GUIDE_PT_BR, SECTIONS_PT_BR],
+  ] as const) {
+    it(`has the other 18 sections in ${language}, renumbered, with every link landing and no symbols line`, () => {
+      const built = guideAsBuilt(text, { symbols: false })
+      const kept = titles.filter((title) => !(SWITCHED_SECTIONS.symbols as readonly string[]).includes(title))
+      expect(kept).toHaveLength(18)
+      expect(guideIn(built).sections().map(({ title }) => title)).toEqual(kept)
+      const contents = [...built.matchAll(/^\d+\. \[(.+)\]\(#(.+)\)$/gm)].map(([, title, anchor]) => ({ title, anchor }))
+      expect(contents).toEqual(kept.map((title, i) => ({ title, anchor: slug(`${i + 1}. ${title}`) })))
+      // The build refuses a link that lands nowhere.
+      expect(() => guideTree(built)).not.toThrow()
+      expect(built).not.toMatch(/(?:^|`)symbols? /m)
+      expect(built.split('\n')).toHaveLength(676)
+      expect(guideAsBuilt(text, { symbols: true })).toBe(text)
     })
   }
 })

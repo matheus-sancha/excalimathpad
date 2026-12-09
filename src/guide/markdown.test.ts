@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { guideModule, guideTree, slug, type GuideNode } from './markdown.ts'
+import { guideAsBuilt, guideModule, guideTree, slug, withoutSection, type GuideNode } from './markdown.ts'
 
 /** The text a tree holds, its marks set aside. */
 const text = (nodes: readonly GuideNode[]): string =>
@@ -75,6 +75,79 @@ describe('the Math guide’s Markdown, turned into elements at build time (secti
   it('hands the app the tree as a module', () => {
     expect(guideModule('# Math guide\n')).toBe(
       'export default [{"tag":"h1","attrs":{"id":"math-guide-math-guide"},"children":["Math guide"]}]\n',
+    )
+  })
+})
+
+describe('the guide a build carries while a feature is off (section 12a, Releases)', () => {
+  const guide = [
+    '# Guide',
+    '',
+    '## Contents',
+    '',
+    '1. [First](#1-first)',
+    '2. [Formulas with symbols](#2-formulas-with-symbols)',
+    '3. [Last](#3-last)',
+    '',
+    '## 1. First',
+    '',
+    '1. Press **M**.',
+    '2. See [Last](#3-last) and [First](#1-first).',
+    '',
+    '## 2. Formulas with symbols',
+    '',
+    'See [First](#1-first).',
+    '',
+    '```sheet',
+    'symbols F',
+    '```',
+    '',
+    '## 3. Last',
+    '',
+    '```sheet',
+    '## 3. a comment line',
+    'x = 1 # (#3-last)',
+    '```',
+    '',
+  ].join('\n')
+
+  it('leaves the section out, with its contents line, and moves each later section up one', () => {
+    expect(withoutSection(guide, ['Formulas with symbols', 'Fórmulas com símbolos']).split('\n')).toEqual([
+      '# Guide',
+      '',
+      '## Contents',
+      '',
+      '1. [First](#1-first)',
+      '2. [Last](#2-last)',
+      '',
+      '## 1. First',
+      '',
+      '1. Press **M**.',
+      '2. See [Last](#2-last) and [First](#1-first).',
+      '',
+      '## 2. Last',
+      '',
+      '```sheet',
+      '## 3. a comment line',
+      'x = 1 # (#3-last)',
+      '```',
+      '',
+    ])
+  })
+
+  it('gives a guide whose links all land', () => {
+    expect(() => guideTree(withoutSection(guide, ['Formulas with symbols']))).not.toThrow()
+  })
+
+  it('is the file as it is with the switch on, and less the section with it off', () => {
+    expect(guideAsBuilt(guide, { symbols: true })).toBe(guide)
+    expect(guideAsBuilt(guide, { symbols: false })).toBe(withoutSection(guide, ['Formulas with symbols']))
+  })
+
+  it('fails the build on a guide with no such section, or with a link into it from another', () => {
+    expect(() => withoutSection(guide, ['Formulas'])).toThrow('the guide has no section named Formulas')
+    expect(() => withoutSection(guide.replace('1. Press **M**.', '1. See [it](#2-formulas-with-symbols).'), ['Formulas with symbols'])).toThrow(
+      'line 11: a link to "Formulas with symbols", a section this build leaves out',
     )
   })
 })

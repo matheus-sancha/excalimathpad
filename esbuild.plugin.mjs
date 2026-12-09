@@ -26,8 +26,8 @@ import { build } from 'esbuild'
 import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { featureDefines } from './featureSwitches.ts'
-import { GUIDE_QUERY, GUIDE_TEXT_QUERY, guideModule, guideTextModule } from './src/guide/markdown.ts'
+import { featureDefines, featureOn } from './featureSwitches.ts'
+import { GUIDE_QUERY, GUIDE_TEXT_QUERY, guideAsBuilt, guideModule, guideTextModule } from './src/guide/markdown.ts'
 import { neutralise } from './scripts/neutralise.mjs'
 import { trimKatexCss } from './src/overlay/katexFonts.ts'
 
@@ -166,6 +166,9 @@ const trims = {
   },
 }
 
+/** A guide's text as this build carries it: less the section of a feature whose switch is off (section 12a, Releases). */
+const guideText = async (path) => guideAsBuilt(await readFile(path, 'utf8'), { symbols: featureOn('symbols', process.env, true) })
+
 /**
  * `docs/math-guide.md?guide`: the Math guide, turned into elements at build
  * time, as `vite.config.ts` does for the web (docs/spec-v1.md section 8).
@@ -178,7 +181,7 @@ const mathGuide = {
       namespace: 'math-guide',
     }))
     b.onLoad({ filter: /.*/, namespace: 'math-guide' }, async (args) => ({
-      contents: guideModule(await readFile(args.path, 'utf8')),
+      contents: guideModule(await guideText(args.path)),
       loader: 'js',
       watchFiles: [args.path],
     }))
@@ -188,7 +191,7 @@ const mathGuide = {
       namespace: 'math-guide-text',
     }))
     b.onLoad({ filter: /.*/, namespace: 'math-guide-text' }, async (args) => ({
-      contents: guideTextModule(await readFile(args.path, 'utf8')),
+      contents: guideTextModule(await guideText(args.path)),
       loader: 'js',
       watchFiles: [args.path],
     }))
