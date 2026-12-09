@@ -456,12 +456,21 @@ describe('writing a plan (applyRename)', () => {
  * show what that does. A use above the assignment is never touched, so each
  * is a result the rename changes, and says so: `CHANGED` names them. One
  * example assigns a reserved word to show its error; no rename starts there.
+ *
+ * "Formulas with symbols" (section 9a, Rename) has a symbol that gets a value further down. A
+ * rename from the symbol's row takes that later value with it, so nothing changes and the way
+ * back is open. A rename from the value's own row is one assignment: the formula above it keeps
+ * the symbol's name, so the line that read its number shows the formula again. `CHANGED` names
+ * those by name and line.
  */
 const CHANGED: Record<string, readonly string[]> = {
   // "Functions": `y_u(x) = x + z_u` is above `z_u = 1`, and its body runs at the call below.
   z_u: ['y_u(1)'],
   // "Common messages": the line read "b_1 is defined below"; no line defines b_1 afterwards.
   b_1: ['a_1 = b_1 + 1'],
+  // "Formulas with symbols": `F = 10 kN` and `d = 20 mm`, each renamed alone, leave `sigma` a formula.
+  'F on line 4': ['sigma_num = sigma in MPa'],
+  'd on line 5': ['sigma_num = sigma in MPa'],
 }
 const RESERVED = ['table']
 
@@ -484,7 +493,7 @@ describe('every name of the Math guide and the acceptance sheets, renamed and re
   ]
 
   it('reads the sheets from the documents', () => {
-    expect(sheets.map(({ title }) => title)).toHaveLength(16)
+    expect(sheets.map(({ title }) => title)).toHaveLength(17)
     expect(pump).toHaveLength(43)
     expect(truePosition).toHaveLength(9)
   })
@@ -505,7 +514,7 @@ describe('every name of the Math guide and the acceptance sheets, renamed and re
       const sources = block.source.split('\n')
       const targets = evaluateSheet(blocks)
         .get('a')!
-        .flatMap((line, index) => line.variables.map(({ name }) => ({ id: 'a', line: index, name })))
+        .flatMap((line, index) => line.variables.map(({ name, kind }) => ({ id: 'a', line: index, name, symbol: kind === 'symbol' })))
         .filter(({ name }) => !RESERVED.includes(name))
       expect(targets.length).toBeGreaterThan(0)
       const failures: string[] = []
@@ -519,7 +528,7 @@ describe('every name of the Math guide and the acceptance sheets, renamed and re
           continue
         }
         const changed = there.changes.map((change) => sources[change.line])
-        if (changed.join('\n') !== (CHANGED[target.name] ?? []).join('\n')) {
+        if (changed.join('\n') !== (CHANGED[where] ?? CHANGED[target.name] ?? []).join('\n')) {
           failures.push(`${where}: changes the result of ${changed.length === 0 ? 'no line' : changed.join(' and ')}`)
         }
         const moved = applyRename(blocks, there.lines)
@@ -529,8 +538,10 @@ describe('every name of the Math guide and the acceptance sheets, renamed and re
           continue
         }
         // A name the sheet assigns twice is refused on the way back: the other reach still holds it.
-        const assignedOnce = targets.filter(({ name }) => name === target.name).length === 1
-        if ((back.refusal === null) !== assignedOnce) failures.push(`${where}: on the way back, ${JSON.stringify(back.refusal)}`)
+        // A symbol's rename took its later values along (section 9a, Rename), so they hold nothing back.
+        const others = targets.filter((other) => other.name === target.name && other !== target)
+        const free = target.symbol ? others.every((other) => !other.symbol && other.line > target.line) : others.length === 0
+        if ((back.refusal === null) !== free) failures.push(`${where}: on the way back, ${JSON.stringify(back.refusal)}`)
         const restored = applyRename(moved, back.refusal === null ? back.lines : writtenAnyway(back, target.name))[0]
         if (restored.source !== block.source) failures.push(`${where}: the text came back different`)
         if (storeFormats(lineFormats(restored.formats ?? '', count)) !== storeFormats(lineFormats(block.formats ?? '', count))) {
@@ -544,7 +555,7 @@ describe('every name of the Math guide and the acceptance sheets, renamed and re
 
   it('meets each example it sets aside', () => {
     const names = sheets.flatMap(({ block }) => evaluateSheet([block]).get('a')!.flatMap((line) => line.variables.map(({ name }) => name)))
-    for (const name of [...Object.keys(CHANGED), ...RESERVED]) expect(names).toContain(name)
+    for (const name of [...Object.keys(CHANGED), ...RESERVED]) expect(names).toContain(name.replace(/ on line \d+$/, ''))
   })
 })
 

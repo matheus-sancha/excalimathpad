@@ -11,17 +11,18 @@ Excalimathpad puts live, unit-aware math on an Excalidraw sheet. You place **mat
 5. [Functions](#5-functions)
 6. [Checks and conditions](#6-checks-and-conditions)
 7. [Solve](#7-solve)
-8. [Ranges and lists](#8-ranges-and-lists)
-9. [Tables](#9-tables)
-10. [Plots](#10-plots)
-11. [Comments and notes](#11-comments-and-notes)
-12. [Formatting](#12-formatting)
-13. [The Symbols tab](#13-the-symbols-tab)
-14. [The Sheet panel](#14-the-sheet-panel)
-15. [Files and recovery](#15-files-and-recovery)
-16. [Keys and gestures](#16-keys-and-gestures)
-17. [Common messages](#17-common-messages)
-18. [The Math assistant](#18-the-math-assistant)
+8. [Formulas with symbols](#8-formulas-with-symbols)
+9. [Ranges and lists](#9-ranges-and-lists)
+10. [Tables](#10-tables)
+11. [Plots](#11-plots)
+12. [Comments and notes](#12-comments-and-notes)
+13. [Formatting](#13-formatting)
+14. [The Symbols tab](#14-the-symbols-tab)
+15. [The Sheet panel](#15-the-sheet-panel)
+16. [Files and recovery](#16-files-and-recovery)
+17. [Keys and gestures](#17-keys-and-gestures)
+18. [Common messages](#18-common-messages)
+19. [The Math assistant](#19-the-math-assistant)
 
 **How to read the examples:**
 
@@ -69,7 +70,7 @@ One line holds one statement. Assignment is a plain `=`; Mathcad's `:=` isn't ac
 - A Greek word becomes its letter: `rho_w` shows ρ with w below, `DeltaP` shows ΔP, `T_alpha` shows T with α below.
 - A name used above the line that defines it is an error: `x is defined below`. A name whose own line failed is an error below it: `x has an error above`.
 - `table`, `plot`, `solve` and `if` belong to the app and can't be assigned to.
-- **To rename a name** in every line that uses it, press its ✎ in the Variables tab, or change it in its own line and answer the card beside it: see [The Sheet panel](#14-the-sheet-panel).
+- **To rename a name** in every line that uses it, press its ✎ in the Variables tab, or change it in its own line and answer the card beside it: see [The Sheet panel](#15-the-sheet-panel).
 
 **Parsing that catches people:**
 
@@ -101,7 +102,7 @@ Write a unit after a number: `15 L/s`, `102.3 mm`, `1.002 cP`, `20 degC`. Units 
 
 **Choosing a unit with the mouse.** Hover a result and click its unit: that is its **unit slot**. A list opens with **Sheet units** at the top, then the units of the same kind, each with the value. Type to filter, use **↑ ↓**, and press **Enter**. **Esc** cancels. Choosing writes `in <unit>` at the end of the line for you; choosing Sheet units removes it.
 
-**Unit systems.** A result with no `in` follows the sheet's unit system, set in the [Sheet panel](#14-the-sheet-panel)'s Settings tab:
+**Unit systems.** A result with no `in` follows the sheet's unit system, set in the [Sheet panel](#15-the-sheet-panel)'s Settings tab:
 
 - **SI with prefixes** (the default) keeps the number between 1 and 1000 where it can: `45.43 kPa`, `5.412 kW`.
 - **SI base units** uses no prefixes: `4.543·10⁴ Pa`.
@@ -144,7 +145,7 @@ Every result shows with **Digits** significant digits, 4 unless the Settings tab
 | `sqrt(-4)` | `2i` | A complex result shows both parts |
 | `(3 + 4i) mm` | ● `a complex value with a unit can't be shown` | A complex value takes no unit, alone or in a list |
 
-**Constants.** Every math.js constant is built in under its own name, and the common ones also have a short name, as in Mathcad. The [Sheet panel](#14-the-sheet-panel)'s Constants tab lists them all.
+**Constants.** Every math.js constant is built in under its own name, and the common ones also have a short name, as in Mathcad. The [Sheet panel](#15-the-sheet-panel)'s Constants tab lists them all.
 
 | Write | Shows | Note |
 |---|---|---|
@@ -183,7 +184,7 @@ A **function definition** is a name with parameters, `=`, and a body. It shows n
 | `z_u = 1` | — | |
 | `y_u(1)` | `2` | |
 
-Every function works point by point on a list; see [Ranges and lists](#8-ranges-and-lists).
+Every function works point by point on a list; see [Ranges and lists](#9-ranges-and-lists).
 
 ## 6. Checks and conditions
 
@@ -205,7 +206,7 @@ Two forms choose a value by a condition, and run only the branch taken: `if(cond
 | `if(v > 1 m/s, 1, 2)` | `1` | |
 | `v > 0` | ● `can't compare 2 m/s with 0: give the 0 a unit` | |
 
-A check reads best as text, and it can colour itself with [rules](#12-formatting):
+A check reads best as text, and it can colour itself with [rules](#13-formatting):
 
 ```sheet
 check_2 = if(sigma <= sigma_allow, "Approved", "Rejected") @text-green if result == "Approved" @text-red if result != "Approved"   → Approved
@@ -249,7 +250,43 @@ A **solve line** finds where an equation holds. It comes in two forms.
 - A solve function can call another solve, and a range search can call a solve function.
 - A solve can't sit inside an expression (`2 * solve …`): solve into a name, then use the name.
 
-## 8. Ranges and lists
+## 8. Formulas with symbols
+
+A **symbols line** declares names that have no value yet: `symbols F, d` (`symbol` reads the same). From that line down, on the whole sheet, a line that uses one of them shows a **formula** in place of a number. The formulas above are put into it, and it is written as one fraction, with what cancels cancelled.
+
+```sheet
+symbols F in kN, d in mm
+A = pi * d^2 / 4              → — ⚠ A shadows the unit A
+sigma = F / A in MPa          → 4 F / (π d²) MPa
+F = 10 kN
+d = 20 mm
+sigma_num = sigma in MPa      → 31.83 MPa
+```
+
+- `A` has nothing above to put in. It reads as its own equation, so its result cell stays empty, as a plain input's does.
+- **A later value** (`F = 10 kN`) counts from its line down: `sigma_num` is a number, and the formulas above stay formulas.
+- A declared name is a symbol even where it would read as a unit or a constant, with no warning: `F` is also the farad. `A` is assigned, not declared, so it keeps the ⚠ from [Lines and names](#2-lines-and-names).
+- Any other name with no value is still an error, so a typo is still caught.
+
+| Write | Shows | Note |
+|---|---|---|
+| `symbols M in kN m, b in mm, h in mm` | — | The unit after `in` gives a symbol its **kind**: `b` is a length. It gives no value |
+| `I_x = b * h^3 / 12` | — | |
+| `sigma_b = M * (h / 2) / I_x` | `6 M / (b h²) Pa` | The `12` and the `2` cancel. The unit is the one this sheet shows a stress in: `in MPa`, or the unit slot, changes it |
+| `Z = I_x / (h / 2) in mm^2` | `b h² / 6 mm²` ⚠ `Z is in m³` | On a formula, `in` checks the kind: a section modulus is in `mm^3` |
+| `bad = M + b` | ● `Units do not match` | Every formula's units are checked, from its symbols' kinds |
+| `symbols x` | — | A symbol with no unit is a pure number |
+| `y = x + 2 m` | ● `Units do not match` | |
+| `table(sigma_b)` | ● `sigma_b is a formula; give M a value first` | A table, a plot, a comparison, `if()`, a range and a solve need numbers: give the symbols values above the line |
+| `plot(x, x^2)` | ● `x is a symbol; give it a value first` | |
+| `h = 2 kN` | — ⚠ `h was declared as a length` | A later value of another kind still assigns, with a warning |
+
+- **A long formula gets a row of its own.** One wider than 320 px moves under its equation, led by a grey `=`, with its unit after it, and a long numerator breaks into lines there. The other results stay in their column, and print is the same.
+- A symbol before a bracket needs its `*`: `M (h / 2)` reads as a call, and is an error.
+- In the Variables tab a symbol's row reads `symbol`, and a formula's row shows its formula. Renaming a symbol from its ✎ renames its later values too.
+- A formula shows the combined form only: it isn't rearranged for another name, and there is no calculus on it.
+
+## 9. Ranges and lists
 
 A **range** is `from .. to step s`, and makes a **list**. A list shows as one summary row: how many values, the first and the last. Hover it for the values with their index.
 
@@ -275,7 +312,7 @@ A **range** is `from .. to step s`, and makes a **list**. A list shows as one su
 - **A failed point fails only itself.** The line shows `●` with "1 of 30 points failed" and the first message, and its summary counts the good values (`29 of 30 values`). An aggregate over a list with a failed point is an error.
 - A solved value with several roots is a list like any other.
 
-## 9. Tables
+## 10. Tables
 
 `table(…)` lays lists out in columns **under its line**, one column per argument, headed by its expression and unit. Every row shows. The line itself has no result.
 
@@ -293,7 +330,7 @@ A **range** is `from .. to step s`, and makes a **list**. A list shows as one su
 - A column header's unit is a unit slot too: picking a unit writes `in <unit>` onto that argument.
 - A failed point shows a red — in its cell, with the message on hover.
 
-## 10. Plots
+## 11. Plots
 
 `plot(x, y1, y2, …)` draws a chart **under its line**. `x` must be a list, and every `y` is of one kind; two single values, `plot(dx, dy)`, draw one point. Settings are clauses after it, separated by commas.
 
@@ -348,9 +385,9 @@ margin = T_p - TP in mm                            → 0.06132 mm
 plot(dx, dy), circle T_p / 2, title "True position"
 ```
 
-`check` is green. Change `dx` to `0.12 mm` and it reads Fail, in red, `margin` goes below zero and the dot moves out of the circle. The two rules typed on the `check` line move beside it when you leave the line, and the Format tab's Rules list changes them from then on (see [Formatting](#12-formatting)). The tolerance is a diameter, so the circle's radius is `T_p / 2`; the name is `TP`, not `T`, which is the tesla.
+`check` is green. Change `dx` to `0.12 mm` and it reads Fail, in red, `margin` goes below zero and the dot moves out of the circle. The two rules typed on the `check` line move beside it when you leave the line, and the Format tab's Rules list changes them from then on (see [Formatting](#13-formatting)). The tolerance is a diameter, so the circle's radius is `T_p / 2`; the name is `TP`, not `T`, which is the tesla.
 
-## 11. Comments and notes
+## 12. Comments and notes
 
 A **comment line** starts with `#`. A **note** is the `#` text after the code on a line. Neither ever changes a result.
 
@@ -381,9 +418,9 @@ dP = f_d * (L_p/D) rho v^2 / 2 in kPa @bold @text-red if dP > 50 kPa # friction 
 - **A title** names an element in a header above its lines. Press **↑** on the first line (or click **Add title ↑** in the Format tab), type it, and press **↓** or **Enter**. It is plain text, never evaluated, and names the element in the Sheet panel. Empty it to remove the header.
 - For free text anywhere on the sheet, use Excalidraw's own text tool. It doesn't follow the math when lines are added; group it with the element, or use a `#` line.
 
-## 12. Formatting
+## 13. Formatting
 
-A line's **format** is a clause of `@` words after its code and its `in <unit>`, before its note. It never changes a value. The easy way to write one is the **Format tab** of the [Sheet panel](#14-the-sheet-panel), which opens when you edit a line where the panel docks.
+A line's **format** is a clause of `@` words after its code and its `in <unit>`, before its note. It never changes a value. The easy way to write one is the **Format tab** of the [Sheet panel](#15-the-sheet-panel), which opens when you edit a line where the panel docks.
 
 **A format is kept beside its line, not in its text.** You can still type the words at the end of a line (in front of the `#` on a comment line): they show as you type, and when you leave the line they move out of its text. The next time you open the line it shows the math and the note alone, and the Format tab shows and changes the format. Copying a line's text copies the math; copying or duplicating the element carries every line's format. A sheet saved by version 0.2 opens with its formats as they were; once saved again it no longer opens in 0.2.
 
@@ -424,7 +461,7 @@ On a list or a table a rule is tested at each point: a table row whose point is 
 
 **The Format tab.** At its top a sample draws the open line as the sheet will, a little smaller, and wraps a long line to the panel's width; a plot line shows its line only, since its chart is on the sheet. Below it, one row of buttons per property: **Style** (B and U; I too on a comment line or the title), **Size** (S, M, L, XL, on a comment line or the title), **Align** (the title only), **Text** (six colours or none) and **Highlight** (five or none). Pressing a pressed button takes the format off. On a math line, the **Rules list** shows each rule with its condition, whether it is true now, ↑ ↓ to reorder and ✕ to remove; each condition is a text field on its row, with the line's suggestions: type or change it there, and press Enter. The line you are editing stays open meanwhile. **+ Add rule** adds a rule at the end, with the line's name already in its condition. A title's format is set only here, never typed.
 
-## 13. The Symbols tab
+## 14. The Symbols tab
 
 The Sheet panel's Symbols tab is a set of buttons that type, at the caret of the open line, text the sheet already reads. The filter box at its top finds a button by its spelling, its name or its hint (`rho`, `root`, `less`).
 
@@ -443,19 +480,19 @@ The Sheet panel's Symbols tab is a set of buttons that type, at the caret of the
 - With no line open and one math element selected, a click opens its last line and inserts at the end.
 - A row of the Constants tab inserts that constant's name the same way.
 
-## 14. The Sheet panel
+## 15. The Sheet panel
 
 **Math settings**, under More tools, opens and closes the Sheet panel. A red badge on it counts the sheet's errors. The panel has six tabs, and on a computer a seventh, each an icon with a tooltip; the shown tab's name is the heading over its content:
 
 | Tab | Holds |
 |---|---|
-| **Format** | Formats the open line or title: see [Formatting](#12-formatting). Where the panel docks, it opens when you start editing, and the panel goes back as it was when you stop |
-| **Symbols** | Buttons that type at the caret: see [The Symbols tab](#13-the-symbols-tab) |
+| **Format** | Formats the open line or title: see [Formatting](#13-formatting). Where the panel docks, it opens when you start editing, and the panel goes back as it was when you stop |
+| **Symbols** | Buttons that type at the caret: see [The Symbols tab](#14-the-symbols-tab) |
 | **Variables** | Every name in reading order, grouped by element, with its value and unit. A click jumps to its line |
 | **Problems** | Every error `●` and warning `⚠`, with its element and line. A click jumps to it. The badge counts errors only |
 | **Constants** | Every built-in constant with its value, what it is and the names it is read by. A click inserts its name |
 | **Settings** | The unit system (and for Custom, a unit per kind), Digits from 2 to 15, and the Result colour |
-| **Math assistant** | On a computer, a chat about the sheet: see [The Math assistant](#18-the-math-assistant) |
+| **Math assistant** | On a computer, a chat about the sheet: see [The Math assistant](#19-the-math-assistant) |
 
 - A jump scrolls the element into view, selects it and flashes the line.
 - An element with a title is named by its title in Variables and Problems; otherwise by its position on the sheet.
@@ -467,11 +504,11 @@ The Sheet panel's Symbols tab is a set of buttons that type, at the caret of the
 
 **Renaming a name.** Every Variables row ends in a ✎. It opens a form under the row: type the new name, read the lines it changes, and press **Rename** or Enter (Esc cancels). It changes the line that assigns the name and every line below that uses it, up to the next line that assigns it again; notes, comments, texts in quotes, titles and the unit after `in` are left as they are.
 
-- Rename is dimmed for a name the sheet already has, a reserved word, or text that isn't a name (see [Common messages](#17-common-messages)). A unit's name is allowed, with its ⚠. If the rename would change a result, the form says so in amber, with the lines.
+- Rename is dimmed for a name the sheet already has, a reserved word, or text that isn't a name (see [Common messages](#18-common-messages)). A unit's name is allowed, with its ⚠. If the rename would change a result, the form says so in amber, with the lines.
 - A rename is one undo step: **Ctrl+Z** takes all of it back. Every line it changed flashes.
 - **Or change the name in its own line.** When you leave the line, a card beside it asks "Rename `rho` to `rho_w` in 6 lines?". **Rename** changes those lines too, as an undo step of its own after the line's; **Keep rho** leaves them, for when you meant a new name. On a phone the card is a row at the top of the bottom sheet.
 
-## 15. Files and recovery
+## 16. Files and recovery
 
 **In the browser,** a sheet is a `.excalimathpad` file on your disk: Excalidraw's own JSON plus the sheet's settings.
 
@@ -494,7 +531,7 @@ The Sheet panel's Symbols tab is a set of buttons that type, at the caret of the
 
 **Undo** is Excalidraw's own and covers the math: one step per line you edit, one per rename, one per press in the Format tab, and one per change of an element's width. While a line is open, **Ctrl+Z** undoes typing inside that line only.
 
-## 16. Keys and gestures
+## 17. Keys and gestures
 
 Excalidraw's own keys for drawing are listed in its **Help** (press `?`, or ☰ → Help). These are the keys and gestures of the math.
 
@@ -554,7 +591,7 @@ Excalidraw's own keys for drawing are listed in its **Help** (press `?`, or ☰ 
 - While a line is open, **quick keys** sit above the panel's tabs: `_` `^` `=` `(` `)` `*` `/` `,` `..` and a pair of quotes.
 - A **tap** shows what hover would: a problem's message, a solve's details, a list's values. A selected element shows its unit slots and its charts' ⚙.
 
-## 17. Common messages
+## 18. Common messages
 
 Messages say what is wrong in plain words, in the result cell and in the Problems tab. Hover a `●` or `⚠` for the full text.
 
@@ -609,7 +646,7 @@ Messages say what is wrong in plain words, in the result cell and in the Problem
 
 **To report one,** press **Copy details**, then **Report this error**, which opens the project's page for a new issue in your browser, with nothing filled in; paste the details there with the steps that led to it. The details hold the version, where it ran and the error itself, never your sheet's lines, names or values. The app sends nothing by itself. Both buttons are on the failure screen, on a failed element and on a failed line's row in the Problems tab.
 
-## 18. The Math assistant
+## 19. The Math assistant
 
 On a computer, the panel's last tab, **Math assistant**, is a chat beside the sheet. Ask it whether a formula, a unit or an input looks right, what a line does, or how to write something in this app, and attach a picture or a PDF to ask about it (below). It answers in the language you write in. **It writes to the sheet only when you press Insert or Apply** on a **proposal** it made (below); anything else it suggests, you type or paste. It isn't on a phone or a tablet yet.
 

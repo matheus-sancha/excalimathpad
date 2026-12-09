@@ -249,6 +249,67 @@ export const GUIDE_QUERY = '?guide'
  */
 export const GUIDE_TEXT_QUERY = '?text'
 
+/**
+ * The section an unfinished feature adds to the guide, by its title in each guide (spec section
+ * 12a, Releases; section 8, Math guide). While a feature's switch is off (`featureSwitches.ts`), a
+ * build leaves its section out, so a release shows nothing the build doesn't do and the Math
+ * assistant isn't taught it. The ticket that ships a feature removes its line here with its switch.
+ */
+export const SWITCHED_SECTIONS = {
+  symbols: ['Formulas with symbols', 'Fórmulas com símbolos'],
+} as const
+
+/** The guide's text as a build carries it: the file, less the section of each feature that is off. */
+export function guideAsBuilt(markdown: string, on: Readonly<Record<keyof typeof SWITCHED_SECTIONS, boolean>>): string {
+  let text = markdown
+  for (const feature of Object.keys(SWITCHED_SECTIONS) as (keyof typeof SWITCHED_SECTIONS)[]) {
+    if (!on[feature]) text = withoutSection(text, SWITCHED_SECTIONS[feature])
+  }
+  return text
+}
+
+/**
+ * The guide without one numbered section, named by its title in either guide: the section's lines
+ * and its line in the contents list go, and each later section moves up one, in its heading, in
+ * the contents list and in every link to it. Code blocks are left as they are. It throws when
+ * the guide has no such section, or when another section links to it, so a build never carries a
+ * link that lands nowhere.
+ */
+export function withoutSection(markdown: string, titles: readonly string[]): string {
+  const lines = markdown.replace(/\r\n?/g, '\n').split('\n')
+  // Whether each line is inside a fenced code block, its fences included.
+  let fenced = false
+  const code = lines.map((line) => {
+    const fence = line.startsWith('```')
+    const inside = fenced || fence
+    if (fence) fenced = !fenced
+    return inside
+  })
+  const numbered = /^## (\d+)\. (.+)$/
+  const start = lines.findIndex((line, i) => !code[i] && titles.includes(numbered.exec(line)?.[2] ?? ''))
+  if (start < 0) throw new Error(`the guide has no section named ${titles.join(' or ')}`)
+  const [, number, title] = numbered.exec(lines[start])!
+  const next = lines.findIndex((line, i) => i > start && !code[i] && line.startsWith('## '))
+  const end = next < 0 ? lines.length : next
+  const gone = `#${slug(`${number}. ${title}`)}`
+  const up = (n: string) => (Number(n) > Number(number) ? String(Number(n) - 1) : n)
+  return lines
+    .flatMap((line, i) => {
+      if (i >= start && i < end) return []
+      if (code[i]) return [line]
+      if (line === `${number}. [${title}](${gone})`) return []
+      if (line.includes(`(${gone})`)) throw new Error(`line ${i + 1}: a link to "${title}", a section this build leaves out`)
+      return [
+        line
+          .replace(/^## (\d+)\. /, (_, n: string) => `## ${up(n)}. `)
+          // A line of the contents list: its number is its link's.
+          .replace(/^(\d+)(?=\. \[.+\]\(#\1-)/, up)
+          .replace(/\(#(\d+)-/g, (_, n: string) => `(#${up(n)}-`),
+      ]
+    })
+    .join('\n')
+}
+
 /** The module both builds hand the app for that import: the file's text, unchanged. */
 export function guideTextModule(markdown: string): string {
   return `export default ${JSON.stringify(markdown)}\n`

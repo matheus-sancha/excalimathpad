@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import guide from '../../docs/math-guide.md?raw'
-import { guideTree, slug } from '../guide/markdown.ts'
+import { guideAsBuilt, guideTree, slug, SWITCHED_SECTIONS } from '../guide/markdown.ts'
 import { examples, GUIDE_PT_BR, guideIn, LINES, sections, shape, type Shows } from '../test/guideExamples.ts'
 import { evaluateSheet, type EnglishLine as SheetLine } from '../test/english.ts'
 import { evaluateSheet as evaluateRaw, type SheetLine as RawLine } from './evaluate.ts'
+import { formulaSource } from './formulaText.ts'
 import { wordMessage } from '../text/engine.ts'
 import { ptBR } from '../text/ptBR.ts'
 
@@ -26,7 +27,9 @@ import { ptBR } from '../text/ptBR.ts'
  *
  * - `` `82.19 cm²` `` (a code span; plain in a block): the shown result, a
  *   value, a list's summary or roots, compared with spaces, `·` and `^` set
- *   aside, so `82.19 cm²` matches the engine's `82.19 cm^2`;
+ *   aside, so `82.19 cm²` matches the engine's `82.19 cm^2`. A formula (section 9a) is written
+ *   on one line with the unit beside it, `4 F / (π d²) MPa`, and compared with the formula as a
+ *   line of source (`formulaSource`), its `pi` read as `π`;
  * - `—` (in a block, no `→`): the result cell stays empty;
  * - `` ● `message` ``: the line's error;
  * - prose (a table's Shows only, such as "A table of 5 rows under the line"):
@@ -41,11 +44,15 @@ import { ptBR } from '../text/ptBR.ts'
 /**
  * The most lines a guide may have (section 8, Math guide): 600, 31 for the Math
  * assistant's section, 9 for what the Excalidraw upgrade adds (0.8.0), 17 for its
- * part on proposals (0.9.0), and 19 for its part on attachments (0.10.0).
+ * part on proposals (0.9.0), 19 for its part on attachments (0.10.0), and 37 for
+ * Formulas with symbols (0.11.0, #408): its section's 36 lines and its line in the contents.
  */
-const GUIDE_LINES = 676
+const GUIDE_LINES = 713
 
-/** The 18 sections, in the order the spec lists them: from 0.7.0 the Math assistant is last. */
+/**
+ * The 19 sections, in the order the spec lists them: from 0.7.0 the Math assistant is last, and
+ * Formulas with symbols comes after Solve (section 9a, Everywhere else).
+ */
 const SECTIONS = [
   'A first sheet',
   'Lines and names',
@@ -54,6 +61,7 @@ const SECTIONS = [
   'Functions',
   'Checks and conditions',
   'Solve',
+  'Formulas with symbols',
   'Ranges and lists',
   'Tables',
   'Plots',
@@ -75,26 +83,32 @@ function canonical(text: string): string {
     .replace(/[\s·]/g, '')
 }
 
+/** A formula as the guide writes it (section 9a): its source on one line, `π` for `pi`, then the unit beside it. */
+function formulaShown({ text, unit }: { text: string; unit: string | null }): string {
+  return `${formulaSource(text).replace(/\bpi\b/g, 'π')}${unit === null ? '' : ` ${unit}`}`
+}
+
 /** What the line shows, read back into the guide's terms. */
 function shown(line: SheetLine): Shows {
   const warnings = line.warnings
   const { result } = line
   if (result.kind === 'empty') return { kind: 'empty', text: '', warnings }
   if (result.kind === 'error') return { kind: 'error', text: result.message, warnings }
+  if (result.kind === 'formula') return { kind: 'value', text: formulaShown(result), warnings }
   return { kind: 'value', text: result.text, warnings }
 }
 
 describe('the Math guide (docs/math-guide.md)', () => {
-  it('has the 18 sections in learning order, and a contents list that names them', () => {
+  it('has the 19 sections in learning order, and a contents list that names them', () => {
     expect(sections().map(({ title }) => title)).toEqual(SECTIONS)
     const contents = [...guide.matchAll(/^\d+\. \[(.+)\]\(#(.+)\)$/gm)].map(([, title, anchor]) => ({ title, anchor }))
     expect(contents).toEqual(SECTIONS.map((title, i) => ({ title, anchor: slug(`${i + 1}. ${title}`) })))
   })
 
   // 600, raised by the 31 lines of the Math assistant's section (0.7.0), the 9 of the
-  // Excalidraw upgrade (0.8.0), the 17 of its part on proposals (0.9.0) and the 19 of its part
-  // on attachments (0.10.0), section 8, Math guide.
-  it('is about 400 to 676 lines', () => {
+  // Excalidraw upgrade (0.8.0), the 17 of its part on proposals (0.9.0), the 19 of its part
+  // on attachments (0.10.0) and the 37 of Formulas with symbols (0.11.0), section 8, Math guide.
+  it('is about 400 to 713 lines', () => {
     expect(LINES.length).toBeGreaterThanOrEqual(400)
     expect(LINES.length).toBeLessThanOrEqual(GUIDE_LINES)
   })
@@ -136,6 +150,7 @@ describe('the Math guide (docs/math-guide.md)', () => {
       'Functions',
       'Checks and conditions',
       'Solve',
+      'Formulas with symbols',
       'Ranges and lists',
       'Tables',
       'Plots',
@@ -147,7 +162,7 @@ describe('the Math guide (docs/math-guide.md)', () => {
   })
 })
 
-/** The 18 sections of the Portuguese guide, in the same order (section 8, Math guide: two files, one shape). */
+/** The 19 sections of the Portuguese guide, in the same order (section 8, Math guide: two files, one shape). */
 const SECTIONS_PT_BR = [
   'Uma primeira folha',
   'Linhas e nomes',
@@ -156,6 +171,7 @@ const SECTIONS_PT_BR = [
   'Funções',
   'Verificações e condições',
   'Solve',
+  'Fórmulas com símbolos',
   'Intervalos e listas',
   'Tabelas',
   'Gráficos',
@@ -175,17 +191,15 @@ function shownInPortuguese(line: RawLine): Shows {
   const { result } = line
   if (result.kind === 'empty') return { kind: 'empty', text: '', warnings }
   if (result.kind === 'error') return { kind: 'error', text: wordMessage(ptBR.engine, result.message), warnings }
-  const text =
-    result.kind === 'value' || result.kind === 'formula' || (result.kind === 'roots' && result.written)
-      ? result.text
-      : wordMessage(ptBR.engine, result.summary)
+  if (result.kind === 'formula') return { kind: 'value', text: formulaShown(result), warnings }
+  const text = result.kind === 'value' || (result.kind === 'roots' && result.written) ? result.text : wordMessage(ptBR.engine, result.summary)
   return { kind: 'value', text, warnings }
 }
 
 describe('the Portuguese Math guide (docs/math-guide.pt-BR.md, 0.6.0)', () => {
   const pt = guideIn(GUIDE_PT_BR)
 
-  it('has the same 18 sections in the same order, and a contents list that names them', () => {
+  it('has the same 19 sections in the same order, and a contents list that names them', () => {
     expect(pt.sections().map(({ title }) => title)).toEqual(SECTIONS_PT_BR)
     const contents = [...GUIDE_PT_BR.matchAll(/^\d+\. \[(.+)\]\(#(.+)\)$/gm)].map(([, title, anchor]) => ({ title, anchor }))
     expect(contents).toEqual(SECTIONS_PT_BR.map((title, i) => ({ title, anchor: slug(`${i + 1}. ${title}`) })))
@@ -196,7 +210,7 @@ describe('the Portuguese Math guide (docs/math-guide.pt-BR.md, 0.6.0)', () => {
     pt.sections().forEach((section, i) => expect(shape(section), section.title).toEqual(shape(english[i])))
   })
 
-  it('is about 400 to 676 lines', () => {
+  it('is about 400 to 713 lines', () => {
     expect(pt.lines.length).toBeGreaterThanOrEqual(400)
     expect(pt.lines.length).toBeLessThanOrEqual(GUIDE_LINES)
   })
@@ -224,6 +238,32 @@ describe('the Portuguese Math guide (docs/math-guide.pt-BR.md, 0.6.0)', () => {
         return ok ? [] : [`${where}: ${source}\n  guide:  ${JSON.stringify(shows)}\n  engine: ${JSON.stringify(actual)}`]
       })
       expect(failures.join('\n')).toBe('')
+    })
+  }
+})
+
+/**
+ * The guide a release build carries until `0.11.0` (section 12a, Releases; section 8, Math guide):
+ * while the symbols switch is off, both builds leave Formulas with symbols out, so the guide is
+ * the 18 sections and 676 lines it was, and teaches no form the build doesn't read.
+ */
+describe('the Math guide in a build with the symbols switch off', () => {
+  for (const [language, text, titles] of [
+    ['English', guide, SECTIONS],
+    ['Português', GUIDE_PT_BR, SECTIONS_PT_BR],
+  ] as const) {
+    it(`has the other 18 sections in ${language}, renumbered, with every link landing and no symbols line`, () => {
+      const built = guideAsBuilt(text, { symbols: false })
+      const kept = titles.filter((title) => !(SWITCHED_SECTIONS.symbols as readonly string[]).includes(title))
+      expect(kept).toHaveLength(18)
+      expect(guideIn(built).sections().map(({ title }) => title)).toEqual(kept)
+      const contents = [...built.matchAll(/^\d+\. \[(.+)\]\(#(.+)\)$/gm)].map(([, title, anchor]) => ({ title, anchor }))
+      expect(contents).toEqual(kept.map((title, i) => ({ title, anchor: slug(`${i + 1}. ${title}`) })))
+      // The build refuses a link that lands nowhere.
+      expect(() => guideTree(built)).not.toThrow()
+      expect(built).not.toMatch(/(?:^|`)symbols? /m)
+      expect(built.split('\n')).toHaveLength(676)
+      expect(guideAsBuilt(text, { symbols: true })).toBe(text)
     })
   }
 })

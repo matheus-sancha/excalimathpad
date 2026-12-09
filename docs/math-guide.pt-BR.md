@@ -11,17 +11,18 @@ O Excalimathpad põe cálculo vivo, com unidades, numa folha do Excalidraw. Voc�
 5. [Funções](#5-funções)
 6. [Verificações e condições](#6-verificações-e-condições)
 7. [Solve](#7-solve)
-8. [Intervalos e listas](#8-intervalos-e-listas)
-9. [Tabelas](#9-tabelas)
-10. [Gráficos](#10-gráficos)
-11. [Comentários e notas](#11-comentários-e-notas)
-12. [Formatação](#12-formatação)
-13. [A aba Símbolos](#13-a-aba-símbolos)
-14. [O painel de cálculo](#14-o-painel-de-cálculo)
-15. [Arquivos e recuperação](#15-arquivos-e-recuperação)
-16. [Teclas e gestos](#16-teclas-e-gestos)
-17. [Mensagens comuns](#17-mensagens-comuns)
-18. [O Assistente de cálculo](#18-o-assistente-de-cálculo)
+8. [Fórmulas com símbolos](#8-fórmulas-com-símbolos)
+9. [Intervalos e listas](#9-intervalos-e-listas)
+10. [Tabelas](#10-tabelas)
+11. [Gráficos](#11-gráficos)
+12. [Comentários e notas](#12-comentários-e-notas)
+13. [Formatação](#13-formatação)
+14. [A aba Símbolos](#14-a-aba-símbolos)
+15. [O painel de cálculo](#15-o-painel-de-cálculo)
+16. [Arquivos e recuperação](#16-arquivos-e-recuperação)
+17. [Teclas e gestos](#17-teclas-e-gestos)
+18. [Mensagens comuns](#18-mensagens-comuns)
+19. [O Assistente de cálculo](#19-o-assistente-de-cálculo)
 
 **Como ler os exemplos:**
 
@@ -69,7 +70,7 @@ Uma linha tem uma instrução. A atribuição é um `=` simples; o `:=` do Mathc
 - Uma palavra grega vira sua letra: `rho_w` mostra ρ com w embaixo, `DeltaP` mostra ΔP, `T_alpha` mostra T com α embaixo.
 - Um nome usado acima da linha que o define é um erro: `x é definido abaixo`. Um nome cuja própria linha falhou é um erro abaixo dela: `x tem um erro acima`.
 - `table`, `plot`, `solve` e `if` pertencem ao app e não podem receber atribuição.
-- **Para renomear um nome** em todas as linhas que o usam, pressione seu ✎ na aba Variáveis, ou mude-o na sua própria linha e responda ao cartão ao lado dela: veja [O painel de cálculo](#14-o-painel-de-cálculo).
+- **Para renomear um nome** em todas as linhas que o usam, pressione seu ✎ na aba Variáveis, ou mude-o na sua própria linha e responda ao cartão ao lado dela: veja [O painel de cálculo](#15-o-painel-de-cálculo).
 
 **Leituras que pegam as pessoas:**
 
@@ -101,7 +102,7 @@ Escreva uma unidade depois de um número: `15 L/s`, `102.3 mm`, `1.002 cP`, `20 
 
 **Escolher uma unidade com o mouse.** Passe o mouse sobre um resultado e clique na sua unidade: esse é o seu **seletor de unidade**. Abre-se uma lista com **Unidades da folha** no topo, depois as unidades da mesma grandeza, cada uma com o valor. Digite para filtrar, use **↑ ↓** e pressione **Enter**. **Esc** cancela. Escolher escreve `in <unidade>` no fim da linha para você; escolher Unidades da folha o remove.
 
-**Sistemas de unidades.** Um resultado sem `in` segue o sistema de unidades da folha, definido na aba Configurações do [painel de cálculo](#14-o-painel-de-cálculo):
+**Sistemas de unidades.** Um resultado sem `in` segue o sistema de unidades da folha, definido na aba Configurações do [painel de cálculo](#15-o-painel-de-cálculo):
 
 - **SI com prefixos** (o padrão) mantém o número entre 1 e 1000 onde pode: `45.43 kPa`, `5.412 kW`.
 - **SI, unidades de base** não usa prefixos: `4.543·10⁴ Pa`.
@@ -144,7 +145,7 @@ Todo resultado aparece com **Dígitos** algarismos significativos, 4 a menos que
 | `sqrt(-4)` | `2i` | Um resultado complexo mostra as duas partes |
 | `(3 + 4i) mm` | ● `um valor complexo com unidade não pode ser exibido` | Um valor complexo não leva unidade, sozinho ou numa lista |
 
-**Constantes.** Toda constante do math.js vem embutida com seu próprio nome, e as comuns têm também um nome curto, como no Mathcad. A aba Constantes do [painel de cálculo](#14-o-painel-de-cálculo) lista todas.
+**Constantes.** Toda constante do math.js vem embutida com seu próprio nome, e as comuns têm também um nome curto, como no Mathcad. A aba Constantes do [painel de cálculo](#15-o-painel-de-cálculo) lista todas.
 
 | Escreva | Mostra | Nota |
 |---|---|---|
@@ -183,7 +184,7 @@ Uma **definição de função** é um nome com parâmetros, `=` e um corpo. Ela 
 | `z_u = 1` | — | |
 | `y_u(1)` | `2` | |
 
-Toda função trabalha ponto a ponto numa lista; veja [Intervalos e listas](#8-intervalos-e-listas).
+Toda função trabalha ponto a ponto numa lista; veja [Intervalos e listas](#9-intervalos-e-listas).
 
 ## 6. Verificações e condições
 
@@ -205,7 +206,7 @@ Duas formas escolhem um valor por uma condição, e só rodam o ramo escolhido: 
 | `if(v > 1 m/s, 1, 2)` | `1` | |
 | `v > 0` | ● `não é possível comparar 2 m/s com 0: dê uma unidade ao 0` | |
 
-Uma verificação se lê melhor como texto, e pode se colorir com [regras](#12-formatação):
+Uma verificação se lê melhor como texto, e pode se colorir com [regras](#13-formatação):
 
 ```sheet
 check_2 = if(sigma <= sigma_allow, "Approved", "Rejected") @text-green if result == "Approved" @text-red if result != "Approved"   → Approved
@@ -249,7 +250,43 @@ Uma **linha solve** encontra onde uma equação vale. Ela tem duas formas.
 - Uma função solve pode chamar outro solve, e uma busca num intervalo pode chamar uma função solve.
 - Um solve não pode ficar dentro de uma expressão (`2 * solve …`): resolva para um nome, depois use o nome.
 
-## 8. Intervalos e listas
+## 8. Fórmulas com símbolos
+
+Uma **linha symbols** declara nomes que ainda não têm valor: `symbols F, d` (`symbol` é lido do mesmo jeito). Dessa linha para baixo, na folha toda, uma linha que usa um deles mostra uma **fórmula** no lugar de um número. As fórmulas acima entram nela, e ela é escrita como uma só fração, com o que cancela já cancelado.
+
+```sheet
+symbols F in kN, d in mm
+A = pi * d^2 / 4              → — ⚠ A encobre a unidade A
+sigma = F / A in MPa          → 4 F / (π d²) MPa
+F = 10 kN
+d = 20 mm
+sigma_num = sigma in MPa      → 31.83 MPa
+```
+
+- `A` não tem nada acima para entrar nela. Ela é lida como a sua própria equação, então sua célula de resultado fica vazia, como a de uma entrada simples.
+- **Um valor posterior** (`F = 10 kN`) vale da sua linha para baixo: `sigma_num` é um número, e as fórmulas acima continuam fórmulas.
+- Um nome declarado é um símbolo mesmo onde seria lido como uma unidade ou uma constante, sem aviso: `F` também é o farad. `A` é atribuído, não declarado, então mantém o ⚠ de [Linhas e nomes](#2-linhas-e-nomes).
+- Qualquer outro nome sem valor continua sendo um erro, então um erro de digitação ainda é pego.
+
+| Escreva | Mostra | Nota |
+|---|---|---|
+| `symbols M in kN m, b in mm, h in mm` | — | A unidade depois de `in` dá ao símbolo a sua **grandeza**: `b` é um comprimento. Ela não dá valor |
+| `I_x = b * h^3 / 12` | — | |
+| `sigma_b = M * (h / 2) / I_x` | `6 M / (b h²) Pa` | O `12` e o `2` se cancelam. A unidade é aquela em que esta folha mostra uma tensão: `in MPa`, ou o seletor de unidade, muda isso |
+| `Z = I_x / (h / 2) in mm^2` | `b h² / 6 mm²` ⚠ `Z está em m³` | Numa fórmula, `in` confere a grandeza: um módulo de resistência é em `mm^3` |
+| `bad = M + b` | ● `As unidades não correspondem` | As unidades de toda fórmula são conferidas, pelas grandezas dos seus símbolos |
+| `symbols x` | — | Um símbolo sem unidade é um número puro |
+| `y = x + 2 m` | ● `As unidades não correspondem` | |
+| `table(sigma_b)` | ● `sigma_b é uma fórmula; dê um valor a M primeiro` | Uma tabela, um gráfico, uma comparação, `if()`, um intervalo e um solve precisam de números: dê valores aos símbolos acima da linha |
+| `plot(x, x^2)` | ● `x é um símbolo; dê um valor a ele primeiro` | |
+| `h = 2 kN` | — ⚠ `h foi declarado como um comprimento` | Um valor posterior de outra grandeza ainda atribui, com um aviso |
+
+- **Uma fórmula longa ganha uma fileira só dela.** Uma mais larga que 320 px vai para baixo da sua equação, depois de um `=` cinza, com a unidade em seguida, e um numerador longo se quebra em linhas ali. Os outros resultados ficam na sua coluna, e a impressão é igual.
+- Um símbolo antes de um parêntese precisa do seu `*`: `M (h / 2)` é lido como uma chamada, e é um erro.
+- Na aba Variáveis, a fileira de um símbolo diz `símbolo`, e a de uma fórmula mostra a sua fórmula. Renomear um símbolo pelo seu ✎ renomeia também os seus valores posteriores.
+- Uma fórmula mostra só a forma combinada: ela não é rearranjada para outro nome, e não há cálculo diferencial ou integral sobre ela.
+
+## 9. Intervalos e listas
 
 Um **intervalo** é `from .. to step s` e gera uma **lista**. Uma lista aparece como uma linha de resumo: quantos valores, o primeiro e o último. Passe o mouse sobre ela para ver os valores com seu índice.
 
@@ -275,7 +312,7 @@ Um **intervalo** é `from .. to step s` e gera uma **lista**. Uma lista aparece 
 - **Um ponto que falha só falha a si mesmo.** A linha mostra `●` com "1 de 30 pontos falhou" e a primeira mensagem, e seu resumo conta os valores bons (`29 de 30 valores`). Um agregado sobre uma lista com um ponto que falhou é um erro.
 - Um valor resolvido com várias raízes é uma lista como qualquer outra.
 
-## 9. Tabelas
+## 10. Tabelas
 
 `table(…)` dispõe listas em colunas **abaixo da sua linha**, uma coluna por argumento, encabeçada pela sua expressão e unidade. Todas as linhas aparecem. A linha em si não tem resultado.
 
@@ -293,7 +330,7 @@ Um **intervalo** é `from .. to step s` e gera uma **lista**. Uma lista aparece 
 - A unidade no cabeçalho de uma coluna também é um seletor de unidade: escolher uma unidade escreve `in <unidade>` naquele argumento.
 - Um ponto que falhou mostra um — vermelho na sua célula, com a mensagem ao passar o mouse.
 
-## 10. Gráficos
+## 11. Gráficos
 
 `plot(x, y1, y2, …)` desenha um gráfico **abaixo da sua linha**. `x` precisa ser uma lista, e todo `y` é de uma só grandeza; dois valores únicos, `plot(dx, dy)`, desenham um ponto. As configurações são cláusulas depois dele, separadas por vírgulas.
 
@@ -348,9 +385,9 @@ margin = T_p - TP in mm                            → 0.06132 mm
 plot(dx, dy), circle T_p / 2, title "True position"
 ```
 
-`check` fica verde. Mude `dx` para `0.12 mm` e ele mostra Fail, em vermelho, `margin` fica abaixo de zero e o ponto sai do círculo. As duas regras digitadas na linha de `check` passam para o lado dela quando você sai da linha, e a lista de Regras da aba Formato as muda daí em diante (veja [Formatação](#12-formatação)). A tolerância é um diâmetro, então o raio do círculo é `T_p / 2`; o nome é `TP`, não `T`, que é o tesla.
+`check` fica verde. Mude `dx` para `0.12 mm` e ele mostra Fail, em vermelho, `margin` fica abaixo de zero e o ponto sai do círculo. As duas regras digitadas na linha de `check` passam para o lado dela quando você sai da linha, e a lista de Regras da aba Formato as muda daí em diante (veja [Formatação](#13-formatação)). A tolerância é um diâmetro, então o raio do círculo é `T_p / 2`; o nome é `TP`, não `T`, que é o tesla.
 
-## 11. Comentários e notas
+## 12. Comentários e notas
 
 Um **comentário** começa com `#`. Uma **nota** é o texto depois de `#` após o código de uma linha. Nenhum dos dois muda um resultado.
 
@@ -381,9 +418,9 @@ dP = f_d * (L_p/D) rho v^2 / 2 in kPa @bold @text-red if dP > 50 kPa # friction 
 - **Um título** nomeia um bloco num cabeçalho acima das suas linhas. Pressione **↑** na primeira linha (ou clique em **Adicionar título ↑** na aba Formato), digite-o e pressione **↓** ou **Enter**. É texto simples, nunca é avaliado, e nomeia o bloco no painel de cálculo. Esvazie-o para remover o cabeçalho.
 - Para texto livre em qualquer lugar da folha, use a ferramenta de texto do próprio Excalidraw. Ela não acompanha o cálculo quando linhas são adicionadas; agrupe-a com o bloco, ou use uma linha `#`.
 
-## 12. Formatação
+## 13. Formatação
 
-O **formato** de uma linha é uma cláusula de palavras com `@` depois do seu código e do seu `in <unidade>`, antes da sua nota. Ele nunca muda um valor. O jeito fácil de escrever um é a **aba Formato** do [painel de cálculo](#14-o-painel-de-cálculo), que abre quando você edita uma linha onde o painel fica encaixado.
+O **formato** de uma linha é uma cláusula de palavras com `@` depois do seu código e do seu `in <unidade>`, antes da sua nota. Ele nunca muda um valor. O jeito fácil de escrever um é a **aba Formato** do [painel de cálculo](#15-o-painel-de-cálculo), que abre quando você edita uma linha onde o painel fica encaixado.
 
 **Um formato fica guardado ao lado da sua linha, não no seu texto.** Você ainda pode digitar as palavras no fim de uma linha (antes do `#` num comentário): elas aparecem enquanto você digita e, quando você sai da linha, saem do seu texto. Da próxima vez que você abrir a linha, ela mostra só o cálculo e a nota, e a aba Formato mostra e muda o formato. Copiar o texto de uma linha copia o cálculo; copiar ou duplicar o bloco leva o formato de cada linha. Uma folha salva pela versão 0.2 abre com seus formatos como estavam; depois de salva de novo, ela não abre mais na 0.2.
 
@@ -424,7 +461,7 @@ Numa lista ou numa tabela, uma regra é testada em cada ponto: uma linha da tabe
 
 **A aba Formato.** No topo, uma amostra desenha a linha aberta como a folha a desenhará, um pouco menor, e quebra uma linha longa na largura do painel; uma linha plot mostra só a sua linha, pois o gráfico está na folha. Abaixo, uma fileira de botões por propriedade: **Estilo** (B e U; I também num comentário ou no título), **Tamanho** (S, M, L, XL, num comentário ou no título), **Alinhamento** (só o título), **Texto** (seis cores ou nenhuma) e **Realce** (cinco ou nenhum). Pressionar um botão já pressionado tira o formato. Numa linha de cálculo, a lista de **Regras** mostra cada regra com sua condição, se ela é verdadeira agora, ↑ ↓ para reordenar e ✕ para remover; cada condição é um campo de texto na sua fileira, com as sugestões da linha: digite ou mude-a ali e pressione Enter. A linha que você está editando continua aberta enquanto isso. **+ Adicionar regra** acrescenta uma regra no fim, já com o nome da linha na condição. O formato de um título só é definido aqui, nunca digitado.
 
-## 13. A aba Símbolos
+## 14. A aba Símbolos
 
 A aba Símbolos do painel de cálculo é um conjunto de botões que digitam, no cursor da linha aberta, um texto que a folha já lê. A caixa de filtro no topo encontra um botão pela sua grafia, seu nome ou sua dica (`rho`, `raiz`, `menor`).
 
@@ -443,19 +480,19 @@ A aba Símbolos do painel de cálculo é um conjunto de botões que digitam, no 
 - Sem nenhuma linha aberta e com um bloco de cálculo selecionado, um clique abre sua última linha e insere no fim.
 - Uma fileira da aba Constantes insere o nome daquela constante do mesmo jeito.
 
-## 14. O painel de cálculo
+## 15. O painel de cálculo
 
 **Configurações de cálculo**, em Mais ferramentas, abre e fecha o painel de cálculo. Um selo vermelho nele conta os erros da folha. O painel tem seis abas, e num computador uma sétima, cada uma um ícone com uma dica; o nome da aba mostrada é o cabeçalho sobre o seu conteúdo:
 
 | Aba | Contém |
 |---|---|
-| **Formato** | Formata a linha aberta ou o título: veja [Formatação](#12-formatação). Onde o painel fica encaixado, ele abre quando você começa a editar, e volta a ser como era quando você para |
-| **Símbolos** | Botões que digitam no cursor: veja [A aba Símbolos](#13-a-aba-símbolos) |
+| **Formato** | Formata a linha aberta ou o título: veja [Formatação](#13-formatação). Onde o painel fica encaixado, ele abre quando você começa a editar, e volta a ser como era quando você para |
+| **Símbolos** | Botões que digitam no cursor: veja [A aba Símbolos](#14-a-aba-símbolos) |
 | **Variáveis** | Todos os nomes em ordem de leitura, agrupados por bloco, com seu valor e sua unidade. Um clique salta para a sua linha |
 | **Problemas** | Todo erro `●` e todo aviso `⚠`, com seu bloco e sua linha. Um clique salta para ele. O selo conta só os erros |
 | **Constantes** | Toda constante embutida com seu valor, o que ela é e os nomes pelos quais é lida. Um clique insere seu nome |
 | **Configurações** | O sistema de unidades (e, para Personalizado, uma unidade por grandeza), Dígitos de 2 a 15, e a Cor dos resultados |
-| **Assistente de cálculo** | Num computador, uma conversa sobre a folha: veja [O Assistente de cálculo](#18-o-assistente-de-cálculo) |
+| **Assistente de cálculo** | Num computador, uma conversa sobre a folha: veja [O Assistente de cálculo](#19-o-assistente-de-cálculo) |
 
 - Um salto rola o bloco até a vista, seleciona-o e faz a linha piscar.
 - Um bloco com título é nomeado pelo seu título em Variáveis e Problemas; caso contrário, pela sua posição na folha.
@@ -467,11 +504,11 @@ A aba Símbolos do painel de cálculo é um conjunto de botões que digitam, no 
 
 **Renomear um nome.** Toda fileira de Variáveis termina num ✎. Ele abre um formulário sob a fileira: digite o novo nome, leia as linhas que ele muda e pressione **Renomear** ou Enter (Esc cancela). Ele muda a linha que atribui o nome e todas as linhas abaixo que o usam, até a próxima linha que o atribui de novo; notas, comentários, textos entre aspas, títulos e a unidade depois de `in` ficam como estão.
 
-- Renomear fica esmaecido para um nome que a folha já tem, uma palavra reservada, ou um texto que não é um nome (veja [Mensagens comuns](#17-mensagens-comuns)). O nome de uma unidade é permitido, com o seu ⚠. Se renomear mudaria um resultado, o formulário diz isso em âmbar, com as linhas.
+- Renomear fica esmaecido para um nome que a folha já tem, uma palavra reservada, ou um texto que não é um nome (veja [Mensagens comuns](#18-mensagens-comuns)). O nome de uma unidade é permitido, com o seu ⚠. Se renomear mudaria um resultado, o formulário diz isso em âmbar, com as linhas.
 - Renomear é um passo de desfazer: **Ctrl+Z** desfaz tudo. Toda linha que ele mudou pisca.
 - **Ou mude o nome na sua própria linha.** Quando você sai da linha, um cartão ao lado dela pergunta "Renomear `rho` para `rho_w` em 6 linhas?". **Renomear** muda também essas linhas, como um passo de desfazer próprio, depois do da linha; **Manter rho** as deixa, para quando você quis um nome novo. Num celular o cartão é uma fileira no topo da folha de baixo.
 
-## 15. Arquivos e recuperação
+## 16. Arquivos e recuperação
 
 **No navegador,** uma folha é um arquivo `.excalimathpad` no seu disco: o próprio JSON do Excalidraw mais as configurações da folha.
 
@@ -494,7 +531,7 @@ A aba Símbolos do painel de cálculo é um conjunto de botões que digitam, no 
 
 **Desfazer** é o do próprio Excalidraw e cobre o cálculo: um passo por linha que você edita, um por renomeação, um por toque na aba Formato e um por mudança da largura de um bloco. Enquanto uma linha está aberta, **Ctrl+Z** desfaz a digitação só dentro daquela linha.
 
-## 16. Teclas e gestos
+## 17. Teclas e gestos
 
 As teclas do próprio Excalidraw para desenhar estão na sua **Ajuda** (pressione `?`, ou ☰ → Ajuda). Estas são as teclas e os gestos do cálculo.
 
@@ -554,7 +591,7 @@ As teclas do próprio Excalidraw para desenhar estão na sua **Ajuda** (pression
 - Enquanto uma linha está aberta, **teclas rápidas** ficam acima das abas do painel: `_` `^` `=` `(` `)` `*` `/` `,` `..` e um par de aspas.
 - Um **toque** mostra o que o mouse mostraria: a mensagem de um problema, os detalhes de um solve, os valores de uma lista. Um bloco selecionado mostra seus seletores de unidade e o ⚙ dos seus gráficos.
 
-## 17. Mensagens comuns
+## 18. Mensagens comuns
 
 As mensagens dizem o que está errado em palavras simples, na célula de resultado e na aba Problemas. Passe o mouse sobre um `●` ou um `⚠` para ver o texto completo.
 
@@ -609,7 +646,7 @@ As mensagens dizem o que está errado em palavras simples, na célula de resulta
 
 **Para relatar uma,** pressione **Copiar detalhes**, depois **Relatar este erro**, que abre no seu navegador a página do projeto para um novo problema, sem nada preenchido; cole ali os detalhes com os passos que levaram a ele. Os detalhes têm a versão, onde rodou e o próprio erro, nunca as linhas, os nomes ou os valores da sua folha. O app não envia nada sozinho. Os dois botões estão na tela de falha, num bloco que falhou e na fileira de uma linha que falhou na aba Problemas.
 
-## 18. O Assistente de cálculo
+## 19. O Assistente de cálculo
 
 Num computador, a última aba do painel, **Assistente de cálculo**, é uma conversa ao lado da folha. Pergunte se uma fórmula, uma unidade ou uma entrada parece certa, o que uma linha faz, ou como escrever algo neste app, e anexe uma imagem ou um PDF para perguntar sobre ele (abaixo). Ele responde na língua em que você escreve. **Ele só escreve na folha quando você pressiona Inserir ou Aplicar** numa **proposta** que ele fez (abaixo); o resto que ele sugere, você digita ou cola. Ainda não existe num celular ou num tablet.
 

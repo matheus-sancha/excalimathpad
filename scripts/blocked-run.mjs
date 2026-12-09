@@ -37,6 +37,7 @@
 
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { featureOn } from '../featureSwitches.ts'
 import { chromium, dist, REQUIRE_SHIM, root, serve } from './plugin-page.mjs'
 
 const args = process.argv.slice(2)
@@ -185,7 +186,9 @@ try {
     .catch(() => null)
   if (stamp?.trim() !== manifest.version) failures.push(`the ☰ stamp reads ${JSON.stringify(stamp)}, not the version ${manifest.version}`)
   // ☰ → Math guide (section 8, Math guide): the guide opens from the bundle,
-  // inside the view, with its 18 sections listed, and asks for nothing.
+  // inside the view, with its sections listed, and asks for nothing. A build with the
+  // symbols switch off leaves Formulas with symbols out (section 12a, Releases): 18, not 19.
+  const guideSections = featureOn('symbols', process.env, true) ? 19 : 18
   await tab.click('[data-testid="math-guide-item"]')
   const guide = await tab
     .waitForSelector('.view-content .math-guide [role="dialog"]', { timeout: 10_000 })
@@ -195,7 +198,7 @@ try {
     })))
     .catch(() => null)
   if (!guide) failures.push("☰ → Math guide didn't open the guide inside the view")
-  else if (guide.contents !== 18 || guide.sections < 18) failures.push(`the Math guide shows ${JSON.stringify(guide)}, not its 18 sections`)
+  else if (guide.contents !== guideSections || guide.sections !== guideSections + 1) failures.push(`the Math guide shows ${JSON.stringify(guide)}, not its ${guideSections} sections and Contents`)
   await tab.keyboard.press('Escape')
   if (await tab.$('.math-guide')) failures.push("Esc didn't close the Math guide")
   await notSetUp(tab)

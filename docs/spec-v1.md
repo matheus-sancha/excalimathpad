@@ -2292,11 +2292,17 @@ Excalidraw's Help). It is the same on the web, offline and in a vault, and makes
   goes again and costs again until it is taken off, "Turn this into a sheet" with three example
   rows (an input with where it was read, an unclear value, the file's result in a note), which
   run, and that a sheet read from a file must be checked against it; its first paragraph
-  invites a picture or a PDF, and What goes with a message names the files. The symbols release then adds **Formulas with symbols** after solve, and the 600-line limit is raised by what that
-  section adds ([section 9a](#everywhere-else)). The formula library release adds one more, **The
+  invites a picture or a PDF, and What goes with a message names the files. **Formulas with
+  symbols** (`0.11.0`, #408) is a section of its own after solve, the 8th of 19, and raises the
+  limit by the 37 lines it adds, to 713: the section's 36 and its line in the contents list
+  ([section 9a](#everywhere-else)). **Until the release switches symbols on, a build with the
+  switch off leaves the section out** of both guides, in the dialog and in the text the Math
+  assistant sends: its lines and its contents line go, and the later sections move up one, in
+  their headings, the contents list and every link. That build's guide is the 18 sections and
+  676 lines it was, and teaches no form the build doesn't read ([section 12a](#releases)). The
+  formula library release adds one more, **The
   Formulas tab**, after the Symbols tab, and raises the limit by what it adds
-  ([section 8a](#the-math-guide-and-the-math-assistant)). Whichever of the two ships second
-  renumbers on top of the first.
+  ([section 8a](#the-math-guide-and-the-math-assistant)), renumbering on top of this one.
 - Each form is a row of **Write | Shows | Note**; a multi-line example is a code block with
   each line's result after `→`. No screenshots.
 - It links only to its own sections, and to no file or site.
@@ -2306,15 +2312,14 @@ Excalidraw's Help). It is the same on the web, offline and in a vault, and makes
 - The dialog closes on Esc, ✕ or a click outside, and is as wide as the view allows up to
   about 760 px.
 - **Two files, one shape** (0.6.0): `docs/math-guide.pt-BR.md` is the guide in Português, with
-  the same sections (18 from `0.7.0`) in the same order and the same Write cells, row for row and character
+  the same sections (18 from `0.7.0`, 19 from `0.11.0`) in the same order and the same Write cells, row for row and character
   for character: only the titles, the prose, the Notes and the Shows cells that hold the app's
   words are translated. ☰ → Math guide (Guia de cálculo) opens the one for the language shown,
   and a language chosen while it is open changes it at once. Both builds carry both, and the
   test runs each against the engine in its own language: an error from math.js that isn't in
   the [known list](#13-messages) reads the same English in both guides. A CI test fails if the
   two files differ in sections, rows or Write cells, so a form added to one is added to the
-  other in the same pull request. Each stays within the 676 lines, a limit the symbols release
-  raises by what its section adds.
+  other in the same pull request. Each stays within the 713 lines.
 
 ### Language
 
@@ -4137,7 +4142,7 @@ error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
   - **A proposal's card and a repair turn write a line's rows as the listing does,** so they
     show the same two forms.
 - **Math guide** ([Math guide](#math-guide)). A section of its own, **Formulas with symbols**
-  (`Fórmulas com símbolos`), placed after Solve as section 8, so the guide has 18 sections. It has
+  (`Fórmulas com símbolos`), placed after Solve as section 8, so the guide has 19 sections. It has
   Write | Shows | Note rows and one grey block with the `sigma = F / A`, `A = pi * d^2 / 4` →
   `4 F / (π d²)` example. It covers: `symbols F, d` (or `symbol`) and the lines it applies to; a unit
   on a symbol and what no unit means; a later value for the lines below; the kind check and `in` on a
@@ -5186,7 +5191,11 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   formulas with symbols ([section 9a](#9a-formulas-with-symbols), from #399) now, and each later
   feature as its first ticket merges: Export ([section 11a](#11a-export)) from its first issue, one
   switch for the whole swap, so with it off the build is exactly today's Print…. The symbols switch stops a symbols line being read, so a
-  release build reads `symbols F` as before; the bridge is in the bundle either way. The Math assistant had one from #420 until
+  release build reads `symbols F` as before; the bridge is in the bundle either way. It also leaves
+  the Math guide's Formulas with symbols section out of the build (#408, [Math guide](#math-guide)),
+  as any guide section written before its feature ships is: the section is named in
+  `SWITCHED_SECTIONS` (`src/guide/markdown.ts`), and a build fails if another section links into
+  one it leaves out. The ticket that ships the feature removes that line with the switch. The Math assistant had one from #420 until
   #314 shipped it in `0.7.0`, its proposals two, one per part, from #317 until #321, and its
   attachments one, from #326 until #329.
 - **Before Publish,** Matheus ticks the draft's checklist, kept also in `CONTRIBUTING.md`: install
@@ -7901,7 +7910,7 @@ Each section above ends with its own tickets.
     value.
   - **`in <unit>` of the wrong kind warns on a formula.** On a number it is still balanced
     silently.
-  - **The Math guide has 18 sections, not 17,** and its 600-line limit is raised by what
+  - **The Math guide has 19 sections, not 18,** and its 600-line limit is raised by what
     Formulas with symbols adds.
   - **"Results typeset from `math.format`'s text"** holds for numbers. A formula result is
     typeset from its node.

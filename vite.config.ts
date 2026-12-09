@@ -5,15 +5,16 @@ import react from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
 import { defineConfig, type ViteUserConfig } from 'vitest/config'
 import { buildStamp } from './buildStamp.ts'
-import { featureDefines } from './featureSwitches.ts'
-import { GUIDE_QUERY, GUIDE_TEXT_QUERY, guideModule, guideTextModule } from './src/guide/markdown.ts'
+import { featureDefines, featureOn } from './featureSwitches.ts'
+import { GUIDE_QUERY, GUIDE_TEXT_QUERY, guideAsBuilt, guideModule, guideTextModule } from './src/guide/markdown.ts'
 
 /**
  * `docs/math-guide.md?guide`: the Math guide, turned into elements at build
  * time (docs/spec-v1.md section 8, Math guide). `esbuild.plugin.mjs` does the
- * same for the plugin.
+ * same for the plugin. A release build leaves out the section of a feature whose switch is off
+ * (section 12a, Releases).
  */
-const mathGuide: Plugin = {
+const mathGuide = (release: boolean): Plugin => ({
   name: 'excalimathpad-math-guide',
   enforce: 'pre',
   async load(id) {
@@ -22,10 +23,10 @@ const mathGuide: Plugin = {
     if (!query || !id.slice(0, -query.length).endsWith('.md')) return null
     const file = id.slice(0, -query.length)
     this.addWatchFile(file)
-    const text = await readFile(file, 'utf8')
+    const text = guideAsBuilt(await readFile(file, 'utf8'), { symbols: featureOn('symbols', process.env, release) })
     return query === GUIDE_QUERY ? guideModule(text) : guideTextModule(text)
   },
-}
+})
 
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
 
@@ -36,7 +37,7 @@ const { version } = JSON.parse(readFileSync(new URL('./package.json', import.met
  */
 export function viteConfig({ command }: { command: 'build' | 'serve' }): ViteUserConfig {
   return {
-    plugins: [mathGuide, react()],
+    plugins: [mathGuide(command === 'build'), react()],
     // Relative asset URLs, so `dist/` works from any static host and sub-path
     // (e.g. GitHub Pages at /excalimathpad/) without rebuilding.
     base: './',
