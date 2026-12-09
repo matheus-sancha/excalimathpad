@@ -265,7 +265,7 @@ describe('☰ → Language (section 8, Language)', () => {
     fireEvent.click(screen.getByTestId('math-guide-item'))
     const dialog = await screen.findByRole('dialog', { name: 'Guia de cálculo' })
     const contents = () => Array.from(dialog.querySelectorAll('.math-guide__body ol')[0].querySelectorAll('a'), (a) => a.textContent)
-    expect(contents()).toHaveLength(18)
+    expect(contents()).toHaveLength(19)
     expect(contents()[0]).toBe('Uma primeira folha')
     expect(dialog.querySelector('.math-guide__close')).toHaveAttribute('title', 'Fechar (Esc)')
     // Every link goes to a heading of the Portuguese guide, inside the dialog.

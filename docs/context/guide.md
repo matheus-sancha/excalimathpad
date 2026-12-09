@@ -31,5 +31,8 @@ first heading's id (`titleId`). `src/test/guideExamples.ts` reads either file (`
 Portuguese tables are headed `Escreva | Mostra | Nota`), and `math-guide.test.ts` runs each
 guide's examples against the engine in its own language and checks, section by section, that
 the two have the same rows and the same Write cells (`shape`; an italic Write cell, a row that
-isn't math, is written in each guide's language). The Math assistant reads the English guide
-only (`?text`).
+isn't math, is written in each guide's language). A formula's Shows cell (section 9a, 0.11.0,
+#408) is the formula on one line with its unit beside it, `4 F / (π d²) MPa`: the test compares it
+with the formula as a line of source (`formulaSource`, `src/math/formulaText.ts`), `pi` read as
+`π`. `rename.test.ts` renames every name in the examples, a symbol with its later values. The
+Math assistant reads the English guide only (`?text`).

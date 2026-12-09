@@ -45,9 +45,9 @@ describe('☰ → Math guide', () => {
     expect(body.scrollTop).toBe(0)
     expect(document.activeElement).toBe(body)
     const contents = Array.from(body.querySelectorAll('ol')[0].querySelectorAll('a'), (a) => a.textContent)
-    expect(contents).toHaveLength(18)
+    expect(contents).toHaveLength(19)
     expect(contents[0]).toBe('A first sheet')
-    expect(contents[16]).toBe('Common messages')
+    expect(contents[17]).toBe('Common messages')
     // Every link goes to a heading inside the dialog.
     for (const link of body.querySelectorAll('a')) {
       expect(body.querySelector(`[id="math-guide-${link.getAttribute('href')!.slice(1)}"]`), link.textContent!).not.toBeNull()

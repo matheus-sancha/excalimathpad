@@ -51,7 +51,7 @@ what to read for an issue and where to write.
   version `package.json` pins) for the last seven. The network-blocked run and the pop-out
   run also open ☰ → Math guide in the built plugin (M4d, #148).
 - `docs/math-guide.md` — the **Math guide** (spec section 8, M4d, #148): every
-  form, key and setting, in 18 sections; `docs/math-guide.pt-BR.md`, the same in
+  form, key and setting, in 19 sections; `docs/math-guide.pt-BR.md`, the same in
   Português (0.6.0). Both builds make each into elements (`?guide`, through
   `src/guide/markdown.ts`), and `src/math/math-guide.test.ts` runs both in CI.
 - `.github/workflows/release.yml` — the **Release button** (section 12a,
