@@ -85,6 +85,7 @@ import { join } from 'node:path'
 import { instructionsFor } from '../src/assistant/instructions.ts'
 import { featureOn } from '../featureSwitches.ts'
 import { PROPOSAL_PARTS } from '../src/assistant/parts.ts'
+import { guideAsBuilt } from '../src/guide/markdown.ts'
 import { crc32, deflateSync } from 'node:zlib'
 import { chromium, dist, REQUIRE_SHIM, root, serve } from './plugin-page.mjs'
 
@@ -123,7 +124,8 @@ const SHEET = JSON.stringify(SHEET_JSON)
 const IDS = [...SHEET_JSON.elements.map((element) => element.id), ...Object.keys(SHEET_JSON.files)]
 /** A run of the picture's bytes, from the middle of its base64. */
 const IMAGE = Object.values(SHEET_JSON.files).map((file) => file.dataURL.slice(3000, 3060))
-const GUIDE = await readFile(join(root, 'docs/math-guide.md'), 'utf8')
+/** The Math guide as the build under test carries it: less Formulas with symbols while its switch is off (section 12a, Releases). */
+const GUIDE = guideAsBuilt(await readFile(join(root, 'docs/math-guide.md'), 'utf8'), { symbols: featureOn('symbols', process.env, true) })
 
 // --- The canary files (#329) ---------------------------------------------------------------------
 
@@ -1118,7 +1120,7 @@ function carriedBy(entry, target, messages) {
     if (Object.keys(body).sort().join() !== 'max_tokens,messages,model,stream,system') problems.push(`fields ${Object.keys(body).join(', ')}`)
     const [instructions, guide, listing, ...more] = body.system ?? []
     if (instructions?.text !== INSTRUCTIONS) problems.push('the instructions aren’t the spec’s')
-    if (guide?.text !== GUIDE) problems.push('the guide isn’t docs/math-guide.md')
+    if (guide?.text !== GUIDE) problems.push('the guide isn’t docs/math-guide.md as this build carries it')
     if (!listed(listing?.text)) problems.push('no listing')
     if (more.length) problems.push(`${more.length} more system blocks`)
     if (body.model !== 'claude-sonnet-5-5') problems.push(`model ${body.model}`)
