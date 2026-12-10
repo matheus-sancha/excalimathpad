@@ -19,8 +19,6 @@
 //   sheet with a symbols line, a formula in its result cell and one wider than 320 px, which
 //   Chromium lays out on a row of its own, its sum broken into lines of 320 px at most. On
 //   paper: the symbols line, both formulas and their units, nothing twice, the page not shrunk.
-//   The feature is off in a release build until its release (`featureSwitches.ts`): build and
-//   run with `EXCALIMATHPAD_SYMBOLS=on` to check it. Off, the run checks the line isn't read.
 // - The window's title is the plain name while the dialog is open and comes
 //   back with its `●` after; the scene (its recovery copy), the `●` and the undo history are as
 //   they were, and the print view is gone.
@@ -50,7 +48,6 @@
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { featureOn } from '../featureSwitches.ts'
 import { readPdf } from './pdf-read.mjs'
 import { chromium, dist, REQUIRE_SHIM, root, serve } from './plugin-page.mjs'
 
@@ -99,11 +96,6 @@ const linesOf = async (file) =>
 const PUMP = await linesOf('pump-sizing.md')
 const TRUE_POSITION = await linesOf('true-position.md')
 
-/**
- * Whether the build holds formulas with symbols (section 9a). Off in a release build until the
- * symbols release (`featureSwitches.ts`, #413); build and run with `EXCALIMATHPAD_SYMBOLS=on`.
- */
-const SYMBOLS = featureOn('symbols', process.env, true)
 /**
  * A sheet for a formula's own row (section 9a, In the result cell and print): `sigma`'s formula
  * fits its result cell; `u`'s is twelve terms over `c`, wider than 320 px there, so it goes
@@ -393,12 +385,8 @@ const formulaRows = (tab) =>
     })
   })
 
-/** The checks the formulas sheet answers, on screen and on paper, in either build (section 9a; #404). */
+/** The checks the formulas sheet answers, on screen and on paper (section 9a; #404). */
 function checkFormulas(where, rows, { read, pages, during }) {
-  if (!SYMBOLS) {
-    row(where, 'formulas with symbols are off in this build (featureSwitches.ts): the symbols line isn’t read', rows[0].symbols === null && rows.every((r) => r.own === null))
-    return
-  }
   const [declared, , sigma, , , u] = rows
   row(where, 'the symbols line is drawn as math across its row', declared.symbols !== null && norm(declared.symbols).startsWith('symbolsNinkN,ainmm'), declared.symbols)
   row(where, `a formula of ${FORMULA_CAP} px or less stays in its result cell, its unit after it`, sigma.inCell > 0 && sigma.inCell <= FORMULA_CAP && sigma.own === null && norm(sigma.cell) === norm('a⋅b N Pa'), `${sigma.inCell} px, "${sigma.cell}"`)
@@ -857,4 +845,4 @@ if (failed.length || errors.length || results.length === 0) {
   for (const error of errors) console.error(`  - ${error}`)
   process.exit(1)
 }
-console.log(`Print run passed: the pump and true-position sheets through Print…, the footer, the title, the sheet left alone, the one line, section 17’s web items, ${SYMBOLS ? 'a formula on its own row' : 'no symbols line (its switch is off)'}, and the plugin’s Print… in its frame.`)
+console.log(`Print run passed: the pump and true-position sheets through Print…, the footer, the title, the sheet left alone, the one line, section 17’s web items, a formula on its own row, and the plugin’s Print… in its frame.`)

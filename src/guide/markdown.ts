@@ -250,20 +250,21 @@ export const GUIDE_QUERY = '?guide'
 export const GUIDE_TEXT_QUERY = '?text'
 
 /**
- * The section an unfinished feature adds to the guide, by its title in each guide (spec section
+ * The section an unfinished feature adds to the guide, keyed by the feature's name in
+ * `featureSwitches.ts`, by its title in each guide (spec section
  * 12a, Releases; section 8, Math guide). While a feature's switch is off (`featureSwitches.ts`), a
  * build leaves its section out, so a release shows nothing the build doesn't do and the Math
  * assistant isn't taught it. The ticket that ships a feature removes its line here with its switch.
  */
-export const SWITCHED_SECTIONS = {
-  symbols: ['Formulas with symbols', 'Fórmulas com símbolos'],
-} as const
+export const SWITCHED_SECTIONS: Readonly<Record<string, readonly string[]>> = {
+  // None now: Formulas with symbols left with its switch in 0.11.0 (#409).
+}
 
 /** The guide's text as a build carries it: the file, less the section of each feature that is off. */
-export function guideAsBuilt(markdown: string, on: Readonly<Record<keyof typeof SWITCHED_SECTIONS, boolean>>): string {
+export function guideAsBuilt(markdown: string, on: Readonly<Record<string, boolean>>): string {
   let text = markdown
-  for (const feature of Object.keys(SWITCHED_SECTIONS) as (keyof typeof SWITCHED_SECTIONS)[]) {
-    if (!on[feature]) text = withoutSection(text, SWITCHED_SECTIONS[feature])
+  for (const [feature, titles] of Object.entries(SWITCHED_SECTIONS)) {
+    if (!on[feature]) text = withoutSection(text, titles)
   }
   return text
 }

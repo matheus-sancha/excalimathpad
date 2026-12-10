@@ -1,6 +1,5 @@
 import { words, type Words } from '../text/words.ts'
 import { CONSTANT_GROUPS } from './constants.ts'
-import { SYMBOLS_ON } from './lineForm.ts'
 
 /**
  * The Symbols catalogue (docs/spec-v1.md section 4, Symbols tab, M4d): every
@@ -176,15 +175,8 @@ const FORMS: readonly SymbolEntry[] = [
     'r = 1 .. 10',
     'x = r[2]',
   ]),
-  // Section 9a, from the symbols release: a keyword, as `solve` is.
-  ...(SYMBOLS_ON
-    ? [
-        op('forms', 'symbols', 'symbols', { mode: 'prefix', text: 'symbols' }, [
-          'symbols F, d',
-          'sigma = F / (pi * d^2 / 4)',
-        ]),
-      ]
-    : []),
+  // Section 9a: a keyword, as `solve` is.
+  op('forms', 'symbols', 'symbols', { mode: 'prefix', text: 'symbols' }, ['symbols F, d', 'sigma = F / (pi * d^2 / 4)']),
   {
     ...spaced('forms', 'guess', 'guess', [
       'f(a) = solve x^2 = a, guess x = 1',
