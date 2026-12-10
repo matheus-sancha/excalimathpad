@@ -24,7 +24,7 @@ right; wider than the panel, the formula scrolls sideways in its own
 `.sheet-panel__value` and the unit stays shown. A Problems row names a formula's line
 by its name, and a symbols line by its line alone. `SheetPanel.test.tsx` holds the
 two rows as drawn, `scripts/panel-run.mjs` their layout at 280 px in both languages
-and both builds, in a build with `EXCALIMATHPAD_SYMBOLS=on`. **The words**
+and both builds. **The words**
 (0.6.0, #293): every word the tabs show is the text table's `panel` group
 ([text](text.md)), read with `useWords()` while each tab renders, and the
 catalogues' own words are the tables' `constants`, `symbols` and `kinds`

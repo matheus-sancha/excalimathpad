@@ -32,12 +32,12 @@ export const MAX_BYTES = 5_000_000
  * Raise one only on purpose, in a commit that says what was added.
  */
 export const BUDGET = {
-  // An interim step for formulas with symbols (#399): nerdamer/core, stubbed, took main.js from
-  // 4,281,930 to 4,702,266, so this is the next 5,000 above. The symbols release's own raise,
-  // measured from the whole bundle, replaces it (docs/spec-v1.md section 9a, How it is built: Size).
-  // Units on symbols (#401) took main.js to 4,706,704: the next 5,000 above again.
-  // A formula's own row (#404) took it from 4,708,828 to 4,712,031: the next 5,000 above again.
-  'main.js': 4_715_000,
+  // The symbols release's one measured raise (0.11.0, #409), replacing the interim steps of #399,
+  // #401 and #404: the release build's main.js went from 4,284,873 (0.10.0) to 4,729,215, 444,342
+  // more (nerdamer/core, stubbed, about 401,535 of it), so the build plus 5% of the growth, rounded
+  // up: 4,752,000. That leaves 270,785 bytes under the cap for the formula library, Export and the
+  // phone chat.
+  'main.js': 4_752_000,
   'styles.css': 651_000,
 }
 

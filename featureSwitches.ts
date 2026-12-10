@@ -11,8 +11,6 @@
 export const FEATURES = {
   /** The formula library (section 8a): the Formulas tab. */
   formulaLibrary: { variable: 'EXCALIMATHPAD_FORMULA_LIBRARY', define: '__FORMULA_LIBRARY__' },
-  /** Formulas with symbols (section 9a): the symbols line and formula results. */
-  symbols: { variable: 'EXCALIMATHPAD_SYMBOLS', define: '__SYMBOLS__' },
 } as const
 
 export type Feature = keyof typeof FEATURES
@@ -23,6 +21,11 @@ export function featureOn(feature: Feature, env: Readonly<Record<string, string 
   if (value === 'on') return true
   if (value === 'off') return false
   return !release
+}
+
+/** Whether each feature is on, for what a build leaves out by name (the Math guide's sections). */
+export function featuresOn(env: Readonly<Record<string, string | undefined>>, release: boolean): Record<Feature, boolean> {
+  return Object.fromEntries((Object.keys(FEATURES) as Feature[]).map((feature) => [feature, featureOn(feature, env, release)])) as Record<Feature, boolean>
 }
 
 /** Each feature's define, for `vite.config.ts` and `esbuild.plugin.mjs`. */

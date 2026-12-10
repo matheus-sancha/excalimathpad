@@ -83,7 +83,7 @@ import { createServer } from 'node:http'
 import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { instructionsFor } from '../src/assistant/instructions.ts'
-import { featureOn } from '../featureSwitches.ts'
+import { featureOn, featuresOn } from '../featureSwitches.ts'
 import { PROPOSAL_PARTS } from '../src/assistant/parts.ts'
 import { guideAsBuilt } from '../src/guide/markdown.ts'
 import { crc32, deflateSync } from 'node:zlib'
@@ -125,7 +125,7 @@ const IDS = [...SHEET_JSON.elements.map((element) => element.id), ...Object.keys
 /** A run of the picture's bytes, from the middle of its base64. */
 const IMAGE = Object.values(SHEET_JSON.files).map((file) => file.dataURL.slice(3000, 3060))
 /** The Math guide as the build under test carries it: less Formulas with symbols while its switch is off (section 12a, Releases). */
-const GUIDE = guideAsBuilt(await readFile(join(root, 'docs/math-guide.md'), 'utf8'), { symbols: featureOn('symbols', process.env, true) })
+const GUIDE = guideAsBuilt(await readFile(join(root, 'docs/math-guide.md'), 'utf8'), featuresOn(process.env, true))
 
 // --- The canary files (#329) ---------------------------------------------------------------------
 

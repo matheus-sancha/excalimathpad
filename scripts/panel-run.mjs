@@ -29,9 +29,7 @@
 //   one per row, then the inputs, the source and Place on sheet dimmed; and a
 //   formula far wider than its row scrolls sideways in its own box, at full
 //   size, with the row's other content still.
-// - A symbol's and a formula's Variables rows (section 9a, Everywhere else, #405), in a build
-//   with formulas with symbols on (EXCALIMATHPAD_SYMBOLS=on; a release build has none until
-//   the symbols release), at 280 px, in English and in Português, in the plugin and the web
+// - A symbol's and a formula's Variables rows (section 9a, Everywhere else, #405), at 280 px, in English and in Português, in the plugin and the web
 //   app: a symbol reads `symbol` (`símbolo`) with its declared unit, or none; one given a
 //   value below is listed twice; a formula is typeset beside its name with its unit; one too
 //   wide for its row goes under its name, whole; and one wider than the panel scrolls
@@ -121,12 +119,6 @@ const ONLY = process.env.PANEL_RUN_ONLY
  * `EXCALIMATHPAD_FORMULA_LIBRARY=on` to check the tab itself. Off, the run checks it isn't there.
  */
 const LIBRARY = featureOn('formulaLibrary', process.env, true)
-/**
- * Whether the build holds formulas with symbols (section 9a). Off in a release build until the
- * symbols release (`featureSwitches.ts`, #413); build and run with `EXCALIMATHPAD_SYMBOLS=on` to
- * check the Variables tab's rows for them. Off, the run checks the symbols line isn't read.
- */
-const SYMBOLS = featureOn('symbols', process.env, true)
 // The Math assistant, last, on a computer (section 8, Sheet panel); with the formula library,
 // Formulas after Constants (section 8a).
 const TABS = ['Format', 'Symbols', 'Variables', 'Problems', 'Constants', 'Formulas', 'Settings', 'Math assistant'].filter(
@@ -703,15 +695,6 @@ async function variableRows(tab, row, language) {
   const words = language === 'en' ? { heading: 'Variables', symbol: 'symbol' } : { heading: 'Variáveis', symbol: 'símbolo' }
   const across = (inner, outer) => !!inner && !!outer && inner.left >= outer.left - 0.5 && inner.right <= outer.right + 0.5
   row('the panel is 280 px, on Variables', Math.abs(s.panel.width - 272) < 0.5 && s.heading === words.heading, `${px(s.panel.width)} px, ${s.heading}`)
-  const kinds = s.rows.map((r) => `${r.label} (${r.kind})`).join(' | ')
-  if (!SYMBOLS) {
-    row(
-      'formulas with symbols are off in this build (featureSwitches.ts): the symbols line isn’t read, so no row is a symbol’s or a formula’s',
-      s.rows.some((r) => r.label === 'F: 10 kN') && s.rows.every((r) => r.kind !== 'symbol' && r.kind !== 'formula'),
-      kinds,
-    )
-    return
-  }
   const named = (name, kind) => s.rows.find((r) => r.label.startsWith(`${name}: `) && r.kind === kind)
   const beside = (r) => !!r && r.value.top < r.name.bottom && r.value.bottom > r.name.top && r.value.left >= r.name.right - 0.5
   const under = (r) => !!r && r.value.top >= r.name.bottom - 0.5
@@ -1652,8 +1635,8 @@ try {
   })
 
   // A symbol's rename (section 9a, Everywhere else, #406), at the panel's least width, in both
-  // languages. A build with the switch off reads no symbols line, so it has no such row.
-  for (const language of SYMBOLS ? ['en', 'pt-BR'] : []) {
+  // languages.
+  for (const language of ['en', 'pt-BR']) {
     const named = language === 'en' ? '' : ` ${language}`
     const w =
       language === 'en'
@@ -1846,4 +1829,4 @@ if (failed.length || errors.length || results.length === 0) {
   process.exit(1)
 }
 for (const { where, ms } of timings.filter(({ where }) => where.includes('pt-BR'))) console.log(`${where}: the Português pass took ${(ms / 1000).toFixed(1)} s`)
-console.log(`Panel run passed: 320 px, ${COUNT} icon tabs, ${LIBRARY ? 'the Formulas tab and its opened row' : 'no Formulas tab (off in a release build)'}, the drag handle, docking by width, every tab usable at 280 px (the Math assistant’s setup card too), ${SYMBOLS ? 'a symbol’s and a formula’s Variables rows, a symbol’s rename' : 'no symbol’s or formula’s row (its switch is off)'}, the Format tab’s sample, the charts, the Page row, the page breaks, a rename from a Variables row, the offer on a committed line, the Português pass and Language on the web.`)
+console.log(`Panel run passed: 320 px, ${COUNT} icon tabs, ${LIBRARY ? 'the Formulas tab and its opened row' : 'no Formulas tab (off in a release build)'}, the drag handle, docking by width, every tab usable at 280 px (the Math assistant’s setup card too), a symbol’s and a formula’s Variables rows, a symbol’s rename, the Format tab’s sample, the charts, the Page row, the page breaks, a rename from a Variables row, the offer on a committed line, the Português pass and Language on the web.`)

@@ -19,7 +19,6 @@ import {
   readLine,
   splitDisplayUnit,
   SYMBOLS_LINE,
-  SYMBOLS_ON,
   withFormat,
   type CommentFormat,
   type FormatRule,
@@ -172,7 +171,7 @@ function parseLine(text: string): ParsedLine {
   })
   // Section 9a: a symbols line, read after the comment and the format and before the display
   // unit, so an `in` on it belongs to the symbol before it.
-  const declared = SYMBOLS_ON ? readSymbols(form.code) : null
+  const declared = readSymbols(form.code)
   if (declared !== null) {
     const wrong = declared.names.find((name) => !isAssignableName(name))
     if (wrong !== undefined) {
@@ -421,7 +420,7 @@ function statementNames(code: string): string[] {
 const ASSIGNMENT_TARGET = /^\s*([A-Za-z_]\w*)\s*(?:\([^)]*\))?\s*=(?!=)/
 
 /** Names that start a line form (ADR 0005): assigning to one is an error. `symbols` and `symbol` from 9a. */
-export const RESERVED = ['table', 'plot', 'solve', ...(SYMBOLS_ON ? ['symbols', 'symbol'] : [])]
+export const RESERVED = ['table', 'plot', 'solve', 'symbols', 'symbol']
 
 /** The function a line defines, if it is a definition. */
 export function functionDefinitions(node: MathNode) {

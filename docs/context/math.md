@@ -184,8 +184,7 @@ order, each a `SymbolEntry`: its `label` (ρ, √), its `spelling` (`rho`,
 name, read from `CONSTANT_GROUPS`), a sheet form's runnable `example`, and its
 `insert`, a `SymbolInsert`: `mode` (`name`, `word`, `prefix`, `spaced`,
 `tight`, `wrap`), `text` and `close`. `guess` is `hidden`: a typing
-suggestion, not a button. `symbols` (spec section 9a, #403) is a Sheet forms `prefix`, last, only
-while `SYMBOLS_ON`. Its words are the text tables' (0.6.0, #293): a
+suggestion, not a button. `symbols` (spec section 9a, #403) is a Sheet forms `prefix`, last. Its words are the text tables' (0.6.0, #293): a
 group's name is `symbols.groups`, and `symbolHint`, `symbolHover` and
 `filterSymbols` read an entry's hint by its group and spelling from the
 table they are given, the one shown by default. `constants.ts` holds no
@@ -393,10 +392,9 @@ math.js write it (`implicit: 'hide'`) and closes up `^`. It then parses what it 
 compares the two with every product explicit and every bracket written; if they differ, or
 anything throws, it gives `text` back, so what goes is always the formula.
 `formulaText.test.ts` holds 9a's examples, each place the `*` stays, and the reading back.
-**Formulas with symbols** (spec section 9a, The symbols line and Formula results; #399; behind
-`SYMBOLS_ON`, `lineForm.ts`, the `__SYMBOLS__` define of `featureSwitches.ts`, true when there is
-no define, as in the tests; `lineForm.ts` holds no math.js, so the catalogue and the suggestions read
-it too, with `isSymbolsLine`, the keyword test on a line's code, #403). `readSymbols` reads `symbols`/`symbol` and its names before math.js (a
+**Formulas with symbols** (spec section 9a, The symbols line and Formula results; #399; in every build since `0.11.0`, #409,
+which removed its switch; `isSymbolsLine`, the keyword test on a line's code, is in `lineForm.ts`,
+which holds no math.js, so the catalogue and the suggestions read it too, #403). `readSymbols` reads `symbols`/`symbol` and its names before math.js (a
 `symbols` `ParsedLine`, which defines its names, so `definedAt` has them); its note is kept, and any
 format clause is its `formatError`, `symbolsNoFormat` (#400). In `evaluateSheet` a name the line
 can't declare (`declarationRefusal`, `parseLine.ts`: a line form's keyword is `symbolIsLineForm`, a
@@ -404,8 +402,7 @@ function's name or `if` `symbolIsFunction`) fails the line and every name on it;
 its names in `symbols` (declared, no value at this line) and in `declared`, which `warnings.ts`
 reads as the `declared` fact: from there down a declared name neither shadows nor falls back (a
 parameter of that name still warns), until a line fails to assign it. Its typeset form is
-`\mathrm{symbols}` and the names, with the note. `symbols` and `symbol` join `RESERVED` while
-`SYMBOLS_ON`, so `isReservedName` (a rename) refuses them too. Before a parsed line runs,
+`\mathrm{symbols}` and the names, with the note. `symbols` and `symbol` are in `RESERVED`, so `isReservedName` (a rename) refuses them too. Before a parsed line runs,
 `substitute` puts the `formulas` above into it with `resolve` (captured in `engine.ts` before it is
 disabled; a function or indexed assignment is left alone); if a symbol is still free, `formulaLine`
 makes it a **formula result** (`kind: 'formula'`: `tex` from `lineTex`, `text`, `node`, the

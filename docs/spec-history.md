@@ -802,6 +802,14 @@ The items with a recorded result. Those still open are in
   holds (`symbols F, d # force, then si` offers nothing, as `x = 1 # axial, si` doesn't). Matheus
   chose that reading of "not inside a trailing `# note`" over a list in the note, which would
   have been the one comment with a list (section 4, While editing a line).
+- nerdamer's maintenance, checked again when the release is built. **Checked (2026-12-10, #409):**
+  2.1.0 (2026-11-20) is still npm's `latest`, with no release since; the repository has 25 open
+  issues, one more than on 2026-11-25. The one opened since 2.1.0 (#700, 2026-12-04) says a
+  comparison with a free variable becomes `0` at parse time, so `evaluate()` and `buildFunction`
+  go wrong. The bridge refuses a comparison before nerdamer sees it and calls neither, so it
+  doesn't reach a formula result. None of the open issues names a hang or a security fault. The
+  commit list couldn't be read from this session (GitHub refuses it to automated readers), so the
+  one-committer count is as on 2026-11-25. The pin stays at 2.1.0.
 
 **The Excalidraw upgrade**
 

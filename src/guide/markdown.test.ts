@@ -139,9 +139,9 @@ describe('the guide a build carries while a feature is off (section 12a, Release
     expect(() => guideTree(withoutSection(guide, ['Formulas with symbols']))).not.toThrow()
   })
 
-  it('is the file as it is with the switch on, and less the section with it off', () => {
-    expect(guideAsBuilt(guide, { symbols: true })).toBe(guide)
-    expect(guideAsBuilt(guide, { symbols: false })).toBe(withoutSection(guide, ['Formulas with symbols']))
+  it('is the file as it is while no feature names a section', () => {
+    expect(guideAsBuilt(guide, {})).toBe(guide)
+    expect(guideAsBuilt(guide, { formulaLibrary: false })).toBe(guide)
   })
 
   it('fails the build on a guide with no such section, or with a link into it from another', () => {

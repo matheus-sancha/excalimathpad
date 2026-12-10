@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
 import { defineConfig, type ViteUserConfig } from 'vitest/config'
 import { buildStamp } from './buildStamp.ts'
-import { featureDefines, featureOn } from './featureSwitches.ts'
+import { featureDefines, featuresOn } from './featureSwitches.ts'
 import { GUIDE_QUERY, GUIDE_TEXT_QUERY, guideAsBuilt, guideModule, guideTextModule } from './src/guide/markdown.ts'
 
 /**
@@ -23,7 +23,7 @@ const mathGuide = (release: boolean): Plugin => ({
     if (!query || !id.slice(0, -query.length).endsWith('.md')) return null
     const file = id.slice(0, -query.length)
     this.addWatchFile(file)
-    const text = guideAsBuilt(await readFile(file, 'utf8'), { symbols: featureOn('symbols', process.env, release) })
+    const text = guideAsBuilt(await readFile(file, 'utf8'), featuresOn(process.env, release))
     return query === GUIDE_QUERY ? guideModule(text) : guideTextModule(text)
   },
 })

@@ -50,9 +50,8 @@ App's `printOnTheWeb` gives the file's, or `words().file.untitled` (Sem título)
 `styles` is CSS the document lacks, for a frame. `printView.test.ts` and `printSheet.test.ts` hold it
 in jsdom; the **print run** (`scripts/print-run.mjs`, read back by `scripts/pdf-read.mjs`) holds the
 web's Print… in real Chromium PDFs. Its formulas sheet (spec section 9a, #404) is a symbols line
-and a formula on its own row, in both builds: with the `symbols` switch on it reads the widths
-Chromium lays out and the scale each page is drawn at; with it off, as in a release build, it
-checks the symbols line isn't read.
+and a formula on its own row, in both builds: it reads the widths Chromium lays out and the scale
+each page is drawn at.
 
 The parts it is given come from the modules that know them: the drawings from `src/canvas/printScene.ts`
 (`drawingBoxes`, `anchorPlaces`, `drawingsSvg`), the views and rows from `src/overlay/printRows.ts`
