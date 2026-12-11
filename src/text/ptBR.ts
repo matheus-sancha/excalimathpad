@@ -412,6 +412,10 @@ export const ptBR: Words = {
     },
   },
   formulas: {
+    placed: {
+      examples: 'Valores de exemplo: substitua-os',
+      source: (citation) => `Fonte: ${citation}`,
+    },
     groups: {
       sectionProperties: 'Propriedades de seção',
       stress: 'Tensões',

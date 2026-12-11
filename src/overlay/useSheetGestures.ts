@@ -164,7 +164,8 @@ export function useSheetGestures(gestures: SheetGestures) {
           if (!edit) return taken
           const anchor = anchorById(edit.anchorId)
           const point = toScene(event)
-          if (!taken && anchor && containsPoint(anchor, point)) {
+          // A placing click is no click on the edited element: it places (section 8a).
+          if (!taken && anchor && containsPoint(anchor, point) && !isPlacing(api.getAppState())) {
             const lineIndex = lineUnder(anchor, point)
             press = { anchorId: anchor.id, lineIndex, x: anchor.x, y: anchor.y }
           }

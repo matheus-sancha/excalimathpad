@@ -1,4 +1,5 @@
 import type { AppState, ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
+import type { NewElement } from './insertElements.ts'
 import { inViewMode } from './viewMode.ts'
 
 /**
@@ -26,6 +27,12 @@ export interface PlacingSize {
 export interface PlacingPayload {
   /** The ghost box's size, in scene units: the box the click puts down. */
   size: PlacingSize
+  /**
+   * What the click puts down, when it is a math element the overlay can lay out before it
+   * exists (Place on sheet's block): the ghost box then takes its laid-out size, and `size`
+   * only until it is measured.
+   */
+  preview?: NewElement
   /**
    * The click: writes what is placed, its top-left at `at`, the press's scene
    * point, then does whatever follows (Add math opens the element's first

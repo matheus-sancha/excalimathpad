@@ -666,6 +666,102 @@ describe('App', () => {
         expect(press(filter).defaultPrevented).toBe(false)
       })
 
+      describe('Place on sheet (section 8a, Placing an entry)', () => {
+        const at = { clientX: 600, clientY: 500 }
+        const press = (button: HTMLElement) => {
+          fireEvent.pointerDown(button)
+          fireEvent.mouseDown(button)
+          fireEvent.click(button)
+        }
+        const inPanel = (name: string | RegExp) => within(panel() as HTMLElement).getByRole('button', { name })
+        /** Rectangle's placed block, found by its title. */
+        const block = () =>
+          mathElements().find((lines) => lines.closest('[data-anchor-id]')?.querySelector('[data-title]')?.textContent === 'Rectangle')
+        /** Opens Rectangle's row on the Formulas tab, and presses Place on sheet. */
+        const placeRectangle = async () => {
+          // In jsdom the panel floats, and Excalidraw closes a floating panel on Esc.
+          if (!panel()) {
+            fireEvent.click(await sheetButton())
+            await waitFor(() => expect(panel()).not.toBeNull())
+          }
+          if (selected() !== 'Formulas') {
+            fireEvent.mouseDown(screen.getByRole('tab', { name: 'Formulas' }))
+            await waitFor(() => expect(selected()).toBe('Formulas'))
+          }
+          const inside = within(panel() as HTMLElement)
+          if (!inside.queryByRole('button', { name: /^Rectangle/ })) press(inPanel(/^Section properties/))
+          if (!inside.queryByRole('region', { name: 'Rectangle' })) press(inPanel(/^Rectangle/))
+          press(inPanel('Place on sheet'))
+          await waitFor(() => expect(placing()).toBe(true))
+        }
+        const escapeField = () => fireEvent.keyDown(lineField()!, { key: 'Escape' })
+
+        it('the click places the block, opens its first input line at the end of its value, on Format, and its end comes back to Formulas', async () => {
+          await start()
+          fireEvent.click(await sheetButton())
+          await waitFor(() => expect(panel()).not.toBeNull())
+          await placeRectangle()
+
+          clickOnCanvas(at)
+
+          await waitFor(() => expect(block()).toBeDefined())
+          expect(linesOf(block()!)).toHaveLength(8)
+          expect(lineField()).toHaveValue('b_r = 50 mm # width, along the bending axis')
+          expect(lineField()!.selectionStart).toBe('b_r = 50 mm'.length)
+          expect(lineField()).toHaveFocus()
+          await waitFor(() => expect(selected()).toBe('Format'))
+          // Its results: no error, no warning.
+          expect(block()!.closest('[data-anchor-id]')!.querySelectorAll('.math-element__result.is-error, [data-warnings]')).toHaveLength(0)
+
+          leave()
+          await waitFor(() => expect(lineField()).toBeNull())
+          await waitFor(() => expect(selected()).toBe('Formulas'))
+        })
+
+        it('Esc before the click places nothing and adds no undo step', async () => {
+          await start()
+          fireEvent.click(await sheetButton())
+          await waitFor(() => expect(panel()).not.toBeNull())
+          const { canUndo } = undoControls(document)
+          await placeRectangle()
+
+          fireEvent.keyDown(document.querySelector<HTMLElement>('.excalidraw')!, { key: 'Escape' })
+          await waitFor(() => expect(placing()).toBe(false))
+          clickOnCanvas(at)
+
+          expect(block()).toBeUndefined()
+          expect(canUndo()).toBe(false)
+        })
+
+        it('with a line open: Esc keeps it; the click writes it first as its own step, then the block as one', async () => {
+          await start()
+          const { undo } = undoControls(document)
+          await editLine()
+          fireEvent.input(lineField()!, { target: { value: 'x = 20 + 5' } })
+          await placeRectangle()
+
+          // Esc while placing cancels it, and the line stays open with what was typed.
+          escapeField()
+          await waitFor(() => expect(placing()).toBe(false))
+          expect(lineField()).toHaveValue('x = 20 + 5')
+          expect(lineField()).toHaveFocus()
+
+          await placeRectangle()
+          clickOnCanvas(at)
+          await waitFor(() => expect(block()).toBeDefined())
+          expect(lineField()).toHaveValue('b_r = 50 mm # width, along the bending axis')
+          escapeField()
+          await waitFor(() => expect(lineField()).toBeNull())
+
+          // The first undo removes the block; the second takes back the line's edit.
+          undo()
+          await waitFor(() => expect(block()).toBeUndefined())
+          expect(resultsOf(mathElements()[0].closest('[data-anchor-id]'))).toContain('25')
+          undo()
+          await waitFor(() => expect(resultsOf(mathElements()[0].closest('[data-anchor-id]'))).not.toContain('25'))
+        })
+      })
+
       it('stays closed when closed during the edit, until the next edit', async () => {
         await start()
         await editLine()

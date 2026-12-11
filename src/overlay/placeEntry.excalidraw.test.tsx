@@ -1,0 +1,101 @@
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { elementPayload, estimatedHeight } from '../canvas/insertElements.ts'
+import { NEW_ANCHOR_SIZE } from '../canvas/addMath.ts'
+import { createMathAnchorElements, isMathAnchor } from '../canvas/mathAnchor.ts'
+import { startPlacing } from '../canvas/placing.ts'
+import { planEntryInsert } from '../math/formulaInsert.ts'
+import { FORMULA_ENTRIES } from '../math/formulas.ts'
+import { en } from '../text/en.ts'
+import { undoControls } from '../test/excalidraw.ts'
+import { mountOverlay } from '../test/mount.tsx'
+import { clickOnCanvas, interactiveCanvas } from '../test/gestures.ts'
+
+/**
+ * Place on sheet's block against the real Excalidraw 0.18.1 (docs/spec-v1.md section 8a,
+ * Placing an entry; section 6): its ghost box, the click that writes it as one titled math
+ * element with its selection in one step, and Esc. The line it opens, the panel and an open
+ * line's own step are the app's (`App.test.tsx`). The scene is unscrolled at zoom 1, and jsdom
+ * puts the stage at the page's origin, so client points equal scene points.
+ */
+const existing = createMathAnchorElements([
+  { id: 'm1', x: 100, y: 50, width: 400, height: 72, source: 'R = 10 kohm\nI = 2 mA' },
+])
+const rectangle = FORMULA_ENTRIES.find((entry) => entry.id === 'rectangle')!
+const plan = planEntryInsert(rectangle, en)
+const element = { source: plan.lines.join('\n'), formats: '', title: plan.title }
+
+async function mount() {
+  const { handle } = await mountOverlay({ elements: existing })
+  const { api } = handle
+  const container = document.querySelector<HTMLElement>('.excalidraw')!
+  const placed = vi.fn()
+  return {
+    api,
+    placed,
+    ...undoControls(document),
+    blocks: () => api.getSceneElements().filter((each) => isMathAnchor(each) && each.id !== 'm1'),
+    selected: () => Object.keys(api.getAppState().selectedElementIds),
+    start: () => act(() => startPlacing(api, elementPayload(api, element, placed))),
+    key: (key: string) =>
+      act(() => {
+        fireEvent.keyDown(container, { key })
+      }),
+  }
+}
+
+const ghost = () => screen.queryByTestId('placing-ghost')
+const at = { clientX: 300, clientY: 400 }
+
+describe('placing a planned block', () => {
+  it('shows a ghost box of the block’s size, and lays the block out unseen to measure it', async () => {
+    const { start } = await mount()
+    start()
+    act(() => {
+      fireEvent.pointerMove(interactiveCanvas(), { ...at, pointerType: 'mouse' })
+    })
+
+    // jsdom lays nothing out, so the ghost keeps the payload's estimate; in a browser the
+    // laid-out preview's size replaces it.
+    expect(ghost()).toHaveStyle({
+      width: `${NEW_ANCHOR_SIZE.width}px`,
+      height: `${estimatedHeight(element)}px`,
+      transform: 'translate(300px, 400px) scale(1)',
+    })
+    const preview = screen.getByTestId('placing-preview')
+    expect(preview).toHaveAttribute('aria-hidden', 'true')
+    expect(preview.querySelector('[data-title]')).toHaveTextContent('Rectangle')
+    expect(preview.querySelectorAll('[data-line]')).toHaveLength(plan.lines.length)
+  })
+
+  it('the click writes one titled element, its top-left there, selected, as one undo step', async () => {
+    const { start, blocks, selected, placed, undo, canUndo } = await mount()
+    start()
+
+    clickOnCanvas(at)
+
+    expect(blocks()).toHaveLength(1)
+    const [block] = blocks()
+    expect(block).toMatchObject({ x: 300, y: 400, customData: { kind: 'math', title: 'Rectangle', source: element.source } })
+    expect(selected()).toEqual([block.id])
+    expect(placed).toHaveBeenCalledWith(block.id)
+    expect(screen.queryByTestId('placing-preview')).toBeNull()
+
+    undo()
+    await waitFor(() => expect(blocks()).toHaveLength(0))
+    expect(canUndo()).toBe(false)
+  })
+
+  it('Esc places nothing and adds no undo step', async () => {
+    const { start, key, blocks, placed, canUndo } = await mount()
+    start()
+
+    key('Escape')
+    clickOnCanvas(at)
+
+    expect(blocks()).toHaveLength(0)
+    expect(placed).not.toHaveBeenCalled()
+    expect(canUndo()).toBe(false)
+    expect(ghost()).toBeNull()
+  })
+})

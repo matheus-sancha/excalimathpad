@@ -446,6 +446,16 @@
   pointer-events: none;
 }
 
+/* Section 8a, Placing an entry: the block being placed, laid out unseen so its
+   ghost box takes its size (PlacingMeasure). */
+.math-placing-preview {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* Section 8: a jump from the Sheet panel flashes its line for about 1.5 s;
    with reduced motion, a static outline that clears on the next click. */
 .math-element__row.is-flash {

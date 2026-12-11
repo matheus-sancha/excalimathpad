@@ -11,7 +11,7 @@ import {
 } from 'react'
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 import { ABOVE_DRAWING_BELOW_UI_Z_INDEX, DARK_THEME_FILTER } from '../canvas/layers.ts'
-import { placingPayload, type PlacingSize } from '../canvas/placing.ts'
+import { cancelPlacing, isPlacing, placingPayload, type PlacingPayload, type PlacingSize } from '../canvas/placing.ts'
 import { inViewMode, watchViewMode } from '../canvas/viewMode.ts'
 import {
   isMathAnchor,
@@ -69,6 +69,7 @@ import { FailedElement } from './FailedElement.tsx'
 import { Boundary } from '../failure/Boundary.tsx'
 import { TEXT_COLOR_VALUES } from './textColors.ts'
 import { PlacingGhost } from './PlacingGhost.tsx'
+import { PlacingMeasure } from './PlacingMeasure.tsx'
 import { readingOrder } from './readingOrder.ts'
 import { followOffers, noteCommit, type FollowedOffer, type RenameOffer } from './renameOffer.ts'
 import { OfferCard } from './OfferCard.tsx'
@@ -108,6 +109,11 @@ export interface LineEditControl {
   commitLine(): void
   /** Writes the typed line and closes the edit. */
   leaveLine(): void
+  /**
+   * Opens a line of an element, the caret at `caret` in its text (section 8a, after the
+   * click: a placed entry's first input line, the caret at the end of its value).
+   */
+  openAt(anchorId: string, lineIndex: number, caret: number): void
   /** Whether a line or the title is open for typing (an outside change in a vault asks). */
   isOpen(): boolean
   /**
@@ -279,8 +285,11 @@ interface SceneSnapshot {
   anchors: readonly MathAnchor[]
   /** Excalidraw's theme: in dark, math darkens with the canvas's own filter. */
   dark: boolean
-  /** While placing waits for its click, the payload's ghost box (docs/spec-v1.md section 8); else null. */
-  placing: PlacingSize | null
+  /**
+   * While placing waits for its click, the payload's ghost box and what it previews
+   * (docs/spec-v1.md section 8; 8a, Placing an entry); else null.
+   */
+  placing: Pick<PlacingPayload, 'size' | 'preview'> | null
   /** The selected math elements' ids, sorted and joined by spaces: on touch they show their slots. */
   selected: string
 }
@@ -333,6 +342,8 @@ export function MathOverlay({
   const revealed = new Set(touch && selected ? selected.split(' ') : [])
 
   const [edit, setEdit] = useState<LineEdit | null>(null)
+  // The laid-out size of what is being placed, for its ghost box (section 8a, Placing an entry).
+  const [measured, setMeasured] = useState<{ preview: PlacingPayload['preview']; size: PlacingSize } | null>(null)
   // Events read the latest edit from here: a field being removed can report its
   // blur while the render that removed it is still committing.
   const editRef = useRef(edit)
@@ -639,12 +650,15 @@ export function MathOverlay({
     pressLine((text, stored) => pressCommentFormat(text, stored, format))
 
   // Every line opens here: a double-click, Enter, the panel's Edit and moves,
-  // an insert with no line open. In View mode none opens (section 8, Preferences).
-  const openLine = (anchorId: string, lineIndex: number) => {
+  // an insert with no line open, a placed element. In View mode none opens (section 8,
+  // Preferences). The caret goes to the end of the line, or to `caret`.
+  const openLine = (anchorId: string, lineIndex: number, caret?: number) => {
     moveEdit({ kind: 'leave' })
     if (inViewMode(api)) return
     const anchor = findAnchor(anchorId)
-    if (anchor) changeEdit(startLineEdit(anchor.source, anchorId, lineIndex, anchor.title))
+    if (!anchor) return
+    const opened = startLineEdit(anchor.source, anchorId, lineIndex, anchor.title)
+    changeEdit(caret === undefined ? opened : { ...opened, caret: Math.min(caret, opened.text.length) })
   }
 
   /** Types an insert into the open field, the caret where its plan puts it. */
@@ -684,6 +698,7 @@ export function MathOverlay({
       }
     },
     leaveLine: () => moveEdit({ kind: 'leave' }),
+    openAt: openLine,
     isOpen: () => editRef.current !== null,
     setFormat,
     setCommentFormat,
@@ -832,6 +847,8 @@ export function MathOverlay({
           if (current) changeEdit({ ...current, text })
         }
         const onEscape = () => {
+          // Esc while placing cancels it, and the line stays open (section 8a, Placing an entry).
+          if (isPlacing(api.getAppState())) return cancelPlacing(api)
           moveEdit({ kind: 'leave' })
           focusCanvas()
         }
@@ -910,7 +927,24 @@ export function MathOverlay({
           />
         ))}
       {tip && <HoverTip key={tip.key} tip={tip} room={() => tipRoom(overlayRef.current, canvasRoot)} />}
-      {placing && <PlacingGhost canvasRoot={canvasRoot} size={placing} zoom={viewport.zoom} />}
+      {placing && (
+        <PlacingGhost
+          canvasRoot={canvasRoot}
+          size={measured && measured.preview === placing.preview ? measured.size : placing.size}
+          zoom={viewport.zoom}
+        />
+      )}
+      {placing?.preview && (
+        <PlacingMeasure
+          element={placing.preview}
+          settings={settings}
+          forwardWheel={forwardWheel}
+          onSize={(size) => {
+            const preview = placing.preview
+            setMeasured((was) => (was && was.preview === preview && sameSize(was.size, size) ? was : { preview, size }))
+          }}
+        />
+      )}
     </div>
   )
 }
@@ -1146,7 +1180,7 @@ function readSnapshot(api: SceneApi): SceneSnapshot {
     viewport: { scrollX, scrollY, zoom: zoom.value },
     anchors,
     dark: theme === 'dark',
-    placing: placingPayload(api)?.size ?? null,
+    placing: placingOf(api),
     selected: anchors
       .filter(({ id }) => selectedElementIds[id])
       .map(({ id }) => id)
@@ -1161,8 +1195,17 @@ function sameSnapshot(a: SceneSnapshot, b: SceneSnapshot): boolean {
   if (va.scrollX !== vb.scrollX || va.scrollY !== vb.scrollY || va.zoom !== vb.zoom) {
     return false
   }
-  if (a.dark !== b.dark || !sameSize(a.placing, b.placing) || a.selected !== b.selected) return false
+  if (a.dark !== b.dark || !samePlacing(a.placing, b.placing) || a.selected !== b.selected) return false
   return sameAnchors(a, b)
+}
+
+function placingOf(api: SceneApi): SceneSnapshot['placing'] {
+  const payload = placingPayload(api)
+  return payload && { size: payload.size, preview: payload.preview }
+}
+
+function samePlacing(a: SceneSnapshot['placing'], b: SceneSnapshot['placing']): boolean {
+  return a === b || (!!a && !!b && a.preview === b.preview && sameSize(a.size, b.size))
 }
 
 function sameSize(a: PlacingSize | null, b: PlacingSize | null): boolean {

@@ -183,6 +183,12 @@ once (`flushSync`, `useAnchorSizes.ts`). The next `pointerdown` or `keydown` in 
 the column. `insertElements.excalidraw.test.tsx` holds the step, the place and the column against
 the installed package; the assistant run, the frames in Chromium. `selection.ts`'s
 `showAnchors` is the card's Show on sheet: scroll to the live ones and select them, `NEVER`.
+**Place on sheet's creator** (spec section 8a, Placing an entry, #374) is in the same file:
+`placeMathElement(api, element, at)` writes one `NewElement`, titled, with its source and stored
+formats, its top-left at `at`, selected, in one `IMMEDIATELY` write, one undo step, as Add math's;
+`elementPayload(api, element, placed)` is its placing payload: `size` the estimate
+(`estimatedHeight`), `preview` the element for the overlay to lay out, and the click hands the
+new id to `placed`. `PlacingPayload.preview` is optional; Add math has none.
 `mathAnchor.ts` also has `removeAnchor`, the one-step removal of an element
 left empty. `SheetCanvas` draws the welcome screen (its hint naming the taps
 while `touch` is set, spec section 13), and the app's two

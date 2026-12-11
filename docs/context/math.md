@@ -339,8 +339,7 @@ reach, its `also` lines and its refusals, and
 every name of the Math guide's examples (read by
 `src/test/guideExamples.ts`, which `math-guide.test.ts` shares) and of both
 acceptance sheets renamed and renamed back.
-**The formula library's entries** (spec section 8a, An entry, #372; nothing
-shows them yet; `formulas.ts`, pure data, no math.js and no words): `FORMULA_ENTRIES`, each a `FormulaEntry`:
+**The formula library's entries** (spec section 8a, An entry, #372; `formulas.ts`, pure data, no math.js and no words): `FORMULA_ENTRIES`, each a `FormulaEntry`:
 its `id`, its `group` (one of `FORMULA_GROUPS`, the seven `FormulaGroupId`s), its `inputs`
 (`{ name, value }`, the example value as inserted), its `formulas` (`{ name, expr, unit, in? }`:
 `unit` is the unit the result is tested in and is never inserted, `in` a display unit that is),
@@ -364,6 +363,14 @@ line and on nothing else, assumptions and keywords). `formulas.test.ts` runs the
 every entry, feeds each a broken entry to show it fails, and holds that `formulas.ts` imports
 nothing and the reference no math.js; `panelWords.test.ts` runs the words in both tables. A
 later entry joins the set by its entry, its reference function and its words.
+**The insert planner** (spec section 8a, Placing an entry, #374; `formulaInsert.ts`, beside
+`planRename`, no React and no Excalidraw): `planEntryInsert(entry, words)` gives an
+`EntryInsert`: the block's `title` (the entry's name), its `lines` (the examples comment, the
+math lines of `formulaLines` each with its ` # note`, the assumptions comment, the source
+comment; the two comments of its own are `formulas.placed` in the text tables) and `open`, the
+line the click opens and its caret: the first input line at the end of its value, else the first
+formula line. Held line for line in both languages by `formulaInsert.test.ts`. "Use yours", the
+figure and own entries join it later.
 **The bridge** (spec section 9a, How it is built and Formula results; ADR 0009, #398; called by
 `evaluate.ts` from #399, so both bundles hold `nerdamer/core`, the plugin's with `buildFunction`
 stubbed by `esbuild.plugin.mjs`): `bridge.ts`,

@@ -11,7 +11,10 @@ import { isMathAnchor, toMathAnchor, writeAnchorSources } from './canvas/mathAnc
 import { mathSelection } from './canvas/mathSelection.ts'
 import { inViewMode, watchViewMode } from './canvas/viewMode.ts'
 import { sceneFileFor } from './canvas/sceneFile.ts'
-import { insertMathElements } from './canvas/insertElements.ts'
+import { elementPayload, insertMathElements } from './canvas/insertElements.ts'
+import { startPlacing } from './canvas/placing.ts'
+import { planEntryInsert } from './math/formulaInsert.ts'
+import type { FormulaEntry } from './math/formulas.ts'
 import { FOLLOW_MARGIN, jumpToAnchor, scrollIntoArea, showAnchors, visibleArea } from './canvas/selection.ts'
 import { mathReady } from './overlay/katex.ts'
 import { caretRow } from './overlay/caretRow.ts'
@@ -622,6 +625,31 @@ function Sheet({
 
   const jump = useCallback((target: PanelTarget) => jumpTo(target.anchorId, target.line), [jumpTo])
 
+  // Place on sheet (section 8a, Placing an entry): the entry's block, planned in the language
+  // shown, is placed as Add math's element is. A line open at the press stays open, so Esc
+  // while placing keeps it; with none, the canvas takes the keyboard, so Esc reaches placing.
+  // The click leaves that line as its own step (a press on the canvas), then writes the block
+  // and its selection as one; the panel is put back as it was at the press, on Formulas, before
+  // the block's first input line opens, so that edit switches it to Format and its end comes
+  // back to Formulas.
+  const placeEntry = useCallback(
+    (entry: FormulaEntry) => {
+      if (!canvas) return
+      const plan = planEntryInsert(entry, words())
+      const panel = canvas.sheetPanel()
+      const element = { source: plan.lines.join('\n'), formats: '', title: plan.title }
+      startPlacing(
+        canvas.api,
+        elementPayload(canvas.api, element, (anchorId) => {
+          showAutomatically(panel)
+          line.current?.openAt(anchorId, plan.open.line, plan.open.caret)
+        }),
+      )
+      if (!line.current?.isOpen()) canvas.focusCanvas()
+    },
+    [canvas, line, showAutomatically],
+  )
+
   // Rename, from the form on a Variables row (section 4, Renaming a name,
   // 0.5.0): the plan the form showed is written to every anchor it changes in
   // one write, one undo step (section 6). A line still open is left first, as
@@ -814,7 +842,9 @@ function Sheet({
             constants: tab(<ConstantsTab settings={settings} canInsert={canInsert} onInsert={insert} />),
             // The formula library (section 8a); its open groups are remembered per device. Off in a
             // release build until the library ships (featureSwitches.ts, #413).
-            formulas: __FORMULA_LIBRARY__ ? tab(<FormulasTab memory={memory} />) : undefined,
+            formulas: __FORMULA_LIBRARY__
+              ? tab(<FormulasTab memory={memory} onPlace={viewMode ? undefined : placeEntry} />)
+              : undefined,
             // Only where the home passed the ports (section 14, 0.7.0).
             assistant:
               assistant &&
