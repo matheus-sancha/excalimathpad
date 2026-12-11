@@ -2,6 +2,7 @@ import { CaptureUpdateAction, getCommonBounds } from '@excalidraw/excalidraw'
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 import { NEW_ANCHOR_SIZE } from './addMath.ts'
 import { createMathAnchorElements, isMathAnchor } from './mathAnchor.ts'
+import type { PlacingPayload } from './placing.ts'
 
 /**
  * A proposal's Insert (docs/spec-v1.md section 8, Proposals, Insert; section 6, a proposal's
@@ -41,7 +42,7 @@ interface Column {
 const columns = new WeakMap<object, Column>()
 
 /** A first height for an element before it is measured: its header and lines, roughly. */
-function estimatedHeight({ source, title }: NewElement): number {
+export function estimatedHeight({ source, title }: NewElement): number {
   return (title ? 30 : 0) + 8 + 28 * source.split('\n').length
 }
 
@@ -105,6 +106,52 @@ export function insertMathElements(api: InsertApi, elements: readonly NewElement
   doc.addEventListener('pointerdown', end, true)
   doc.addEventListener('keydown', end, true)
   return ids
+}
+
+/**
+ * Place on sheet's creator (section 8a, Placing an entry): `element` as one new math element
+ * with its top-left at `at`, written with its title, source and stored formats and selected, in
+ * one captured write, one undo step, as Add math's is. Returns its anchor's id.
+ */
+export function placeMathElement(
+  api: Pick<ExcalidrawImperativeAPI, 'getSceneElementsIncludingDeleted' | 'updateScene'>,
+  element: NewElement,
+  at: { x: number; y: number },
+): string {
+  const [anchor] = createMathAnchorElements([
+    {
+      id: `math-${crypto.randomUUID()}`,
+      ...at,
+      width: NEW_ANCHOR_SIZE.width,
+      height: estimatedHeight(element),
+      source: element.source,
+      formats: element.formats,
+      ...(element.title ? { title: element.title } : {}),
+    },
+  ])
+  api.updateScene({
+    elements: [...api.getSceneElementsIncludingDeleted(), anchor],
+    appState: { selectedElementIds: { [anchor.id]: true }, selectedGroupIds: {}, editingGroupId: null },
+    captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+  })
+  return anchor.id
+}
+
+/**
+ * The placing payload of one new element (section 8a, Placing an entry): its ghost box is the
+ * element as the overlay lays it out (`preview`), its estimated box until then; the click writes
+ * it with `placeMathElement` and hands its id to `placed`.
+ */
+export function elementPayload(
+  api: Pick<ExcalidrawImperativeAPI, 'getSceneElementsIncludingDeleted' | 'updateScene'>,
+  element: NewElement,
+  placed: (anchorId: string) => void,
+): PlacingPayload {
+  return {
+    size: { width: NEW_ANCHOR_SIZE.width, height: estimatedHeight(element) },
+    preview: element,
+    place: (at) => placed(placeMathElement(api, element, at)),
+  }
 }
 
 /** Whether this editor has a column waiting to be stacked: the overlay then measures before the browser paints. */

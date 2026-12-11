@@ -488,8 +488,14 @@ export const en = {
    * name (the block's title), a one-line description, a note on every input
    * and result line by the line's name, the assumptions comment line and the
    * keywords the search reads. A name in a note stays as a line writes it.
+   * `placed` words a placed entry's own comment lines (section 8a, Placing an
+   * entry), without their `#`.
    */
   formulas: {
+    placed: {
+      examples: 'Example values: replace them',
+      source: (citation: string) => `Source: ${citation}`,
+    },
     groups: {
       sectionProperties: 'Section properties',
       stress: 'Stress',

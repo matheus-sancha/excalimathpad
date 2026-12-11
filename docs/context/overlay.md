@@ -168,8 +168,14 @@ math's placing (M), cancels any placing (Esc), watches the placing click
 (`watchPlacing`) and opens the first line of an element Add math placed
 (`watchAddMath`). `PlacingGhost` draws the ghost box at the pointer while
 placing, at the size it is given: the scene snapshot's `placing` is the
-payload's `size` (`placingPayload`, [canvas](canvas.md)), or null when
-nothing is being placed, so a second placing redraws it at the new size. A
+payload's `size` and `preview` (`placingPayload`, [canvas](canvas.md)), or null when
+nothing is being placed, so a second placing redraws it at the new size. A payload
+with a `preview` (Place on sheet's block, spec section 8a) is laid out unseen by
+`PlacingMeasure`, evaluated on its own, and the ghost takes its measured body's
+size; where nothing is laid out (jsdom) it keeps the payload's estimate. While
+placing, a press inside the edited element is no click on it, and Esc in the open
+line's field cancels placing and keeps the line (section 8a). `LineEditControl.openAt`
+opens a line with the caret at a given place (a placed entry's first input value). A
 leave that finds the element with no text (`hasText`, in `lineEdit.ts`)
 removes it instead of writing the line. The open line
 is a field over the equation's cells, beside its live result as
