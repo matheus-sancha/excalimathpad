@@ -19,12 +19,13 @@ const count = (n) => n.toLocaleString('en-US')
  * for nerdamer in the math module's line (#398), and by 600 B for the
  * Excalidraw upgrade, merged by #273: View mode's writers in Load-bearing
  * (#272), the canary's `TALLY` in the plugin's audit rule (#269) and the
- * pinned canary in the opening (0.8.0). Every build session
+ * pinned canary in the opening (0.8.0), and by 100 B for Place on sheet's
+ * creator in the source-writes rule (0.12.0, #374). Every build session
  * reads the file whole, so it holds the model, the terms and where things
  * are, and nothing else. If the growth is meant, raise the budget in a commit
  * that says what was added.
  */
-export const CONTEXT_BUDGET = 39_800
+export const CONTEXT_BUDGET = 39_900
 
 /** The files a build session is routed through, and the history beside the spec. */
 const modules = readdirSync(join(root, 'docs/context')).map((name) => `docs/context/${name}`)
