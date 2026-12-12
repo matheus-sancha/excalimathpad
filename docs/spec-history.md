@@ -810,6 +810,15 @@ The items with a recorded result. Those still open are in
   doesn't reach a formula result. None of the open issues names a hang or a security fault. The
   commit list couldn't be read from this session (GitHub refuses it to automated readers), so the
   one-committer count is as on 2026-11-25. The pin stays at 2.1.0.
+- A build before `0.11.0` opening and saving a sheet with a symbols line keeps every line's text.
+  **Passed (2026-12-12, #409, the `0.10.0` tag's web build in headless Chromium):** a sheet of
+  `symbols F in kN, d in mm # axial load`, `A = pi * d^2 / 4`, `sigma = F / A in MPa`,
+  `F_1 = 10 kN` and `x = 2 * F_1` opened, and Ctrl+S wrote all five lines back byte for byte, at
+  format 3. The symbols line and `A` showed as errors and the plain lines kept their values. A
+  declared name that is also a unit is read as that unit there: `sigma` showed `F / A` (farads)
+  rather than an error, as section 9a, Files and older builds, now says.
+- nerdamer's plain parse on a phone. **Passed (2026-12-12, #409, by Matheus on `0.11.0`):**
+  "symbols are working". The device and the inputs tried weren't recorded.
 
 **The Excalidraw upgrade**
 
