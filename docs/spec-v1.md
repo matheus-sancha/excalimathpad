@@ -3578,8 +3578,8 @@ block's input lines with one `symbols` line.
   drawing. With a block of about 320 px, the two are about 580 px wide.
 - **Shown in the tab's opened row,** drawn in `currentColor`, so it follows the theme, and scaled
   to the row's width, 240 px at most.
-- **Placed on the sheet as an image,** through the existing image path (`insertImage`), and
-  printed as it is. The user can move, resize or delete it, or ungroup it, but not edit its lines
+- **Placed on the sheet as an image,** stored as Insert image stores one (an SVG file in the
+  drawing), and printed as it is. The user can move, resize or delete it, or ungroup it, but not edit its lines
   or labels.
 - **A renamed result is relabelled at insert:** the insert writes the new name, subscript included,
   into the tagged label and stores that SVG as the image. The figure always matches the block's

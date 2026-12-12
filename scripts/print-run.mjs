@@ -43,6 +43,9 @@
 //   dialog is open, and afterwards the frame and the notice are gone, the
 //   title is back, the vault was never written and no request was made.
 //
+// - The formula library (section 8a, #378), in a build with it on: a placed block with its
+//   figure grouped beside it, on paper as it is.
+//
 // Run: `node scripts/print-run.mjs` (`npm run test:print`), after `npm run
 // build`. PRINT_RUN_PDFS=<folder> keeps each PDF.
 
@@ -50,6 +53,10 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { readPdf } from './pdf-read.mjs'
 import { chromium, dist, REQUIRE_SHIM, root, serve } from './plugin-page.mjs'
+import { featureOn } from '../featureSwitches.ts'
+
+/** Whether the build holds the formula library (section 8a): off in a release build until it ships (#413). */
+const LIBRARY = featureOn('formulaLibrary', process.env, true)
 
 const fonts = join(root, 'node_modules/@excalidraw/excalidraw/dist/prod/fonts')
 const PDFS = process.env.PRINT_RUN_PDFS
@@ -730,6 +737,36 @@ try {
     row(where, 'a rectangle taller than a page prints across the pages, the math beside it whole', printed.read.pages.length >= 2 && differ.every((d) => d.length === 0) && rows.length === 70, `${printed.read.pages.length} pages`)
     row(where, 'the image in the drawing is on paper, and nothing else is a picture', printed.read.images >= 1 && printed.read.images <= 2, `${printed.read.images} image objects`)
     row(where, 'dark mode: no page takes the canvas’s filter (a white page in light colours)', dark && printed.during.filters.length === 0, `dark ${dark}, filters ${printed.during.filters.join(', ') || 'none'}`)
+    await context.close()
+  }
+
+  // The formula library (section 8a, Figures; Testing the library, the print run; #378): a placed
+  // block with its figure grouped beside it, as Place on sheet writes them, prints as it is.
+  if (LIBRARY) {
+    const where = 'formula block'
+    const svg = (await readFile(join(root, 'src/figures/rectangle.svg'), 'utf8')).trimEnd()
+    const figure = `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`
+    const block = ['# Example values: replace them', 'b_r = 50 mm # width', 'h_r = 100 mm # height', 'A_r = b_r * h_r # area', 'I_r = b_r * h_r^3 / 12 # second moment of area']
+    const { context, tab } = await open(where, {
+      name: 'rectangle.excalimathpad',
+      text: sheetFile(
+        [
+          { ...math('block', 40, 40, block.join('\n')), groupIds: ['formula-1'], customData: { kind: 'math', source: block.join('\n'), title: 'Rectangle' } },
+          { id: 'figure', type: 'image', x: 380, y: 40, width: 240, height: 206, fileId: 'figure1', status: 'saved', scale: [1, 1], groupIds: ['formula-1'] },
+        ],
+        { files: { figure1: { id: 'figure1', mimeType: 'image/svg+xml', dataURL: figure, created: 1 } } },
+      ),
+    })
+    const rows = await shown(tab)
+    const printed = await printWith(tab, fromMenu(tab))
+    await keep('formula-block', printed.pdf)
+    const text = printed.read.pages.map((p) => p.text).join(' ')
+    // The figure's labels (I_r, b_r, h_r) are on paper too, as letters of their own.
+    const labels = ' I r b r h r'
+    const differ = printed.read.pages.map((p, i) => lettersDiffer(p.text, (printed.pages[i]?.text ?? '') + labels))
+    row(where, 'the block prints whole: its title and every line', printed.read.pages.length === 1 && differ.every((d) => d.length === 0) && rows.length === block.length && text.replace(/\s+/g, '').includes('Rectangle'), `${printed.read.pages.length} page, ${rows.length} rows${differ.flat().length ? `; letters differ: ${differ.flat().join(', ')}` : ''}`)
+    // Chromium prints the SVG as vector drawing, so its labels are text on the page.
+    row(where, 'its figure is on paper beside it, its labels as text', /I\s*r\s*b\s*r\s*h\s*r/.test(text.replace(/\s+/g, ' ')), `${printed.read.images} image objects; labels ${/I\s*r\s*b\s*r\s*h\s*r/.test(text) ? 'found' : 'missing'}`)
     await context.close()
   }
 

@@ -603,8 +603,8 @@ const px = (n) => (n === null || n === undefined ? 'none' : Math.round(n * 10) /
 /**
  * The Formulas tab, shown (section 8a, The Formulas tab, #373): its seven groups folded at
  * first; Section properties opened and its Rectangle row opened, every result's formula typeset
- * one per row in the entry's order, then the inputs, the source and Place on sheet, dimmed until
- * placing is built, all inside the panel; then a formula far wider than its row (Rectangle's
+ * one per row in the entry's order, then the inputs, the source, the figure (#378) and Place on
+ * sheet, live (placing is built, #374, and the run has a line open), all inside the panel; then a formula far wider than its row (Rectangle's
  * own are short, so I_r's is set eight times over in its box) scrolls sideways under a real
  * wheel, in its own box, at full size and on one line, with the row's other content still.
  */
@@ -633,10 +633,11 @@ async function formulasTab(tab, row, least, language) {
       place: { dimmed: place.getAttribute('aria-disabled') === 'true', focusable: place.tabIndex >= 0, text: place.textContent },
     }
   })
+  await figureRow(tab, row, at)
   const words = language === 'en' ? ['Rectangle', 'Place on sheet'] : ['Retângulo', 'Colocar na folha']
   row(
-    `${at}: Rectangle opened shows A_r, I_r and W_r typeset one per row, then the inputs, the source and Place on sheet, dimmed, inside the panel`,
-    opened.name === words[0] && opened.parts.join() === 'formula,formula,formula,meta,meta,place' && opened.names.join() === 'A_r,I_r,W_r' && opened.typeset && opened.rows && opened.whole && opened.inside && opened.place.dimmed && !opened.place.focusable && opened.place.text === words[1],
+    `${at}: Rectangle opened shows A_r, I_r and W_r typeset one per row, then the inputs, the source, the figure and Place on sheet, live with the line open, inside the panel`,
+    opened.name === words[0] && opened.parts.join() === 'formula,formula,formula,meta,meta,figure,place' && opened.names.join() === 'A_r,I_r,W_r' && opened.typeset && opened.rows && opened.whole && opened.inside && !opened.place.dimmed && !opened.place.focusable && opened.place.text === words[1],
     `${opened.name}: ${opened.parts.join(' ')}; ${opened.names.join(', ')}; Place on sheet ${opened.place.dimmed ? 'dimmed' : 'live'}`,
   )
   const still = () => tab.evaluate(() => {
@@ -678,6 +679,37 @@ async function formulasTab(tab, row, least, language) {
     wide.scrolls && scrolled.scrollLeft > 50 && wide.lines === 1 && wide.size.every((size) => size === before.size[0]) && wide.height === before.height && wide.box.width === before.box.width && scrolled.others === before.others && wide.others === before.others && scrolled.sideways.every((x) => x === 0),
     `scrolled ${px(scrolled.scrollLeft)} px; ${wide.lines} line; ${wide.size[0]}, ${wide.height} px tall (was ${before.height}); others ${scrolled.others === before.others ? 'still' : `moved: ${before.others} → ${scrolled.others}`}`,
   )
+}
+
+/**
+ * An opened row's figure (section 8a, Figures, #378): the row's width and 240 px at most, inside
+ * the panel, its labels the entry's names, drawn in the panel's own text colour (`currentColor`),
+ * so it follows the theme.
+ */
+async function figureRow(tab, row, at) {
+  const figure = await tab.evaluate(() => {
+    const open = document.querySelector('.sheet-sidebar .sheet-formulas__opened')
+    const svg = open?.querySelector('.sheet-formulas__figure svg')
+    if (!svg) return null
+    const panel = document.querySelector('.excalidraw .sidebar.sheet-sidebar').getBoundingClientRect()
+    const box = svg.getBoundingClientRect()
+    const path = svg.querySelector('path:not([fill="currentColor"])')
+    return {
+      width: box.width,
+      room: open.clientWidth,
+      inside: box.left >= panel.left - 0.5 && box.right <= panel.right + 0.5,
+      labels: [...svg.querySelectorAll('text')].map((t) => t.dataset.name).join(),
+      stroke: getComputedStyle(path).stroke,
+      label: getComputedStyle(svg.querySelector('text')).fill,
+      text: getComputedStyle(document.querySelector('.sheet-sidebar .sheet-formulas__name')).color,
+    }
+  })
+  row(
+    `${at}: its figure is at most 240 px and the row's width, inside the panel, labelled I_r, b_r and h_r, in the panel's text colour`,
+    !!figure && figure.width <= 240.5 && figure.width <= figure.room + 0.5 && figure.width >= 150 && figure.inside && figure.labels === 'I_r,b_r,h_r' && figure.stroke === figure.text && figure.label === figure.text,
+    figure ? `${px(figure.width)} px of ${px(figure.room)}; lines ${figure.stroke}, labels ${figure.label}, text ${figure.text}` : 'no figure',
+  )
+  return figure
 }
 
 /**
@@ -1209,6 +1241,25 @@ try {
         s.text && `source ${px(s.text.width)} × ${px(s.text.height)} px, message ${px(s.result?.width)} × ${px(s.result?.height)} px`,
       )
     })
+  }
+
+  // An opened row's figure in the dark theme (section 8a, Figures, #378): drawn in currentColor,
+  // it takes the dark panel's light text colour, at 280 and 320 px.
+  if (LIBRARY) {
+    for (const least of [280, 320]) {
+      await run(`figure dark ${least} px`, 1280, async ({ tab, row, start, edit }) => {
+        await start({ theme: 'dark', sheetPanelWidth: least })
+        await edit()
+        await tab.click(`.sheet-sidebar .sheet-tab >> nth=${TABS.indexOf('Formulas')}`)
+        await tab.click('.sheet-sidebar .sheet-formulas__header >> nth=0')
+        await tab.click('.sheet-sidebar .sheet-formulas__row >> nth=0')
+        await tab.waitForSelector('.sheet-sidebar .sheet-formulas__figure svg')
+        const figure = await figureRow(tab, row, `Formulas, dark (${least} px)`)
+        const light = (color) => (color?.match(/\d+/g) ?? []).slice(0, 3).reduce((sum, c) => sum + Number(c), 0) > 3 * 128
+        row(`Formulas, dark (${least} px): the figure is drawn light on the dark panel`, !!figure && light(figure.stroke), figure?.stroke)
+        if (SHOTS) await tab.screenshot({ path: join(SHOTS, `figure-dark-${least}.png`) })
+      })
+    }
   }
 
   // The charts (section 10, Plots, M4e): nothing past the chart, a round circle, a label inside.

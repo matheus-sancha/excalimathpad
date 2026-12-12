@@ -744,6 +744,42 @@ describe('App', () => {
           ).toBeInTheDocument()
         })
 
+        it('places the figure beside the block, its taken result relabelled, and saves it with the sheet', async () => {
+          editorWidth(1440)
+          const { files } = renderApp({
+            initialElements: createMathAnchorElements([
+              { id: 'math-above', x: 100, y: 100, width: 300, height: 48, source: 'I_r = 1 mm^4' },
+            ]),
+            panelMemory: fakePanelMemory(),
+          })
+          await ready()
+          await screen.findAllByRole('list', { name: 'Lines' })
+          fireEvent.click(await sheetButton())
+          await waitFor(() => expect(panel()).not.toBeNull())
+          await placeRectangle()
+
+          clickOnCanvas(at)
+          await waitFor(() => expect(block()).toBeDefined())
+          escapeField()
+          await waitFor(() => expect(lineField()).toBeNull())
+
+          act(() => {
+            document
+              .querySelector('.excalidraw')!
+              .dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true }))
+          })
+          await waitFor(() => expect(files.saveAs).toHaveBeenCalledOnce())
+          const saved = JSON.parse(files.disk.get('Untitled.excalimathpad')!)
+          const image = saved.elements.find((each: { type: string }) => each.type === 'image')
+          const anchor = saved.elements.find((each: { customData?: { title?: string } }) => each.customData?.title === 'Rectangle')
+          expect(image).toMatchObject({ width: 240, height: 206, y: anchor.y, groupIds: anchor.groupIds })
+          const svg = new TextDecoder().decode(
+            Uint8Array.from(atob(saved.files[image.fileId].dataURL.split(',')[1]), (c) => c.charCodeAt(0)),
+          )
+          expect(svg).toContain('data-name="I_r_2"')
+          expect(svg).not.toContain('data-name="I_r"')
+        })
+
         it('Esc before the click places nothing and adds no undo step', async () => {
           await start()
           fireEvent.click(await sheetButton())
