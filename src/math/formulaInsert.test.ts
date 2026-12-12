@@ -74,3 +74,84 @@ describe('an entry with no input line', () => {
     expect(block.lines[1].slice(0, block.open.caret)).toBe('A_r = 2 m * 3 m')
   })
 })
+
+/**
+ * "Use yours" (section 8a, Names already on the sheet): the planner reads the sheet around the
+ * click. The beam-like sheet is the prototype's: the user's own `b_r`, `h_r` and a result `I_r`.
+ */
+describe('"use yours"', () => {
+  /** The sheet in reading order with the block at index `at`: each line's result text, by block. */
+  const run = (blocks: { id: string; source: string }[]) => evaluateSheet(blocks)
+  const results = (sheet: ReturnType<typeof run>, id: string) =>
+    (sheet.get(id) ?? []).map(({ result }) => (result.kind === 'value' ? result.text : result.kind === 'error' ? result.message : null))
+
+  it('reuses an input set above: its line is the comment, and the block computes from the user’s value', () => {
+    const above = [{ id: 'mine', source: 'b_r = 20 mm' }]
+    const block = planEntryInsert(rectangle, en, { above, below: [] })
+    expect(block.reused).toEqual(['b_r'])
+    expect(block.lines[1]).toBe('# b_r: uses yours, from above')
+    expect(planEntryInsert(rectangle, ptBR, { above, below: [] }).lines[1]).toBe('# b_r: usa o seu, de cima')
+    const sheet = run([...above, { id: 'block', source: block.lines.join('\n') }])
+    // A_r = 20 mm * 100 mm.
+    expect(results(sheet, 'block')[3]).toBe('20 cm^2')
+  })
+
+  it('reuses an input assigned above with an error: the block’s results say it has an error above', () => {
+    const above = [{ id: 'mine', source: 'b_r = 2 mm + 1 kg' }]
+    const block = planEntryInsert(rectangle, en, { above, below: [] })
+    expect(block.reused).toEqual(['b_r'])
+    const sheet = run([...above, { id: 'block', source: block.lines.join('\n') }])
+    expect(results(sheet, 'block')[3]).toEqual({ code: 'errorAbove', name: 'b_r' })
+  })
+
+  it('gives a taken result name the first free suffix, in its line and every line that reads it', () => {
+    const entry: FormulaEntry = {
+      ...rectangle,
+      formulas: [
+        { name: 'I_r', expr: 'b_r * h_r^3 / 12', unit: 'mm^4' },
+        { name: 'W_r', expr: 'I_r / (h_r / 2)', unit: 'mm^3' },
+      ],
+    }
+    const once = planEntryInsert(entry, en, { above: [{ id: 'a', source: 'I_r = 1 mm^4' }], below: [] })
+    expect(once.renames).toEqual({ I_r: 'I_r_2' })
+    expect(once.lines.map(code)).toContain('I_r_2 = b_r * h_r^3 / 12')
+    expect(once.lines.map(code)).toContain('W_r = I_r_2 / (h_r / 2)')
+    const twice = planEntryInsert(entry, en, { above: [], below: [{ id: 'b', source: 'I_r = 1 mm^4\nI_r_2 = 2 mm^4' }] })
+    expect(twice.renames).toEqual({ I_r: 'I_r_3' })
+    // The note still comes from the entry's own name.
+    expect(twice.lines.find((line) => line.startsWith('I_r_3 ='))).toContain('# second moment of area')
+  })
+
+  it('lists an input set only below, and keeps its example value', () => {
+    const block = planEntryInsert(rectangle, en, { above: [{ id: 'a', source: 'b_r = 1 mm' }], below: [{ id: 'b', source: 'h_r = 3 mm\nb_r = 2 mm' }] })
+    expect(block.belowOnly).toEqual(['h_r'])
+    expect(block.lines[2]).toBe('h_r = 100 mm # height, across the bending axis')
+    expect(en.formulas.placed.alsoBelow(['E_y', 'L_b', 'I_z'])).toBe(
+      'E_y, L_b and I_z are also set below this block; it uses its own example values.',
+    )
+    expect(ptBR.formulas.placed.alsoBelow(['E_y', 'L_b', 'I_z'])).toBe(
+      'E_y, L_b e I_z também são definidos abaixo deste bloco; ele usa os próprios valores de exemplo.',
+    )
+    expect(planEntryInsert(rectangle, en).belowOnly).toEqual([])
+  })
+
+  it('opens the first input that isn’t reused; with every input reused, the first formula line', () => {
+    const one = planEntryInsert(rectangle, en, { above: [{ id: 'a', source: 'b_r = 1 mm' }], below: [] })
+    expect(one.open.line).toBe(2)
+    expect(one.lines[2].slice(0, one.open.caret)).toBe('h_r = 100 mm')
+    const all = planEntryInsert(rectangle, en, { above: [{ id: 'a', source: 'b_r = 1 mm\nh_r = 2 mm' }], below: [] })
+    expect(all.open.line).toBe(3)
+    expect(all.lines[3].slice(0, all.open.caret)).toBe('A_r = b_r * h_r')
+  })
+
+  it('placed between the user’s lines of a beam sheet, changes none of the user’s results', () => {
+    const above = { id: 'above', source: 'b_r = 40 mm\nh_r = 120 mm\nI_r = b_r * h_r^3 / 12\nM_b = 2 kN m' }
+    const below = { id: 'below', source: 'sigma_b = M_b * (h_r / 2) / I_r\nA_r = 5 mm^2\nW_r = I_r / (h_r / 2)' }
+    const before = run([above, below])
+    const block = planEntryInsert(rectangle, en, { above: [above], below: [below] })
+    const after = run([above, { id: 'block', source: block.lines.join('\n') }, below])
+    expect(results(after, 'above')).toEqual(results(before, 'above'))
+    expect(results(after, 'below')).toEqual(results(before, 'below'))
+    expect(block.renames).toEqual({ I_r: 'I_r_2', A_r: 'A_r_2', W_r: 'W_r_2' })
+  })
+})

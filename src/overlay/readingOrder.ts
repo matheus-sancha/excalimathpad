@@ -1,4 +1,5 @@
 import type { MathAnchor } from '../canvas/mathAnchor.ts'
+import type { SheetBlock } from '../math/evaluate.ts'
 
 /** What reading order reads of an element: its id and its box. */
 export type Placed = Pick<MathAnchor, 'id' | 'x' | 'y' | 'width' | 'height' | 'angle'>
@@ -50,4 +51,29 @@ function quantise(value: number): number {
 // Code-unit order, not locale order: the same on every machine.
 function compareIds(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0
+}
+
+/** An element as the sheet around a new one reads it: its box, its source and stored formats. */
+export type AroundAnchor = Placed & Pick<MathAnchor, 'source' | 'formats'>
+
+/**
+ * The sheet around a block about to be placed with its top-left at `at` (section 8a, Names
+ * already on the sheet): the elements before it and after it in reading order, as the sheet
+ * would read them with the block there.
+ */
+export function sheetAround(
+  anchors: readonly AroundAnchor[],
+  at: { x: number; y: number },
+  size: { width: number; height: number },
+): { above: SheetBlock[]; below: SheetBlock[] } {
+  const block = '\u0000placed'
+  const order = readingOrder([...anchors, { id: block, ...at, ...size, angle: 0 }])
+  const byId = new Map(anchors.map((anchor) => [anchor.id, anchor]))
+  const at_ = order.indexOf(block)
+  const blocks = (ids: string[]) =>
+    ids.map((id): SheetBlock => {
+      const { source, formats } = byId.get(id)!
+      return { id, source, formats }
+    })
+  return { above: blocks(order.slice(0, at_)), below: blocks(order.slice(at_ + 1)) }
 }

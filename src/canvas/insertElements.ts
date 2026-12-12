@@ -140,17 +140,23 @@ export function placeMathElement(
 /**
  * The placing payload of one new element (section 8a, Placing an entry): its ghost box is the
  * element as the overlay lays it out (`preview`), its estimated box until then; the click writes
- * it with `placeMathElement` and hands its id to `placed`.
+ * it with `placeMathElement` and hands its id to `placed`. With `atClick`, the element written
+ * is the one it gives for the clicked point ("use yours" reads the sheet around it), and
+ * `element` is only the ghost's.
  */
-export function elementPayload(
+export function elementPayload<T extends NewElement>(
   api: Pick<ExcalidrawImperativeAPI, 'getSceneElementsIncludingDeleted' | 'updateScene'>,
-  element: NewElement,
-  placed: (anchorId: string) => void,
+  element: T,
+  placed: (anchorId: string, written: T) => void,
+  atClick: (at: { x: number; y: number }) => T = () => element,
 ): PlacingPayload {
   return {
     size: { width: NEW_ANCHOR_SIZE.width, height: estimatedHeight(element) },
     preview: element,
-    place: (at) => placed(placeMathElement(api, element, at)),
+    place: (at) => {
+      const written = atClick(at)
+      placed(placeMathElement(api, written, at), written)
+    },
   }
 }
 
