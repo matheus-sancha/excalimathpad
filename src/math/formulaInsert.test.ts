@@ -66,6 +66,19 @@ describe("Rectangle's block", () => {
   })
 })
 
+describe.each(FORMULA_ENTRIES.map((entry) => [entry.id, entry] as const))('every built-in placed on an empty sheet: %s', (_, entry) => {
+  it.each([
+    ['English', en],
+    ['Português', ptBR],
+  ] as const)('in %s, evaluates with no error and no warning, with a note on every math line', (_, words) => {
+    const block = planEntryInsert(entry, words)
+    const lines = evaluateSheet([{ id: 'block', source: block.lines.join('\n') }]).get('block') ?? []
+    expect(lines).toHaveLength(block.lines.length)
+    expect(lines.filter(({ result, warnings }) => result.kind === 'error' || warnings.length > 0)).toEqual([])
+    expect(block.lines.filter((line) => !line.startsWith('#') && !line.includes(' # '))).toEqual([])
+  })
+})
+
 describe('an entry with no input line', () => {
   it('opens its first formula line, the caret at the end of its code', () => {
     const entry: FormulaEntry = { ...rectangle, inputs: [], formulas: [{ name: 'A_r', expr: '2 m * 3 m', unit: 'm^2' }] }
