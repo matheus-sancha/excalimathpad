@@ -26,7 +26,7 @@ import { formulaLines, type FormulaEntry, type FormulaLine } from './formulas.ts
  * `# <name>: uses yours, from above`); a result name the sheet assigns anywhere gets the first
  * free suffix (`P_cr_2`), in its own line and in every line of the block that reads it; and an
  * input the sheet assigns only below keeps its example value and is listed for the toast.
- * `useYours` does this on any block's math lines, so an own entry's inferred lines take it too.
+ * `planUseYours` does this on any block's math lines, so an own entry's inferred lines take it too.
  */
 
 /**
@@ -69,7 +69,7 @@ function swapName(code: string, name: string, to: string): string {
  * "Use yours" on a block's math lines: each line's code with the renamed results, and
  * `reused` lines flagged so the caller writes them as comments. Pure.
  */
-export function useYours(
+export function planUseYours(
   lines: readonly FormulaLine[],
   sheet: SheetAround,
 ): { lines: (FormulaLine & { reused: boolean })[] } & UseYours {
@@ -127,7 +127,7 @@ const NO_SHEET: SheetAround = { above: [], below: [] }
 export function planEntryInsert(entry: FormulaEntry, words: Words, sheet: SheetAround = NO_SHEET): EntryInsert {
   const own = entryWords(words, entry.id)
   const { placed } = words.formulas
-  const { lines: math, ...yours } = useYours(formulaLines(entry), sheet)
+  const { lines: math, ...yours } = planUseYours(formulaLines(entry), sheet)
   // A note is keyed by the entry's own name, before any suffix.
   const original = formulaLines(entry)
   const lines = [
