@@ -11,7 +11,9 @@ import { isMathAnchor, toMathAnchor, writeAnchorSources } from './canvas/mathAnc
 import { mathSelection } from './canvas/mathSelection.ts'
 import { inViewMode, watchViewMode } from './canvas/viewMode.ts'
 import { sceneFileFor } from './canvas/sceneFile.ts'
-import { elementPayload, estimatedHeight, insertMathElements } from './canvas/insertElements.ts'
+import { elementPayload, estimatedHeight, figureImage, insertMathElements } from './canvas/insertElements.ts'
+import { FIGURES } from './figures/figures.ts'
+import { relabel } from './math/figureLabel.ts'
 import { NEW_ANCHOR_SIZE } from './canvas/addMath.ts'
 import { startPlacing } from './canvas/placing.ts'
 import { planEntryInsert, type EntryInsert } from './math/formulaInsert.ts'
@@ -638,7 +640,15 @@ function Sheet({
     (entry: FormulaEntry) => {
       if (!canvas) return
       const shown = words()
-      const asElement = (plan: EntryInsert) => ({ source: plan.lines.join('\n'), formats: '', title: plan.title, plan })
+      // The figure goes beside the block, its renamed results relabelled (section 8a, Figures).
+      const svg = FIGURES[entry.id]
+      const asElement = (plan: EntryInsert) => ({
+        source: plan.lines.join('\n'),
+        formats: '',
+        title: plan.title,
+        plan,
+        ...(svg ? { figure: figureImage(relabel(svg, plan.renames)) } : {}),
+      })
       const panel = canvas.sheetPanel()
       const ghost = asElement(planEntryInsert(entry, shown))
       // "Use yours" reads the sheet at the click, with the block where it lands (section 8a).

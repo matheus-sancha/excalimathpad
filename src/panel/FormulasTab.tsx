@@ -7,6 +7,7 @@ import { ptBR } from '../text/ptBR.ts'
 import { formulaGroups, formulaRowView, matchFormula, type FormulaMatch, type FormulaRowLine } from './formulasTab.ts'
 import type { PanelMemory } from './panelMemory.ts'
 import { FilterBox } from './FilterBox.tsx'
+import { FIGURES } from '../figures/figures.ts'
 
 /** Where the open groups are remembered, per device and never in the file (section 8a): `PanelMemory` is one. */
 export type FormulaGroupMemory = Pick<PanelMemory, 'rememberedFormulaGroups' | 'rememberFormulaGroups'>
@@ -18,7 +19,7 @@ export interface FormulasTabProps {
   onPlace?: (entry: FormulaEntry) => void
   /** My formulas, first, above the seven groups (section 8a, My formulas). */
   mine?: ReactNode
-  /** An opened built-in row's figure, after its source (section 8a, Figures). */
+  /** An opened built-in row's figure, after its source (section 8a, Figures): the entry's own by default. */
   figure?: (entry: FormulaEntry) => ReactNode
   /** The pinned footer, under the list (section 8a, The Formulas tab, item 5). */
   footer?: ReactNode
@@ -45,7 +46,7 @@ export interface FormulasTabProps {
  * `keepPanelPresses` prevents its `mousedown`, and Place on sheet, which acts
  * on the line, is a no-focus button besides.
  */
-export function FormulasTab({ memory, onPlace, mine, figure, footer, entries = FORMULA_ENTRIES }: FormulasTabProps) {
+export function FormulasTab({ memory, onPlace, mine, figure = entryFigure, footer, entries = FORMULA_ENTRIES }: FormulasTabProps) {
   const [filter, setFilter] = useState('')
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(memory.rememberedFormulaGroups() ?? []))
   const [openRow, setOpenRow] = useState<string | null>(null)
@@ -135,6 +136,16 @@ export function FormulasTab({ memory, onPlace, mine, figure, footer, entries = F
       {footer}
     </div>
   )
+}
+
+/**
+ * An entry's figure in its opened row (section 8a, Figures): its SVG inline, so it is drawn in
+ * `currentColor` and follows the theme, scaled to the row's width and 240 px at most.
+ */
+function entryFigure(entry: FormulaEntry): ReactNode {
+  const svg = FIGURES[entry.id]
+  if (!svg) return null
+  return <div className="sheet-formulas__figure" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />
 }
 
 /** An opened built-in row: its formulas, its inputs' names, its source, its figure, then Place on sheet. */

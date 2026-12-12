@@ -179,7 +179,8 @@ time (`openRow`), and folding its group closes it. Opened, `formulaRowView`
 gives every result's line as the engine typesets it (`evaluateSheet` over
 `formulaLines`, once per entry), each drawn in display style in its own
 `.sheet-formulas__formula` box that scrolls sideways at full size, then the
-input names, the source (`panel.formulas`), the `figure` slot and Place on
+input names, the source (`panel.formulas`), the `figure` slot (by default `entryFigure`: the entry's SVG from
+`FIGURES`, drawn in `currentColor` at the row's width, 240 px at most, `aria-hidden`) and Place on
 sheet, a no-focus button that hands `onPlace(entry)` to App and is dimmed
 while App passes none. The `footer` slot comes last. **The filter** (spec section 8a,
 Search, #377): `matchFormula(query, entry, words, otherWords)` (`formulasTab.ts`, pure) folds

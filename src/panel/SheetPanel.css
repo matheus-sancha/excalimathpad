@@ -1063,6 +1063,18 @@ li + li > .sheet-panel__constant {
   color: var(--color-gray-50, #868e96);
 }
 
+/* An opened row's figure (section 8a, Figures): the row's width, 240 px at most, in the text's colour. */
+.sheet-formulas__figure {
+  max-width: 240px;
+  color: inherit;
+}
+
+.sheet-formulas__figure svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 /* What a row matched through, under its description (section 8a, Search). */
 .sheet-formulas__through {
   font-size: 12px;

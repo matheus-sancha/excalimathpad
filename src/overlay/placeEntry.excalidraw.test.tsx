@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { elementPayload, estimatedHeight } from '../canvas/insertElements.ts'
+import { elementPayload, estimatedHeight, figureImage } from '../canvas/insertElements.ts'
+import { FIGURES } from '../figures/figures.ts'
 import { NEW_ANCHOR_SIZE } from '../canvas/addMath.ts'
 import { createMathAnchorElements, isMathAnchor } from '../canvas/mathAnchor.ts'
 import { startPlacing } from '../canvas/placing.ts'
@@ -25,6 +26,8 @@ const rectangle = FORMULA_ENTRIES.find((entry) => entry.id === 'rectangle')!
 const plan = planEntryInsert(rectangle, en)
 const element = { source: plan.lines.join('\n'), formats: '', title: plan.title }
 
+const withFigure = { ...element, figure: figureImage(FIGURES.rectangle) }
+
 async function mount() {
   const { handle } = await mountOverlay({ elements: existing })
   const { api } = handle
@@ -37,6 +40,8 @@ async function mount() {
     blocks: () => api.getSceneElements().filter((each) => isMathAnchor(each) && each.id !== 'm1'),
     selected: () => Object.keys(api.getAppState().selectedElementIds),
     start: () => act(() => startPlacing(api, elementPayload(api, element, placed))),
+    startWithFigure: () => act(() => startPlacing(api, elementPayload(api, withFigure, placed))),
+    images: () => api.getSceneElements().filter((each) => each.type === 'image'),
     key: (key: string) =>
       act(() => {
         fireEvent.keyDown(container, { key })
@@ -123,5 +128,42 @@ describe('placing a planned block', () => {
       fireEvent.pointerMove(interactiveCanvas(), { ...at, pointerType: 'touch' })
     })
     expect(ghost()).toBeNull()
+  })
+  describe('with its figure (section 8a, Figures)', () => {
+    it('the ghost box covers the block and its figure beside it', async () => {
+      const { startWithFigure } = await mount()
+      startWithFigure()
+      act(() => {
+        fireEvent.pointerMove(interactiveCanvas(), { ...at, pointerType: 'mouse' })
+      })
+      expect(withFigure.figure).toEqual({ svg: FIGURES.rectangle, width: 240, height: 206 })
+      expect(ghost()).toHaveStyle({
+        width: `${NEW_ANCHOR_SIZE.width + 24 + 240}px`,
+        height: `${Math.max(estimatedHeight(element), 206)}px`,
+      })
+    })
+
+    it('places the figure 240 px wide, 24 px to the right, top-aligned, grouped with the block, both selected in one step', async () => {
+      const { api, startWithFigure, blocks, images, selected, undo, canUndo } = await mount()
+      startWithFigure()
+
+      clickOnCanvas(at)
+
+      const [block] = blocks()
+      const [image] = images()
+      expect(image).toMatchObject({ x: 300 + block.width + 24, y: 400, width: 240, height: 206 })
+      expect(block.groupIds).toHaveLength(1)
+      expect(image.groupIds).toEqual(block.groupIds)
+      expect(selected().sort()).toEqual([block.id, image.id].sort())
+      const file = api.getFiles()[(image as { fileId: string }).fileId]
+      expect(file.mimeType).toBe('image/svg+xml')
+      expect(new TextDecoder().decode(Uint8Array.from(atob(file.dataURL.split(',')[1]), (c) => c.charCodeAt(0)))).toBe(FIGURES.rectangle)
+
+      // One undo takes back both.
+      undo()
+      await waitFor(() => expect(blocks()).toHaveLength(0))
+      expect(images()).toHaveLength(0)
+      expect(canUndo()).toBe(false)
+    })
   })
 })

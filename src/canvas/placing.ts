@@ -17,10 +17,19 @@ import { inViewMode } from './viewMode.ts'
  */
 export const PLACING_TOOL = 'add-math'
 
+/** The gap between a placed element and what goes beside it, in scene px (section 8a, Figures). */
+export const BESIDE_GAP = 24
+
 /** A box's size in scene units. */
 export interface PlacingSize {
   width: number
   height: number
+}
+
+/** The ghost box of an element of `size` with `beside` to its right, `BESIDE_GAP` away, top-aligned. */
+export function withBeside(size: PlacingSize, beside: PlacingSize | undefined): PlacingSize {
+  if (!beside) return size
+  return { width: size.width + BESIDE_GAP + beside.width, height: Math.max(size.height, beside.height) }
 }
 
 /** What placing puts down. */
@@ -33,6 +42,16 @@ export interface PlacingPayload {
    * only until it is measured.
    */
   preview?: NewElement
+  /**
+   * What goes down beside it, to its right, `BESIDE_GAP` away and top-aligned (Place on sheet's
+   * figure, section 8a, Figures): the ghost box covers both.
+   */
+  beside?: PlacingSize
+  /**
+   * The laid-out size of `preview`, once the overlay has measured it: the click then puts what
+   * goes beside it that far to the right of the element. The overlay writes it.
+   */
+  measured?: PlacingSize
   /**
    * The click: writes what is placed, its top-left at `at`, the press's scene
    * point, then does whatever follows (Add math opens the element's first

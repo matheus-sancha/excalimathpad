@@ -192,12 +192,22 @@ the column. `insertElements.excalidraw.test.tsx` holds the step, the place and t
 the installed package; the assistant run, the frames in Chromium. `selection.ts`'s
 `showAnchors` is the card's Show on sheet: scroll to the live ones and select them, `NEVER`.
 **Place on sheet's creator** (spec section 8a, Placing an entry, #374) is in the same file:
-`placeMathElement(api, element, at)` writes one `NewElement`, titled, with its source and stored
-formats, its top-left at `at`, selected, in one `IMMEDIATELY` write, one undo step, as Add math's;
+`placeMathElement(api, element, at, width?)` writes one `PlacedElement` (a `NewElement`, titled,
+with its source and stored formats, and its `figure`, if any), its top-left at `at`, selected, in
+one `IMMEDIATELY` write, one undo step, as Add math's. **A figure** (section 8a, Figures, #378;
+`figureImage(svg)` reads its size from the SVG) is stored with `addFiles` as an `image/svg+xml`
+file named by its own hash (the same figure placed twice is one file), and written as an image
+element `BESIDE_GAP` (24) to the right of the block's `width`, top-aligned, in one group with
+it, both selected (`selectedGroupIds`), in the same write; `insertImage` isn't used, since it
+centres, measures and writes its own step.
 `elementPayload(api, element, placed, atClick?)` is its placing payload: `size` the estimate
-(`estimatedHeight`), `preview` the element for the overlay to lay out, and the click hands the
-new id to `placed`, with the element written: `atClick(at)`'s, when given, for "use yours"
-(#375). `PlacingPayload.preview` is optional; Add math has none.
+(`estimatedHeight`), `beside` the figure's box (`withBeside` in `placing.ts` widens the ghost by
+it), `preview` the element for the overlay to lay out, which writes its laid-out box to
+`measured`, and the click hands the new id to `placed`, with the element written: `atClick(at)`'s,
+when given, for "use yours" (#375). The figure goes beside `measured`'s width, else the estimate's:
+when "use yours" makes the block wider or narrower than its ghost, the gap is off its 24 px by
+that difference, and the figure isn't moved later. `PlacingPayload.preview`, `beside` and `measured` are optional;
+Add math has none.
 `mathAnchor.ts` also has `removeAnchor`, the one-step removal of an element
 left empty. `SheetCanvas` draws the welcome screen (its hint naming the taps
 while `touch` is set, spec section 13), and the app's two

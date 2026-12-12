@@ -380,6 +380,15 @@ for the figure) and `belowOnly` (for the toast, `formulas.placed.alsoBelow`), an
 reused input (`openLine`). `planUseYours` takes any `FormulaLine`s, so an own entry's inferred
 lines go through it too. Held in both languages by `formulaInsert.test.ts`, with a beam-like
 sheet whose results the block leaves unchanged.
+**Figures** (spec section 8a, Figures, #378): `node scripts/figures.mjs` builds one SVG per entry
+from its recipe (`RECIPES`, keyed by entry id) and the shared parts (arrowhead, dimension line,
+section, hatching, centre line), writes `src/figures/<id>.svg` and the generated
+`src/figures/figures.ts` (`FIGURES`, id to SVG), all committed; rerun it after changing a recipe.
+`figureLabel.ts` is what the script and the app share: `figureLabel` writes a tagged label
+(`<text data-name>`, the subscript a smaller lowered `tspan`, Greek names as letters),
+`relabel(svg, renames)` rewrites tagged labels for "use yours", and `figureProblems(entry, svg)`
+lists labels that aren't the entry's names. `src/figures/figures.test.ts` rebuilds every SVG
+byte for byte, checks 240 px wide, `currentColor` and the size, and runs `figureProblems`.
 **The bridge** (spec section 9a, How it is built and Formula results; ADR 0009, #398; called by
 `evaluate.ts` from #399, so both bundles hold `nerdamer/core`, the plugin's with `buildFunction`
 stubbed by `esbuild.plugin.mjs`): `bridge.ts`,

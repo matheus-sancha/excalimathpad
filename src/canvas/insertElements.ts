@@ -1,8 +1,9 @@
-import { CaptureUpdateAction, getCommonBounds } from '@excalidraw/excalidraw'
-import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
+import { CaptureUpdateAction, convertToExcalidrawElements, getCommonBounds } from '@excalidraw/excalidraw'
+import type { BinaryFileData, DataURL, ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
+import type { FileId } from '@excalidraw/excalidraw/element/types'
 import { NEW_ANCHOR_SIZE } from './addMath.ts'
 import { createMathAnchorElements, isMathAnchor } from './mathAnchor.ts'
-import type { PlacingPayload } from './placing.ts'
+import { BESIDE_GAP, type PlacingPayload } from './placing.ts'
 
 /**
  * A proposal's Insert (docs/spec-v1.md section 8, Proposals, Insert; section 6, a proposal's
@@ -108,15 +109,39 @@ export function insertMathElements(api: InsertApi, elements: readonly NewElement
   return ids
 }
 
+/** A figure to place beside a block (section 8a, Figures): its SVG and its size in scene px. */
+export interface FigureImage {
+  svg: string
+  width: number
+  height: number
+}
+
+/** An element Place on sheet puts down: a new element, and the figure that goes beside it, if any. */
+export interface PlacedElement extends NewElement {
+  figure?: FigureImage
+}
+
+/** A figure's size from its SVG's own `width` and `height` (240 px wide, section 8a). */
+export function figureImage(svg: string): FigureImage {
+  const size = (name: string) => Number(new RegExp(`<svg[^>]*\\s${name}="([\\d.]+)"`).exec(svg)?.[1] ?? 0)
+  return { svg, width: size('width'), height: size('height') }
+}
+
+type PlaceApi = Pick<ExcalidrawImperativeAPI, 'getSceneElementsIncludingDeleted' | 'updateScene' | 'addFiles'>
+
 /**
  * Place on sheet's creator (section 8a, Placing an entry): `element` as one new math element
  * with its top-left at `at`, written with its title, source and stored formats and selected, in
- * one captured write, one undo step, as Add math's is. Returns its anchor's id.
+ * one captured write, one undo step, as Add math's is. With a figure, the figure goes in the same
+ * write as an image (`image/svg+xml`, its file added first), `BESIDE_GAP` to the right of the
+ * element's `width` and top-aligned, in one Excalidraw group with it, both selected: so one undo
+ * takes both back. Returns the anchor's id.
  */
 export function placeMathElement(
-  api: Pick<ExcalidrawImperativeAPI, 'getSceneElementsIncludingDeleted' | 'updateScene'>,
-  element: NewElement,
+  api: PlaceApi,
+  element: PlacedElement,
   at: { x: number; y: number },
+  width: number = NEW_ANCHOR_SIZE.width,
 ): string {
   const [anchor] = createMathAnchorElements([
     {
@@ -129,35 +154,78 @@ export function placeMathElement(
       ...(element.title ? { title: element.title } : {}),
     },
   ])
+  const { figure } = element
+  if (!figure) {
+    api.updateScene({
+      elements: [...api.getSceneElementsIncludingDeleted(), anchor],
+      appState: { selectedElementIds: { [anchor.id]: true }, selectedGroupIds: {}, editingGroupId: null },
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    })
+    return anchor.id
+  }
+  const group = `formula-${crypto.randomUUID()}`
+  const fileId = figureFileId(figure.svg)
+  const now = Date.now()
+  const file: BinaryFileData = { id: fileId, mimeType: 'image/svg+xml', dataURL: svgDataUrl(figure.svg), created: now, lastRetrieved: now }
+  api.addFiles([file])
+  const [image] = convertToExcalidrawElements([
+    { type: 'image', fileId, status: 'saved', x: at.x + width + BESIDE_GAP, y: at.y, width: figure.width, height: figure.height },
+  ])
+  const grouped = [anchor, image].map((each) => ({ ...each, groupIds: [group] }))
   api.updateScene({
-    elements: [...api.getSceneElementsIncludingDeleted(), anchor],
-    appState: { selectedElementIds: { [anchor.id]: true }, selectedGroupIds: {}, editingGroupId: null },
+    elements: [...api.getSceneElementsIncludingDeleted(), ...grouped],
+    appState: {
+      selectedElementIds: { [anchor.id]: true, [image.id]: true },
+      selectedGroupIds: { [group]: true },
+      editingGroupId: null,
+    },
     captureUpdate: CaptureUpdateAction.IMMEDIATELY,
   })
   return anchor.id
 }
 
+/** A figure's file id: its own hash, so the same figure placed twice is one file, as Excalidraw keeps an image. */
+function figureFileId(svg: string): FileId {
+  let hash = 0x811c9dc5
+  for (let i = 0; i < svg.length; i++) {
+    hash ^= svg.charCodeAt(i)
+    hash = Math.imul(hash, 0x01000193) >>> 0
+  }
+  return `figure-${hash.toString(16).padStart(8, '0')}-${svg.length}` as FileId
+}
+
+/** An SVG as a data URL, its text UTF-8 (a label can be Greek). */
+function svgDataUrl(svg: string): DataURL {
+  const bytes = new TextEncoder().encode(svg)
+  let binary = ''
+  for (const byte of bytes) binary += String.fromCharCode(byte)
+  return `data:image/svg+xml;base64,${btoa(binary)}` as DataURL
+}
+
 /**
  * The placing payload of one new element (section 8a, Placing an entry): its ghost box is the
- * element as the overlay lays it out (`preview`), its estimated box until then; the click writes
- * it with `placeMathElement` and hands its id to `placed`. With `atClick`, the element written
- * is the one it gives for the clicked point ("use yours" reads the sheet around it), and
- * `element` is only the ghost's.
+ * element as the overlay lays it out (`preview`), its estimated box until then, with its figure
+ * beside it (`beside`); the click writes it with `placeMathElement` and hands its id to `placed`.
+ * With `atClick`, the element written is the one it gives for the clicked point ("use yours"
+ * reads the sheet around it, and relabels the figure), and `element` is only the ghost's. The
+ * figure goes beside the element as the overlay measured it, else its first width.
  */
-export function elementPayload<T extends NewElement>(
-  api: Pick<ExcalidrawImperativeAPI, 'getSceneElementsIncludingDeleted' | 'updateScene'>,
+export function elementPayload<T extends PlacedElement>(
+  api: PlaceApi,
   element: T,
   placed: (anchorId: string, written: T) => void,
   atClick: (at: { x: number; y: number }) => T = () => element,
 ): PlacingPayload {
-  return {
+  const payload: PlacingPayload = {
     size: { width: NEW_ANCHOR_SIZE.width, height: estimatedHeight(element) },
     preview: element,
+    ...(element.figure ? { beside: { width: element.figure.width, height: element.figure.height } } : {}),
     place: (at) => {
       const written = atClick(at)
-      placed(placeMathElement(api, written, at), written)
+      placed(placeMathElement(api, written, at, payload.measured?.width), written)
     },
   }
+  return payload
 }
 
 /** Whether this editor has a column waiting to be stacked: the overlay then measures before the browser paints. */

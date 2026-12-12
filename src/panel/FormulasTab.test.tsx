@@ -98,14 +98,18 @@ describe('the Formulas tab (section 8a)', () => {
     expect(headers().filter((button) => button.getAttribute('aria-expanded') === 'true')).toHaveLength(1)
   })
 
-  it('opens a row to show every result’s formula typeset in the entry’s order, the input names, the source, then Place on sheet', () => {
+  it('opens a row to show every result’s formula typeset in the entry’s order, the input names, the source, the figure, then Place on sheet', () => {
     render(<FormulasTab memory={fakeMemory(['sectionProperties'])} />)
 
     fireEvent.click(row(/^Rectangle/))
     expect(row(/^Rectangle/)).toHaveAttribute('aria-expanded', 'true')
     const opened = screen.getByRole('region', { name: 'Rectangle' })
     const parts = Array.from(opened.children, (child) => child.className.replace(/^sheet-formulas__/, '').split(' ')[0])
-    expect(parts).toEqual(['formula', 'formula', 'formula', 'meta', 'meta', 'place'])
+    expect(parts).toEqual(['formula', 'formula', 'formula', 'meta', 'meta', 'figure', 'place'])
+    // The figure inline, in currentColor, labelled with the entry's names (section 8a, Figures).
+    const figure = opened.querySelector('.sheet-formulas__figure svg')!
+    expect(figure.getAttribute('stroke')).toBe('currentColor')
+    expect(Array.from(figure.querySelectorAll('text'), (label) => label.getAttribute('data-name'))).toEqual(['I_r', 'b_r', 'h_r'])
     // One per row, by result name, each typeset by KaTeX as the block's line.
     const formulas = Array.from(opened.querySelectorAll('.sheet-formulas__formula'))
     expect(formulas.map((formula) => formula.getAttribute('data-name'))).toEqual(['A_r', 'I_r', 'W_r'])
