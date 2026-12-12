@@ -15,14 +15,15 @@ export interface PlacingGhostProps {
  * box of what is being placed, its payload's size, with its top-left at the
  * pointer, where the click will put it. It is UI only, never in the scene.
  * Hidden until the pointer is over the canvas, so it doesn't sit under the Add
- * math button.
+ * math button, and for a touch, which has no hover: the next tap places.
  */
 export function PlacingGhost({ canvasRoot, size, zoom }: PlacingGhostProps) {
   const [at, setAt] = useState<{ x: number; y: number } | null>(null)
 
   useEffect(() => {
     const onPointerMove = (event: PointerEvent) => {
-      if (!isCanvasElement(event.target)) return setAt(null)
+      // A touch has no hover, so it shows no ghost (section 8a, Placing an entry, by touch).
+      if (!isCanvasElement(event.target) || event.pointerType === 'touch') return setAt(null)
       const { left, top } = canvasRoot.getBoundingClientRect()
       setAt({ x: event.clientX - left, y: event.clientY - top })
     }

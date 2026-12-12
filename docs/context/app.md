@@ -66,7 +66,8 @@ block in the language shown (`planEntryInsert`) for the ghost, notes the panel a
 Formulas), and starts placing `elementPayload` with an `atClick` that plans it again at the
 click, against the sheet around the point (`sheetAround`, overlay's `readingOrder.ts`), so
 "use yours" sees where the block lands (#375); a `belowOnly` list is one toast (the vault's
-`notify`, else Excalidraw's); with no line open the canvas takes
+`notify`, else Excalidraw's). On a phone it closes the bottom sheet while placing waits
+for its tap, and the click's restore opens it again (#376); with no line open the canvas takes
 the keyboard, so Esc reaches placing, and an open line keeps it, so Esc there
 cancels placing and keeps the line. The click's press leaves that line as its own
 step (the overlay's gesture), the creator writes the block and its selection as

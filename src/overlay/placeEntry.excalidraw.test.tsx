@@ -98,4 +98,30 @@ describe('placing a planned block', () => {
     expect(canUndo()).toBe(false)
     expect(ghost()).toBeNull()
   })
+  it('a press on a toolbar tool cancels it: that tool is active, nothing placed, no undo step', async () => {
+    const { api, start, blocks, placed, canUndo } = await mount()
+    start()
+
+    const rectangle = document.querySelector<HTMLElement>('[data-testid="toolbar-rectangle"]')!
+    act(() => {
+      fireEvent.pointerDown(rectangle, { pointerType: 'touch' })
+      fireEvent.click(rectangle)
+    })
+    clickOnCanvas(at)
+
+    expect(api.getAppState().activeTool.type).toBe('rectangle')
+    expect(blocks()).toHaveLength(0)
+    expect(placed).not.toHaveBeenCalled()
+    expect(canUndo()).toBe(false)
+    expect(ghost()).toBeNull()
+  })
+
+  it('shows no ghost box for a touch, which has no hover', async () => {
+    const { start } = await mount()
+    start()
+    act(() => {
+      fireEvent.pointerMove(interactiveCanvas(), { ...at, pointerType: 'touch' })
+    })
+    expect(ghost()).toBeNull()
+  })
 })

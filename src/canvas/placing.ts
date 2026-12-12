@@ -100,15 +100,43 @@ export function cancelPlacing(api: Pick<PlacingApi, 'getAppState' | 'setActiveTo
  * that stops.
  *
  * - The tool returns to selection first, so each start places once.
+ * - A tap that places cancels its own compatibility mouse events, so the line it opens keeps
+ *   the focus (by touch, section 8a).
  * - Excalidraw resets the cursor on every pointer move, so the crosshair is set
  *   again two animation frames after each one (spec section 14).
  */
 export function watchPlacing(api: PlacingApi, root: HTMLElement): () => void {
+  // A tap's compatibility mouse events come after its touchend, so after the line the click
+  // opened: their mousedown would move the focus off it, on Android (section 8a, by touch).
+  // The tap that places cancels them at its touchend, which is still to come.
+  let touch = false
+  const onPointerDown = (event: PointerEvent) => {
+    touch = event.pointerType === 'touch'
+  }
+  root.addEventListener('pointerdown', onPointerDown, true)
+  const doc = root.ownerDocument
+  let endTap = () => {}
+  const cancelCompatibility = () => {
+    endTap()
+    const onTouchEnd = (event: TouchEvent) => {
+      if (event.cancelable) event.preventDefault()
+      endTap()
+    }
+    const timer = window.setTimeout(() => endTap(), 1000)
+    doc.addEventListener('touchend', onTouchEnd, { capture: true, passive: false })
+    endTap = () => {
+      window.clearTimeout(timer)
+      doc.removeEventListener('touchend', onTouchEnd, true)
+      endTap = () => {}
+    }
+  }
+
   const offPointerUp = api.onPointerUp((tool, pointerDownState) => {
     if (tool.type !== 'custom' || tool.customType !== PLACING_TOOL) return
     const payload = payloads.get(api)
     payloads.delete(api)
     api.setActiveTool({ type: 'selection' })
+    if (touch) cancelCompatibility()
     payload?.place({ x: pointerDownState.origin.x, y: pointerDownState.origin.y })
   })
 
@@ -126,6 +154,8 @@ export function watchPlacing(api: PlacingApi, root: HTMLElement): () => void {
 
   return () => {
     offPointerUp()
+    endTap()
+    root.removeEventListener('pointerdown', onPointerDown, true)
     window.cancelAnimationFrame(frame)
     root.removeEventListener('pointermove', onPointerMove, true)
   }

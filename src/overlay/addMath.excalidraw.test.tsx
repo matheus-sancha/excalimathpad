@@ -89,6 +89,24 @@ describe('M and the placing click', () => {
     expect(canUndo()).toBe(false)
   })
 
+  // Section 8a, Placing an entry: by touch, a tool in Excalidraw's toolbar cancels placing in place
+  // of Esc. It does on a computer too: the tool tapped becomes active, so placing ends unwritten.
+  it('a press on a toolbar tool cancels placing: that tool is active, no element and no undo step', async () => {
+    const { key, tool, anchors, canUndo } = await mount()
+    key('m')
+    expect(tool().type).toBe('custom')
+
+    const rectangle = document.querySelector<HTMLElement>('[data-testid="toolbar-rectangle"]')!
+    act(() => {
+      fireEvent.pointerDown(rectangle, { pointerType: 'touch' })
+      fireEvent.click(rectangle)
+    })
+
+    expect(tool().type).toBe('rectangle')
+    expect(anchors()).toHaveLength(1)
+    expect(canUndo()).toBe(false)
+  })
+
   it('places on top of an existing element, which is neither selected nor moved', async () => {
     const { key, placed, selected, anchors } = await mount()
     key('m')

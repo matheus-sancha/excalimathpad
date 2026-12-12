@@ -33,7 +33,7 @@ O Excalimathpad põe cálculo vivo, com unidades, numa folha do Excalidraw. Voc�
 
 ## 1. Uma primeira folha
 
-1. Pressione **M**, ou abra **Mais ferramentas** do Excalidraw e escolha **∑ Adicionar cálculo**, depois clique na folha onde o cálculo deve ficar. Num celular ou tablet: toque em Mais ferramentas, depois em Adicionar cálculo, depois toque na folha.
+1. Pressione **M**, ou abra **Mais ferramentas** do Excalidraw e escolha **∑ Adicionar cálculo**, depois clique na folha onde o cálculo deve ficar. Num celular ou tablet: toque em Mais ferramentas, depois em Adicionar cálculo, depois toque na folha; tocar numa ferramenta da barra em vez disso cancela.
 2. Digite `R = 10 kohm` e pressione **Enter**. Enter começa a próxima linha.
 3. Digite `I = 2 mA`, pressione **Enter** e digite `U = I * R`. Aparece `20 V`.
 4. Pressione **Esc** para sair da linha. Clique duas vezes na linha de `I`, mude-a para `I = 3 mA` e veja `U` virar `30 V`.

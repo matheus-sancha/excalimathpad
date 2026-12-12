@@ -33,7 +33,7 @@ Excalimathpad puts live, unit-aware math on an Excalidraw sheet. You place **mat
 
 ## 1. A first sheet
 
-1. Press **M**, or open Excalidraw's **More tools** and choose **∑ Add math**, then click the sheet where the math should go. On a phone or tablet: tap More tools, then Add math, then tap the sheet.
+1. Press **M**, or open Excalidraw's **More tools** and choose **∑ Add math**, then click the sheet where the math should go. On a phone or tablet: tap More tools, then Add math, then tap the sheet; tapping a tool in the toolbar instead cancels it.
 2. Type `R = 10 kohm` and press **Enter**. Enter starts the next line.
 3. Type `I = 2 mA`, press **Enter**, and type `U = I * R`. It shows `20 V`.
 4. Press **Esc** to leave the line. Double-click the `I` line, change it to `I = 3 mA`, and watch `U` become `30 V`.
