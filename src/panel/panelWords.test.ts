@@ -54,8 +54,22 @@ describe.each(Object.entries(TABLES))('the %s table', (_, w) => {
   // The Formulas tab's own words (section 8a, The Formulas tab; section 13, Formula library).
   it('names every tab, the Formulas tab among them, and words that tab', () => {
     for (const tab of SHEET_PANEL_TABS) expect(w.panel.tabs[tab], tab).toMatch(/\S/)
-    expect(Object.keys(w.panel.formulas).sort()).toEqual(['filter', 'inputs', 'place', 'source'])
-    for (const [key, word] of Object.entries(w.panel.formulas)) expect(word, key).toMatch(/\S/)
+    expect(Object.keys(w.panel.formulas).sort()).toEqual([
+      'filter',
+      'inputs',
+      'noMatch',
+      'place',
+      'source',
+      'throughKeyword',
+      'throughOther',
+      'throughSymbol',
+    ])
+    for (const [key, word] of Object.entries(w.panel.formulas)) {
+      // A "matched through" line words what matched, which it is handed (section 8a, Search).
+      const text = typeof word === 'function' ? word('x') : word
+      expect(text, key).toMatch(/\S/)
+      if (typeof word === 'function') expect(text, key).toContain('x')
+    }
   })
 
   // The book check's words (section 8a, The book check, item 5).

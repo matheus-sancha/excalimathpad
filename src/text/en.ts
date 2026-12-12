@@ -161,6 +161,14 @@ export const en = {
       inputs: 'Inputs',
       source: 'Source',
       place: 'Place on sheet',
+      noMatch: 'No formula matches.',
+      /**
+       * What a row matched through, under its description, when not its name or description in
+       * the language shown (section 8a, Search): a keyword, a symbol, or the other language.
+       */
+      throughKeyword: (keyword: string) => `keyword: ${keyword}`,
+      throughSymbol: (name: string) => `symbol: ${name}`,
+      throughOther: (text: string) => `Português: ${text}`,
     },
     symbols: {
       filter: 'Filter symbols',

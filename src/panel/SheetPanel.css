@@ -1063,6 +1063,14 @@ li + li > .sheet-panel__constant {
   color: var(--color-gray-50, #868e96);
 }
 
+/* What a row matched through, under its description (section 8a, Search). */
+.sheet-formulas__through {
+  font-size: 12px;
+  line-height: 1.35;
+  font-style: italic;
+  color: var(--color-gray-50, #868e96);
+}
+
 .sheet-formulas__opened {
   display: flex;
   flex-direction: column;

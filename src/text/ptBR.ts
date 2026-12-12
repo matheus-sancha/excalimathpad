@@ -118,6 +118,10 @@ export const ptBR: Words = {
       inputs: 'Entradas',
       source: 'Fonte',
       place: 'Colocar na folha',
+      noMatch: 'Nenhuma fórmula corresponde.',
+      throughKeyword: (keyword) => `palavra-chave: ${keyword}`,
+      throughSymbol: (name) => `símbolo: ${name}`,
+      throughOther: (text) => `English: ${text}`,
     },
     symbols: {
       filter: 'Filtrar símbolos',
