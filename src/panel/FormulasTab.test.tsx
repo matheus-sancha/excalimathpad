@@ -217,4 +217,45 @@ describe('the Formulas tab (section 8a)', () => {
     expect(filter).toHaveFocus()
     expect(filter.value).toBe('inertia')
   })
+  describe('the filter (section 8a, Search)', () => {
+    const filter = () => screen.getByRole<HTMLInputElement>('searchbox', { name: 'Filter formulas' })
+    const type = (text: string) => fireEvent.change(filter(), { target: { value: text } })
+
+    it('shows every group with a match open, hides the rest, and changes no remembered folding', () => {
+      const memory = fakeMemory(['stress'])
+      render(<FormulasTab memory={memory} />)
+      type('inertia')
+
+      expect(screen.getAllByRole('region').map((group) => group.getAttribute('aria-label'))).toEqual(['Section properties'])
+      expect(header(/^Section properties/)).toHaveAttribute('aria-expanded', 'true')
+      expect(row(/^Rectangle/)).toHaveTextContent('keyword: moment of inertia')
+      // A header pressed while filtering does nothing.
+      fireEvent.click(header(/^Section properties/))
+      expect(header(/^Section properties/)).toHaveAttribute('aria-expanded', 'true')
+
+      type('')
+      expect(screen.getAllByRole('region')).toHaveLength(FORMULA_GROUPS.length)
+      expect(header(/^Section properties/)).toHaveAttribute('aria-expanded', 'false')
+      expect(header(/^Stress/)).toHaveAttribute('aria-expanded', 'true')
+      expect(memory.told).toEqual([])
+    })
+
+    it('shows no line for a name match, and says when nothing matches', () => {
+      render(<FormulasTab memory={fakeMemory()} />)
+      type('rectangle')
+      expect(document.querySelector('.sheet-formulas__through')).toBeNull()
+      expect(row(/^Rectangle/)).toBeInTheDocument()
+
+      type('pump curve')
+      expect(screen.queryAllByRole('region')).toHaveLength(0)
+      expect(screen.getByText('No formula matches.')).toBeInTheDocument()
+    })
+
+    it('matches the other language and says so, in the language shown', () => {
+      showLanguage('pt-BR')
+      render(<FormulasTab memory={fakeMemory()} />)
+      fireEvent.change(screen.getByRole('searchbox', { name: 'Filtrar fórmulas' }), { target: { value: 'rectangle' } })
+      expect(row(/^Retângulo/)).toHaveTextContent('English: Rectangle')
+    })
+  })
 })

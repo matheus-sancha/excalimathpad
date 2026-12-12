@@ -169,7 +169,7 @@ release (#373), the Formulas tab's open groups (`rememberedFormulaGroups`,
 told; `SheetCanvas` brings a remembered width into range.
 **The Formulas tab** (spec section 8a, The Formulas tab, #373;
 `FormulasTab.tsx`; App mounts it only while `__FORMULA_LIBRARY__` is on, which a release build
-leaves off until the library ships: `featureSwitches.ts`, spec section 12a, Releases, #413): the filter box (drawn; matching is its own ticket), the
+leaves off until the library ships: `featureSwitches.ts`, spec section 12a, Releases, #413): the filter box, the
 `mine` slot, then the seven groups of `FORMULA_ENTRIES` (`formulaGroups` in
 `formulasTab.ts`, pure), each a header with its count that folds, read from the
 memory once as the tab mounts and told it at each fold (`FormulaGroupMemory`,
@@ -181,9 +181,18 @@ gives every result's line as the engine typesets it (`evaluateSheet` over
 `.sheet-formulas__formula` box that scrolls sideways at full size, then the
 input names, the source (`panel.formulas`), the `figure` slot and Place on
 sheet, a no-focus button that hands `onPlace(entry)` to App and is dimmed
-while App passes none. The `footer` slot comes last. Its presses keep an open
+while App passes none. The `footer` slot comes last. **The filter** (spec section 8a,
+Search, #377): `matchFormula(query, entry, words, otherWords)` (`formulasTab.ts`, pure) folds
+case and accents (`foldText`) and needs every typed word somewhere in the row: its name,
+description or keywords in the language shown or the other table (the tab passes `en` and
+`ptBR` the other way round), or a symbol name with or without its underscore. It gives null, or
+`through`: null for the row's own name or description, else the `panel.formulas.through*`
+lines joined by " · ", drawn under the description (`.sheet-formulas__through`). While the
+filter has text only matching rows show, every group with one open and the rest hidden, and a
+header press does nothing; folding and its memory are untouched, so clearing it brings them
+back. `panel.formulas.noMatch` when no row matches. Own rows join it with My formulas. Its presses keep an open
 line by the panel's rule (`App.test.tsx`); `FormulasTab.test.tsx` holds the
-folding, its memory and the opened row; `scripts/panel-run.mjs` the layout at
+folding, its memory, the opened row and the filter, `formulasTab.test.ts` the matcher; `scripts/panel-run.mjs` the layout at
 280 and 320 px in both languages, the opened Rectangle row and a wide
 formula's sideways scroll. The frame the tabs
 are drawn in, the icon tabs, each tab's heading and the drag handle are the

@@ -2,7 +2,9 @@ import { useState, type MouseEvent, type ReactNode } from 'react'
 import { FORMULA_ENTRIES, type FormulaEntry } from '../math/formulas.ts'
 import { texToHtml, useKatexReady } from '../overlay/katex.ts'
 import { entryWords, useWords } from '../text/words.ts'
-import { formulaGroups, formulaRowView, type FormulaRowLine } from './formulasTab.ts'
+import { en } from '../text/en.ts'
+import { ptBR } from '../text/ptBR.ts'
+import { formulaGroups, formulaRowView, matchFormula, type FormulaMatch, type FormulaRowLine } from './formulasTab.ts'
 import type { PanelMemory } from './panelMemory.ts'
 import { FilterBox } from './FilterBox.tsx'
 
@@ -33,6 +35,11 @@ export interface FormulasTabProps {
  * one per row (each scrolls sideways in its own box), the input names, the
  * source, the figure's slot, then Place on sheet. One row is open at a time.
  *
+ * The filter (`matchFormula`, section 8a, Search) shows only the rows that match, every group
+ * with one open and the rest hidden, each row matched other than by its name or description
+ * with what it matched through under it; it changes no folding, so clearing it brings back the
+ * remembered groups. A header pressed while filtering does nothing.
+ *
  * The filter is a typed field and takes the keyboard, so it leaves an open
  * line; every other press here keeps it (section 8, Sheet panel): the panel's
  * `keepPanelPresses` prevents its `mousedown`, and Place on sheet, which acts
@@ -44,7 +51,15 @@ export function FormulasTab({ memory, onPlace, mine, figure, footer, entries = F
   const [openRow, setOpenRow] = useState<string | null>(null)
   const katexReady = useKatexReady()
   const w = useWords()
+  // The search reads both languages, whichever is shown (section 8a, Search).
+  const other = w === en ? ptBR : en
+  const filtering = filter.trim() !== ''
+  const matches = new Map<string, FormulaMatch>(entries.map((entry) => [entry.id, matchFormula(filter, entry, w, other)]))
+  // While the filter has text, every group with a match shows open and the rest are hidden; the
+  // remembered folding is left as it is, and comes back when the filter is cleared.
   const groups = formulaGroups(entries)
+    .map((group) => (filtering ? { ...group, entries: group.entries.filter((entry) => matches.get(entry.id)) } : group))
+    .filter((group) => !filtering || group.entries.length > 0)
 
   const toggleGroup = (id: string, folding: boolean) => {
     const next = new Set(open)
@@ -62,7 +77,7 @@ export function FormulasTab({ memory, onPlace, mine, figure, footer, entries = F
       {mine}
       {groups.map((group) => {
         const name = w.formulas.groups[group.id]
-        const unfolded = open.has(group.id)
+        const unfolded = filtering || open.has(group.id)
         return (
           <section key={group.id} className="sheet-formulas__group" aria-label={name}>
             <h3 className="sheet-panel__group-label">
@@ -70,7 +85,9 @@ export function FormulasTab({ memory, onPlace, mine, figure, footer, entries = F
                 type="button"
                 className="sheet-formulas__header"
                 aria-expanded={unfolded}
-                onClick={() => toggleGroup(group.id, unfolded)}
+                onClick={() => {
+                  if (!filtering) toggleGroup(group.id, unfolded)
+                }}
               >
                 <span className="sheet-formulas__fold" aria-hidden="true">
                   {unfolded ? '▾' : '▸'}
@@ -84,6 +101,7 @@ export function FormulasTab({ memory, onPlace, mine, figure, footer, entries = F
                 {group.entries.map((entry) => {
                   const own = entryWords(w, entry.id)
                   const opened = openRow === entry.id
+                  const through = matches.get(entry.id)?.through ?? null
                   return (
                     <li key={entry.id} className="sheet-formulas__entry">
                       <button
@@ -94,6 +112,7 @@ export function FormulasTab({ memory, onPlace, mine, figure, footer, entries = F
                       >
                         <span className="sheet-formulas__name">{own?.name ?? entry.id}</span>
                         {own && <span className="sheet-formulas__description">{own.description}</span>}
+                        {filtering && through && <span className="sheet-formulas__through">{through}</span>}
                       </button>
                       {opened && (
                         <OpenedRow
@@ -112,6 +131,7 @@ export function FormulasTab({ memory, onPlace, mine, figure, footer, entries = F
           </section>
         )
       })}
+      {filtering && groups.length === 0 && <p className="sheet-panel__empty">{w.panel.formulas.noMatch}</p>}
       {footer}
     </div>
   )
