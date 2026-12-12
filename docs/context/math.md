@@ -347,7 +347,7 @@ its `source` (never translated) and its `check`, a second case of some inputs' v
 It holds no expected numbers. `formulaLines(entry, values?)` builds the block's math lines from
 the fields, inputs then results, each `{ name, role, code }` with no note; the insert planner adds
 the title, the comment lines and the notes. Its words are the text tables', by id
-([text](text.md)). Section properties (6) and Buckling (3) are in the set so far (#379). **The reference**
+([text](text.md)). Section properties (6), Stress (7) and Buckling (3) are in the set so far (#379, #380). **The reference**
 (`formulas.reference.ts`, never imports math.js): `FORMULA_REFERENCE`, one plain-number
 function per entry id, from the inputs in SI base units to each result in SI base units, by
 name. **The book check** (section 8a, The book check) is `src/test/formulaCheck.ts`, one
@@ -382,7 +382,7 @@ lines go through it too. Held in both languages by `formulaInsert.test.ts`, with
 sheet whose results the block leaves unchanged.
 **Figures** (spec section 8a, Figures, #378): `node scripts/figures.mjs` builds one SVG per entry
 from its recipe (`RECIPES`, keyed by entry id) and the shared parts (arrowhead, dimension line,
-section, hollow, disc, hatching, centre line, tag, load, pin, column), writes `src/figures/<id>.svg` and the generated
+section, hollow, disc, hatching, centre line, tag, load, arrow, turn, pin, column), writes `src/figures/<id>.svg` and the generated
 `src/figures/figures.ts` (`FIGURES`, id to SVG), all committed; rerun it after changing a recipe.
 `figureLabel.ts` is what the script and the app share: `figureLabel` writes a tagged label
 (`<text data-name>`, the subscript a smaller lowered `tspan`, Greek names as letters),

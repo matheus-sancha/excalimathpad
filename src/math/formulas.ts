@@ -208,6 +208,102 @@ export const FORMULA_ENTRIES: readonly FormulaEntry[] = [
     source: 'Shigley, Mechanical Engineering Design, 11th ed., Sec. 4-13',
     check: { A_z: '1500 mm^2', S_y: '350 MPa', E_y: '210 GPa', lambda_s: '60' },
   },
+  {
+    id: 'axialStress',
+    group: 'stress',
+    inputs: [
+      { name: 'F_a', value: '20 kN' },
+      { name: 'A_s', value: '400 mm^2' },
+    ],
+    formulas: [{ name: 'sigma_a', expr: 'F_a / A_s', unit: 'MPa' }],
+    source: 'Shigley, Mechanical Engineering Design, 11th ed., Sec. 3-8',
+    check: { F_a: '3500 N', A_s: '0.5 cm^2' },
+  },
+  {
+    id: 'bendingStress',
+    group: 'stress',
+    inputs: [
+      { name: 'M_b', value: '5 kN*m' },
+      { name: 'c_f', value: '50 mm' },
+      { name: 'I_b', value: '400 cm^4' },
+    ],
+    formulas: [{ name: 'sigma_b', expr: 'M_b * c_f / I_b', unit: 'MPa' }],
+    source: 'Shigley, Mechanical Engineering Design, 11th ed., Sec. 3-10',
+    check: { M_b: '800 N*m', c_f: '3 cm', I_b: '2e6 mm^4' },
+  },
+  {
+    id: 'transverseShear',
+    group: 'stress',
+    inputs: [
+      { name: 'V_s', value: '10 kN' },
+      { name: 'Q_s', value: '60 cm^3' },
+      { name: 'I_s', value: '400 cm^4' },
+      { name: 'b_s', value: '50 mm' },
+    ],
+    formulas: [{ name: 'tau_s', expr: 'V_s * Q_s / (I_s * b_s)', unit: 'MPa' }],
+    source: 'Shigley, Mechanical Engineering Design, 11th ed., Sec. 3-11',
+    check: { V_s: '2500 N', Q_s: '15000 mm^3', I_s: '90 cm^4', b_s: '0.02 m' },
+  },
+  {
+    id: 'torsion',
+    group: 'stress',
+    inputs: [
+      { name: 'T_t', value: '500 N*m' },
+      { name: 'd_t', value: '40 mm' },
+      { name: 'L_t', value: '1 m' },
+      { name: 'G_t', value: '80 GPa' },
+    ],
+    formulas: [
+      { name: 'J_p', expr: 'pi * d_t^4 / 32', unit: 'mm^4' },
+      { name: 'tau_t', expr: 'T_t * (d_t / 2) / J_p', unit: 'MPa' },
+      { name: 'theta_t', expr: 'T_t * L_t / (G_t * J_p)', unit: '' },
+    ],
+    source: 'Shigley, Mechanical Engineering Design, 11th ed., Sec. 3-12',
+    check: { T_t: '1.2 kN*m', d_t: '0.05 m', L_t: '750 mm', G_t: '27 GPa' },
+  },
+  {
+    id: 'pressureVessel',
+    group: 'stress',
+    inputs: [
+      { name: 'p_v', value: '2 MPa' },
+      { name: 'd_v', value: '500 mm' },
+      { name: 't_v', value: '5 mm' },
+    ],
+    formulas: [
+      { name: 'sigma_h', expr: 'p_v * d_v / (2 * t_v)', unit: 'MPa' },
+      { name: 'sigma_l', expr: 'p_v * d_v / (4 * t_v)', unit: 'MPa' },
+    ],
+    source: 'Shigley, Mechanical Engineering Design, 11th ed., Sec. 3-14',
+    check: { p_v: '10 bar', d_v: '1.2 m', t_v: '8 mm' },
+  },
+  {
+    id: 'principalStresses',
+    group: 'stress',
+    inputs: [
+      { name: 'sigma_x', value: '80 MPa' },
+      { name: 'sigma_y', value: '-40 MPa' },
+      { name: 'tau_xy', value: '30 MPa' },
+    ],
+    formulas: [
+      { name: 'sigma_1', expr: '(sigma_x + sigma_y) / 2 + sqrt(((sigma_x - sigma_y) / 2)^2 + tau_xy^2)', unit: 'MPa' },
+      { name: 'sigma_2', expr: '(sigma_x + sigma_y) / 2 - sqrt(((sigma_x - sigma_y) / 2)^2 + tau_xy^2)', unit: 'MPa' },
+      { name: 'tau_max', expr: 'sqrt(((sigma_x - sigma_y) / 2)^2 + tau_xy^2)', unit: 'MPa' },
+    ],
+    source: 'Shigley, Mechanical Engineering Design, 11th ed., Sec. 3-6',
+    check: { sigma_x: '15 MPa', sigma_y: '0.05 GPa', tau_xy: '-20 MPa' },
+  },
+  {
+    id: 'vonMises',
+    group: 'stress',
+    inputs: [
+      { name: 'sigma_x', value: '80 MPa' },
+      { name: 'sigma_y', value: '-40 MPa' },
+      { name: 'tau_xy', value: '30 MPa' },
+    ],
+    formulas: [{ name: 'sigma_vm', expr: 'sqrt(sigma_x^2 - sigma_x * sigma_y + sigma_y^2 + 3 * tau_xy^2)', unit: 'MPa' }],
+    source: 'Shigley, Mechanical Engineering Design, 11th ed., Sec. 5-5',
+    check: { sigma_x: '120 MPa', sigma_y: '35 MPa', tau_xy: '-0.06 GPa' },
+  },
 ]
 
 /** A math line of an entry's block: an input's or a result's, by its name. */
