@@ -322,6 +322,88 @@ try {
       await closePanel()
       row('the panel’s close closes it', !(await panelOpen()))
 
+      // Place on sheet by touch (section 8a, Placing an entry): no ghost box, the next tap places
+      // the block with its top-left there and opens its first input line; on a phone the bottom
+      // sheet closes while placing waits, and is open again on that line. A tap on a toolbar tool
+      // cancels placing, Place on sheet's and Add math's, with nothing written (#376).
+      if (LIBRARY) {
+        const anchors = () =>
+          tab.evaluate(() => JSON.parse(window.__leaf.view.getViewData()).elements.filter((e) => !e.isDeleted && e.customData?.kind === 'math'))
+        const startPlace = async () => {
+          if (!(await panelOpen())) await mathSettings()
+          await tabTo('Formulas')
+          if ((await tab.locator('.sheet-formulas__row:has-text("Rectangle")').count()) === 0) {
+            await tap(await pointOf('.sheet-formulas__header:has-text("Section properties")', 1000))
+          }
+          if ((await tab.locator('.sheet-formulas__opened[aria-label="Rectangle"]').count()) === 0) {
+            await tap(await pointOf('.sheet-formulas__row:has-text("Rectangle")', 1000))
+          }
+          await tab.locator('.sheet-formulas__place').scrollIntoViewIfNeeded()
+          await tap(await pointOf('.sheet-formulas__place', 1000))
+        }
+        const before = (await anchors()).length
+        await tap(empty)
+        await startPlace()
+        const closedWhile = device.phone ? !(await panelOpen()) : true
+        const ghosts = await tab.locator('[data-testid="placing-ghost"]').count()
+        const spot = device.phone ? { x: 60, y: 500 } : { x: 420, y: 480 }
+        // The view may follow the opened line (above a phone's bottom sheet): `calc` moves with it.
+        const calcBefore = await tab.locator('[data-anchor-id="calc"]').first().boundingBox()
+        await tap(spot)
+        await pause()
+        const calcAfter = await tab.locator('[data-anchor-id="calc"]').first().boundingBox()
+        const shift = { x: calcAfter.x - calcBefore.x, y: calcAfter.y - calcBefore.y }
+        const placed = (await anchors()).filter((e) => e.customData.title === 'Rectangle')
+        const block = placed[0] ? await tab.locator(`[data-anchor-id="${placed[0].id}"]`).first().boundingBox() : null
+        row(
+          'Place on sheet by touch: no ghost, the tap places the block there and opens its first input line',
+          ghosts === 0 && placed.length === 1 && (await fieldText()) === 'b_r = 50 mm # width, along the bending axis' &&
+            !!block && Math.abs(block.x - spot.x - shift.x) < 4 && Math.abs(block.y - spot.y - shift.y) < 4,
+          `ghosts ${ghosts}, placed ${placed.length}, field: ${await fieldText()}, at ${block ? `${Math.round(block.x - shift.x)}, ${Math.round(block.y - shift.y)}` : '–'} for a tap at ${spot.x}, ${spot.y}`,
+        )
+        if (device.phone) {
+          row('on a phone the bottom sheet closes while placing, and is open again on the first input line', closedWhile && (await panelOpen()), `closed while placing: ${closedWhile}`)
+        }
+        await pressPanel('Done (Esc)')
+        await pause()
+        // Undo takes the block back, so the checks after see the sheet as it was (⌘Z as iOS).
+        await tab.keyboard.press(device.platform ? 'Meta+z' : 'Control+z')
+        await pause()
+        const undone = (await anchors()).length === before
+        row('undo takes the placed block back', undone, `math elements ${before} → ${(await anchors()).length}`)
+
+        // A tap on a toolbar tool cancels placing: that tool is active, and nothing is placed.
+        const toolbarTool = '[data-testid="toolbar-rectangle"]'
+        const cancels = async (begin) => {
+          await begin()
+          await tap(await pointOf(toolbarTool, 1000))
+          // A phone's toolbar draws the tool as a toggle button, a tablet's as a radio input.
+          const active = await tab.evaluate((selector) => {
+            const tool = document.querySelector(selector)
+            return tool?.getAttribute('aria-pressed') === 'true' || (tool instanceof HTMLInputElement && tool.checked)
+          }, toolbarTool)
+          const ghost = await tab.locator('[data-testid="placing-ghost"]').count()
+          // Back to selection, then a tap on empty canvas: it places nothing.
+          await tap(await pointOf('[data-testid="toolbar-selection"]', 1000))
+          await tap(empty)
+          return { active, ghost }
+        }
+        const fromEntry = await cancels(startPlace)
+        const fromAddMath = await cancels(async () => {
+          await tap(await pointOf('[data-testid="toolbar-more-tools"], .App-toolbar__extra-tools-trigger', 1000))
+          await pause(200)
+          await tap(await pointOf('.dropdown-menu-item:has-text("Add math")', 1000))
+          await pause(200)
+        })
+        const after = (await anchors()).length
+        row(
+          'a tap on a toolbar tool cancels Place on sheet and Add math: the tool is active, nothing is placed',
+          fromEntry.active && fromAddMath.active && after === before,
+          `Place on sheet: ${fromEntry.active ? 'tool active' : 'tool not active'}; Add math: ${fromAddMath.active ? 'tool active' : 'tool not active'}; math elements ${before} → ${after}`,
+        )
+        if (await panelOpen()) await closePanel()
+      }
+
       // One element selected by touch, the canvas hint names the taps; a mouse press brings back the keys.
       const canvasHint = () =>
         tab.evaluate(() => {

@@ -663,9 +663,12 @@ function Sheet({
           atClick,
         ),
       )
+      // On a phone the bottom sheet covers the canvas: it closes while placing waits for its tap,
+      // and the click's `showAutomatically(panel)` opens it again with the first input line.
+      if (phone) showAutomatically({ open: false, tab: panel.tab })
       if (!line.current?.isOpen()) canvas.focusCanvas()
     },
-    [canvas, line, showAutomatically, vault],
+    [canvas, line, showAutomatically, vault, phone],
   )
 
   // Rename, from the form on a Variables row (section 4, Renaming a name,

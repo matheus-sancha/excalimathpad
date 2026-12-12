@@ -7750,7 +7750,8 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
   (`onExternalSettingsChange` is unused).
 - Inferred inputs on an own entry whose input is computed from a constant (`A_s = pi * 0.01 m^2`).
 - A tap on a tool in Excalidraw's toolbar ending a custom tool's placing (Add math's included), on a
-  phone and a tablet. Expected from `setActiveTool`, not seen on a device.
+  phone and a tablet. Expected from `setActiveTool`, and the touch run sees it in Chromium as
+  Android and as iOS (#376); not yet seen on a device.
 
 **Obsidian's floating navigation bar** (section 8, On a phone)
 

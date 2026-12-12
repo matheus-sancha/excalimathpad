@@ -164,6 +164,14 @@ only the last is placed. `cancelPlacing` (Esc) drops it uncalled, with no
 undo step; `isPlacing(appState)` reads the tool and `placingPayload(api)` the
 payload while it is active. `watchPlacing(api, root)` turns the placing
 click into the payload's `place` and holds the crosshair (`setCanvasCursor`).
+**By touch** (#376) the next tap places, and a tap that places cancels its own
+compatibility mouse events at its touchend (still to come at Excalidraw's
+`onPointerUp`), so Android's late `mousedown` doesn't take the focus off the line
+the click opened. A tool picked in Excalidraw's toolbar ends placing by itself:
+`setActiveTool` leaves the custom tool, so the payload is never called and no
+step is added (`addMath.excalidraw.test.tsx`, `placeEntry.excalidraw.test.tsx`,
+and the touch run on both devices and systems). The ghost (`PlacingGhost`) shows
+for a mouse or a pen, never for a touch, which has no hover.
 `addMath.ts` is Add math, one payload: `addMathPayload(api)`, sized
 `NEW_ANCHOR_SIZE`, whose `place` writes the empty anchor with its selection
 in one step and hands its id to what `watchAddMath(api, opened)` registered
@@ -186,9 +194,10 @@ the installed package; the assistant run, the frames in Chromium. `selection.ts`
 **Place on sheet's creator** (spec section 8a, Placing an entry, #374) is in the same file:
 `placeMathElement(api, element, at)` writes one `NewElement`, titled, with its source and stored
 formats, its top-left at `at`, selected, in one `IMMEDIATELY` write, one undo step, as Add math's;
-`elementPayload(api, element, placed)` is its placing payload: `size` the estimate
+`elementPayload(api, element, placed, atClick?)` is its placing payload: `size` the estimate
 (`estimatedHeight`), `preview` the element for the overlay to lay out, and the click hands the
-new id to `placed`. `PlacingPayload.preview` is optional; Add math has none.
+new id to `placed`, with the element written: `atClick(at)`'s, when given, for "use yours"
+(#375). `PlacingPayload.preview` is optional; Add math has none.
 `mathAnchor.ts` also has `removeAnchor`, the one-step removal of an element
 left empty. `SheetCanvas` draws the welcome screen (its hint naming the taps
 while `touch` is set, spec section 13), and the app's two
