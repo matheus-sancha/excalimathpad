@@ -415,6 +415,11 @@ export const ptBR: Words = {
     placed: {
       examples: 'Valores de exemplo: substitua-os',
       source: (citation) => `Fonte: ${citation}`,
+      usesYours: (name) => `${name}: usa o seu, de cima`,
+      alsoBelow: (names) =>
+        names.length === 1
+          ? `${names[0]} também é definido abaixo deste bloco; ele usa o próprio valor de exemplo.`
+          : `${names.slice(0, -1).join(', ')} e ${names.at(-1)} também são definidos abaixo deste bloco; ele usa os próprios valores de exemplo.`,
     },
     groups: {
       sectionProperties: 'Propriedades de seção',

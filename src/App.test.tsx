@@ -718,6 +718,32 @@ describe('App', () => {
           await waitFor(() => expect(selected()).toBe('Formulas'))
         })
 
+        it('"use yours": an input set above is reused, the first other input opens, and one toast names an input set only below', async () => {
+          editorWidth(1440)
+          renderApp({
+            initialElements: createMathAnchorElements([
+              { id: 'math-above', x: 100, y: 100, width: 300, height: 48, source: 'b_r = 20 mm' },
+              { id: 'math-below', x: 100, y: 1200, width: 300, height: 48, source: 'h_r = 3 mm' },
+            ]),
+            panelMemory: fakePanelMemory(),
+          })
+          await ready()
+          await screen.findAllByRole('list', { name: 'Lines' })
+          fireEvent.click(await sheetButton())
+          await waitFor(() => expect(panel()).not.toBeNull())
+          await placeRectangle()
+
+          clickOnCanvas(at)
+
+          await waitFor(() => expect(block()).toBeDefined())
+          const rows = [...block()!.closest('[data-anchor-id]')!.querySelectorAll('[data-line]')]
+          expect(rows[1].getAttribute('aria-label')).toBe('# b_r: uses yours, from above')
+          expect(lineField()).toHaveValue('h_r = 100 mm # height, across the bending axis')
+          expect(
+            await screen.findByText('h_r is also set below this block; it uses its own example value.'),
+          ).toBeInTheDocument()
+        })
+
         it('Esc before the click places nothing and adds no undo step', async () => {
           await start()
           fireEvent.click(await sheetButton())

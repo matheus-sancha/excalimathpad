@@ -369,8 +369,17 @@ later entry joins the set by its entry, its reference function and its words.
 math lines of `formulaLines` each with its ` # note`, the assumptions comment, the source
 comment; the two comments of its own are `formulas.placed` in the text tables) and `open`, the
 line the click opens and its caret: the first input line at the end of its value, else the first
-formula line. Held line for line in both languages by `formulaInsert.test.ts`. "Use yours", the
-figure and own entries join it later.
+formula line. **"Use yours"** (#375): `planEntryInsert(entry, words, sheet)` takes a
+`SheetAround` (the elements above and below the block in reading order) and runs `planUseYours` on
+the math lines: `assignedNames` reads each line's `defines` with `readSheetLine`, so an
+assignment with an error counts; an input assigned above becomes the comment
+`formulas.placed.usesYours` (its note dropped); a result assigned anywhere gets the first free
+`_<n>` in every line of the block (a whole-name swap on the code, never the notes, which stay
+keyed by the entry's own name). The `EntryInsert` also carries `reused`, `renames` (old to new,
+for the figure) and `belowOnly` (for the toast, `formulas.placed.alsoBelow`), and `open` skips a
+reused input (`openLine`). `planUseYours` takes any `FormulaLine`s, so an own entry's inferred
+lines go through it too. Held in both languages by `formulaInsert.test.ts`, with a beam-like
+sheet whose results the block leaves unchanged.
 **The bridge** (spec section 9a, How it is built and Formula results; ADR 0009, #398; called by
 `evaluate.ts` from #399, so both bundles hold `nerdamer/core`, the plugin's with `buildFunction`
 stubbed by `esbuild.plugin.mjs`): `bridge.ts`,

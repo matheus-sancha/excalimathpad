@@ -495,6 +495,13 @@ export const en = {
     placed: {
       examples: 'Example values: replace them',
       source: (citation: string) => `Source: ${citation}`,
+      /** An input "use yours" reuses (section 8a, Names already on the sheet), as its comment line. */
+      usesYours: (name: string) => `${name}: uses yours, from above`,
+      /** The toast at insert naming every input the user assigns only below the block. */
+      alsoBelow: (names: readonly string[]) =>
+        names.length === 1
+          ? `${names[0]} is also set below this block; it uses its own example value.`
+          : `${names.slice(0, -1).join(', ')} and ${names.at(-1)} are also set below this block; it uses its own example values.`,
     },
     groups: {
       sectionProperties: 'Section properties',

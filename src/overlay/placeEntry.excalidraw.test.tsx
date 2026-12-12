@@ -78,7 +78,7 @@ describe('placing a planned block', () => {
     const [block] = blocks()
     expect(block).toMatchObject({ x: 300, y: 400, customData: { kind: 'math', title: 'Rectangle', source: element.source } })
     expect(selected()).toEqual([block.id])
-    expect(placed).toHaveBeenCalledWith(block.id)
+    expect(placed).toHaveBeenCalledWith(block.id, element)
     expect(screen.queryByTestId('placing-preview')).toBeNull()
 
     undo()

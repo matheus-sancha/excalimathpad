@@ -62,14 +62,18 @@ closed meanwhile or the edit ended from a press in the panel. What it opens
 or restores itself (`automatic`) is never remembered as the user's choice.
 **Place on sheet** (spec section 8a, Placing an entry, #374): the Formulas tab's
 `onPlace(entry)` is `placeEntry`, unset in View mode (the button dims). It plans the
-block in the language shown (`planEntryInsert`), notes the panel as it is (on
-Formulas), and starts placing `elementPayload`; with no line open the canvas takes
+block in the language shown (`planEntryInsert`) for the ghost, notes the panel as it is (on
+Formulas), and starts placing `elementPayload` with an `atClick` that plans it again at the
+click, against the sheet around the point (`sheetAround`, overlay's `readingOrder.ts`), so
+"use yours" sees where the block lands (#375); a `belowOnly` list is one toast (the vault's
+`notify`, else Excalidraw's); with no line open the canvas takes
 the keyboard, so Esc reaches placing, and an open line keeps it, so Esc there
 cancels placing and keeps the line. The click's press leaves that line as its own
 step (the overlay's gesture), the creator writes the block and its selection as
 one; then App puts the panel back as noted, before `openAt` opens the first
 input line, so that edit switches it to Format and its end comes back to
-Formulas. `App.test.tsx` holds the click, Esc, the two steps and the panel.
+Formulas. `App.test.tsx` holds the click, Esc, the two steps, the panel, and a reused input
+with the toast.
 **A rename** (spec section 4, Renaming a name, 0.5.0, #261): the Variables
 tab's form hands App a `RenameRequest`, and `rename` leaves an open line
 (its own step), applies the plan's lines to the scene's anchors
