@@ -4151,7 +4151,8 @@ error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
 
 - **The file format doesn't rise** ([section 7](#the-file)). Lines are stored as text in
   `customData.source`. A build before `0.11.0` opens a sheet with a symbols line and shows that line, and
-  every line that uses a symbol, as errors. Its save writes each line's text back as typed, so
+  every line that uses a symbol, as errors, except that a symbol named like a unit (`F`) is read as
+  that unit there. Its save writes each line's text back as typed, so
   nothing is lost, and the sheet reads correctly again on a newer build. Sheets with no symbols
   line keep moving freely between versions. A format that rises only while a sheet holds a symbols
   line was ruled out, as it was for the Excalidraw upgrade, because the format doesn't depend on
@@ -7728,14 +7729,6 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
 
 - Installing, the Windows "Open with" association, and saving back to an opened file.
 - The service worker precaching the lazy plot and KaTeX chunks.
-
-**Symbols release** (section 9a)
-
-- A build before `0.11.0` opening and saving a sheet with a symbols line keeps every line's text. Read from
-  the spec and `sheetFormat.ts`, not run in such a build.
-- nerdamer's plain parse on a phone. Every input tried ran in under 50 ms (1.2 s at most, for 40
-  fractions over 80 symbols), but in Node on a desktop only. That none ran without bound is not a
-  proof that none does.
 
 **Formula library release** (section 8a)
 
