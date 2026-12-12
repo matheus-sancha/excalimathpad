@@ -32,11 +32,13 @@ function fakeMemory(remembered: readonly string[] | null = null): FormulaGroupMe
   }
 }
 
-/** A group's header, by its name and count: "Section properties 1". */
+/** A group's header, by its name and count: "Section properties 6". */
 const header = (name: string | RegExp) => screen.getByRole('button', { name })
 const headers = () => screen.getAllByRole('button', { expanded: false }).concat(screen.queryAllByRole('button', { expanded: true }))
 const row = (name: RegExp) => screen.getByRole('button', { name })
 const groupNames = FORMULA_GROUPS.map((id) => en.formulas.groups[id])
+/** How many built-in entries a group holds, as its header counts them. */
+const inGroup = (id: string) => FORMULA_ENTRIES.filter((entry) => entry.group === id).length
 
 describe('the Formulas tab (section 8a)', () => {
   it('shows the filter, then the seven groups in order, each with its count, folded when it first opens', () => {
@@ -50,8 +52,8 @@ describe('the Formulas tab (section 8a)', () => {
       expect(button).toHaveAttribute('aria-expanded', 'false')
       expect(within(section).queryByRole('list')).toBeNull()
     }
-    expect(within(sections[0]).getByRole('button')).toHaveTextContent(/^▸Section properties 1$/)
-    expect(within(sections[1]).getByRole('button')).toHaveTextContent(/^▸Stress 0$/)
+    expect(within(sections[0]).getByRole('button')).toHaveTextContent(`▸Section properties ${inGroup('sectionProperties')}`)
+    expect(within(sections[1]).getByRole('button')).toHaveTextContent(`▸Stress ${inGroup('stress')}`)
   })
 
   it('opens a group to show its rows, each its name and description, and remembers the open groups', () => {
@@ -202,7 +204,7 @@ describe('the Formulas tab (section 8a)', () => {
 
     act(() => showLanguage('pt-BR'))
     expect(screen.getByRole('searchbox', { name: 'Filtrar fórmulas' })).toBeInTheDocument()
-    expect(header('Propriedades de seção 1')).toBeInTheDocument()
+    expect(header(`Propriedades de seção ${inGroup('sectionProperties')}`)).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Retângulo' })).toBeInTheDocument()
     expect(document.querySelector('.sheet-formulas__inputs')!.textContent).toMatch(/^Entradas: /)
     // The citation is never translated.
@@ -259,7 +261,8 @@ describe('the Formulas tab (section 8a)', () => {
       showLanguage('pt-BR')
       render(<FormulasTab memory={fakeMemory()} />)
       fireEvent.change(screen.getByRole('searchbox', { name: 'Filtrar fórmulas' }), { target: { value: 'rectangle' } })
-      expect(row(/^Retângulo/)).toHaveTextContent('English: Rectangle')
+      expect(row(/^Retângulo(?! vazado)/)).toHaveTextContent('English: Rectangle')
+      expect(row(/^Retângulo vazado/)).toHaveTextContent('English: Hollow rectangle')
     })
   })
 })

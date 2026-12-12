@@ -36,8 +36,10 @@ export const BUDGET = {
   // #401 and #404: the release build's main.js went from 4,284,873 (0.10.0) to 4,729,215, 444,342
   // more (nerdamer/core, stubbed, about 401,535 of it), so the build plus 5% of the growth, rounded
   // up: 4,752,000. That leaves 270,785 bytes under the cap for the formula library, Export and the
-  // phone chat.
-  'main.js': 4_752_000,
+  // phone chat. Interim step (spec section 8a, Releases; the formula library's release replaces
+  // it): Section properties and Buckling's entries, words and figures (#379) take the release
+  // build to 4,762,539, so the next 5,000 above it.
+  'main.js': 4_765_000,
   'styles.css': 651_000,
 }
 

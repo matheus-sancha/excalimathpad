@@ -22,4 +22,45 @@ export const FORMULA_REFERENCE: Readonly<Record<string, FormulaReference>> = {
     // Section modulus I / c, with c = h / 2 the extreme fibre's distance.
     W_r: (b_r * h_r ** 3) / 12 / (h_r / 2),
   }),
+  // The outer rectangle less the inner one, both centred on the same axis.
+  hollowRectangle: ({ b_o, h_o, b_i, h_i }) => {
+    const I = (b_o * h_o ** 3) / 12 - (b_i * h_i ** 3) / 12
+    return { A_h: b_o * h_o - b_i * h_i, I_h: I, W_h: I / (h_o / 2) }
+  },
+  // A solid circle from its radius: ∫ y² dA = π r⁴ / 4, and the polar moment twice that.
+  circle: ({ d_c }) => {
+    const r = d_c / 2
+    const I = (Math.PI * r ** 4) / 4
+    return { A_c: Math.PI * r ** 2, I_c: I, W_c: I / r, J_c: 2 * I }
+  },
+  // The outer circle less the inner one.
+  tube: ({ d_o, d_i }) => {
+    const [R, r] = [d_o / 2, d_i / 2]
+    const I = (Math.PI * (R ** 4 - r ** 4)) / 4
+    return { A_t: Math.PI * (R ** 2 - r ** 2), I_t: I, W_t: I / R, J_t: 2 * I }
+  },
+  // Two flanges and the web between them, each a rectangle moved to the centroid (parallel axes).
+  iSection: ({ h_ib, b_f, t_f, t_w }) => {
+    const web = h_ib - 2 * t_f
+    const flange = (b_f * t_f ** 3) / 12 + b_f * t_f * ((h_ib - t_f) / 2) ** 2
+    const I = 2 * flange + (t_w * web ** 3) / 12
+    return { A_ib: 2 * b_f * t_f + web * t_w, I_ib: I, W_ib: I / (h_ib / 2) }
+  },
+  // Steiner: the second moment about an axis d from the centroidal one, parallel to it.
+  parallelAxis: ({ I_g, A_g, d_g }) => ({ I_a: I_g + A_g * d_g * d_g }),
+  // Euler's critical load over the effective length K L.
+  euler: ({ E_y, I_z, L_b, K_b }) => {
+    const effective = K_b * L_b
+    return { P_cr: (Math.PI * Math.PI * E_y * I_z) / (effective * effective) }
+  },
+  // The radius of gyration, the slenderness K L / r, and where Euler's stress meets S_y / 2.
+  slenderness: ({ L_b, K_b, I_z, A_z, E_y, S_y }) => {
+    const r = Math.sqrt(I_z / A_z)
+    return { r_g: r, lambda_s: (K_b * L_b) / r, lambda_t: Math.PI * Math.sqrt((2 * E_y) / S_y) }
+  },
+  // Johnson's parabola: S_y less S_y² λ² / (4 π² E), tangent to Euler's at the transition.
+  johnson: ({ A_z, S_y, E_y, lambda_s }) => {
+    const stress = S_y - (S_y * S_y * lambda_s * lambda_s) / (4 * Math.PI * Math.PI * E_y)
+    return { S_cr: stress, P_J: stress * A_z }
+  },
 }
