@@ -69,7 +69,7 @@ export function groupedDrawings(anchor: ExcalidrawElement, scene: readonly Excal
           ? { containerId: target(json.containerId) }
           : {}),
       boundElements: (element.boundElements ?? []).filter(({ id }) => saved.has(id)),
-    } as OwnDrawing
+    }
   })
 }
 
