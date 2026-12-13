@@ -81,6 +81,10 @@ one; then App puts the panel back as noted, before `openAt` opens the first
 input line, so that edit switches it to Format and its end comes back to
 Formulas. `App.test.tsx` holds the click, Esc, the two steps, the panel, and a reused input
 with the toast.
+**Place on sheet for an own entry** (spec section 8a, My formulas, #387): the tab's
+`onPlaceOwn(entry)` is `placeOwn`, unset in View mode. It is `placeEntry` with
+`planOwnInsert` and no figure: the element carries the plan's `formats` and `titleFormat`
+(`NewElement.titleFormat`, written by `createMathAnchorElements` as `customData.titleFormat`).
 **A rename** (spec section 4, Renaming a name, 0.5.0, #261): the Variables
 tab's form hands App a `RenameRequest`, and `rename` leaves an open line
 (its own step), applies the plan's lines to the scene's anchors

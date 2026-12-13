@@ -381,6 +381,15 @@ for the figure) and `belowOnly` (for the toast, `formulas.placed.alsoBelow`), an
 reused input (`openLine`). `planUseYours` takes any `FormulaLine`s, so an own entry's inferred
 lines go through it too. Held in both languages by `formulaInsert.test.ts`, with a beam-like
 sheet whose results the block leaves unchanged.
+**An own entry** (#387): `inferInputs(source, formats)` reads each line with its stored clause
+(`readSheetLine`); a plain assignment whose value reads no name the block assigns (`bodyNames`,
+so called functions count) is an input, every other assigned name a result, each with its line
+`index`. `planOwnInsert(entry, words, sheet)` gives an `OwnInsert`: the entry's `title`,
+`titleFormat`, `lines` and `formats` as saved, after `planUseYours` on the inferred lines: a
+reused input's line becomes the `usesYours` comment and its stored clause is dropped; a taken
+result is renamed with `planRename`/`applyRename` over the block alone, once per line that
+assigns it, so stored clauses follow and notes keep the old name. `open` is the first input left,
+else the first result, caret before the note (`commentStart`, now exported from `lineForm.ts`).
 **Figures** (spec section 8a, Figures, #378): `node scripts/figures.mjs` builds one SVG per entry
 from its recipe (`RECIPES`, keyed by entry id) and the shared parts (arrowhead, dimension line,
 section, hollow, disc, hatching, centre line, tag, load, arrow, turn, pin, roller, wall, uniform, beam, column, ground, block, wheel, pipe, surface, resistor, capacitor, coil, wire), writes `src/figures/<id>.svg` and the generated

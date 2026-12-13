@@ -686,6 +686,6 @@ function outsideStrings(text: string, target: string): number[] {
  * strings take double or single quotes, but `'` after a value is its transpose
  * (`A'`), so a `'` opens a string only where a value can't end.
  */
-function commentStart(line: string): number {
+export function commentStart(line: string): number {
   return outsideStrings(line, '#')[0] ?? -1
 }

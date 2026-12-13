@@ -868,6 +868,14 @@ The items with a recorded result. Those still open are in
   paste can still bring one in: the restore puts it back, tested for both shapes in jsdom
   and Tab twice in Chromium, in the follow run.
 
+**Formula library** (`0.12.0`, spec section 8a; on the map [#370](https://github.com/matheus-sancha/excalimathpad/issues/370))
+
+- Inferred inputs on an own entry whose input is computed from a constant (`A_s = pi * 0.01 m^2`).
+  **Built (2026-12-13, [#387](https://github.com/matheus-sancha/excalimathpad/issues/387)):** an input, as
+  the spec says: `pi` is a built-in, not a name the block assigns, so the line is an input and its value
+  opens for editing. A line that calls a function the block defines (`y = f(3)`) is a result.
+  `formulaInsert.test.ts` holds both.
+
 **Export** (`0.14.0`, spec section 11a; on the map [#477](https://github.com/matheus-sancha/excalimathpad/issues/477))
 
 - Which route draws a sheet's math and drawings into one PNG offline, within the bundle audit and about

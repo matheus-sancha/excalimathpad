@@ -27,6 +27,8 @@ export interface FormulasTabProps {
   onRenameOwn?: (from: string, to: string) => Promise<boolean>
   /** An own row's 🗑. Unset, it is dimmed. */
   onRemoveOwn?: (entry: OwnFormula) => void
+  /** An opened own row's Place on sheet (section 8a, My formulas). Unset, it is dimmed. */
+  onPlaceOwn?: (entry: OwnFormula) => void
   /** An opened built-in row's figure, after its source (section 8a, Figures): the entry's own by default. */
   figure?: (entry: FormulaEntry) => ReactNode
   /** The pinned footer, under the list (section 8a, The Formulas tab, item 5). */
@@ -60,6 +62,7 @@ export function FormulasTab({
   own,
   onRenameOwn,
   onRemoveOwn,
+  onPlaceOwn,
   figure = entryFigure,
   footer,
   entries = FORMULA_ENTRIES,
@@ -169,7 +172,7 @@ export function FormulasTab({
                           />
                         </div>
                       )}
-                      {opened && <OpenedOwnRow entry={entry} />}
+                      {opened && <OpenedOwnRow entry={entry} onPlace={onPlaceOwn} />}
                     </li>
                   )
                 })}
@@ -335,17 +338,19 @@ function OwnRenameField({
  * An opened own row (section 8a, My formulas): the saved lines as text, then Place on sheet,
  * dimmed until placing an own entry is built.
  */
-function OpenedOwnRow({ entry }: { entry: OwnFormula }) {
+function OpenedOwnRow({ entry, onPlace }: { entry: OwnFormula; onPlace?: (entry: OwnFormula) => void }) {
   const w = useWords().panel.formulas
   return (
     <div className="sheet-formulas__opened" role="region" aria-label={entry.title}>
       <pre className="sheet-formulas__lines">{entry.source}</pre>
       <button
         type="button"
-        className="sheet-formulas__place is-dimmed"
-        aria-disabled
+        className={`sheet-formulas__place${onPlace ? '' : ' is-dimmed'}`}
+        aria-disabled={onPlace ? undefined : true}
+        // A no-focus button (section 14), as a built-in row's.
         tabIndex={-1}
         onMouseDown={(event: MouseEvent) => event.preventDefault()}
+        onClick={() => onPlace?.(entry)}
       >
         {w.place}
       </button>
