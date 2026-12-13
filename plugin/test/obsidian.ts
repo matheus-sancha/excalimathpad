@@ -215,12 +215,19 @@ export const Platform = {
 export const notices: string[] = []
 /** Every notice hidden by code, as `hide()` does (a duration of 0 stays until then). */
 export const hiddenNotices: string[] = []
+/** Every notice shown, as drawn, for a test to press its button. */
+export const shownNotices: Notice[] = []
 
 export class Notice {
   private readonly message: string
-  constructor(message: string, _duration?: number) {
-    this.message = message
-    notices.push(message)
+  /** What the notice shows, a fragment's nodes included (a toast's button, section 8a). */
+  readonly noticeEl: HTMLElement
+  constructor(message: string | DocumentFragment, _duration?: number) {
+    this.noticeEl = window.document.createElement('div')
+    this.noticeEl.append(message)
+    this.message = this.noticeEl.textContent ?? ''
+    notices.push(this.message)
+    shownNotices.push(this)
   }
   hide() {
     hiddenNotices.push(this.message)

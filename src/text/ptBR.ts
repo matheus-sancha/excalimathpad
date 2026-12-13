@@ -134,6 +134,13 @@ export const ptBR: Words = {
       saveFailed: (title, reason) => `Não foi possível salvar ${title} em Minhas fórmulas: ${reason}`,
       keptWeb: 'Guardadas neste navegador',
       keptVault: 'Guardadas nas configurações do plugin deste cofre',
+      renameEntry: (title) => `Renomear ${title}`,
+      removeEntry: (title) => `Remover ${title}`,
+      renameField: (title) => `Novo nome para ${title}`,
+      renameEmpty: 'Dê um nome',
+      removed: (title) => `${title} foi removida.`,
+      undo: 'Desfazer',
+      changeFailed: (title, reason) => `Não foi possível alterar ${title} em Minhas fórmulas: ${reason}`,
     },
     symbols: {
       filter: 'Filtrar símbolos',

@@ -55,6 +55,7 @@ describe.each(Object.entries(TABLES))('the %s table', (_, w) => {
   it('names every tab, the Formulas tab among them, and words that tab', () => {
     for (const tab of SHEET_PANEL_TABS) expect(w.panel.tabs[tab], tab).toMatch(/\S/)
     expect(Object.keys(w.panel.formulas).sort()).toEqual([
+      'changeFailed',
       'filter',
       'inputs',
       'keepBoth',
@@ -65,6 +66,11 @@ describe.each(Object.entries(TABLES))('the %s table', (_, w) => {
       'mineEmpty',
       'noMatch',
       'place',
+      'removeEntry',
+      'removed',
+      'renameEmpty',
+      'renameEntry',
+      'renameField',
       'replace',
       'save',
       'saveFailed',
@@ -75,6 +81,7 @@ describe.each(Object.entries(TABLES))('the %s table', (_, w) => {
       'throughKeyword',
       'throughOther',
       'throughSymbol',
+      'undo',
     ])
     for (const [key, word] of Object.entries(w.panel.formulas)) {
       // A "matched through" line words what matched, which it is handed (section 8a, Search), as

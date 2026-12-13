@@ -185,6 +185,16 @@ export const en = {
       /** Where the library is kept, under Save. */
       keptWeb: 'Kept in this browser',
       keptVault: "Kept in this vault's plugin settings",
+      /** An own row's ✎ and 🗑 (their names and tooltips), and the rename field's name. */
+      renameEntry: (title: string) => `Rename ${title}`,
+      removeEntry: (title: string) => `Remove ${title}`,
+      renameField: (title: string) => `New name for ${title}`,
+      /** Under the rename field: an empty name (a taken one is `taken`). */
+      renameEmpty: 'Give it a name',
+      /** The toast after a remove, with its Undo. */
+      removed: (title: string) => `Removed ${title}.`,
+      undo: 'Undo',
+      changeFailed: (title: string, reason: string) => `Couldn't change ${title} in My formulas: ${reason}`,
     },
     symbols: {
       filter: 'Filter symbols',

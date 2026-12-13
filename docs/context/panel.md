@@ -172,8 +172,8 @@ told; `SheetCanvas` brings a remembered width into range.
 leaves off until the library ships: `featureSwitches.ts`, spec section 12a, Releases, #413): the filter box,
 **My formulas** (`own`, spec section 8a, My formulas, #385: a group like the others, id `MINE`,
 open when nothing is remembered, its rows the entry's title and its line count, opened its lines as
-text in `.sheet-formulas__lines` and Place on sheet dimmed; empty, `panel.formulas.mineEmpty`; hidden
-while the filter has text, until own rows match), then the seven groups of `FORMULA_ENTRIES` (`formulaGroups` in
+text in `.sheet-formulas__lines` and Place on sheet dimmed; empty, `panel.formulas.mineEmpty`), then
+the seven groups of `FORMULA_ENTRIES` (`formulaGroups` in
 `formulasTab.ts`, pure), each a header with its count that folds, read from the
 memory once as the tab mounts and told it at each fold (`FormulaGroupMemory`,
 the part of `PanelMemory` it needs; App passes its own). A row is the entry's
@@ -186,7 +186,14 @@ input names, the source (`panel.formulas`), the `figure` slot (by default `entry
 `FIGURES`, drawn in `currentColor` at the row's width, 240 px at most, `aria-hidden`) and Place on
 sheet, a no-focus button that hands `onPlace(entry)` to App and is dimmed
 while App passes none. One row is open across own and built-in rows (an own row's key is `own:` and
-its title). The `footer` slot comes last: App's `FormulasFooter` (`MyFormulas.tsx`), pinned
+its title). **An own row** (#386) ends with ✎ and 🗑 (`RowButton`: no-focus, `.sheet-panel__rename`'s
+size, so 40 px by touch and in the bottom sheet; dimmed while App passes no `onRenameOwn` or
+`onRemoveOwn`). ✎ puts `OwnRenameField` in the row's place: a typed field that takes the keyboard (so
+it leaves an open line, as the rename form's does), the name selected, Enter or Rename to rename and
+Esc or Cancel to keep it, an empty or taken name refused under it (`renameRefusal`; `renameEmpty`,
+`taken`). 🗑 hands App the entry, which removes it and shows the toast with Undo. The filter matches
+an own row by its title and lines (`matchOwnFormula`, `formulasTab.ts`: folded, every word
+somewhere), My formulas shown open with a match and hidden with none, its folding untouched. The `footer` slot comes last: App's `FormulasFooter` (`MyFormulas.tsx`), pinned
 (`position: sticky` at the bottom of the tab's scroll), with Save to my formulas (a no-focus
 button, dimmed with `saveUntitled` or `saveSelect` under it unless App's `SaveState` is `ready`), the
 question on a name already taken (Replace, Keep both), a failed save's `role="alert"` line and where

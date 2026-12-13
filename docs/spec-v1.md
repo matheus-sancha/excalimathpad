@@ -5808,6 +5808,8 @@ Português column, were written for this spec and agreed by Matheus on 2026-11-2
 | A row's buttons | `Rename`, `Remove` | `Renomear`, `Remover` | Formula library release |
 | An own entry's grouped drawings | `With 1 drawing`, `With 2 drawings` | `Com 1 desenho`, `Com 2 desenhos` | Formula library release |
 | Remove (toast) | `Removed Bolt preload.` with `Undo` | `Bolt preload foi removida.` com `Desfazer` | Formula library release |
+| Rename, the field and its refusals | `New name for Bolt preload`; `Give it a name`; a taken name: `Pump head is already in My formulas.` | `Novo nome para Bolt preload`; `Dê um nome`; `Pump head já está em Minhas fórmulas.` | Formula library release |
+| A rename, remove or Undo that fails | `Couldn't change Bolt preload in My formulas: <reason>` | `Não foi possível alterar Bolt preload em Minhas fórmulas: <reason>` | Formula library release |
 | The footer's other buttons | `Save as sheet…` (`Export` until 2026-12-06, [section 11a](#11a-export)), `Add this sheet's formulas` | `Salvar como folha…`, `Adicionar as fórmulas desta folha` | Formula library release |
 | Import, names already in My formulas | `3 of these formulas have names already in My formulas.` with `Replace`, `Keep both` and `Skip` | `3 destas fórmulas já têm nomes em Minhas fórmulas.` com `Substituir`, `Manter as duas` e `Pular` | Formula library release |
 | Import off, no titled element | `This sheet has no titled math element` | `Esta folha não tem bloco de cálculo com título` | Formula library release |
@@ -5816,7 +5818,8 @@ Português column, were written for this spec and agreed by Matheus on 2026-11-2
 | The guide's section | `The Formulas tab` | `A aba Fórmulas` | Formula library release |
 
 The English rows are quoted from the tickets in section 8a's Decided in, or were chosen by Matheus on
-2026-11-28, except the save failure, the clash and import questions, the Remove toast, the match hint
+2026-11-28, except the save failure, the clash and import questions, the Remove toast, the rename
+field and its refusals, a change that fails, the match hint
 `symbol:` and the toast's singular, which were written for this spec in the shape of the rows beside
 them. The whole Português column except `Fórmulas`, `Filtrar fórmulas` and `A aba Fórmulas` was
 written for this spec. All of it was agreed by Matheus on 2026-11-28; the opened row's labels were

@@ -34,7 +34,7 @@ export function FormulasFooter({ save, onSave, clash, onAnswer, failure, kept }:
       )}
       {failure && (
         <p className="sheet-formulas__problem" role="alert">
-          {w.saveFailed(failure.title, failure.reason)}
+          {failure.kind === 'save' ? w.saveFailed(failure.title, failure.reason) : w.changeFailed(failure.title, failure.reason)}
         </p>
       )}
       <p className="sheet-formulas__kept">{kept === 'vault' ? w.keptVault : w.keptWeb}</p>

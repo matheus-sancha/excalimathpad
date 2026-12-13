@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest'
-import { keptBothTitle, type OwnFormula } from '../../src/file/formulaStore.ts'
+import { fireEvent, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { keptBothTitle, renameRefusal, type OwnFormula } from '../../src/file/formulaStore.ts'
+import { phoneNotice } from '../SheetView.ts'
+import { hiddenNotices, shownNotices } from './obsidian.ts'
 import { vaultWith } from './harness.ts'
 
 /**
@@ -49,5 +52,40 @@ describe('My formulas in data.json (section 8a)', () => {
   it('drops a formulas key that is not a list, and an item that is no entry', async () => {
     expect(await (await vaultWith({}, { formulas: 'nonsense' })).plugin.formulas.list()).toEqual([])
     expect(await (await vaultWith({}, { formulas: [entry('Kept'), { title: 4 }] })).plugin.formulas.list()).toEqual([entry('Kept')])
+  })
+})
+
+describe('rename, remove and its Undo in data.json (section 8a, #386)', () => {
+  it('renames in place, removes, and Undo puts the entry back in its place', async () => {
+    const vault = await vaultWith({}, { theme: 'dark', formulas: [entry('A'), entry('B'), entry('C')] })
+    const store = vault.plugin.formulas
+    const kept = () => (vault.recorded.dataJson as { formulas: OwnFormula[] }).formulas.map(({ title }) => title)
+
+    await store.rename('A', 'Z')
+    expect(kept()).toEqual(['Z', 'B', 'C'])
+    await store.remove('B')
+    expect(kept()).toEqual(['Z', 'C'])
+    await store.restore(entry('B'), 1)
+    expect(kept()).toEqual(['Z', 'B', 'C'])
+    expect((vault.recorded.dataJson as { theme: string }).theme).toBe('dark')
+  })
+
+  it('a refused rename writes nothing: the caller checks it first', async () => {
+    const vault = await vaultWith({}, { formulas: [entry('A'), entry('B')] })
+    expect(renameRefusal('A', 'B', await vault.plugin.formulas.list())).toBe('taken')
+    expect(renameRefusal('A', '', await vault.plugin.formulas.list())).toBe('empty')
+  })
+})
+
+describe('a toast with Undo on a phone (section 8, On a phone; section 8a)', () => {
+  it('is a notice with its button after the words, which runs the action and hides the notice', () => {
+    const run = vi.fn()
+    shownNotices.length = 0
+    phoneNotice(document, 'Removed Bolt preload.', { label: 'Undo', run })
+    const shown = shownNotices.at(-1)!
+    expect(shown.noticeEl).toHaveTextContent('Removed Bolt preload. Undo')
+    fireEvent.click(within(shown.noticeEl).getByRole('button', { name: 'Undo' }))
+    expect(run).toHaveBeenCalledOnce()
+    expect(hiddenNotices.at(-1)).toBe('Removed Bolt preload. Undo')
   })
 })

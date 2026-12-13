@@ -139,9 +139,10 @@ export interface VaultHome {
   /**
    * Set on a phone, where the pinned Excalidraw draws no toast: the app's toasts
    * (a rename's, the image tool's) show as Obsidian's notice instead (section 8,
-   * On a phone). Unset, they are Excalidraw's.
+   * On a phone). Unset, they are Excalidraw's. A toast with an action (a remove's Undo,
+   * section 8a, My formulas) passes it as `action`, a button in the notice.
    */
-  notify?: (message: string) => void
+  notify?: (message: string, action?: ToastAction) => void
   /**
    * Print… in a vault (docs/spec-v1.md section 11, Changed on 2026-11-15):
    * the view's route, a hidden frame and the system's dialog, given the sheet
@@ -149,6 +150,12 @@ export interface VaultHome {
    * Print… command and no ☰ item.
    */
   print?: (sheet: () => SheetToPrint, page: PageSetting) => Promise<void>
+}
+
+/** A toast's one button (section 8a, My formulas: a remove's Undo). */
+export interface ToastAction {
+  label: string
+  run: () => void
 }
 
 export interface AppProps {
@@ -656,6 +663,45 @@ function Sheet({
     if (entry) saveFormula(entry)
   }, [canvas, selectedMath, saveFormula])
 
+  // Remove (section 8a, My formulas): the store alone, then a toast with Undo, which puts the
+  // entry back in its place. Neither is a step on the sheet, and neither marks it dirty.
+  const { remove: removeFormula, restore: restoreFormula } = myFormulas
+  const removeOwn = useCallback(
+    async (entry: OwnFormula) => {
+      const index = await removeFormula(entry)
+      if (index === null || !canvas) return
+      const w = words().panel.formulas
+      const undo = () => void restoreFormula(entry, index)
+      if (vault?.notify) {
+        vault.notify(w.removed(entry.title), { label: w.undo, run: undo })
+        return
+      }
+      canvas.api.setToast({
+        message: (
+          <>
+            {w.removed(entry.title)}
+            <button
+              type="button"
+              className="sheet-formulas__undo"
+              // A no-focus button: an open line stays open.
+              tabIndex={-1}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                undo()
+                canvas.api.setToast(null)
+              }}
+            >
+              {w.undo}
+            </button>
+          </>
+        ),
+        closable: true,
+        duration: 6000,
+      })
+    },
+    [canvas, removeFormula, restoreFormula, vault],
+  )
+
   // Place on sheet (section 8a, Placing an entry): the entry's block, planned in the language
   // shown, is placed as Add math's element is. A line open at the press stays open, so Esc
   // while placing keeps it; with none, the canvas takes the keyboard, so Esc reaches placing.
@@ -906,6 +952,8 @@ function Sheet({
                     memory={memory}
                     onPlace={viewMode ? undefined : placeEntry}
                     own={myFormulas.entries}
+                    onRenameOwn={myFormulas.rename}
+                    onRemoveOwn={(entry) => void removeOwn(entry)}
                     footer={
                       <FormulasFooter
                         save={saveState}
