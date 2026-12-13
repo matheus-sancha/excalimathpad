@@ -34,6 +34,9 @@ import { sessionPanelMemory, type PanelMemory } from './panel/panelMemory.ts'
 import { ConstantsTab, ProblemsTab, VariablesTab } from './panel/SheetPanel.tsx'
 import { SymbolsTab } from './panel/SymbolsTab.tsx'
 import { FormulasTab } from './panel/FormulasTab.tsx'
+import { FormulasFooter } from './panel/MyFormulas.tsx'
+import { useMyFormulas, type SaveState } from './panel/myFormulas.ts'
+import { sessionFormulaStore, type FormulaStore, type OwnFormula } from './file/formulaStore.ts'
 import type { SymbolInsert } from './math/symbols.ts'
 import { FormatTab, type FormatActions } from './panel/FormatTab.tsx'
 import { QuickKeys } from './panel/QuickKeys.tsx'
@@ -176,6 +179,12 @@ export interface AppProps {
    * item. Never imported here, so `src/` names no request API but in `main.tsx`.
    */
   assistant?: AssistantPorts
+  /**
+   * Where My formulas are kept (section 8a, My formulas): an IndexedDB store on the web
+   * (`src/main.tsx`), `data.json` in a vault (`plugin/`). Never imported here, so the plugin's
+   * bundle names no browser storage. Unset: for this page only.
+   */
+  formulas?: FormulaStore
   /** Set inside an Obsidian view: the sheet is the vault's file. */
   vault?: VaultHome
   /**
@@ -260,6 +269,7 @@ function Sheet({
   preferences,
   language,
   assistant,
+  formulas,
   vault,
   initialElements,
   box,
@@ -268,6 +278,8 @@ function Sheet({
   const [canvas, setCanvas] = useState<SheetCanvasHandle | null>(null)
   const [line] = useState(() => createLineRelay<LineEditControl>())
   const [memory] = useState(() => panelMemory ?? sessionPanelMemory())
+  const [formulaStore] = useState(() => formulas ?? sessionFormulaStore())
+  const myFormulas = useMyFormulas(formulaStore)
   // The Math assistant's conversation, held above its tab, one per open sheet (section 14,
   // 0.7.0): it ends when another sheet is opened here, or the sheet's view goes.
   const [conversation] = useState(() => createConversation())
@@ -583,13 +595,17 @@ function Sheet({
     }
   }, [phone, editing, canvas])
 
-  // The one math element selected, alone: the Format tab's Edit opens it, as Enter does.
+  // The one math element selected, alone: the Format tab's Edit opens it, as Enter does, and
+  // Save to my formulas saves it once it has a title (section 8a, My formulas).
   const [selectedMath, setSelectedMath] = useState<string | null>(null)
+  const [selectedTitled, setSelectedTitled] = useState(false)
   useEffect(() => {
     if (!canvas) return
     const read = () => {
       const { selectedElementIds } = canvas.api.getAppState()
-      setSelectedMath(mathSelection(canvas.api) === 'one' ? Object.keys(selectedElementIds).find((id) => selectedElementIds[id]) ?? null : null)
+      const id = mathSelection(canvas.api) === 'one' ? Object.keys(selectedElementIds).find((key) => selectedElementIds[key]) ?? null : null
+      setSelectedMath(id)
+      setSelectedTitled(id !== null && ownFormulaOf(canvas.api.getSceneElements().find((element) => element.id === id)) !== null)
     }
     read()
     return canvas.api.onChange(read)
@@ -628,6 +644,17 @@ function Sheet({
   const insert = (symbol: SymbolInsert) => line.current?.insert(symbol, editTarget ? null : selectedMath)
 
   const jump = useCallback((target: PanelTarget) => jumpTo(target.anchorId, target.line), [jumpTo])
+
+  // Save to my formulas (section 8a, My formulas): on only while one titled math element is
+  // selected. It writes the store alone, so the sheet stays as clean as it was, and undo holds
+  // nothing of it.
+  const saveState: SaveState = selectedMath === null ? 'none' : selectedTitled ? 'ready' : 'untitled'
+  const { save: saveFormula } = myFormulas
+  const saveOwn = useCallback(() => {
+    if (!canvas || selectedMath === null) return
+    const entry = ownFormulaOf(canvas.api.getSceneElements().find((element) => element.id === selectedMath))
+    if (entry) saveFormula(entry)
+  }, [canvas, selectedMath, saveFormula])
 
   // Place on sheet (section 8a, Placing an entry): the entry's block, planned in the language
   // shown, is placed as Add math's element is. A line open at the press stays open, so Esc
@@ -874,7 +901,23 @@ function Sheet({
             // The formula library (section 8a); its open groups are remembered per device. Off in a
             // release build until the library ships (featureSwitches.ts, #413).
             formulas: __FORMULA_LIBRARY__
-              ? tab(<FormulasTab memory={memory} onPlace={viewMode ? undefined : placeEntry} />)
+              ? tab(
+                  <FormulasTab
+                    memory={memory}
+                    onPlace={viewMode ? undefined : placeEntry}
+                    own={myFormulas.entries}
+                    footer={
+                      <FormulasFooter
+                        save={saveState}
+                        onSave={saveOwn}
+                        clash={myFormulas.clash}
+                        onAnswer={myFormulas.answer}
+                        failure={myFormulas.failure}
+                        kept={vault ? 'vault' : 'web'}
+                      />
+                    }
+                  />,
+                )
               : undefined,
             // Only where the home passed the ports (section 14, 0.7.0).
             assistant:
@@ -1032,4 +1075,21 @@ async function printInVault(
 ): Promise<void> {
   await leaveLine(canvas, line)
   await route(() => sheetToPrint(canvas, page, true), page)
+}
+
+/**
+ * A titled math element as an own entry (section 8a, My formulas): its title, title format,
+ * lines and stored formats as its `customData` holds them; null for anything else, or an
+ * element with no title.
+ */
+function ownFormulaOf(element: ExcalidrawElement | undefined): OwnFormula | null {
+  if (!element || !isMathAnchor(element)) return null
+  const { title, titleFormat, source, formats } = element.customData ?? {}
+  if (typeof title !== 'string' || title.trim() === '') return null
+  return {
+    title,
+    titleFormat: typeof titleFormat === 'string' ? titleFormat : '',
+    source: typeof source === 'string' ? source : '',
+    formats: typeof formats === 'string' ? formats : '',
+  }
 }

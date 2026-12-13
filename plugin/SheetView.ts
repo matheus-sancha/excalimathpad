@@ -9,6 +9,7 @@ import { readSheet, SHEET_EXTENSION } from '../src/file/sheetFormat.ts'
 import { MESSAGES } from '../src/file/sheetSession.ts'
 import type { VaultSheet } from '../src/file/vaultSheet.ts'
 import type { PanelMemory } from '../src/panel/panelMemory.ts'
+import type { FormulaStore } from '../src/file/formulaStore.ts'
 import { wordsFor, type Words } from '../src/text/words.ts'
 import { assistantPorts } from './assistant.ts'
 import { pickVaultImage } from './ImagePicker.ts'
@@ -52,6 +53,8 @@ export interface SheetMemory {
   preferences: PreferencesMemory
   /** ☰ → Language (section 8, Language, 0.5.0). */
   language: LanguageMemory
+  /** My formulas, a `formulas` key (section 8a, My formulas); unset in tests that need none. */
+  formulas?: FormulaStore
 }
 
 export interface SheetViewOptions {
@@ -329,6 +332,7 @@ export class SheetView extends TextFileView {
         },
         panelMemory: this.memory.panel,
         language: this.memory.language,
+        formulas: this.memory.formulas,
         // The Math assistant, on a computer only (section 8, Math assistant): unset on a
         // phone or a tablet, App shows no tab and no item.
         assistant: assistantPorts(this.assistant, Platform.isMobile, this.app),

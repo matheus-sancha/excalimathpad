@@ -8,6 +8,10 @@ import { formulaGroups, formulaRowView, matchFormula, type FormulaMatch, type Fo
 import type { PanelMemory } from './panelMemory.ts'
 import { FilterBox } from './FilterBox.tsx'
 import { FIGURES } from '../figures/figures.ts'
+import { lineCount, type OwnFormula } from '../file/formulaStore.ts'
+
+/** My formulas' id among the open groups, remembered with the seven (section 8a, item 3). */
+export const MINE = 'mine'
 
 /** Where the open groups are remembered, per device and never in the file (section 8a): `PanelMemory` is one. */
 export type FormulaGroupMemory = Pick<PanelMemory, 'rememberedFormulaGroups' | 'rememberFormulaGroups'>
@@ -17,8 +21,8 @@ export interface FormulasTabProps {
   memory: FormulaGroupMemory
   /** Place on sheet (section 8a, Placing an entry). Unset, the button is drawn dimmed and does nothing. */
   onPlace?: (entry: FormulaEntry) => void
-  /** My formulas, first, above the seven groups (section 8a, My formulas). */
-  mine?: ReactNode
+  /** My formulas' entries, first, above the seven groups (section 8a, My formulas). Unset, there is no such group. */
+  own?: readonly OwnFormula[]
   /** An opened built-in row's figure, after its source (section 8a, Figures): the entry's own by default. */
   figure?: (entry: FormulaEntry) => ReactNode
   /** The pinned footer, under the list (section 8a, The Formulas tab, item 5). */
@@ -29,7 +33,7 @@ export interface FormulasTabProps {
 
 /**
  * The Formulas tab (docs/spec-v1.md section 8a, The Formulas tab): the filter
- * box, then the slot for My formulas, then the seven groups of built-in
+ * box, then My formulas (open until folded), then the seven groups of built-in
  * entries, each a header with its count, folded until the user opens it, with
  * the open groups remembered through `memory`. A row shows the entry's name and
  * description in the language shown; opened, every result's formula typeset,
@@ -46,9 +50,10 @@ export interface FormulasTabProps {
  * `keepPanelPresses` prevents its `mousedown`, and Place on sheet, which acts
  * on the line, is a no-focus button besides.
  */
-export function FormulasTab({ memory, onPlace, mine, figure = entryFigure, footer, entries = FORMULA_ENTRIES }: FormulasTabProps) {
+export function FormulasTab({ memory, onPlace, own, figure = entryFigure, footer, entries = FORMULA_ENTRIES }: FormulasTabProps) {
   const [filter, setFilter] = useState('')
-  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(memory.rememberedFormulaGroups() ?? []))
+  // My formulas starts open, the seven folded (section 8a, items 2 and 3).
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(memory.rememberedFormulaGroups() ?? [MINE]))
   const [openRow, setOpenRow] = useState<string | null>(null)
   const katexReady = useKatexReady()
   const w = useWords()
@@ -70,12 +75,56 @@ export function FormulasTab({ memory, onPlace, mine, figure = entryFigure, foote
     memory.rememberFormulaGroups([...next])
     // A row folded out of sight is no longer the open one.
     if (folding && entries.some((entry) => entry.id === openRow && entry.group === id)) setOpenRow(null)
+    if (folding && id === MINE && openRow?.startsWith(OWN_ROW)) setOpenRow(null)
   }
+  const mineOpen = open.has(MINE)
 
   return (
     <div className="sheet-panel sheet-formulas">
       <FilterBox label={w.panel.formulas.filter} value={filter} onChange={setFilter} />
-      {mine}
+      {own && !filtering && (
+        <section className="sheet-formulas__group sheet-formulas__mine" aria-label={w.panel.formulas.mine}>
+          <h3 className="sheet-panel__group-label">
+            <button
+              type="button"
+              className="sheet-formulas__header"
+              aria-expanded={mineOpen}
+              onClick={() => toggleGroup(MINE, mineOpen)}
+            >
+              <span className="sheet-formulas__fold" aria-hidden="true">
+                {mineOpen ? '▾' : '▸'}
+              </span>
+              <span className="sheet-formulas__group-name">{w.panel.formulas.mine}</span>{' '}
+              <span className="sheet-formulas__count">{own.length}</span>
+            </button>
+          </h3>
+          {mineOpen &&
+            (own.length === 0 ? (
+              <p className="sheet-panel__empty">{w.panel.formulas.mineEmpty}</p>
+            ) : (
+              <ul className="sheet-panel__list">
+                {own.map((entry) => {
+                  const key = `${OWN_ROW}${entry.title}`
+                  const opened = openRow === key
+                  return (
+                    <li key={key} className="sheet-formulas__entry">
+                      <button
+                        type="button"
+                        className="sheet-formulas__row"
+                        aria-expanded={opened}
+                        onClick={() => setOpenRow(opened ? null : key)}
+                      >
+                        <span className="sheet-formulas__name">{entry.title}</span>
+                        <span className="sheet-formulas__description">{w.panel.formulas.lines(lineCount(entry))}</span>
+                      </button>
+                      {opened && <OpenedOwnRow entry={entry} />}
+                    </li>
+                  )
+                })}
+              </ul>
+            ))}
+        </section>
+      )}
       {groups.map((group) => {
         const name = w.formulas.groups[group.id]
         const unfolded = filtering || open.has(group.id)
@@ -146,6 +195,31 @@ function entryFigure(entry: FormulaEntry): ReactNode {
   const svg = FIGURES[entry.id]
   if (!svg) return null
   return <div className="sheet-formulas__figure" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />
+}
+
+/** An own row's key in `openRow`, beside the built-in rows' ids: one row is open across both. */
+const OWN_ROW = 'own:'
+
+/**
+ * An opened own row (section 8a, My formulas): the saved lines as text, then Place on sheet,
+ * dimmed until placing an own entry is built.
+ */
+function OpenedOwnRow({ entry }: { entry: OwnFormula }) {
+  const w = useWords().panel.formulas
+  return (
+    <div className="sheet-formulas__opened" role="region" aria-label={entry.title}>
+      <pre className="sheet-formulas__lines">{entry.source}</pre>
+      <button
+        type="button"
+        className="sheet-formulas__place is-dimmed"
+        aria-disabled
+        tabIndex={-1}
+        onMouseDown={(event: MouseEvent) => event.preventDefault()}
+      >
+        {w.place}
+      </button>
+    </div>
+  )
 }
 
 /** An opened built-in row: its formulas, its inputs' names, its source, its figure, then Place on sheet. */

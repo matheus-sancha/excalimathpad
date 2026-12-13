@@ -1133,3 +1133,82 @@ li + li > .sheet-panel__constant {
 .sheet-bottom .sheet-formulas__place {
   min-height: 40px;
 }
+
+/* An opened own row's saved lines, as typed (section 8a, My formulas). */
+.sheet-formulas__lines {
+  margin: 0;
+  font-family: var(--ui-font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* The pinned footer (section 8a, The Formulas tab, item 5): always in view at the bottom of
+   the tab, over the list as it scrolls. */
+.sheet-formulas__footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: auto;
+  padding: 8px 4px 4px;
+  border-top: 1px solid var(--default-border-color, #dee2e6);
+  background: var(--island-bg-color, #fff);
+}
+
+.sheet-formulas__action {
+  box-sizing: border-box;
+  min-height: 28px;
+  padding: 4px 12px;
+  border: 1px solid var(--default-border-color, #ced4da);
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sheet-formulas__action:hover {
+  background: var(--button-hover-bg, rgba(0, 0, 0, 0.05));
+}
+
+.sheet-formulas__action.is-dimmed {
+  opacity: 0.45;
+  cursor: default;
+}
+
+[data-math-touch] .sheet-formulas__action,
+.sheet-bottom .sheet-formulas__action {
+  min-height: 40px;
+}
+
+.sheet-formulas__clash {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.sheet-formulas__question {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.sheet-formulas__reason,
+.sheet-formulas__kept {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--color-gray-50, #868e96);
+}
+
+.sheet-formulas__problem {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--color-danger, #e03131);
+  overflow-wrap: anywhere;
+}

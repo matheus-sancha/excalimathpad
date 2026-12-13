@@ -7,6 +7,7 @@ import { DEFAULT_LANGUAGE, isSheetLanguage, type SheetLanguage } from '../src/ca
 import type { SheetCommands } from '../src/App.tsx'
 import { wordsFor, type Words } from '../src/text/words.ts'
 import { formulaGroupsOf } from '../src/panel/panelMemory.ts'
+import { listedFormulaStore, ownFormulasOf, type FormulaStore, type OwnFormula } from '../src/file/formulaStore.ts'
 import { freeSheetPath } from './names.ts'
 import { errorReason, SHEET_EXTENSION_NAME, SheetView, VIEW_TYPE, type SheetMemory } from './SheetView.ts'
 
@@ -24,6 +25,8 @@ interface PluginData {
   preferences?: Partial<Preferences>
   /** Excalidraw's language, as last chosen with ☰ → Language (section 8, Language, 0.5.0). */
   language?: SheetLanguage
+  /** My formulas, the user's own entries, in their order (section 8a, My formulas). */
+  formulas?: readonly OwnFormula[]
 }
 
 /** The ribbon's and the folder menu's icon (Lucide, as Obsidian ships it). */
@@ -57,6 +60,12 @@ export const SHEET_COMMANDS: readonly {
  */
 export default class ExcalimathpadPlugin extends Plugin {
   private stored: PluginData = {}
+  /** My formulas (section 8a), a `formulas` key here: every sheet tab is given this one store. */
+  readonly formulas: FormulaStore = listedFormulaStore(
+    async () => this.stored.formulas ?? [],
+    // Written at once and waited for, so a save that fails shows its reason.
+    (formulas) => this.keep({ formulas: [...formulas] }),
+  )
 
   async onload() {
     this.stored = readData(await this.loadData())
@@ -81,6 +90,7 @@ export default class ExcalimathpadPlugin extends Plugin {
         rememberedLanguage: () => this.stored.language ?? null,
         rememberLanguage: (language) => this.remember({ language }),
       },
+      formulas: this.formulas,
     }
     this.registerView(VIEW_TYPE, (leaf) => new SheetView(leaf, memory))
     this.registerExtensions([SHEET_EXTENSION_NAME], VIEW_TYPE)
@@ -121,6 +131,13 @@ export default class ExcalimathpadPlugin extends Plugin {
     return wordsFor(this.stored.language ?? DEFAULT_LANGUAGE)
   }
 
+  /** Writes `change` into `data.json` and waits for it; nothing is changed if the write fails. */
+  private async keep(change: PluginData) {
+    const next = { ...this.stored, ...change }
+    await this.saveData(next)
+    this.stored = next
+  }
+
   /** Writes `change` into `data.json`, if it changes anything. */
   private remember(change: PluginData) {
     const next = { ...this.stored, ...change }
@@ -130,6 +147,7 @@ export default class ExcalimathpadPlugin extends Plugin {
       sameList(next.formulaGroups, this.stored.formulaGroups) &&
       next.theme === this.stored.theme &&
       next.language === this.stored.language &&
+      next.formulas === this.stored.formulas &&
       sameStored(next.preferences, this.stored.preferences)
     ) {
       return
@@ -165,8 +183,9 @@ export default class ExcalimathpadPlugin extends Plugin {
 /** `data.json` as read: anything that isn't ours is dropped. */
 function readData(value: unknown): PluginData {
   if (typeof value !== 'object' || value === null) return {}
-  const { sheetPanel, sheetPanelWidth, formulaGroups, theme, language, preferences } = value as Record<string, unknown>
+  const { sheetPanel, sheetPanelWidth, formulaGroups, theme, language, preferences, formulas } = value as Record<string, unknown>
   const groups = formulaGroupsOf(formulaGroups)
+  const own = ownFormulasOf(formulas)
   const kept = cleanPreferences(preferences)
   return {
     ...(typeof sheetPanel === 'boolean' && { sheetPanel }),
@@ -175,6 +194,7 @@ function readData(value: unknown): PluginData {
     ...(isSheetTheme(theme) && { theme }),
     ...(Object.keys(kept).length > 0 && { preferences: kept }),
     ...(isSheetLanguage(language) && { language }),
+    ...(own && own.length > 0 && { formulas: own }),
   }
 }
 

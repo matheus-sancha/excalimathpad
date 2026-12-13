@@ -57,16 +57,29 @@ describe.each(Object.entries(TABLES))('the %s table', (_, w) => {
     expect(Object.keys(w.panel.formulas).sort()).toEqual([
       'filter',
       'inputs',
+      'keepBoth',
+      'keptVault',
+      'keptWeb',
+      'lines',
+      'mine',
+      'mineEmpty',
       'noMatch',
       'place',
+      'replace',
+      'save',
+      'saveFailed',
+      'saveSelect',
+      'saveUntitled',
       'source',
+      'taken',
       'throughKeyword',
       'throughOther',
       'throughSymbol',
     ])
     for (const [key, word] of Object.entries(w.panel.formulas)) {
-      // A "matched through" line words what matched, which it is handed (section 8a, Search).
-      const text = typeof word === 'function' ? word('x') : word
+      // A "matched through" line words what matched, which it is handed (section 8a, Search), as
+      // a count, a title and a reason are.
+      const text = typeof word === 'function' ? (word as (...args: never[]) => string)(...(['x', 'y'] as never[])) : word
       expect(text, key).toMatch(/\S/)
       if (typeof word === 'function') expect(text, key).toContain('x')
     }
@@ -160,6 +173,43 @@ describe('the panel’s words in Português (0.6.0)', () => {
       'Formulas',
       'Filter formulas',
       'Place on sheet',
+    ])
+  })
+
+  it('words My formulas as section 13 has it', () => {
+    const words = (t: typeof en | typeof ptBR) => {
+      const f = t.panel.formulas
+      return [f.mine, f.lines(1), f.lines(6), f.save, f.saveUntitled, f.saveSelect, f.taken('Bolt preload'), f.replace, f.keepBoth, f.saveFailed('Bolt preload', '<reason>'), f.keptWeb, f.keptVault, f.mineEmpty]
+    }
+    expect(words(en)).toEqual([
+      'My formulas',
+      '1 line',
+      '6 lines',
+      'Save to my formulas',
+      'Give it a title first',
+      'Select one titled math element to save it',
+      'Bolt preload is already in My formulas.',
+      'Replace',
+      'Keep both',
+      "Couldn't save Bolt preload to My formulas: <reason>",
+      'Kept in this browser',
+      "Kept in this vault's plugin settings",
+      'Select a titled math element and press Save to my formulas',
+    ])
+    expect(words(ptBR)).toEqual([
+      'Minhas fórmulas',
+      '1 linha',
+      '6 linhas',
+      'Salvar nas minhas fórmulas',
+      'Dê um título primeiro',
+      'Selecione um bloco de cálculo com título para salvá-lo',
+      'Bolt preload já está em Minhas fórmulas.',
+      'Substituir',
+      'Manter as duas',
+      'Não foi possível salvar Bolt preload em Minhas fórmulas: <reason>',
+      'Guardadas neste navegador',
+      'Guardadas nas configurações do plugin deste cofre',
+      'Selecione um bloco de cálculo com título e pressione Salvar nas minhas fórmulas',
     ])
   })
 

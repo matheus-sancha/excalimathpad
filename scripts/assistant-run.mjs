@@ -990,7 +990,7 @@ async function pass(home, target) {
             last: window.__saved.at(-1) ?? '',
             others: JSON.stringify(Object.entries(localStorage).filter(([name]) => name !== 'excalimathpad.assistant')),
             recovery: await new Promise((resolve) => {
-              const open = indexedDB.open('excalimathpad', 1)
+              const open = indexedDB.open('excalimathpad')
               open.onsuccess = () => {
                 const get = open.result.transaction('recovery', 'readonly').objectStore('recovery').get('current')
                 get.onsuccess = () => resolve(get.result?.text ?? '')

@@ -157,11 +157,14 @@ describe('the Formulas tab’s open groups (section 8a, The Formulas tab: per de
     fireEvent.click(headerIn(panel, /^Section properties/))
     fireEvent.click(headerIn(panel, /^Buckling/))
 
+    // My formulas starts open (section 8a, item 2), so it is remembered open with them.
     expect(vault.recorded.dataJson).toEqual({
       theme: 'dark',
       sheetPanel: false,
-      formulaGroups: ['sectionProperties', 'buckling'],
+      formulaGroups: ['mine', 'sectionProperties', 'buckling'],
     })
+    // The pinned footer says where the library is kept (#385).
+    expect(within(panel).getByText("Kept in this vault's plugin settings")).toBeInTheDocument()
     await act(() => (leaf.view as unknown as { save: () => Promise<void> }).save())
     expect(vault.app.vault.writes).toEqual([])
     // A tab opened after it shows them open.
@@ -180,7 +183,7 @@ describe('the Formulas tab’s open groups (section 8a, The Formulas tab: per de
     const oddPanel = await formulasIn(odd, await openTab(odd, A))
     expect(headerIn(oddPanel, /^Stress/)).toHaveAttribute('aria-expanded', 'false')
     fireEvent.click(headerIn(oddPanel, /^Stress/))
-    expect(odd.recorded.dataJson).toEqual({ sheetPanel: false, formulaGroups: ['stress'] })
+    expect(odd.recorded.dataJson).toEqual({ sheetPanel: false, formulaGroups: ['mine', 'stress'] })
   })
 })
 

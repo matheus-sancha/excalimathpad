@@ -1,10 +1,13 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FORMULA_ENTRIES, FORMULA_GROUPS, type FormulaEntry } from '../math/formulas.ts'
 import { en } from '../text/en.ts'
 import { showLanguage } from '../text/words.ts'
 import { FormulasTab, type FormulaGroupMemory } from './FormulasTab.tsx'
 import { sessionPanelMemory } from './panelMemory.ts'
+import { FormulasFooter, type FormulasFooterProps } from './MyFormulas.tsx'
+import { useMyFormulas } from './myFormulas.ts'
+import { listedFormulaStore, sessionFormulaStore, type FormulaStore } from '../file/formulaStore.ts'
 
 /**
  * The Formulas tab (docs/spec-v1.md section 8a, The Formulas tab; Testing the
@@ -67,11 +70,12 @@ describe('the Formulas tab (section 8a)', () => {
       'RectangleArea, second moment of area and section modulus of a solid rectangle',
     )
     expect(rectangleRow).toHaveAttribute('aria-expanded', 'false')
-    expect(memory.told).toEqual([['sectionProperties']])
+    // My formulas starts open, so it is remembered open with them.
+    expect(memory.told).toEqual([['mine', 'sectionProperties']])
 
     fireEvent.click(header(/^Stress/))
     fireEvent.click(header(/^Section properties/))
-    expect(memory.told).toEqual([['sectionProperties'], ['sectionProperties', 'stress'], ['stress']])
+    expect(memory.told).toEqual([['mine', 'sectionProperties'], ['mine', 'sectionProperties', 'stress'], ['mine', 'stress']])
     expect(screen.queryByRole('button', { name: /^Rectangle/ })).toBeNull()
   })
 
@@ -180,7 +184,7 @@ describe('the Formulas tab (section 8a)', () => {
     render(
       <FormulasTab
         memory={fakeMemory(['sectionProperties'])}
-        mine={<p>mine</p>}
+        own={[]}
         figure={(entry) => <p>figure of {entry.id}</p>}
         footer={<p>footer</p>}
       />,
@@ -190,7 +194,7 @@ describe('the Formulas tab (section 8a)', () => {
     const tab = document.querySelector('.sheet-formulas')!
     expect(Array.from(tab.children, (child) => child.textContent!.slice(0, 18))).toEqual([
       '',
-      'mine',
+      expect.stringContaining('My formulas'),
       ...groupNames.map((name) => expect.stringContaining(name.slice(0, 10))),
       'footer',
     ])
@@ -268,5 +272,152 @@ describe('the Formulas tab (section 8a)', () => {
       expect(row(/^Retângulo(?! vazado)/)).toHaveTextContent('English: Rectangle')
       expect(row(/^Retângulo vazado/)).toHaveTextContent('English: Hollow rectangle')
     })
+  })
+
+  describe('My formulas (section 8a, My formulas)', () => {
+    const bolt = { title: 'Bolt preload', titleFormat: '', source: 'F_b = 20 kN\nk_b = 0.2\nd_b = 12 mm\nT_b = k_b * F_b * d_b\n# torque\n', formats: '' }
+    const one = { title: 'Pump head', titleFormat: 'L', source: 'H_p = 12 m', formats: '' }
+
+    it('comes first, open, each row its title and line count; opened, its lines as text, then Place on sheet dimmed', () => {
+      render(<FormulasTab memory={fakeMemory()} own={[bolt, one]} />)
+      const sections = screen.getAllByRole('region')
+      expect(sections[0]).toHaveAttribute('aria-label', 'My formulas')
+      expect(header(/^My formulas/)).toHaveAttribute('aria-expanded', 'true')
+      expect(header(/^My formulas/)).toHaveTextContent('▾My formulas 2')
+      expect(row(/^Bolt preload/)).toHaveTextContent('Bolt preload6 lines')
+      expect(row(/^Pump head/)).toHaveTextContent('Pump head1 line')
+
+      fireEvent.click(row(/^Bolt preload/))
+      const opened = screen.getByRole('region', { name: 'Bolt preload' })
+      expect(opened.querySelector('.sheet-formulas__lines')!.textContent).toBe(bolt.source)
+      const place = within(opened).getByRole('button', { name: 'Place on sheet' })
+      expect(place).toHaveAttribute('aria-disabled', 'true')
+    })
+
+    it('keeps one row open across own and built-in rows', () => {
+      render(<FormulasTab memory={fakeMemory(['mine', 'sectionProperties'])} own={[bolt]} />)
+      fireEvent.click(row(/^Bolt preload/))
+      fireEvent.click(row(/^Rectangle/))
+      expect(screen.queryByRole('region', { name: 'Bolt preload' })).toBeNull()
+      expect(screen.getByRole('region', { name: 'Rectangle' })).toBeInTheDocument()
+      fireEvent.click(row(/^Bolt preload/))
+      expect(screen.queryByRole('region', { name: 'Rectangle' })).toBeNull()
+    })
+
+    it('folds like a group, remembered with the groups', () => {
+      const memory = fakeMemory()
+      const first = render(<FormulasTab memory={memory} own={[bolt]} />)
+      fireEvent.click(header(/^My formulas/))
+      expect(memory.told).toEqual([[]])
+      expect(screen.queryByRole('button', { name: /^Bolt preload/ })).toBeNull()
+      first.unmount()
+
+      render(<FormulasTab memory={memory} own={[bolt]} />)
+      expect(header(/^My formulas/)).toHaveAttribute('aria-expanded', 'false')
+    })
+
+    it('says how to fill it while empty', () => {
+      render(<FormulasTab memory={fakeMemory()} own={[]} />)
+      expect(screen.getByText('Select a titled math element and press Save to my formulas')).toBeInTheDocument()
+    })
+  })
+})
+
+describe('the pinned footer (section 8a, item 5)', () => {
+  const footer = (props: Partial<FormulasFooterProps> = {}) => (
+    <FormulasFooter save="ready" onSave={() => {}} clash={null} onAnswer={() => {}} failure={null} kept="web" {...props} />
+  )
+  const save = () => screen.getByRole('button', { name: 'Save to my formulas' })
+
+  it('has Save on while one titled math element is selected, a no-focus button', () => {
+    const onSave = vi.fn()
+    render(footer({ onSave }))
+    expect(save()).not.toHaveAttribute('aria-disabled')
+    expect(save()).toHaveAttribute('tabindex', '-1')
+    expect(fireEvent.mouseDown(save())).toBe(false)
+    fireEvent.click(save())
+    expect(onSave).toHaveBeenCalledOnce()
+    expect(document.querySelector('.sheet-formulas__reason')).toBeNull()
+  })
+
+  it('dims Save with its reason under it otherwise', () => {
+    const onSave = vi.fn()
+    const view = render(footer({ save: 'untitled', onSave }))
+    expect(save()).toHaveAttribute('aria-disabled', 'true')
+    expect(save().nextElementSibling).toHaveTextContent('Give it a title first')
+    fireEvent.click(save())
+
+    view.rerender(footer({ save: 'none', onSave }))
+    expect(save().nextElementSibling).toHaveTextContent('Select one titled math element to save it')
+    fireEvent.click(save())
+    expect(onSave).not.toHaveBeenCalled()
+  })
+
+  it('says where the library is kept, in each home', () => {
+    const view = render(footer())
+    expect(document.querySelector('.sheet-formulas__kept')).toHaveTextContent('Kept in this browser')
+    view.rerender(footer({ kept: 'vault' }))
+    expect(document.querySelector('.sheet-formulas__kept')).toHaveTextContent("Kept in this vault's plugin settings")
+  })
+
+  it('asks once on a name already taken, and shows a failed save', () => {
+    const onAnswer = vi.fn()
+    render(footer({ clash: 'Bolt preload', onAnswer, failure: { title: 'Pump head', reason: 'QuotaExceededError' } }))
+    const question = screen.getByRole('group', { name: 'Bolt preload is already in My formulas.' })
+    fireEvent.click(within(question).getByRole('button', { name: 'Replace' }))
+    fireEvent.click(within(question).getByRole('button', { name: 'Keep both' }))
+    expect(onAnswer.mock.calls).toEqual([['replace'], ['keep']])
+    expect(screen.getByRole('alert')).toHaveTextContent("Couldn't save Pump head to My formulas: QuotaExceededError")
+  })
+})
+
+describe('useMyFormulas (section 8a, My formulas)', () => {
+  const entry = (title: string, source = 'a = 1') => ({ title, titleFormat: '', source, formats: '' })
+
+  function Harness({ store }: { store: FormulaStore }) {
+    const mine = useMyFormulas(store)
+    return (
+      <>
+        <FormulasTab memory={fakeMemory()} own={mine.entries} />
+        <button type="button" onClick={() => mine.save(entry('Bolt preload', 'F_b = 3 kN'))}>
+          save bolt
+        </button>
+        <FormulasFooter save="ready" onSave={() => {}} clash={mine.clash} onAnswer={mine.answer} failure={mine.failure} kept="web" />
+      </>
+    )
+  }
+  const titles = () => Array.from(document.querySelectorAll('.sheet-formulas__mine .sheet-formulas__name'), (node) => node.textContent)
+
+  it('lists the store, saves, and on a taken name Replace swaps it in place and Keep both adds "(2)"', async () => {
+    const store = sessionFormulaStore()
+    await store.save(entry('Bolt preload'))
+    await store.save(entry('Pump head'))
+    render(<Harness store={store} />)
+    await screen.findByRole('button', { name: /^Pump head/ })
+
+    fireEvent.click(screen.getByRole('button', { name: 'save bolt' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Replace' }))
+    await waitFor(() => expect(screen.queryByRole('group')).toBeNull())
+    expect((await store.list()).map(({ title, source }) => `${title}: ${source}`)).toEqual(['Bolt preload: F_b = 3 kN', 'Pump head: a = 1'])
+
+    fireEvent.click(screen.getByRole('button', { name: 'save bolt' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep both' }))
+    await waitFor(() => expect(titles()).toEqual(['Bolt preload', 'Pump head', 'Bolt preload (2)']))
+    fireEvent.click(screen.getByRole('button', { name: 'save bolt' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep both' }))
+    await waitFor(() => expect(titles()).toEqual(['Bolt preload', 'Pump head', 'Bolt preload (2)', 'Bolt preload (3)']))
+  })
+
+  it('shows a save that fails, and keeps the list as it was', async () => {
+    const store = listedFormulaStore(
+      async () => [],
+      async () => {
+        throw new Error('QuotaExceededError')
+      },
+    )
+    render(<Harness store={store} />)
+    fireEvent.click(screen.getByRole('button', { name: 'save bolt' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't save Bolt preload to My formulas: QuotaExceededError")
+    expect(titles()).toEqual([])
   })
 })

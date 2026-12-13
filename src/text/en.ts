@@ -169,6 +169,22 @@ export const en = {
       throughKeyword: (keyword: string) => `keyword: ${keyword}`,
       throughSymbol: (name: string) => `symbol: ${name}`,
       throughOther: (text: string) => `Português: ${text}`,
+      /** My formulas, the user's own entries, and the pinned footer (section 8a, My formulas). */
+      mine: 'My formulas',
+      lines: (count: number) => (count === 1 ? '1 line' : `${count} lines`),
+      mineEmpty: 'Select a titled math element and press Save to my formulas',
+      save: 'Save to my formulas',
+      /** Under Save while it is dimmed: one untitled element, or anything else. */
+      saveUntitled: 'Give it a title first',
+      saveSelect: 'Select one titled math element to save it',
+      /** A name already in My formulas, asked once, with Replace and Keep both. */
+      taken: (title: string) => `${title} is already in My formulas.`,
+      replace: 'Replace',
+      keepBoth: 'Keep both',
+      saveFailed: (title: string, reason: string) => `Couldn't save ${title} to My formulas: ${reason}`,
+      /** Where the library is kept, under Save. */
+      keptWeb: 'Kept in this browser',
+      keptVault: "Kept in this vault's plugin settings",
     },
     symbols: {
       filter: 'Filter symbols',
