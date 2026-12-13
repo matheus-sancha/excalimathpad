@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import guide from '../../docs/math-guide.md?raw'
-import { guideTree, slug } from '../guide/markdown.ts'
+import { guideAsBuilt, guideTree, slug } from '../guide/markdown.ts'
 import { examples, GUIDE_PT_BR, guideIn, LINES, sections, shape, type Shows } from '../test/guideExamples.ts'
 import { evaluateSheet, type EnglishLine as SheetLine } from '../test/english.ts'
 import { evaluateSheet as evaluateRaw, type SheetLine as RawLine } from './evaluate.ts'
 import { formulaSource } from './formulaText.ts'
 import { wordMessage } from '../text/engine.ts'
 import { ptBR } from '../text/ptBR.ts'
+import { en } from '../text/en.ts'
+import { entryWords, type Words } from '../text/words.ts'
+import { FORMULA_ENTRIES, FORMULA_GROUPS } from './formulas.ts'
+import { planEntryInsert } from './formulaInsert.ts'
 
 /**
  * The Math guide in CI (docs/spec-v1.md section 8, Math guide): every example
@@ -44,14 +48,17 @@ import { ptBR } from '../text/ptBR.ts'
 /**
  * The most lines a guide may have (section 8, Math guide): 600, 31 for the Math
  * assistant's section, 9 for what the Excalidraw upgrade adds (0.8.0), 17 for its
- * part on proposals (0.9.0), 19 for its part on attachments (0.10.0), and 37 for
- * Formulas with symbols (0.11.0, #408): its section's 36 lines and its line in the contents.
+ * part on proposals (0.9.0), 19 for its part on attachments (0.10.0), 37 for
+ * Formulas with symbols (0.11.0, #408): its section's 36 lines and its line in the contents, and 45
+ * for the Formulas tab (0.12.0, #391): its section's 43 lines, its line in the contents and the
+ * Sheet panel's Formulas row.
  */
-const GUIDE_LINES = 713
+const GUIDE_LINES = 758
 
 /**
- * The 19 sections, in the order the spec lists them: from 0.7.0 the Math assistant is last, and
- * Formulas with symbols comes after Solve (section 9a, Everywhere else).
+ * The 20 sections, in the order the spec lists them: from 0.7.0 the Math assistant is last,
+ * Formulas with symbols comes after Solve (section 9a, Everywhere else), and the Formulas tab after
+ * the Symbols tab (section 8a, The Math guide and the Math assistant).
  */
 const SECTIONS = [
   'A first sheet',
@@ -68,6 +75,7 @@ const SECTIONS = [
   'Comments and notes',
   'Formatting',
   'The Symbols tab',
+  'The Formulas tab',
   'The Sheet panel',
   'Files and recovery',
   'Keys and gestures',
@@ -99,7 +107,7 @@ function shown(line: SheetLine): Shows {
 }
 
 describe('the Math guide (docs/math-guide.md)', () => {
-  it('has the 19 sections in learning order, and a contents list that names them', () => {
+  it('has the 20 sections in learning order, and a contents list that names them', () => {
     expect(sections().map(({ title }) => title)).toEqual(SECTIONS)
     const contents = [...guide.matchAll(/^\d+\. \[(.+)\]\(#(.+)\)$/gm)].map(([, title, anchor]) => ({ title, anchor }))
     expect(contents).toEqual(SECTIONS.map((title, i) => ({ title, anchor: slug(`${i + 1}. ${title}`) })))
@@ -107,8 +115,9 @@ describe('the Math guide (docs/math-guide.md)', () => {
 
   // 600, raised by the 31 lines of the Math assistant's section (0.7.0), the 9 of the
   // Excalidraw upgrade (0.8.0), the 17 of its part on proposals (0.9.0), the 19 of its part
-  // on attachments (0.10.0) and the 37 of Formulas with symbols (0.11.0), section 8, Math guide.
-  it('is about 400 to 713 lines', () => {
+  // on attachments (0.10.0), the 37 of Formulas with symbols (0.11.0) and the 45 of the Formulas
+  // tab (0.12.0), section 8, Math guide.
+  it('is about 400 to 758 lines', () => {
     expect(LINES.length).toBeGreaterThanOrEqual(400)
     expect(LINES.length).toBeLessThanOrEqual(GUIDE_LINES)
   })
@@ -156,13 +165,14 @@ describe('the Math guide (docs/math-guide.md)', () => {
       'Plots',
       'Comments and notes',
       'Formatting',
+      'The Formulas tab',
       'Common messages',
       'The Math assistant',
     ])
   })
 })
 
-/** The 19 sections of the Portuguese guide, in the same order (section 8, Math guide: two files, one shape). */
+/** The 20 sections of the Portuguese guide, in the same order (section 8, Math guide: two files, one shape). */
 const SECTIONS_PT_BR = [
   'Uma primeira folha',
   'Linhas e nomes',
@@ -178,6 +188,7 @@ const SECTIONS_PT_BR = [
   'Comentários e notas',
   'Formatação',
   'A aba Símbolos',
+  'A aba Fórmulas',
   'O painel de cálculo',
   'Arquivos e recuperação',
   'Teclas e gestos',
@@ -199,7 +210,7 @@ function shownInPortuguese(line: RawLine): Shows {
 describe('the Portuguese Math guide (docs/math-guide.pt-BR.md, 0.6.0)', () => {
   const pt = guideIn(GUIDE_PT_BR)
 
-  it('has the same 19 sections in the same order, and a contents list that names them', () => {
+  it('has the same 20 sections in the same order, and a contents list that names them', () => {
     expect(pt.sections().map(({ title }) => title)).toEqual(SECTIONS_PT_BR)
     const contents = [...GUIDE_PT_BR.matchAll(/^\d+\. \[(.+)\]\(#(.+)\)$/gm)].map(([, title, anchor]) => ({ title, anchor }))
     expect(contents).toEqual(SECTIONS_PT_BR.map((title, i) => ({ title, anchor: slug(`${i + 1}. ${title}`) })))
@@ -210,7 +221,7 @@ describe('the Portuguese Math guide (docs/math-guide.pt-BR.md, 0.6.0)', () => {
     pt.sections().forEach((section, i) => expect(shape(section), section.title).toEqual(shape(english[i])))
   })
 
-  it('is about 400 to 713 lines', () => {
+  it('is about 400 to 758 lines', () => {
     expect(pt.lines.length).toBeGreaterThanOrEqual(400)
     expect(pt.lines.length).toBeLessThanOrEqual(GUIDE_LINES)
   })
@@ -242,3 +253,49 @@ describe('the Portuguese Math guide (docs/math-guide.pt-BR.md, 0.6.0)', () => {
   }
 })
 
+
+/**
+ * The Formulas tab's section (section 8a, The Math guide and the Math assistant; #391), in each
+ * guide: its block is the rectangle exactly as it lands in that language, and its group lines name
+ * the entries as that language's table does, so a renamed entry fails here until the guide follows.
+ */
+describe('the Formulas tab in the Math guide (0.12.0, #391)', () => {
+  const guides = [
+    { language: 'English', text: guide, words: en as Words, title: 'The Formulas tab' },
+    { language: 'Português', text: GUIDE_PT_BR, words: ptBR as Words, title: 'A aba Fórmulas' },
+  ]
+
+  for (const { language, text, words, title } of guides) {
+    const section = guideIn(text)
+      .sections()
+      .find((found) => found.title === title)!
+
+    it(`places the rectangle in its block exactly as it lands, in ${language}`, () => {
+      const start = section.lines.indexOf('```sheet')
+      const end = section.lines.indexOf('```', start + 1)
+      const block = section.lines.slice(start + 1, end).map((line) => line.replace(/\s*→.*$/, ''))
+      const rectangle = FORMULA_ENTRIES.find((entry) => entry.id === 'rectangle')!
+      expect(block).toEqual(planEntryInsert(rectangle, words).lines)
+      expect(section.lines.join('\n')).toContain(`**${entryWords(words, 'rectangle')!.name}**`)
+    })
+
+    it(`names every built-in entry, group by group, as the ${language} table does`, () => {
+      const lines = section.lines.filter((line) => /^- \*\*[^*]+:\*\* /.test(line))
+      expect(lines).toEqual(
+        FORMULA_GROUPS.map(
+          (group) =>
+            `- **${words.formulas.groups[group]}:** ${FORMULA_ENTRIES.filter((entry) => entry.group === group)
+              .map((entry) => entryWords(words, entry.id)!.name)
+              .join('; ')}`,
+        ),
+      )
+    })
+
+    it(`leaves the section and the Sheet panel's Formulas row out of a release build, in ${language}`, () => {
+      const release = guideAsBuilt(text, { formulaLibrary: false })
+      expect(guideIn(release).sections().map((found) => found.title)).not.toContain(title)
+      expect(release.split('\n').length).toBe(text.split('\n').length - 45)
+      expect(() => guideTree(release)).not.toThrow()
+    })
+  }
+})

@@ -257,7 +257,8 @@ export const GUIDE_TEXT_QUERY = '?text'
  * assistant isn't taught it. The ticket that ships a feature removes its line here with its switch.
  */
 export const SWITCHED_SECTIONS: Readonly<Record<string, readonly string[]>> = {
-  // None now: Formulas with symbols left with its switch in 0.11.0 (#409).
+  // The formula library's section (section 8a, The Math guide and the Math assistant; #391).
+  formulaLibrary: ['The Formulas tab', 'A aba Fórmulas'],
 }
 
 /** The guide's text as a build carries it: the file, less the section of each feature that is off. */
@@ -272,9 +273,10 @@ export function guideAsBuilt(markdown: string, on: Readonly<Record<string, boole
 /**
  * The guide without one numbered section, named by its title in either guide: the section's lines
  * and its line in the contents list go, and each later section moves up one, in its heading, in
- * the contents list and in every link to it. Code blocks are left as they are. It throws when
- * the guide has no such section, or when another section links to it, so a build never carries a
- * link that lands nowhere.
+ * the contents list and in every link to it. Code blocks are left as they are. A table row that
+ * links to the section goes with it (the Sheet panel's Formulas row: the tab isn't in the build
+ * either). It throws when the guide has no such section, or when any other line links to it, so
+ * a build never carries a link that lands nowhere.
  */
 export function withoutSection(markdown: string, titles: readonly string[]): string {
   const lines = markdown.replace(/\r\n?/g, '\n').split('\n')
@@ -299,6 +301,7 @@ export function withoutSection(markdown: string, titles: readonly string[]): str
       if (i >= start && i < end) return []
       if (code[i]) return [line]
       if (line === `${number}. [${title}](${gone})`) return []
+      if (line.startsWith('|') && line.includes(`(${gone})`)) return []
       if (line.includes(`(${gone})`)) throw new Error(`line ${i + 1}: a link to "${title}", a section this build leaves out`)
       return [
         line

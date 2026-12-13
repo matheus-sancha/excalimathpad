@@ -18,11 +18,12 @@ Excalimathpad puts live, unit-aware math on an Excalidraw sheet. You place **mat
 12. [Comments and notes](#12-comments-and-notes)
 13. [Formatting](#13-formatting)
 14. [The Symbols tab](#14-the-symbols-tab)
-15. [The Sheet panel](#15-the-sheet-panel)
-16. [Files and recovery](#16-files-and-recovery)
-17. [Keys and gestures](#17-keys-and-gestures)
-18. [Common messages](#18-common-messages)
-19. [The Math assistant](#19-the-math-assistant)
+15. [The Formulas tab](#15-the-formulas-tab)
+16. [The Sheet panel](#16-the-sheet-panel)
+17. [Files and recovery](#17-files-and-recovery)
+18. [Keys and gestures](#18-keys-and-gestures)
+19. [Common messages](#19-common-messages)
+20. [The Math assistant](#20-the-math-assistant)
 
 **How to read the examples:**
 
@@ -70,7 +71,7 @@ One line holds one statement. Assignment is a plain `=`; Mathcad's `:=` isn't ac
 - A Greek word becomes its letter: `rho_w` shows ρ with w below, `DeltaP` shows ΔP, `T_alpha` shows T with α below.
 - A name used above the line that defines it is an error: `x is defined below`. A name whose own line failed is an error below it: `x has an error above`.
 - `table`, `plot`, `solve` and `if` belong to the app and can't be assigned to.
-- **To rename a name** in every line that uses it, press its ✎ in the Variables tab, or change it in its own line and answer the card beside it: see [The Sheet panel](#15-the-sheet-panel).
+- **To rename a name** in every line that uses it, press its ✎ in the Variables tab, or change it in its own line and answer the card beside it: see [The Sheet panel](#16-the-sheet-panel).
 
 **Parsing that catches people:**
 
@@ -102,7 +103,7 @@ Write a unit after a number: `15 L/s`, `102.3 mm`, `1.002 cP`, `20 degC`. Units 
 
 **Choosing a unit with the mouse.** Hover a result and click its unit: that is its **unit slot**. A list opens with **Sheet units** at the top, then the units of the same kind, each with the value. Type to filter, use **↑ ↓**, and press **Enter**. **Esc** cancels. Choosing writes `in <unit>` at the end of the line for you; choosing Sheet units removes it.
 
-**Unit systems.** A result with no `in` follows the sheet's unit system, set in the [Sheet panel](#15-the-sheet-panel)'s Settings tab:
+**Unit systems.** A result with no `in` follows the sheet's unit system, set in the [Sheet panel](#16-the-sheet-panel)'s Settings tab:
 
 - **SI with prefixes** (the default) keeps the number between 1 and 1000 where it can: `45.43 kPa`, `5.412 kW`.
 - **SI base units** uses no prefixes: `4.543·10⁴ Pa`.
@@ -145,7 +146,7 @@ Every result shows with **Digits** significant digits, 4 unless the Settings tab
 | `sqrt(-4)` | `2i` | A complex result shows both parts |
 | `(3 + 4i) mm` | ● `a complex value with a unit can't be shown` | A complex value takes no unit, alone or in a list |
 
-**Constants.** Every math.js constant is built in under its own name, and the common ones also have a short name, as in Mathcad. The [Sheet panel](#15-the-sheet-panel)'s Constants tab lists them all.
+**Constants.** Every math.js constant is built in under its own name, and the common ones also have a short name, as in Mathcad. The [Sheet panel](#16-the-sheet-panel)'s Constants tab lists them all.
 
 | Write | Shows | Note |
 |---|---|---|
@@ -420,7 +421,7 @@ dP = f_d * (L_p/D) rho v^2 / 2 in kPa @bold @text-red if dP > 50 kPa # friction 
 
 ## 13. Formatting
 
-A line's **format** is a clause of `@` words after its code and its `in <unit>`, before its note. It never changes a value. The easy way to write one is the **Format tab** of the [Sheet panel](#15-the-sheet-panel), which opens when you edit a line where the panel docks.
+A line's **format** is a clause of `@` words after its code and its `in <unit>`, before its note. It never changes a value. The easy way to write one is the **Format tab** of the [Sheet panel](#16-the-sheet-panel), which opens when you edit a line where the panel docks.
 
 **A format is kept beside its line, not in its text.** You can still type the words at the end of a line (in front of the `#` on a comment line): they show as you type, and when you leave the line they move out of its text. The next time you open the line it shows the math and the note alone, and the Format tab shows and changes the format. Copying a line's text copies the math; copying or duplicating the element carries every line's format. A sheet saved by version 0.2 opens with its formats as they were; once saved again it no longer opens in 0.2.
 
@@ -480,9 +481,52 @@ The Sheet panel's Symbols tab is a set of buttons that type, at the caret of the
 - With no line open and one math element selected, a click opens its last line and inserts at the end.
 - A row of the Constants tab inserts that constant's name the same way.
 
-## 15. The Sheet panel
+## 15. The Formulas tab
 
-**Math settings**, under More tools, opens and closes the Sheet panel. A red badge on it counts the sheet's errors. The panel has six tabs, and on a computer a seventh, each an icon with a tooltip; the shown tab's name is the heading over its content:
+The Sheet panel's Formulas tab holds ready-made formulas: 42 built-in entries in seven groups, each checked against its book, and **My formulas**, your own. The filter box at its top finds an entry by its name, its description, a keyword or a symbol, in English or Português (`second moment`, `Pcr`). Open a row to see its formulas, its inputs, its source and its figure, then press **Place on sheet**.
+
+A placed entry is an ordinary math element with the entry's name as its title. **Rectangle**, as it lands:
+
+```sheet
+# Example values: replace them
+b_r = 50 mm # width, along the bending axis
+h_r = 100 mm # height, across the bending axis
+A_r = b_r * h_r # area   → 50 cm²
+I_r = b_r * h_r^3 / 12 # second moment of area about the centroidal axis   → 4.167·10⁻⁶ m⁴
+W_r = b_r * h_r^2 / 6 # elastic section modulus, I_r / (h_r / 2)   → 83.33 cm³
+# Solid section; bending about the centroidal axis parallel to b_r
+# Source: Shigley, Mechanical Engineering Design, 11th ed., Table A-18
+```
+
+| Write | Shows | Note |
+|---|---|---|
+| *Place on sheet, then a click on the sheet* | The block, its top-left at the click, its first input line open | A ghost box follows the pointer and Esc cancels. By touch, the next tap places it |
+| *Rectangle placed below your own `b_r = 80 mm`* | `# b_r: uses yours, from above` in place of its `b_r` line | The formulas use your value |
+| *Rectangle placed on a sheet that already has `A_r`* | `A_r_2 = b_r * h_r`, and `A_r_2` in every line that reads it | None of your results change. The figure's label is renamed too |
+| *Rectangle placed above your own `h_r = 120 mm`* | A toast: h_r is also set below this block; it uses its own example value. | The block keeps its example value. No ⚠ stays |
+| *An entry with a figure* | The figure 24 px to the right, top-aligned, grouped with the block | The two move together. Ungroup them to part them |
+| *Save to my formulas, with one titled element selected* | A new row in My formulas | It keeps the title, its format, every line as typed, and the drawings grouped with it. A name already kept asks: **Replace** or **Keep both** |
+| *✎ or 🗑 on a My formulas row* | The row renamed, or removed with **Undo** in a toast | Neither changes the sheet or its undo |
+| *Save as sheet…* | A sheet, `My formulas.excalimathpad`, with one titled element per entry | How you hand your formulas to someone. In a vault it is a new sheet |
+| *Add this sheet's formulas* | Every titled element on the open sheet joins My formulas | One question covers every name clash: **Replace**, **Keep both** or **Skip**. An element whose group holds an image is skipped |
+
+- The comment lines and the notes are in the language shown when you place it; the math lines and the source never change.
+- A line you are editing stays open while you place. The click writes it first, then the block and its figure as one step: the first **Ctrl+Z** removes them both.
+- An entry of yours goes in as you saved it, with no example-values or source line. Its inputs are the lines that give a name a value without using a name the block sets.
+
+**The built-in entries, group by group:**
+
+- **Section properties:** Rectangle; Hollow rectangle; Solid circle; Tube; Symmetric I-section; Parallel axis theorem
+- **Stress:** Axial stress; Bending stress; Transverse shear stress; Torsion of a round shaft; Thin-walled pressure vessel; Principal stresses in 2D; Von Mises stress
+- **Beam deflection:** Cantilever, end load; Cantilever, uniform load; Simply supported, centre load; Simply supported, off-centre load; Simply supported, uniform load; Fixed-fixed, uniform load
+- **Buckling:** Euler buckling; Slenderness ratio; Johnson buckling
+- **Energy and rotation:** Angular velocity and rim speed; Power from torque; Torque from force; Power from force and speed; Kinetic energy; Rotational kinetic energy; Potential energy
+- **Fluid mechanics:** Volumetric flow; Mass flow; Hydrostatic pressure; Bernoulli; Reynolds number; Darcy–Weisbach head loss; Hydraulic power
+- **Electricity and magnetism:** Ohm's law with power; Series and parallel resistors; RC time constant; Energy in a capacitor and an inductor; Force on a conductor; Three-phase power
+
+## 16. The Sheet panel
+
+**Math settings**, under More tools, opens and closes the Sheet panel. A red badge on it counts the sheet's errors. Its tabs are icons, each with a tooltip; the shown tab's name is the heading over its content:
 
 | Tab | Holds |
 |---|---|
@@ -491,8 +535,9 @@ The Sheet panel's Symbols tab is a set of buttons that type, at the caret of the
 | **Variables** | Every name in reading order, grouped by element, with its value and unit. A click jumps to its line |
 | **Problems** | Every error `●` and warning `⚠`, with its element and line. A click jumps to it. The badge counts errors only |
 | **Constants** | Every built-in constant with its value, what it is and the names it is read by. A click inserts its name |
+| **Formulas** | Ready-made formulas and your own, to place on the sheet: see [The Formulas tab](#15-the-formulas-tab) |
 | **Settings** | The unit system (and for Custom, a unit per kind), Digits from 2 to 15, and the Result colour |
-| **Math assistant** | On a computer, a chat about the sheet: see [The Math assistant](#19-the-math-assistant) |
+| **Math assistant** | On a computer, a chat about the sheet: see [The Math assistant](#20-the-math-assistant) |
 
 - A jump scrolls the element into view, selects it and flashes the line.
 - An element with a title is named by its title in Variables and Problems; otherwise by its position on the sheet.
@@ -504,11 +549,11 @@ The Sheet panel's Symbols tab is a set of buttons that type, at the caret of the
 
 **Renaming a name.** Every Variables row ends in a ✎. It opens a form under the row: type the new name, read the lines it changes, and press **Rename** or Enter (Esc cancels). It changes the line that assigns the name and every line below that uses it, up to the next line that assigns it again; notes, comments, texts in quotes, titles and the unit after `in` are left as they are.
 
-- Rename is dimmed for a name the sheet already has, a reserved word, or text that isn't a name (see [Common messages](#18-common-messages)). A unit's name is allowed, with its ⚠. If the rename would change a result, the form says so in amber, with the lines.
+- Rename is dimmed for a name the sheet already has, a reserved word, or text that isn't a name (see [Common messages](#19-common-messages)). A unit's name is allowed, with its ⚠. If the rename would change a result, the form says so in amber, with the lines.
 - A rename is one undo step: **Ctrl+Z** takes all of it back. Every line it changed flashes.
 - **Or change the name in its own line.** When you leave the line, a card beside it asks "Rename `rho` to `rho_w` in 6 lines?". **Rename** changes those lines too, as an undo step of its own after the line's; **Keep rho** leaves them, for when you meant a new name. On a phone the card is a row at the top of the bottom sheet.
 
-## 16. Files and recovery
+## 17. Files and recovery
 
 **In the browser,** a sheet is a `.excalimathpad` file on your disk: Excalidraw's own JSON plus the sheet's settings.
 
@@ -531,7 +576,7 @@ The Sheet panel's Symbols tab is a set of buttons that type, at the caret of the
 
 **Undo** is Excalidraw's own and covers the math: one step per line you edit, one per rename, one per press in the Format tab, and one per change of an element's width. While a line is open, **Ctrl+Z** undoes typing inside that line only.
 
-## 17. Keys and gestures
+## 18. Keys and gestures
 
 Excalidraw's own keys for drawing are listed in its **Help** (press `?`, or ☰ → Help). These are the keys and gestures of the math.
 
@@ -591,7 +636,7 @@ Excalidraw's own keys for drawing are listed in its **Help** (press `?`, or ☰ 
 - While a line is open, **quick keys** sit above the panel's tabs: `_` `^` `=` `(` `)` `*` `/` `,` `..` and a pair of quotes.
 - A **tap** shows what hover would: a problem's message, a solve's details, a list's values. A selected element shows its unit slots and its charts' ⚙.
 
-## 18. Common messages
+## 19. Common messages
 
 Messages say what is wrong in plain words, in the result cell and in the Problems tab. Hover a `●` or `⚠` for the full text.
 
@@ -646,7 +691,7 @@ Messages say what is wrong in plain words, in the result cell and in the Problem
 
 **To report one,** press **Copy details**, then **Report this error**, which opens the project's page for a new issue in your browser, with nothing filled in; paste the details there with the steps that led to it. The details hold the version, where it ran and the error itself, never your sheet's lines, names or values. The app sends nothing by itself. Both buttons are on the failure screen, on a failed element and on a failed line's row in the Problems tab.
 
-## 19. The Math assistant
+## 20. The Math assistant
 
 On a computer, the panel's last tab, **Math assistant**, is a chat beside the sheet. Ask it whether a formula, a unit or an input looks right, what a line does, or how to write something in this app, and attach a picture or a PDF to ask about it (below). It answers in the language you write in. **It writes to the sheet only when you press Insert or Apply** on a **proposal** it made (below); anything else it suggests, you type or paste. It isn't on a phone or a tablet yet.
 

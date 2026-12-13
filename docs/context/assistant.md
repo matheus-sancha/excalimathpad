@@ -419,17 +419,19 @@ error, a PDF dragged over shows its overlay), `attachments.app.test.tsx` the pap
 open line and the web home's stores, and `plugin/test/assistant.test.ts` the vault's.
 
 **What goes with every Send.** `instructions.ts` holds the instructions, the spec's text word
-for word: `FIRST_SLICE`, and `instructionsFor(parts, files)`, which with either part on changes the "Do
+for word: `FIRST_SLICE`, and `instructionsFor(parts, files, library)`, which with either part on changes the "Do
 not" line and the last "How to write" line and adds each part's section at the end (section 8,
 Proposals, The instructions, from the second slice); with `files` (#328; section 8, Attachments, The
 instructions, from the third slice) the second paragraph names files, its line break kept where the
 first slice has it, and the Files section follows, then "Turning a file into a sheet" when new
-elements are on. `INSTRUCTIONS` is the build's with attachments off, both parts on. The switch reaches
-the instructions through the chat: `SendWith.instructions` is `instructionsFor(PROPOSAL_PARTS,
-attachments)`, `attachments` being whether the tab handed a drop target, and the conversation sends
-what it is given; the assistant run builds the same from the switch it reads.
+elements are on. With `library` (section 8, The model's job; section 8a, #391) "How to write"
+ends with one more item, pointing at the guide's Formulas tab section, which a build without the
+library leaves out too. A Send still lists no formula entry, built-in or own (`listing.test.ts`).
+The switches reach the instructions through the chat: `SendWith.instructions` is
+`instructionsFor(PROPOSAL_PARTS, attachments, __FORMULA_LIBRARY__)`, `attachments` being whether the tab handed a drop target, and the conversation sends
+what it is given; the assistant run builds the same from the switches it reads.
 `instructions.test.ts` reads every block from the spec and holds each of the eight states to
-it. **From the second slice** (#321) the empty chat has a fourth suggested question, "Draft a sheet
+it, with the library's line and without. **From the second slice** (#321) the empty chat has a fourth suggested question, "Draft a sheet
 for…" (`suggestedDraft`), which puts its words in the field without the "…", gives the field the
 keyboard and sends nothing, and the card has a cost line under each built-in's (`costDrafted`). The Math guide goes as a **second
 copy of the English file** (`docs/math-guide.md?text`, [guide](guide.md)), not rebuilt from

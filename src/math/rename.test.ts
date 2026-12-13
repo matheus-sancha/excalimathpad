@@ -493,7 +493,7 @@ describe('every name of the Math guide and the acceptance sheets, renamed and re
   ]
 
   it('reads the sheets from the documents', () => {
-    expect(sheets.map(({ title }) => title)).toHaveLength(17)
+    expect(sheets.map(({ title }) => title)).toHaveLength(18)
     expect(pump).toHaveLength(43)
     expect(truePosition).toHaveLength(9)
   })
