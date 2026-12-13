@@ -38,9 +38,9 @@ export const BUDGET = {
   // up: 4,752,000. That leaves 270,785 bytes under the cap for the formula library, Export and the
   // phone chat. Interim step (spec section 8a, Releases; the formula library's release replaces
   // it): Section properties and Buckling's entries, words and figures (#379) take the release
-  // build to 4,762,539, Stress's (#380) to 4,782,815 and Beam deflection's (#381) to 4,802,764, so
-  // the next 5,000 above it.
-  'main.js': 4_805_000,
+  // build to 4,762,539, Stress's (#380) to 4,782,815, Beam deflection's (#381) to 4,802,764 and
+  // Energy and rotation's (#382) to 4,817,214, so the next 5,000 above it.
+  'main.js': 4_820_000,
   'styles.css': 651_000,
 }
 

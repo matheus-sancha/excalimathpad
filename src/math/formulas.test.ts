@@ -3,6 +3,7 @@ import entriesSource from './formulas.ts?raw'
 import referenceSource from './formulas.reference.ts?raw'
 import { FORMULA_ENTRIES, FORMULA_GROUPS, formulaLines, type FormulaEntry } from './formulas.ts'
 import { FORMULA_REFERENCE } from './formulas.reference.ts'
+import { evaluateSheet } from './evaluate.ts'
 import { caseSource, nameProblems, runProblems, valueProblems } from '../test/formulaCheck.ts'
 
 /**
@@ -50,6 +51,24 @@ describe('the built-in entries', () => {
   it('start with Rectangle, in Section properties', () => {
     expect(rectangle.group).toBe('sectionProperties')
     expect(rectangle.formulas.map(({ name }) => name)).toEqual(['A_r', 'I_r', 'W_r'])
+  })
+})
+
+describe('the angular velocity and power from torque (section 8a, Each entry uses one form)', () => {
+  /** A case's result texts, by name. */
+  const shown = (id: string, which: 'example' | 'check') => {
+    const entry = FORMULA_ENTRIES.find((each) => each.id === id)!
+    const lines = evaluateSheet([{ id, source: caseSource(entry, which) }]).get(id)!
+    const names = formulaLines(entry).map(({ name }) => name)
+    return Object.fromEntries(lines.map(({ result }, i) => [names[i], result.kind === 'value' ? result.text : result.kind]))
+  }
+
+  it('shows ω in 1/s, never in Hz, and P = T ω in watts with no rad', () => {
+    for (const which of ['example', 'check'] as const) {
+      expect(shown('angularVelocity', which).omega_s).toMatch(/^[\d.]+ s\^-1$/)
+      expect(shown('powerTorque', which).P_s).toMatch(/^[\d.]+ k?W$/)
+    }
+    expect(shown('angularVelocity', 'example').omega_s).toBe('157.1 s^-1')
   })
 })
 

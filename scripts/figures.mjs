@@ -195,6 +195,28 @@ export function beam({ from: x1, to: x2, y, bent }) {
   }
 }
 
+/** The ground from x1 to x2 at y: a line with short hatching under it. */
+export function ground({ from: x1, to: x2, y }) {
+  const ticks = []
+  for (let x = x1; x < x2 - 4; x += 8) ticks.push(`M${n(x)} ${n(y + 6)}L${n(x + 6)} ${n(y)}`)
+  return { shapes: `<path d="M${n(x1)} ${n(y)}L${n(x2)} ${n(y)}"/><path d="${ticks.join('')}" stroke-width="${THIN}"/>`, labels: [] }
+}
+
+/** A block, its corners [x, y, w, h], with its name written in the middle when given. */
+export function block([x, y, w, h], name) {
+  return { shapes: section([[x, y], [x + w, y], [x + w, y + h], [x, y + h]]).shapes, labels: name ? [figureLabel(name, x + w / 2, y + h / 2 + FIGURE_FONT_SIZE / 3)] : [] }
+}
+
+/** A wheel or disc about (cx, cy): its outline, its centre dot and a radius arrow at `angle` (degrees), labelled `name`. */
+export function wheel({ centre: [cx, cy], r, angle = -35, name }) {
+  const [c, s] = [Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180)]
+  return {
+    shapes: `<path d="${circlePath(cx, cy, r)}"/><circle cx="${n(cx)}" cy="${n(cy)}" r="2" fill="currentColor" stroke="none"/>`,
+    labels: [],
+    extra: arrow({ from: [cx, cy], to: [cx + c * r, cy + s * r], width: THIN, name, at: [cx + c * r * 0.5 - s * 10, cy + s * r * 0.5 + c * 10 + 4] }),
+  }
+}
+
 /** A pin support under (x, y): a triangle on a hatched ground line. */
 export function pin({ at: [x, y] }) {
   const s = 1
@@ -538,6 +560,101 @@ export const RECIPES = {
         beam({ from: x1, to: x2, y, bent: `M${x1} ${y}C${x1 + 50} ${y} ${x1 + 50} ${y + 20} ${(x1 + x2) / 2} ${y + 20}S${x2} ${y} ${x2} ${y}` }),
         uniform({ from: x1 + 4, to: x2 - 4, y, name: 'w_u' }),
         dimension({ from: [x1, y + 48], to: [x2, y + 48], name: 'L_b', reach: 26, offset: -14 }),
+      ],
+    }
+  },
+  // Energy and rotation: a wheel turning, its rim point moving along its path.
+  angularVelocity: () => {
+    const [cx, cy, r] = [104, 86, 62]
+    const w = wheel({ centre: [cx, cy], r, angle: -40, name: 'r_w' })
+    const [px, py] = [cx + r * Math.cos((-40 * Math.PI) / 180), cy + r * Math.sin((-40 * Math.PI) / 180)]
+    return {
+      height: 166,
+      parts: [
+        w,
+        w.extra,
+        arrow({ from: [px, py], to: [px + 0.64 * 44, py + 0.77 * 44], name: 'v_r', at: [px + 34, py + 26], anchor: 'start' }),
+        turn({ centre: [cx, cy], rx: 24, ry: 24, from: 100, to: 260, name: 'omega_s', at: [cx - 30, cy + 34], anchor: 'end' }),
+      ],
+    }
+  },
+  // A shaft turning under its torque.
+  powerTorque: () => {
+    const [x, y, w, d] = [40, 60, 150, 36]
+    return {
+      height: 140,
+      parts: [
+        section([[x, y], [x + w, y], [x + w, y + d], [x, y + d]]),
+        { shapes: `<ellipse cx="${x + w}" cy="${y + d / 2}" rx="6" ry="${d / 2}" stroke-width="${THIN}"/>`, labels: [] },
+        centreLine({ from: [x - 14, y + d / 2], to: [x + w + 34, y + d / 2] }),
+        turn({ centre: [x + w + 18, y + d / 2], rx: 10, ry: d / 2 + 8, from: -80, to: 80, name: 'T_s', at: [x + w + 32, y - 2] }),
+        turn({ centre: [x + 50, y + d / 2], rx: 10, ry: d / 2 + 10, from: 100, to: 260, name: 'omega_s', at: [x + 50, y - 18], anchor: 'middle' }),
+      ],
+    }
+  },
+  // A lever about its pivot, the force at its end, square to it.
+  torqueForce: () => {
+    const [px, py, L] = [52, 70, 144]
+    return {
+      height: 150,
+      parts: [
+        { shapes: `<path d="M${px} ${py}L${px + L} ${py}" stroke-width="4"/><circle cx="${px}" cy="${py}" r="6" fill="currentColor" stroke="none"/>`, labels: [] },
+        arrow({ from: [px + L, py - 44], to: [px + L, py - 4], name: 'F_t', at: [px + L + 8, py - 30], anchor: 'start' }),
+        turn({ centre: [px, py], rx: 22, ry: 22, from: 200, to: 330, name: 'T_f', at: [px, py - 30], anchor: 'middle' }),
+        dimension({ from: [px + L, py + 30], to: [px, py + 30], name: 'r_t', reach: 30, offset: 14 }),
+      ],
+    }
+  },
+  // A block driven along the ground by a force, moving at a speed.
+  powerForceSpeed: () => {
+    const [x, y, w, h] = [56, 60, 70, 50]
+    return {
+      height: 140,
+      parts: [
+        ground({ from: 24, to: 216, y: y + h }),
+        block([x, y, w, h]),
+        arrow({ from: [x + w, y + h / 2], to: [x + w + 56, y + h / 2], name: 'F_d', at: [x + w + 30, y + h / 2 - 8] }),
+        arrow({ from: [x + 6, y - 16], to: [x + w + 20, y - 16], width: THIN, name: 'v_d', at: [x + w + 26, y - 12], anchor: 'start' }),
+      ],
+    }
+  },
+  // A mass moving at a speed.
+  kineticEnergy: () => {
+    const [x, y, w, h] = [64, 50, 80, 56]
+    return {
+      height: 136,
+      parts: [
+        ground({ from: 24, to: 216, y: y + h }),
+        block([x, y, w, h], 'm_k'),
+        arrow({ from: [x + 10, y - 16], to: [x + w + 30, y - 16], width: THIN, name: 'v_k', at: [x + w + 36, y - 12], anchor: 'start' }),
+      ],
+    }
+  },
+  // A solid disc spinning about its axis.
+  rotationalEnergy: () => {
+    const [cx, cy, r] = [112, 86, 62]
+    const w = wheel({ centre: [cx, cy], r, angle: -30, name: 'r_d' })
+    return {
+      height: 166,
+      parts: [
+        w,
+        w.extra,
+        tag({ name: 'm_d', at: [cx - 22, cy + 30], anchor: 'middle' }),
+        turn({ centre: [cx, cy], rx: r + 14, ry: r + 14, from: 200, to: 250, name: 'omega_d', at: [cx - r - 6, cy - r + 2], anchor: 'end' }),
+      ],
+    }
+  },
+  // A mass raised through a height above the ground.
+  potentialEnergy: () => {
+    const [x, y, w, h, g] = [92, 24, 64, 44, 150]
+    return {
+      height: 176,
+      parts: [
+        ground({ from: 24, to: 216, y: g }),
+        block([x, y, w, h], 'm_l'),
+        { shapes: `<path d="M${x} ${g}L${x + w} ${g}" stroke-width="${THIN}" stroke-dasharray="4 3"/>`, labels: [] },
+        dimension({ from: [x - 18, g], to: [x - 18, y + h], name: 'h_p', reach: 18, offset: 14 }),
+        arrow({ from: [x + w + 24, y + 8], to: [x + w + 24, y + 48], width: THIN }),
       ],
     }
   },
