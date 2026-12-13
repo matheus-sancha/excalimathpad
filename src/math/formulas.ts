@@ -304,6 +304,104 @@ export const FORMULA_ENTRIES: readonly FormulaEntry[] = [
     source: 'Shigley, Mechanical Engineering Design, 11th ed., Sec. 5-5',
     check: { sigma_x: '120 MPa', sigma_y: '35 MPa', tau_xy: '-0.06 GPa' },
   },
+  {
+    id: 'cantileverEndLoad',
+    group: 'beamDeflection',
+    inputs: [
+      { name: 'F_p', value: '5 kN' },
+      { name: 'L_b', value: '3 m' },
+      { name: 'E_y', value: '200 GPa' },
+      { name: 'I_z', value: '800 cm^4' },
+    ],
+    formulas: [
+      { name: 'M_max', expr: 'F_p * L_b', unit: 'N*m' },
+      { name: 'y_max', expr: 'F_p * L_b^3 / (3 * E_y * I_z)', unit: 'mm' },
+    ],
+    source: "Shigley, Mechanical Engineering Design, 11th ed., Table A-9, case 1",
+    check: { F_p: '800 N', L_b: '1200 mm', E_y: '70 GPa', I_z: '45 cm^4' },
+  },
+  {
+    id: 'cantileverUniform',
+    group: 'beamDeflection',
+    inputs: [
+      { name: 'w_u', value: '4 kN/m' },
+      { name: 'L_b', value: '3 m' },
+      { name: 'E_y', value: '200 GPa' },
+      { name: 'I_z', value: '800 cm^4' },
+    ],
+    formulas: [
+      { name: 'M_max', expr: 'w_u * L_b^2 / 2', unit: 'N*m' },
+      { name: 'y_max', expr: 'w_u * L_b^4 / (8 * E_y * I_z)', unit: 'mm' },
+    ],
+    source: "Shigley, Mechanical Engineering Design, 11th ed., Table A-9, case 3",
+    check: { w_u: '600 N/m', L_b: '2.5 m', E_y: '110 GPa', I_z: '2e6 mm^4' },
+  },
+  {
+    id: 'simplyCentreLoad',
+    group: 'beamDeflection',
+    inputs: [
+      { name: 'F_p', value: '10 kN' },
+      { name: 'L_b', value: '3 m' },
+      { name: 'E_y', value: '200 GPa' },
+      { name: 'I_z', value: '800 cm^4' },
+    ],
+    formulas: [
+      { name: 'M_max', expr: 'F_p * L_b / 4', unit: 'N*m' },
+      { name: 'y_max', expr: 'F_p * L_b^3 / (48 * E_y * I_z)', unit: 'mm' },
+    ],
+    source: "Shigley, Mechanical Engineering Design, 11th ed., Table A-9, case 5",
+    check: { F_p: '2.4 kN', L_b: '5 m', E_y: '12 GPa', I_z: '1.5e8 mm^4' },
+  },
+  {
+    id: 'simplyOffCentreLoad',
+    group: 'beamDeflection',
+    inputs: [
+      { name: 'F_p', value: '10 kN' },
+      { name: 'a_p', value: '1 m' },
+      { name: 'L_b', value: '3 m' },
+      { name: 'E_y', value: '200 GPa' },
+      { name: 'I_z', value: '800 cm^4' },
+    ],
+    formulas: [
+      { name: 'M_max', expr: 'F_p * a_p * (L_b - a_p) / L_b', unit: 'N*m' },
+      { name: 'y_max', expr: 'F_p * a_p * (L_b^2 - a_p^2)^(3/2) / (9 * sqrt(3) * E_y * I_z * L_b)', unit: 'mm' },
+      { name: 'x_max', expr: 'sqrt((L_b^2 - a_p^2) / 3)', unit: 'mm' },
+    ],
+    source: "Shigley, Mechanical Engineering Design, 11th ed., Table A-9, case 6",
+    check: { F_p: '3 kN', a_p: '2 m', L_b: '6 m', E_y: '70 GPa', I_z: '1200 cm^4' },
+  },
+  {
+    id: 'simplyUniform',
+    group: 'beamDeflection',
+    inputs: [
+      { name: 'w_u', value: '4 kN/m' },
+      { name: 'L_b', value: '3 m' },
+      { name: 'E_y', value: '200 GPa' },
+      { name: 'I_z', value: '800 cm^4' },
+    ],
+    formulas: [
+      { name: 'M_max', expr: 'w_u * L_b^2 / 8', unit: 'N*m' },
+      { name: 'y_max', expr: '5 * w_u * L_b^4 / (384 * E_y * I_z)', unit: 'mm' },
+    ],
+    source: "Shigley, Mechanical Engineering Design, 11th ed., Table A-9, case 7",
+    check: { w_u: '1.5 kN/m', L_b: '4.5 m', E_y: '11 GPa', I_z: '9e7 mm^4' },
+  },
+  {
+    id: 'fixedUniform',
+    group: 'beamDeflection',
+    inputs: [
+      { name: 'w_u', value: '4 kN/m' },
+      { name: 'L_b', value: '3 m' },
+      { name: 'E_y', value: '200 GPa' },
+      { name: 'I_z', value: '800 cm^4' },
+    ],
+    formulas: [
+      { name: 'M_max', expr: 'w_u * L_b^2 / 12', unit: 'N*m' },
+      { name: 'y_max', expr: 'w_u * L_b^4 / (384 * E_y * I_z)', unit: 'mm' },
+    ],
+    source: "Shigley, Mechanical Engineering Design, 11th ed., Table A-9, case 14",
+    check: { w_u: '12 kN/m', L_b: '6 m', E_y: '210 GPa', I_z: '3000 cm^4' },
+  },
 ]
 
 /** A math line of an entry's block: an input's or a result's, by its name. */
