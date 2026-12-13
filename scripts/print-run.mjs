@@ -291,7 +291,7 @@ async function recoveryCopy(tab) {
   return tab.evaluate(
     () =>
       new Promise((resolve) => {
-        const request = indexedDB.open('excalimathpad', 1)
+        const request = indexedDB.open('excalimathpad')
         request.onsuccess = () => {
           const get = request.result.transaction('recovery', 'readonly').objectStore('recovery').get('current')
           get.onsuccess = () => resolve(get.result?.text ?? null)
