@@ -39,9 +39,9 @@ export const BUDGET = {
   // phone chat. Interim step (spec section 8a, Releases; the formula library's release replaces
   // it): Section properties and Buckling's entries, words and figures (#379) take the release
   // build to 4,762,539, Stress's (#380) to 4,782,815, Beam deflection's (#381) to 4,802,764 and
-  // Energy and rotation's (#382) to 4,817,214 and Fluid mechanics' (#383) to 4,833,645, so the next
-  // 5,000 above it.
-  'main.js': 4_835_000,
+  // Energy and rotation's (#382) to 4,817,214, Fluid mechanics' (#383) to 4,833,645 and Electricity
+  // and magnetism's (#384), the last 6 of the 42, to 4,846,994, so the next 5,000 above it.
+  'main.js': 4_850_000,
   'styles.css': 651_000,
 }
 

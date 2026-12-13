@@ -31,6 +31,11 @@ describe('the generator', () => {
 })
 
 describe('the book check, figures (check 6)', () => {
+  it('has one figure per entry, all 42, and none more', () => {
+    expect(Object.keys(FIGURES).sort()).toEqual(FORMULA_ENTRIES.map(({ id }) => id).sort())
+    expect(Object.keys(FIGURES)).toHaveLength(42)
+  })
+
   it('every entry has a figure, and every label names one of its inputs or results', () => {
     expect(FORMULA_ENTRIES.flatMap((entry) => figureProblems(entry, FIGURES[entry.id]))).toEqual([])
   })

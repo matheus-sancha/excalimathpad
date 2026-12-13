@@ -48,6 +48,12 @@ describe('the built-in entries', () => {
     }
   })
 
+  it('are the 42 of the spec’s table, in its 7 groups', () => {
+    const counts = FORMULA_GROUPS.map((group) => FORMULA_ENTRIES.filter((entry) => entry.group === group).length)
+    expect(counts).toEqual([6, 7, 6, 3, 7, 7, 6])
+    expect(FORMULA_ENTRIES).toHaveLength(42)
+  })
+
   it('start with Rectangle, in Section properties', () => {
     expect(rectangle.group).toBe('sectionProperties')
     expect(rectangle.formulas.map(({ name }) => name)).toEqual(['A_r', 'I_r', 'W_r'])
