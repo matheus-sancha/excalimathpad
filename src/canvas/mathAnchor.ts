@@ -241,13 +241,15 @@ export function createMathAnchorElements(
       source?: string
       formats?: string
       title?: string
+      /** The title's format as `customData.titleFormat` stores it. */
+      titleFormat?: string
       locked?: boolean
       chosenWidth?: number
     }
   >,
 ) {
   return convertToExcalidrawElements(
-    anchors.map(({ id, x, y, width, height, source = '', formats, locked = false, title, chosenWidth }) => ({
+    anchors.map(({ id, x, y, width, height, source = '', formats, locked = false, title, titleFormat, chosenWidth }) => ({
       type: 'rectangle' as const,
       id,
       x,
@@ -261,6 +263,7 @@ export function createMathAnchorElements(
         source,
         ...(formats ? { formats } : {}),
         ...(title ? { title } : {}),
+        ...(title && titleFormat ? { titleFormat } : {}),
         ...(chosenWidth ? { width: chosenWidth } : {}),
       },
     })),

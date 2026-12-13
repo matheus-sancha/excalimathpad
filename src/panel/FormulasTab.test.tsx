@@ -279,7 +279,7 @@ describe('the Formulas tab (section 8a)', () => {
     const bolt = { title: 'Bolt preload', titleFormat: '', source: 'F_b = 20 kN\nk_b = 0.2\nd_b = 12 mm\nT_b = k_b * F_b * d_b\n# torque\n', formats: '' }
     const one = { title: 'Pump head', titleFormat: 'L', source: 'H_p = 12 m', formats: '' }
 
-    it('comes first, open, each row its title and line count; opened, its lines as text, then Place on sheet dimmed', () => {
+    it('comes first, open, each row its title and line count; opened, its lines as text, then Place on sheet dimmed until given its action', () => {
       render(<FormulasTab memory={fakeMemory()} own={[bolt, one]} />)
       const sections = screen.getAllByRole('region')
       expect(sections[0]).toHaveAttribute('aria-label', 'My formulas')
@@ -293,6 +293,17 @@ describe('the Formulas tab (section 8a)', () => {
       expect(opened.querySelector('.sheet-formulas__lines')!.textContent).toBe(bolt.source)
       const place = within(opened).getByRole('button', { name: 'Place on sheet' })
       expect(place).toHaveAttribute('aria-disabled', 'true')
+    })
+
+    it('hands the entry to Place on sheet once given its action, a no-focus button', () => {
+      const placed: unknown[] = []
+      render(<FormulasTab memory={fakeMemory()} own={[bolt]} onPlaceOwn={(entry) => placed.push(entry)} />)
+      fireEvent.click(row(/^Bolt preload/))
+      const place = within(screen.getByRole('region', { name: 'Bolt preload' })).getByRole('button', { name: 'Place on sheet' })
+      expect(place).not.toHaveAttribute('aria-disabled')
+      expect(place).toHaveAttribute('tabindex', '-1')
+      fireEvent.click(place)
+      expect(placed).toEqual([bolt])
     })
 
     it('keeps one row open across own and built-in rows', () => {

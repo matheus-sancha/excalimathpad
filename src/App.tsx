@@ -16,7 +16,7 @@ import { FIGURES } from './figures/figures.ts'
 import { relabel } from './math/figureLabel.ts'
 import { NEW_ANCHOR_SIZE } from './canvas/addMath.ts'
 import { startPlacing } from './canvas/placing.ts'
-import { planEntryInsert, type EntryInsert } from './math/formulaInsert.ts'
+import { planEntryInsert, planOwnInsert, type EntryInsert, type OwnInsert } from './math/formulaInsert.ts'
 import { sheetAround } from './overlay/readingOrder.ts'
 import type { FormulaEntry } from './math/formulas.ts'
 import { FOLLOW_MARGIN, jumpToAnchor, scrollIntoArea, showAnchors, visibleArea } from './canvas/selection.ts'
@@ -754,6 +754,48 @@ function Sheet({
     [canvas, line, showAutomatically, vault, phone],
   )
 
+  // Place on sheet for an own entry (section 8a, My formulas, "Placing an own entry"): as a
+  // built-in entry is placed, but the block is the entry exactly as saved, its title format and
+  // stored formats kept, with no figure; "use yours" reads the sheet at the click.
+  const placeOwn = useCallback(
+    (entry: OwnFormula) => {
+      if (!canvas) return
+      const shown = words()
+      const asElement = (plan: OwnInsert) => ({
+        source: plan.lines.join('\n'),
+        formats: plan.formats,
+        title: plan.title,
+        titleFormat: plan.titleFormat,
+        plan,
+      })
+      const panel = canvas.sheetPanel()
+      const ghost = asElement(planOwnInsert(entry, shown))
+      const atClick = (at: { x: number; y: number }) => {
+        const anchors = canvas.api.getSceneElements().filter(isMathAnchor).map(toMathAnchor)
+        return asElement(planOwnInsert(entry, shown, sheetAround(anchors, at, { width: NEW_ANCHOR_SIZE.width, height: estimatedHeight(ghost) })))
+      }
+      startPlacing(
+        canvas.api,
+        elementPayload(
+          canvas.api,
+          ghost,
+          (anchorId, { plan }) => {
+            showAutomatically(panel)
+            line.current?.openAt(anchorId, plan.open.line, plan.open.caret)
+            if (plan.belowOnly.length === 0) return
+            const message = shown.formulas.placed.alsoBelow(plan.belowOnly)
+            if (vault?.notify) vault.notify(message)
+            else canvas.api.setToast({ message, closable: true, duration: 6000 })
+          },
+          atClick,
+        ),
+      )
+      if (phone) showAutomatically({ open: false, tab: panel.tab })
+      if (!line.current?.isOpen()) canvas.focusCanvas()
+    },
+    [canvas, line, showAutomatically, vault, phone],
+  )
+
   // Rename, from the form on a Variables row (section 4, Renaming a name,
   // 0.5.0): the plan the form showed is written to every anchor it changes in
   // one write, one undo step (section 6). A line still open is left first, as
@@ -954,6 +996,7 @@ function Sheet({
                     own={myFormulas.entries}
                     onRenameOwn={myFormulas.rename}
                     onRemoveOwn={(entry) => void removeOwn(entry)}
+                    onPlaceOwn={viewMode ? undefined : placeOwn}
                     footer={
                       <FormulasFooter
                         save={saveState}

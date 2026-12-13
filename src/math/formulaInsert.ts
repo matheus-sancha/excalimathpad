@@ -1,7 +1,11 @@
+import { isAssignmentNode, isFunctionAssignmentNode } from 'mathjs'
 import type { Words } from '../text/en.ts'
 import { entryWords } from '../text/words.ts'
 import { readSheetLine, splitLines, type SheetBlock } from './evaluate.ts'
 import { formulaLines, type FormulaEntry, type FormulaLine } from './formulas.ts'
+import { commentStart, lineFormats, storeFormats } from './lineForm.ts'
+import { applyRename, planRename } from './rename.ts'
+import { bodyNames } from './warnings.ts'
 
 /**
  * The insert planner (docs/spec-v1.md section 8a, Placing an entry; Testing the
@@ -151,3 +155,103 @@ export function openLine(math: readonly (FormulaLine & { reused: boolean })[], o
   if (first < 0) first = 0
   return { line: offset + first, caret: math[first]?.code.length ?? 0 }
 }
+
+/** An own entry as the planner reads it: a titled math element as saved (section 8a, My formulas). */
+export interface OwnBlock {
+  title: string
+  titleFormat: string
+  source: string
+  formats: string
+}
+
+/** An own entry's math line that assigns one name: its index in the block, and its role. */
+export interface InferredLine extends FormulaLine {
+  /** The line's index in the block, from 0. */
+  index: number
+}
+
+/**
+ * An own entry's inputs and results, inferred (section 8a, My formulas, "Placing an own entry"):
+ * an input is a line that gives one name a value using no name the block itself assigns
+ * (`L_p = 120 m`, and also `A_s = pi * 0.01 m^2`); every other name the block assigns is a
+ * result (`r_2 = 2 * r_1`, a function, a solve's unknown, a range). Each line read as the
+ * engine reads it, with its stored clause; a line that assigns nothing is neither. A result's
+ * `code` is the line as typed; an input's is the line without its note.
+ */
+export function inferInputs(source: string, formats = ''): InferredLine[] {
+  const texts = splitLines(source)
+  const stored = lineFormats(formats, texts.length)
+  const read = texts.map((text, index) => readSheetLine(text, stored[index]))
+  const assigned = new Set(read.flatMap((line) => (line.kind === 'blank' ? [] : line.defines)))
+  const found: InferredLine[] = []
+  read.forEach((line, index) => {
+    if (line.kind === 'blank' || line.defines.length === 0) return
+    const input =
+      line.kind === 'parsed' &&
+      line.defines.length === 1 &&
+      isAssignmentNode(line.node) &&
+      !isFunctionAssignmentNode(line.node) &&
+      // Called names too: `y = f(3)` reads the block's own `f`.
+      bodyNames(line.node.value).every((name) => !assigned.has(name))
+    for (const name of line.defines) {
+      found.push({ name, role: input ? 'input' : 'result', code: codeOf(texts[index]), index })
+    }
+  })
+  return found
+}
+
+/** A line's code, its note left off: what the caret goes to the end of. */
+function codeOf(text: string): string {
+  const at = commentStart(text)
+  return (at < 0 ? text : text.slice(0, at)).trimEnd()
+}
+
+/** A planned own block: as saved, with "use yours" done, and the line its placing opens. */
+export interface OwnInsert extends UseYours {
+  title: string
+  titleFormat: string
+  /** The block's lines, one per line of the element's source. */
+  lines: readonly string[]
+  /** The lines' stored formats, as `customData.formats` holds them. */
+  formats: string
+  open: EntryInsert['open']
+}
+
+/**
+ * The block an own entry places (section 8a, My formulas, "Placing an own entry"): exactly as
+ * saved, its title, title format, lines and stored formats, with no example-values or source
+ * line and nothing translated; then "use yours" against `sheet`, as for a built-in entry, on its
+ * inferred inputs and results. A reused input's line becomes `# <name>: uses yours, from above`
+ * in the language shown (`words`), its stored format dropped; a taken result name gets the first
+ * free suffix in its own line and every use in the block, renamed as a rename reads the block
+ * (`planRename`), so a note or a text keeps the old name.
+ */
+export function planOwnInsert(entry: OwnBlock, words: Words, sheet: SheetAround = NO_SHEET): OwnInsert {
+  const inferred = inferInputs(entry.source, entry.formats)
+  const { reused, renames, belowOnly } = planUseYours(inferred, sheet)
+  let block: SheetBlock = { id: OWN_BLOCK, source: entry.source, formats: entry.formats }
+  for (const [from, to] of Object.entries(renames)) {
+    // Every line that assigns the name starts a reach of its own: each is renamed in turn.
+    for (const { index } of inferred.filter(({ name }) => name === from)) {
+      const plan = planRename([block], { id: OWN_BLOCK, line: index, name: from }, to)
+      if (plan && plan.refusal === null) block = applyRename([block], plan.lines)[0]
+    }
+  }
+  const texts = splitLines(block.source)
+  const stored = lineFormats(block.formats ?? '', texts.length)
+  const reusedLines = new Set(inferred.filter(({ name, role }) => role === 'input' && reused.includes(name)).map(({ index }) => index))
+  const lines = texts.map((text, index) => {
+    if (!reusedLines.has(index)) return text
+    stored[index] = ''
+    return `# ${words.formulas.placed.usesYours(inferred.find((line) => line.index === index)!.name)}`
+  })
+  // The line the click opens: the first input left, else the first result, else the first line.
+  const after = inferInputs(lines.join('\n'), storeFormats(stored))
+  const first = after.find(({ role }) => role === 'input') ?? after.find(({ role }) => role === 'result')
+  const open = first ? { line: first.index, caret: first.code.length } : { line: 0, caret: codeOf(lines[0] ?? '').length }
+  // Nothing reused: the stored formats go as they are (renamed, if a name was).
+  const kept = reusedLines.size === 0 ? (block.formats ?? '') : storeFormats(stored)
+  return { title: entry.title, titleFormat: entry.titleFormat, lines, formats: kept, open, reused, renames, belowOnly }
+}
+
+const OWN_BLOCK = 'own'

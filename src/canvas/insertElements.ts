@@ -29,6 +29,8 @@ export interface NewElement {
   source: string
   formats: string
   title: string | null
+  /** The title's format as `customData.titleFormat` stores it; an own entry keeps its own (section 8a). */
+  titleFormat?: string
 }
 
 type InsertApi = Pick<ExcalidrawImperativeAPI, 'getSceneElements' | 'getSceneElementsIncludingDeleted' | 'getAppState' | 'updateScene' | 'setViewport'>
@@ -152,6 +154,7 @@ export function placeMathElement(
       source: element.source,
       formats: element.formats,
       ...(element.title ? { title: element.title } : {}),
+      ...(element.title && element.titleFormat ? { titleFormat: element.titleFormat } : {}),
     },
   ])
   const { figure } = element

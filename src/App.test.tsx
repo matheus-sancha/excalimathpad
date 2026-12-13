@@ -869,6 +869,73 @@ describe('App', () => {
           expect(svg).not.toContain('data-name="I_r"')
         })
 
+        it('an own entry places as saved: title format and stored formats kept, its first input open; Esc places nothing, one undo takes it away (section 8a, My formulas)', async () => {
+          editorWidth(1440)
+          const formulas = sessionFormulaStore()
+          await formulas.save({
+            title: 'Bolt preload',
+            titleFormat: 'italic yellow',
+            source: 'L_p = 120 mm # length\nF_p = 2 kN\nsigma_p = F_p / L_p^2',
+            formats: '@yellow\n\n@red if sigma_p > 1 MPa',
+          })
+          const { files } = renderApp({ initialElements: problemSheet(), panelMemory: fakePanelMemory(), formulas })
+          await ready()
+          await screen.findAllByRole('list', { name: 'Lines' })
+          const { canUndo, undo } = undoControls(document)
+          const before = canUndo()
+          const own = () =>
+            mathElements().find((lines) => lines.closest('[data-anchor-id]')?.querySelector('[data-title]')?.textContent === 'Bolt preload')
+          /** Opens Bolt preload's row under My formulas, and presses Place on sheet. */
+          const placeOwn = async () => {
+            // In jsdom the panel floats, and Excalidraw closes a floating panel on Esc.
+            if (!panel()) fireEvent.click(await sheetButton())
+            await waitFor(() => expect(panel()).not.toBeNull())
+            if (selected() !== 'Formulas') {
+              fireEvent.mouseDown(screen.getByRole('tab', { name: 'Formulas' }))
+              await waitFor(() => expect(selected()).toBe('Formulas'))
+            }
+            const inside = within(panel() as HTMLElement)
+            if (!inside.queryByRole('region', { name: 'Bolt preload' })) press(await inside.findByRole('button', { name: /^Bolt preload/ }))
+            press(inPanel('Place on sheet'))
+            await waitFor(() => expect(placing()).toBe(true))
+          }
+
+          // Esc before the click places nothing.
+          await placeOwn()
+          fireEvent.keyDown(document.querySelector<HTMLElement>('.excalidraw')!, { key: 'Escape' })
+          await waitFor(() => expect(placing()).toBe(false))
+          clickOnCanvas(at)
+          expect(own()).toBeUndefined()
+          expect(canUndo()).toBe(before)
+
+          await placeOwn()
+          clickOnCanvas(at)
+          await waitFor(() => expect(own()).toBeDefined())
+          expect(linesOf(own()!)).toHaveLength(3)
+          expect(lineField()).toHaveValue('L_p = 120 mm # length')
+          expect(lineField()!.selectionStart).toBe('L_p = 120 mm'.length)
+          escapeField()
+          await waitFor(() => expect(lineField()).toBeNull())
+
+          act(() => {
+            document
+              .querySelector('.excalidraw')!
+              .dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true }))
+          })
+          await waitFor(() => expect(files.saveAs).toHaveBeenCalledOnce())
+          const saved = JSON.parse(files.disk.get('Untitled.excalimathpad')!)
+          const placed = saved.elements.find((each: { customData?: { title?: string } }) => each.customData?.title === 'Bolt preload')
+          expect(placed.customData).toMatchObject({
+            titleFormat: 'italic yellow',
+            source: 'L_p = 120 mm # length\nF_p = 2 kN\nsigma_p = F_p / L_p^2',
+            formats: '@yellow\n\n@red if sigma_p > 1 MPa',
+          })
+
+          // The first undo takes the block away whole.
+          undo()
+          await waitFor(() => expect(own()).toBeUndefined())
+        })
+
         it('Esc before the click places nothing and adds no undo step', async () => {
           await start()
           fireEvent.click(await sheetButton())

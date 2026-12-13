@@ -3637,8 +3637,12 @@ block's input lines with one `symbols` line.
 - **Placing an own entry** follows [Placing an entry](#placing-an-entry): click to place, "use
   yours", the suffix and the toast. There is no example-values or source line, since the block goes
   in as saved. **Its inputs are inferred:** an input is a line that gives a name a value using no
-  name the block itself assigns (`L_p = 120 m`, and also `A_s = pi * 0.01 m^2`). Every other name the
-  block assigns is a result (`r_2 = 2 * r_1`).
+  name the block itself assigns (`L_p = 120 m`, and also `A_s = pi * 0.01 m^2`), called functions
+  included. Every other name the block assigns is a result (`r_2 = 2 * r_1`, `y = f(3)` with `f`
+  defined in the block, a function). The block keeps its title format and its lines' stored formats;
+  a reused input's line loses its stored format with its code, and a suffixed result is renamed in
+  the stored clauses too, as a rename would. The line that opens is the first input left, else the
+  first result.
 - **Own entries never go in a Send** ([Math assistant](#math-assistant)): they are on the device,
   not on the sheet. A placed one is an ordinary element, listed like any other.
 
@@ -7744,7 +7748,6 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
 - Eight tab icons at 280 px (21.1 px each), measured on the prototype, not in the built panel.
 - My formulas in a vault's `data.json` edited on two devices: nothing reconciles `data.json` today
   (`onExternalSettingsChange` is unused).
-- Inferred inputs on an own entry whose input is computed from a constant (`A_s = pi * 0.01 m^2`).
 - A tap on a tool in Excalidraw's toolbar ending a custom tool's placing (Add math's included), on a
   phone and a tablet. Expected from `setActiveTool`, and the touch run sees it in Chromium as
   Android and as iOS (#376); not yet seen on a device.

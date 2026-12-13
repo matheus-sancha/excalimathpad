@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { en } from '../text/en.ts'
 import { ptBR } from '../text/ptBR.ts'
 import { evaluateSheet } from './evaluate.ts'
-import { planEntryInsert } from './formulaInsert.ts'
+import { inferInputs, planEntryInsert, planOwnInsert } from './formulaInsert.ts'
 import { FORMULA_ENTRIES, type FormulaEntry } from './formulas.ts'
 
 /**
@@ -166,5 +166,67 @@ describe('"use yours"', () => {
     expect(results(after, 'above')).toEqual(results(before, 'above'))
     expect(results(after, 'below')).toEqual(results(before, 'below'))
     expect(block.renames).toEqual({ I_r: 'I_r_2', A_r: 'A_r_2', W_r: 'W_r_2' })
+  })
+})
+
+describe('an own entry (section 8a, My formulas)', () => {
+  const bolt = {
+    title: 'Bolt preload',
+    titleFormat: '{"color":"#e03131"}',
+    source: 'L_p = 120 m # length\nA_s = pi * 0.01 m^2\nF_p = 0.7 * A_s * 600 MPa\nsigma_p = F_p / A_s',
+    formats: '@yellow\n\n@red if F_p > 1 MN\n',
+  }
+
+  it('infers inputs: a value with no name the block assigns, built-ins allowed; every other name is a result', () => {
+    expect(inferInputs(bolt.source, bolt.formats).map(({ name, role, index }) => [name, role, index])).toEqual([
+      ['L_p', 'input', 0],
+      ['A_s', 'input', 1],
+      ['F_p', 'result', 2],
+      ['sigma_p', 'result', 3],
+    ])
+    // A function and a line that reads a name the block assigns are results; a comment is neither.
+    expect(inferInputs('# notes\nk = 2\nf(x) = k * x\ny = f(3)').map(({ name, role }) => [name, role])).toEqual([
+      ['k', 'input'],
+      ['f', 'result'],
+      ['y', 'result'],
+    ])
+  })
+
+  it('places as saved on an empty sheet: title, title format, lines and stored formats intact', () => {
+    const block = planOwnInsert(bolt, en)
+    expect(block.title).toBe('Bolt preload')
+    expect(block.titleFormat).toBe(bolt.titleFormat)
+    expect(block.lines.join('\n')).toBe(bolt.source)
+    expect(block.formats).toBe(bolt.formats)
+    expect(block).toMatchObject({ reused: [], renames: {}, belowOnly: [] })
+    // The first input opens, the caret at the end of its value, before its note.
+    expect(block.lines[block.open.line].slice(0, block.open.caret)).toBe('L_p = 120 m')
+    // Nothing translated.
+    expect(planOwnInsert(bolt, ptBR).lines.join('\n')).toBe(bolt.source)
+  })
+
+  it('reuses an input set above: its line is the comment, its stored format dropped; the next input opens', () => {
+    const block = planOwnInsert(bolt, en, { above: [{ id: 'a', source: 'L_p = 2 m' }], below: [] })
+    expect(block.reused).toEqual(['L_p'])
+    expect(block.lines[0]).toBe('# L_p: uses yours, from above')
+    expect(block.formats.split('\n')).toEqual(['', '', '@red if F_p > 1 MN', ''])
+    expect(block.open.line).toBe(1)
+    expect(block.lines[1].slice(0, block.open.caret)).toBe('A_s = pi * 0.01 m^2')
+  })
+
+  it('gives a taken result the first free suffix, in every line and stored clause that reads it', () => {
+    const block = planOwnInsert(bolt, en, { above: [], below: [{ id: 'b', source: 'F_p = 1 N\nF_p_2 = 2 N' }] })
+    expect(block.renames).toEqual({ F_p: 'F_p_3' })
+    expect(block.lines[2]).toBe('F_p_3 = 0.7 * A_s * 600 MPa')
+    expect(block.lines[3]).toBe('sigma_p = F_p_3 / A_s')
+    expect(block.formats.split('\n')[2]).toBe('@red if F_p_3 > 1 MN')
+    const sheet = evaluateSheet([{ id: 'block', source: block.lines.join('\n'), formats: block.formats }])
+    expect((sheet.get('block') ?? []).every(({ result }) => result.kind !== 'error')).toBe(true)
+  })
+
+  it('lists an input set only below, and keeps its own value', () => {
+    const block = planOwnInsert(bolt, en, { above: [], below: [{ id: 'b', source: 'A_s = 1 mm^2' }] })
+    expect(block.belowOnly).toEqual(['A_s'])
+    expect(block.lines[1]).toBe('A_s = pi * 0.01 m^2')
   })
 })

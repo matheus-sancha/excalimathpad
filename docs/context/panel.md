@@ -172,7 +172,7 @@ told; `SheetCanvas` brings a remembered width into range.
 leaves off until the library ships: `featureSwitches.ts`, spec section 12a, Releases, #413): the filter box,
 **My formulas** (`own`, spec section 8a, My formulas, #385: a group like the others, id `MINE`,
 open when nothing is remembered, its rows the entry's title and its line count, opened its lines as
-text in `.sheet-formulas__lines` and Place on sheet dimmed; empty, `panel.formulas.mineEmpty`), then
+text in `.sheet-formulas__lines` and Place on sheet, `onPlaceOwn`, dimmed when unset (#387); empty, `panel.formulas.mineEmpty`), then
 the seven groups of `FORMULA_ENTRIES` (`formulaGroups` in
 `formulasTab.ts`, pure), each a header with its count that folds, read from the
 memory once as the tab mounts and told it at each fold (`FormulaGroupMemory`,
