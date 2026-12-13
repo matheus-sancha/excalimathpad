@@ -5,7 +5,7 @@ import { isMathAnchor } from '../canvas/mathAnchor.ts'
 import { en } from '../text/en.ts'
 import { ptBR } from '../text/ptBR.ts'
 import type { OwnFormula } from './formulaStore.ts'
-import { formulasSheet } from './formulasSheet.ts'
+import { formulasSheet, sheetFormulas } from './formulasSheet.ts'
 import { DEFAULT_SETTINGS, readSheet } from './sheetFormat.ts'
 
 /** Save as sheet… (docs/spec-v1.md section 8a, My formulas, #389): My formulas as an ordinary sheet. */
@@ -64,5 +64,32 @@ describe('formulasSheet', () => {
 
   it('is named in the language shown', () => {
     expect(formulasSheet(entries, ptBR).name).toBe('Minhas fórmulas')
+  })
+})
+
+describe('the round trip: Save as sheet…, then Add this sheet’s formulas (#390)', () => {
+  /** A drawing as the user sees it: what it is and where, not its ids or Excalidraw's counters. */
+  const seen = (entry: OwnFormula) => ({
+    ...entry,
+    drawings: entry.drawings?.map(({ type, x, y, width, height, groupIds }) => ({ type, x, y, width, height, groupIds })),
+  })
+
+  it('gives back the same entries: lines, title formats, stored formats and drawings', () => {
+    const read = readSheet(formulasSheet(entries, en).text)
+    if (read.kind !== 'sheet') throw new Error('not a sheet')
+    const { incoming, skipped } = sheetFormulas(read.scene.elements as readonly ExcalidrawElement[])
+    expect(skipped).toEqual([])
+    expect(incoming.map(seen)).toEqual(entries.map(seen))
+  })
+
+  it('skips a block whose group holds an image, by its title', () => {
+    const read = readSheet(formulasSheet(entries, en).text)
+    if (read.kind !== 'sheet') throw new Error('not a sheet')
+    const elements = read.scene.elements as readonly ExcalidrawElement[]
+    const pump = elements.filter(isMathAnchor)[1]
+    const picture = { ...elements.find((element) => element.type === 'ellipse')!, id: 'picture', type: 'image' } as unknown as ExcalidrawElement
+    const { incoming, skipped } = sheetFormulas([...elements, { ...picture, groupIds: pump.groupIds }])
+    expect(skipped).toEqual(['Pump head'])
+    expect(incoming.map(({ title }) => title)).toEqual(['Bolt preload', 'Pipe flow'])
   })
 })

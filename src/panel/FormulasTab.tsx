@@ -9,6 +9,7 @@ import type { PanelMemory } from './panelMemory.ts'
 import { FilterBox } from './FilterBox.tsx'
 import { FIGURES } from '../figures/figures.ts'
 import { drawingCount, lineCount, renameRefusal, type OwnFormula } from '../file/formulaStore.ts'
+import { AddSheetButton } from './MyFormulas.tsx'
 
 /** My formulas' id among the open groups, remembered with the seven (section 8a, item 3). */
 export const MINE = 'mine'
@@ -29,6 +30,10 @@ export interface FormulasTabProps {
   onRemoveOwn?: (entry: OwnFormula) => void
   /** An opened own row's Place on sheet (section 8a, My formulas). Unset, it is dimmed. */
   onPlaceOwn?: (entry: OwnFormula) => void
+  /** Add this sheet's formulas, beside an empty My formulas' sentence (#390); unset, not drawn. */
+  onAddSheet?: () => void
+  /** Whether the open sheet has a titled math element: unset or false, the button is dimmed. */
+  canAddSheet?: boolean
   /** An opened built-in row's figure, after its source (section 8a, Figures): the entry's own by default. */
   figure?: (entry: FormulaEntry) => ReactNode
   /** The pinned footer, under the list (section 8a, The Formulas tab, item 5). */
@@ -63,6 +68,8 @@ export function FormulasTab({
   onRenameOwn,
   onRemoveOwn,
   onPlaceOwn,
+  onAddSheet,
+  canAddSheet = false,
   figure = entryFigure,
   footer,
   entries = FORMULA_ENTRIES,
@@ -123,7 +130,11 @@ export function FormulasTab({
           </h3>
           {mineUnfolded &&
             (own.length === 0 ? (
-              <p className="sheet-panel__empty">{w.panel.formulas.mineEmpty}</p>
+              <div className="sheet-formulas__mine-empty">
+                <p className="sheet-panel__empty">{w.panel.formulas.mineEmpty}</p>
+                {/* Add this sheet's formulas beside the sentence (section 8a, #390). */}
+                {onAddSheet && <AddSheetButton onAddSheet={onAddSheet} canAddSheet={canAddSheet} />}
+              </div>
             ) : (
               <ul className="sheet-panel__list">
                 {ownShown.map((entry) => {

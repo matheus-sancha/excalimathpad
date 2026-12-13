@@ -803,6 +803,74 @@ describe('App', () => {
         expect(canUndo()).toBe(before)
       })
 
+      it('Add this sheet’s formulas asks once for every clash, skips an image group, ends with one toast, and leaves the sheet clean and undo as it was (#390)', async () => {
+        editorWidth(1440)
+        const formulas = sessionFormulaStore()
+        const kept = (title: string) => ({ title, titleFormat: '', source: 'old = 1', formats: '' })
+        await formulas.save(kept('Pipe flow'))
+        await formulas.save(kept('Pump'))
+        const [picture] = convertToExcalidrawElements(
+          [{ type: 'image', id: 'picture', x: 450, y: 700, width: 40, height: 40, fileId: 'none' as never, status: 'saved' }],
+          { regenerateIds: false },
+        )
+        const blocks = createMathAnchorElements([
+          { id: 'm2', x: 100, y: 400, width: 300, height: 48, source: 'y = 2', title: 'Pump' },
+          { id: 'm3', x: 100, y: 700, width: 300, height: 48, source: 'z = 3', title: 'Pump curve' },
+          { id: 'm4', x: 100, y: 1000, width: 300, height: 48, source: 'w = 4' },
+        ])
+        renderApp({
+          initialElements: [...problemSheet(), blocks[0], { ...blocks[1], groupIds: ['g'] }, { ...picture, groupIds: ['g'] }, blocks[2]],
+          formulas,
+        })
+        await ready()
+        await screen.findAllByRole('list', { name: 'Lines' })
+        if (!panel()) fireEvent.click(await sheetButton())
+        await waitFor(() => expect(panel()).not.toBeNull())
+        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Formulas' }))
+        await waitFor(() => expect(selected()).toBe('Formulas'))
+        const inPanel = () => within(panel() as HTMLElement)
+        const { canUndo } = undoControls(document)
+        const before = canUndo()
+
+        const add = await inPanel().findByRole('button', { name: "Add this sheet's formulas" })
+        await waitFor(() => expect(add).not.toHaveAttribute('aria-disabled'))
+        fireEvent.click(add)
+        const question = await inPanel().findByRole('group', { name: '2 of these formulas have names already in My formulas.' })
+        fireEvent.click(within(question).getByRole('button', { name: 'Keep both' }))
+
+        await waitFor(async () =>
+          expect((await formulas.list()).map(({ title, source }) => `${title}: ${source}`)).toEqual([
+            'Pipe flow: old = 1',
+            'Pump: old = 1',
+            'Pipe flow (2): K = 5.4\nx = 1 m + 1 s',
+            'Pump (2): y = 2',
+          ]),
+        )
+        await waitFor(() => expect(document.querySelector('.Toast')).not.toBeNull())
+        expect(document.querySelector('.Toast')).toHaveTextContent('Added 2 formulas. Skipped Pump curve: its group holds an image.')
+        expect(document.title).toBe('Untitled')
+        expect(canUndo()).toBe(before)
+      })
+
+      it('Add this sheet’s formulas is dimmed with its reason on a sheet with no titled math element (#390)', async () => {
+        editorWidth(1440)
+        renderApp({
+          initialElements: createMathAnchorElements([{ id: 'm2', x: 100, y: 400, width: 300, height: 48, source: 'y = 2' }]),
+          formulas: sessionFormulaStore(),
+        })
+        await ready()
+        await screen.findAllByRole('list', { name: 'Lines' })
+        if (!panel()) fireEvent.click(await sheetButton())
+        await waitFor(() => expect(panel()).not.toBeNull())
+        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Formulas' }))
+        await waitFor(() => expect(selected()).toBe('Formulas'))
+        // Beside the empty state's sentence and in the footer, both dimmed.
+        const buttons = within(panel() as HTMLElement).getAllByRole('button', { name: "Add this sheet's formulas" })
+        expect(buttons).toHaveLength(2)
+        for (const button of buttons) expect(button).toHaveAttribute('aria-disabled', 'true')
+        expect(within(panel() as HTMLElement).getAllByText('This sheet has no titled math element')).toHaveLength(2)
+      })
+
       it('Rename, Remove and its toast’s Undo change My formulas alone: the sheet stays clean and undo holds none of them (section 8a)', async () => {
         editorWidth(1440)
         const formulas = sessionFormulaStore()

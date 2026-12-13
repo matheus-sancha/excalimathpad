@@ -134,6 +134,17 @@ export const ptBR: Words = {
       saveSheetEmpty: 'Minhas fórmulas está vazia',
       sheetName: 'Minhas fórmulas',
       saveSheetFailed: (reason) => `Não foi possível salvar Minhas fórmulas como folha: ${reason}`,
+      addSheet: 'Adicionar as fórmulas desta folha',
+      addSheetNone: 'Esta folha não tem bloco de cálculo com título',
+      importTaken: (count) =>
+        count === 1 ? '1 destas fórmulas já tem nome em Minhas fórmulas.' : `${count} destas fórmulas já têm nomes em Minhas fórmulas.`,
+      skip: 'Pular',
+      added: (count) => (count === 1 ? '1 fórmula adicionada.' : `${count} fórmulas adicionadas.`),
+      skippedImage: (names) =>
+        names.length === 1
+          ? `${names[0]} não entrou: o grupo tem uma imagem.`
+          : `${names.slice(0, -1).join(', ')} e ${names.at(-1)} não entraram: os grupos têm uma imagem.`,
+      importFailed: (reason) => `Não foi possível adicionar as fórmulas desta folha: ${reason}`,
       taken: (title) => `${title} já está em Minhas fórmulas.`,
       replace: 'Substituir',
       keepBoth: 'Manter as duas',

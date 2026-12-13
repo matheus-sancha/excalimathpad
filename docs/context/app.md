@@ -48,14 +48,15 @@ draws the panel's line (the text table's `panel.viewMode`). `panelMemory` is whe
 page only if unset); `formulas` is where My formulas are kept (a `FormulaStore`, spec section 8a, My
 formulas, #385: `indexedDbFormulas` from `src/main.tsx`, `data.json` from the plugin,
 `sessionFormulaStore` if unset), read through `useMyFormulas` (`src/panel/myFormulas.ts`), and Save to
-my formulas reads the one selected anchor's `customData` (`ownFormulaOf`) once it has a title, the anchor
+my formulas reads the one selected anchor's `customData` (`ownFormulaOf`, in `formulasSheet.ts`) once it has a title, the anchor
 alone or through its group (`saveTarget`), with its group's drawings (`groupedDrawings`; an image
 makes `SaveState` `'image'`, #388), so a
 save writes the store alone: no undo step, and the sheet stays clean; so do a rename and a remove
 (#386), whose toast (`removeOwn`) holds its Undo, a no-focus button in Excalidraw's toast (its
 `message` is a node), or on a phone the vault's `notify` with a `ToastAction`; and so does Save as
 sheet… (`saveFormulasSheet`, #389: `formulasSheet` to `files.saveAs` or `vault.newSheet`, a
-failure on the web a toast); App hands it to the canvas as the slot's `width`, and
+failure on the web a toast), and Add this sheet's formulas (`addSheetFormulas`, #390:
+`sheetFormulas` to the hook's `importAll`, then one toast, `added` and `skippedImage`); App hands it to the canvas as the slot's `width`, and
 holds no width itself. `language` (a `LanguageMemory`, spec section 8,
 Language, 0.5.0) is where ☰ → Language is kept, the same way: browser
 storage on the web, `data.json` in the plugin; App passes it to the canvas

@@ -1144,6 +1144,14 @@ li + li > .sheet-panel__constant {
   overflow-wrap: anywhere;
 }
 
+/* An empty My formulas: its sentence, then Add this sheet's formulas beside it (section 8a, #390). */
+.sheet-formulas__mine-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
 /* Its count of the drawings grouped with it, one grey line (section 8a, The Formulas tab, item 2). */
 .sheet-formulas__drawings {
   margin: 0;

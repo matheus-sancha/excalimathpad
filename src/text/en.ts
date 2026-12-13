@@ -185,6 +185,18 @@ export const en = {
       saveSheetEmpty: 'My formulas is empty',
       sheetName: 'My formulas',
       saveSheetFailed: (reason: string) => `Couldn't save My formulas as a sheet: ${reason}`,
+      /** Add this sheet's formulas (section 8a, My formulas, #390). */
+      addSheet: "Add this sheet's formulas",
+      addSheetNone: 'This sheet has no titled math element',
+      importTaken: (count: number) =>
+        count === 1 ? '1 of these formulas has a name already in My formulas.' : `${count} of these formulas have names already in My formulas.`,
+      skip: 'Skip',
+      added: (count: number) => (count === 1 ? 'Added 1 formula.' : `Added ${count} formulas.`),
+      skippedImage: (names: readonly string[]) =>
+        names.length === 1
+          ? `Skipped ${names[0]}: its group holds an image.`
+          : `Skipped ${names.slice(0, -1).join(', ')} and ${names.at(-1)}: their groups hold an image.`,
+      importFailed: (reason: string) => `Couldn't add this sheet's formulas: ${reason}`,
       /** A name already in My formulas, asked once, with Replace and Keep both. */
       taken: (title: string) => `${title} is already in My formulas.`,
       replace: 'Replace',

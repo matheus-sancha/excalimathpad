@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { drawingCount, keptBothTitle, lineCount, listedFormulaStore, ownFormulasOf, renameRefusal, sessionFormulaStore, type OwnFormula } from './formulaStore.ts'
+import { drawingCount, importClashes, keptBothTitle, lineCount, mergeImport, listedFormulaStore, ownFormulasOf, renameRefusal, sessionFormulaStore, type OwnFormula } from './formulaStore.ts'
 
 /** My formulas' store (docs/spec-v1.md section 8a, My formulas), through a fake port. */
 
@@ -140,5 +140,39 @@ describe('rename, remove and its Undo (section 8a, My formulas)', () => {
     const { store } = fakePort('EACCES')
     expect(await store.rename('A', 'B')).toEqual({ ok: false, reason: 'EACCES' })
     expect(await store.remove('A')).toEqual({ ok: false, reason: 'EACCES' })
+  })
+})
+
+describe('an import (section 8a, Add this sheet’s formulas, #390)', () => {
+  const library = [entry('A', 'a = 1'), entry('B', 'b = 1'), entry('C', 'c = 1')]
+  const sheet = [entry('B', 'b = 2'), entry('D', 'd = 2'), entry('C', 'c = 2')]
+  const titled = (entries: readonly OwnFormula[]) => entries.map(({ title, source }) => `${title}: ${source}`)
+
+  it('counts the names already kept', () => {
+    expect(importClashes(library, sheet)).toBe(2)
+    expect(importClashes([], sheet)).toBe(0)
+  })
+
+  it('Replace swaps each in its place, Keep both numbers it, Skip leaves it; a new name goes at the end', () => {
+    expect(mergeImport(library, sheet, 'replace')).toEqual({
+      entries: [entry('A', 'a = 1'), entry('B', 'b = 2'), entry('C', 'c = 2'), entry('D', 'd = 2')],
+      added: 3,
+    })
+    expect(titled(mergeImport(library, sheet, 'keep').entries)).toEqual(['A: a = 1', 'B: b = 1', 'C: c = 1', 'B (2): b = 2', 'D: d = 2', 'C (2): c = 2'])
+    expect(mergeImport(library, sheet, 'skip')).toEqual({ entries: [...library, entry('D', 'd = 2')], added: 1 })
+  })
+
+  it('keeps a name the sheet holds twice both times, numbered', () => {
+    expect(titled(mergeImport([], [entry('E', 'e = 1'), entry('E', 'e = 2')], 'skip').entries)).toEqual(['E: e = 1', 'E (2): e = 2'])
+  })
+
+  it('writes once, or gives the reason and keeps nothing', async () => {
+    const { store, kept } = fakePort()
+    for (const each of library) await store.save(each)
+    expect(await store.addAll(sheet, 'skip')).toEqual({ ok: true })
+    expect(titled(kept() as OwnFormula[])).toEqual(['A: a = 1', 'B: b = 1', 'C: c = 1', 'D: d = 2'])
+    const refusing = fakePort('QuotaExceededError')
+    expect(await refusing.store.addAll(sheet, 'keep')).toEqual({ ok: false, reason: 'QuotaExceededError' })
+    expect(refusing.kept()).toBeUndefined()
   })
 })
