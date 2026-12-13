@@ -487,7 +487,7 @@ export function displayName(name: string | null): string {
 }
 
 /** The error's own words. A DOMException isn't an `Error` in every realm, so read `message`. */
-function reason(error: unknown): string {
+export function reason(error: unknown): string {
   const message = (error as { message?: unknown } | null)?.message
   return typeof message === 'string' && message ? message : String(error)
 }

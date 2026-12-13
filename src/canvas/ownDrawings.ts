@@ -1,6 +1,7 @@
 import { getCommonBounds } from '@excalidraw/excalidraw'
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
-import { isMathAnchor } from './mathAnchor.ts'
+import { NEW_ANCHOR_SIZE } from './addMath.ts'
+import { createMathAnchorElements, isMathAnchor } from './mathAnchor.ts'
 
 /**
  * An own entry's grouped drawings (docs/spec-v1.md section 8a, My formulas, #388): the
@@ -126,4 +127,57 @@ export function placedDrawings(
     return []
   })
   return { elements, anchorBound }
+}
+
+/** One own entry as a sheet lays it out: its block and its drawings. */
+export interface OwnBlockLayout {
+  title: string
+  titleFormat: string
+  source: string
+  formats: string
+  drawings?: readonly OwnDrawing[]
+}
+
+/** Between one entry's box (block and drawings) and the next, in scene px. */
+const ENTRY_GAP = 48
+
+/**
+ * Own entries as Excalidraw's scene JSON (section 8a, My formulas, Save as sheet…, #389): one
+ * titled math element per entry, in order, one under another down a column at x 0, each with
+ * its drawings at their offsets in a group of its own, and `ENTRY_GAP` between one entry's box
+ * and the next, so none overlaps another. A block's height is its estimate until the sheet is
+ * opened and laid out; the gap takes up what a taller line adds.
+ */
+export function ownEntriesScene(entries: readonly OwnBlockLayout[], estimate: (entry: OwnBlockLayout) => number): ExcalidrawElement[] {
+  const elements: ExcalidrawElement[] = []
+  let top = 0
+  entries.forEach((entry, index) => {
+    const height = estimate(entry)
+    const around = entry.drawings ? drawingsBox(entry.drawings) : null
+    const left = Math.min(0, around?.left ?? 0)
+    const up = Math.min(0, around?.top ?? 0)
+    const at = { x: -left, y: top - up }
+    const id = `math-${crypto.randomUUID()}`
+    const [anchor] = createMathAnchorElements([
+      {
+        id,
+        ...at,
+        width: NEW_ANCHOR_SIZE.width,
+        height,
+        source: entry.source,
+        formats: entry.formats,
+        title: entry.title,
+        ...(entry.titleFormat ? { titleFormat: entry.titleFormat } : {}),
+      },
+    ])
+    if (!entry.drawings || entry.drawings.length === 0) {
+      elements.push(anchor)
+    } else {
+      const group = `formula-${index}-${crypto.randomUUID()}`
+      const placed = placedDrawings(entry.drawings, id, at, group)
+      elements.push({ ...anchor, groupIds: [group], boundElements: placed.anchorBound.length > 0 ? placed.anchorBound : null }, ...placed.elements)
+    }
+    top += Math.max(height, around?.bottom ?? 0) - up + ENTRY_GAP
+  })
+  return elements
 }

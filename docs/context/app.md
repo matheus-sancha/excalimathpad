@@ -53,7 +53,9 @@ alone or through its group (`saveTarget`), with its group's drawings (`groupedDr
 makes `SaveState` `'image'`, #388), so a
 save writes the store alone: no undo step, and the sheet stays clean; so do a rename and a remove
 (#386), whose toast (`removeOwn`) holds its Undo, a no-focus button in Excalidraw's toast (its
-`message` is a node), or on a phone the vault's `notify` with a `ToastAction`; App hands it to the canvas as the slot's `width`, and
+`message` is a node), or on a phone the vault's `notify` with a `ToastAction`; and so does Save as
+sheet… (`saveFormulasSheet`, #389: `formulasSheet` to `files.saveAs` or `vault.newSheet`, a
+failure on the web a toast); App hands it to the canvas as the slot's `width`, and
 holds no width itself. `language` (a `LanguageMemory`, spec section 8,
 Language, 0.5.0) is where ☰ → Language is kept, the same way: browser
 storage on the web, `data.json` in the plugin; App passes it to the canvas

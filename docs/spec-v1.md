@@ -3629,6 +3629,12 @@ block's input lines with one `symbols` line.
   - **In a vault it follows New sheet's rules** ([A sheet in a vault](#a-sheet-in-a-vault)): Obsidian's
     *Default location for new notes*, a taken name numbered (`My formulas 1`, `My formulas 2`…), and
     it opens in a new tab.
+  - **The entries go down one column** in the library's order, each block with its drawings at
+    their offsets in a group of its own, 48 px between one entry's box and the next, so none
+    overlaps another. The sheet has the default settings.
+  - **With My formulas empty** it is dimmed, with its reason under it: "My formulas is empty".
+  - It never changes the open sheet, its clean mark or its undo stack. A save that fails on the web
+    is a toast with the reason; in a vault, New sheet's notice.
 - **Add this sheet's formulas** imports from the open sheet: every titled math element on it goes
   in, with its grouped drawings. One question covers every name clash: replace, keep both, or skip.
   There is no import file picker in either home: the user opens the sheet as usual first.
@@ -5820,6 +5826,7 @@ Português column, were written for this spec and agreed by Matheus on 2026-11-2
 | Rename, the field and its refusals | `New name for Bolt preload`; `Give it a name`; a taken name: `Pump head is already in My formulas.` | `Novo nome para Bolt preload`; `Dê um nome`; `Pump head já está em Minhas fórmulas.` | Formula library release |
 | A rename, remove or Undo that fails | `Couldn't change Bolt preload in My formulas: <reason>` | `Não foi possível alterar Bolt preload em Minhas fórmulas: <reason>` | Formula library release |
 | The footer's other buttons | `Save as sheet…` (`Export` until 2026-12-06, [section 11a](#11a-export)), `Add this sheet's formulas` | `Salvar como folha…`, `Adicionar as fórmulas desta folha` | Formula library release |
+| Save as sheet… dimmed, and a save that fails on the web | `My formulas is empty`; `Couldn't save My formulas as a sheet: <reason>` | `Minhas fórmulas está vazia`; `Não foi possível salvar Minhas fórmulas como folha: <reason>` | Formula library release |
 | Import, names already in My formulas | `3 of these formulas have names already in My formulas.` with `Replace`, `Keep both` and `Skip` | `3 destas fórmulas já têm nomes em Minhas fórmulas.` com `Substituir`, `Manter as duas` e `Pular` | Formula library release |
 | Import off, no titled element | `This sheet has no titled math element` | `Esta folha não tem bloco de cálculo com título` | Formula library release |
 | Import done (toast) | `Added 1 formula.`, `Added 5 formulas.`; with a skip, `Skipped Pump curve: its group holds an image.` after it (`Skipped Pump curve and Fan curve: their groups hold an image.`) | `1 fórmula adicionada.`, `5 fórmulas adicionadas.`; `Pump curve não entrou: o grupo tem uma imagem.` (`Pump curve e Fan curve não entraram: os grupos têm uma imagem.`) | Formula library release |

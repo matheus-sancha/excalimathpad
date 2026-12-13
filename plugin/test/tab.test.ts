@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, onTestFinished } from 'vitest'
 import { isOffered, notices, Platform, runCommand, type Command, type WorkspaceLeaf } from './obsidian.ts'
-import { DEFAULT_SETTINGS, writeSheet } from '../../src/file/sheetFormat.ts'
+import { DEFAULT_SETTINGS, readSheet, writeSheet } from '../../src/file/sheetFormat.ts'
 import { doubleClickLine } from '../../src/test/gestures.ts'
 import { SHEET_COMMANDS } from '../main.ts'
 import { VAULT_CLASS } from '../../src/canvas/vaultItems.ts'
@@ -170,6 +170,29 @@ describe('the Formulas tab’s open groups (section 8a, The Formulas tab: per de
     // A tab opened after it shows them open.
     const other = await formulasIn(vault, await openTab(vault, B))
     expect(headerIn(other, /^Buckling/)).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('Save as sheet… writes My formulas by New sheet’s rules, in a new tab, and leaves the open sheet unwritten (#389)', async () => {
+    const own = { title: 'Bolt preload', titleFormat: '', source: 'F_b = 2 kN', formats: '' }
+    const vault = await vaultWith(
+      { [A]: sheetOf(['a = 2 m']), [B]: sheetOf(['b = 3 s']), 'Calcs/2026/My formulas.excalimathpad': '{}' },
+      { formulas: [own] },
+    )
+    vault.app.vault.addFolder('Calcs/2026')
+    vault.app.fileManager.newFileFolder = 'Calcs/2026'
+    const leaf = await openTab(vault, A)
+    const panel = await formulasIn(vault, leaf)
+    const leaves = vault.app.workspace.leaves.length
+
+    fireEvent.click(within(panel).getByRole('button', { name: 'Save as sheet…' }))
+
+    await waitFor(() => expect(vault.app.vault.creates.map(({ path }) => path)).toEqual(['Calcs/2026/My formulas 1.excalimathpad']))
+    const read = readSheet(vault.app.vault.creates[0].data)
+    expect(read.kind === 'sheet' && (read.scene.elements as { customData?: { title?: string } }[]).map((element) => element.customData?.title)).toEqual(['Bolt preload'])
+    expect(vault.app.workspace.leafRequests.at(-1)).toBe('tab')
+    await waitFor(() => expect(vault.app.workspace.leaves.length).toBe(leaves + 1))
+    open.push(vault.app.workspace.leaves.at(-1)!)
+    expect(vault.app.vault.writes).toEqual([])
   })
 
   it('opens the remembered groups after a restart, and drops a value that isn’t a list of names', async () => {

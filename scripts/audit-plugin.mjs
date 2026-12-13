@@ -42,9 +42,9 @@ export const BUDGET = {
   // Energy and rotation's (#382) to 4,817,214, Fluid mechanics' (#383) to 4,833,645 and Electricity
   // and magnetism's (#384), the last 6 of the 42, to 4,846,994, and Save to my formulas, its
   // store in each home and the pinned footer (#385), to 4,850,678; rename, remove and Place for an
-  // own entry (#386, #387) to 4,854,898, and its grouped drawings (#388) to 4,858,611, so the next
-  // 5,000 above it.
-  'main.js': 4_860_000,
+  // own entry (#386, #387) to 4,854,898, its grouped drawings (#388) to 4,858,611, and Save as
+  // sheet… (#389) to 4,860,182, so the next 5,000 above it.
+  'main.js': 4_865_000,
   'styles.css': 651_000,
 }
 

@@ -218,6 +218,9 @@ in their groups, bindings remapped, and the anchor's `boundElements`. A `PlacedE
 step; `elementPayload` gives their box (`drawingsBox`, Excalidraw's `getCommonBounds`) as
 `around`, `ghostBox` in `placing.ts` widens the ghost to cover it, and the click puts the block
 where it sits in that box. `ownDrawings.test.ts` and `placeEntry.excalidraw.test.tsx` hold them.
+`ownEntriesScene(entries, estimate)` (#389) lays own entries out as a sheet for Save as sheet…:
+one column at x 0, each block at its estimated height with its drawings in a group of its own,
+48 px between entries' boxes.
 `mathAnchor.ts` also has `removeAnchor`, the one-step removal of an element
 left empty. `SheetCanvas` draws the welcome screen (its hint naming the taps
 while `touch` is set, spec section 13), and the app's two

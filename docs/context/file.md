@@ -35,7 +35,12 @@ one kept list by `listedFormulaStore` in both homes; `OwnFormula` is a titled ma
 `title`, `titleFormat`, `source` and `formats` as `customData` holds them, and from #388 its
 `drawings` (canvas's `OwnDrawing`, kept as they are; one that can't be read is dropped, an entry
 from before has no key; `drawingCount` leaves out bound text); `keptBothTitle` names Keep
-both's copy ("Bolt preload (2)", then "(3)"), and `lineCount` an own row's count. `vaultSheet.ts` is the vault's counterpart (M4d): the same
+both's copy ("Bolt preload (2)", then "(3)"), and `lineCount` an own row's count.
+`formulasSheet.ts` (#389) is Save as sheet…: `formulasSheet(entries, text)` gives the file's name
+in the language shown (`panel.formulas.sheetName`) and its text, written by `writeSheet` with the
+default settings over canvas's `ownEntriesScene` (one column, drawings grouped per entry, none
+overlapping); App hands it to `FileAccess.saveAs` (the picker or a download, both named so) or the
+vault's `newSheet`. `vaultSheet.ts` is the vault's counterpart (M4d): the same
 clean-key rule and `keepClean` over the scene and line ports, but it never
 writes itself; the view asks it what is `unwritten()` (an open line
 committed first), tells it what was `written`, asks if it is `busy()`, and
