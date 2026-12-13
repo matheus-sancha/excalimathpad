@@ -32,6 +32,15 @@ export interface FormulaStore {
   save(entry: OwnFormula): Promise<StoreResult>
   /** Swaps the entry of the same title for `entry`, in its place (a name clash's Replace). */
   replace(entry: OwnFormula): Promise<StoreResult>
+  /** Gives the entry titled `from` the title `to`, in its place. The caller refuses a taken or empty name first. */
+  rename(from: string, to: string): Promise<StoreResult>
+  /** Takes the entry titled `title` out. */
+  remove(title: string): Promise<StoreResult>
+  /**
+   * Puts a removed entry back at `index` (a remove's Undo), or at the end when the list is
+   * shorter now; a name taken meanwhile gives it Keep both's.
+   */
+  restore(entry: OwnFormula, index: number): Promise<StoreResult>
 }
 
 /**
@@ -63,7 +72,25 @@ export function listedFormulaStore(read: () => Promise<unknown>, write: (entries
           ? entries.map((kept) => (kept.title === entry.title ? entry : kept))
           : [...entries, entry],
       ),
+    rename: (from, to) => change((entries) => entries.map((kept) => (kept.title === from ? { ...kept, title: to } : kept))),
+    remove: (title) => change((entries) => entries.filter((kept) => kept.title !== title)),
+    restore: (entry, index) =>
+      change((entries) => {
+        const back = entries.some(({ title }) => title === entry.title) ? { ...entry, title: keptBothTitle(entry.title, entries) } : entry
+        return [...entries.slice(0, index), back, ...entries.slice(index)]
+      }),
   }
+}
+
+/**
+ * Why a rename to `to` is refused (section 8a, My formulas): an empty name, or one already in
+ * My formulas (another entry's: the entry's own name is no change); null when it is allowed.
+ */
+export function renameRefusal(from: string, to: string, entries: readonly OwnFormula[]): 'empty' | 'taken' | null {
+  const name = to.trim()
+  if (name === '') return 'empty'
+  if (name !== from && entries.some(({ title }) => title === name)) return 'taken'
+  return null
 }
 
 /** A store that lasts as long as the page: what App uses when given none. */

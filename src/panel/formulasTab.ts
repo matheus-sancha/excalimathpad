@@ -2,6 +2,7 @@ import { evaluateSheet } from '../math/evaluate.ts'
 import { FORMULA_GROUPS, formulaLines, type FormulaEntry, type FormulaGroupId } from '../math/formulas.ts'
 import type { Words } from '../text/en.ts'
 import { entryWords } from '../text/words.ts'
+import type { OwnFormula } from '../file/formulaStore.ts'
 
 /**
  * What the Formulas tab shows of a built-in entry (docs/spec-v1.md section 8a,
@@ -98,4 +99,15 @@ export function matchFormula(query: string, entry: FormulaEntry, words: Words, o
     if (place.through !== null && !through.includes(place.through)) through.push(place.through)
   }
   return { through: through.length > 0 ? through.join(' · ') : null }
+}
+
+/**
+ * Whether an own row matches the filter (section 8a, Search), pure: by its title and its lines,
+ * with the built-in rows' rules: case and accents ignored, and every typed word somewhere in
+ * the title or a line. An empty filter matches every row.
+ */
+export function matchOwnFormula(query: string, entry: Pick<OwnFormula, 'title' | 'source'>): boolean {
+  const wanted = foldText(query).split(/\s+/).filter(Boolean)
+  const text = foldText(`${entry.title}\n${entry.source}`)
+  return wanted.every((word) => text.includes(word))
 }

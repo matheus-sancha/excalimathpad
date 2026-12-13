@@ -1,7 +1,7 @@
 import { Notice, Platform, TextFileView, TFile, type TAbstractFile, type WorkspaceLeaf } from 'obsidian'
 import { createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import App, { type SheetCommands } from '../src/App.tsx'
+import App, { type SheetCommands, type ToastAction } from '../src/App.tsx'
 import type { ThemeMemory } from '../src/canvas/theme.ts'
 import type { PreferencesMemory } from '../src/canvas/preferences.ts'
 import { DEFAULT_LANGUAGE, type LanguageMemory } from '../src/canvas/language.ts'
@@ -315,7 +315,7 @@ export class SheetView extends TextFileView {
           device: Platform.isPhone ? 'phone' : Platform.isTablet ? 'tablet' : 'desktop',
           // On a phone the pinned Excalidraw draws no toast, so the app's show as Obsidian's
           // notice (section 8, On a phone), for as long as Excalidraw's would.
-          notify: Platform.isPhone ? (message) => new Notice(message, 6000) : undefined,
+          notify: Platform.isPhone ? (message, action) => phoneNotice(content.ownerDocument, message, action) : undefined,
           // Print… on a computer only (section 11, Changed on 2026-11-15), in
           // the window the view is in now: a pop-out prints its own sheet.
           print: Platform.isMobile
@@ -356,4 +356,24 @@ export class SheetView extends TextFileView {
 export function errorReason(error: unknown): string {
   const message = (error as { message?: unknown } | null)?.message
   return typeof message === 'string' && message ? message.replace(/\.$/, '') : String(error)
+}
+
+/**
+ * One of the app's toasts as Obsidian's notice, on a phone (section 8, On a phone), for as long as
+ * Excalidraw's would; with an action (a remove's Undo, section 8a), its button after the words,
+ * which hides the notice once pressed.
+ */
+export function phoneNotice(doc: Document, message: string, action?: ToastAction) {
+  if (!action) return void new Notice(message, 6000)
+  const body = doc.createDocumentFragment()
+  body.append(doc.createTextNode(`${message} `))
+  const button = doc.createElement('button')
+  button.textContent = action.label
+  body.append(button)
+  const shown = new Notice(body, 6000)
+  button.addEventListener('click', (event) => {
+    event.stopPropagation()
+    action.run()
+    shown.hide()
+  })
 }

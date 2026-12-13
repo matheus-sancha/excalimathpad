@@ -28,7 +28,9 @@ IndexedDB, and from 0.12.0 My formulas beside it (`indexedDbFormulas`, spec sect
 #385): one database, `excalimathpad`, at version 2, whose upgrade adds whichever of its two stores,
 `recovery` and `formulas`, is missing, so a database from before keeps its copy; the whole list is one
 value under the key `all`. `formulaStore.ts` (pure) is the port App knows, `FormulaStore` (`list`,
-`save` at the end, `replace` in place, each write a `StoreResult` with the reason it failed), built over
+`save` at the end, `replace` in place, and from #386 `rename` in place, `remove`, and `restore` at an
+index, a remove's Undo, which gives Keep both's name to a title taken meanwhile; each write a
+`StoreResult` with the reason it failed; `renameRefusal` is the check before a rename), built over
 one kept list by `listedFormulaStore` in both homes; `OwnFormula` is a titled math element's
 `title`, `titleFormat`, `source` and `formats` as `customData` holds them; `keptBothTitle` names Keep
 both's copy ("Bolt preload (2)", then "(3)"), and `lineCount` an own row's count. `vaultSheet.ts` is the vault's counterpart (M4d): the same

@@ -1212,3 +1212,54 @@ li + li > .sheet-panel__constant {
   color: var(--color-danger, #e03131);
   overflow-wrap: anywhere;
 }
+
+/* An own row (section 8a, My formulas): its name and count, then ✎ Rename and 🗑 Remove, which
+   are the Variables rows' ✎ in size, 40 px by touch and in the bottom sheet. */
+.sheet-formulas__own {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+}
+
+.sheet-formulas__own .sheet-formulas__row {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sheet-formulas__own-button.is-dimmed {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* The rename field holds a name, not code. */
+.sheet-formulas__rename .sheet-rename__field {
+  font: inherit;
+}
+
+.sheet-formulas__rename {
+  margin: 2px 0 6px;
+}
+
+.sheet-formulas__own .sheet-formulas__name {
+  overflow-wrap: anywhere;
+}
+
+/* A remove's toast (section 8a, My formulas): its Undo, a no-focus button. */
+.sheet-formulas__undo {
+  margin-left: 8px;
+  padding: 2px 10px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* A row scrolled into view (a tap's target, an opened row) stops above the pinned footer, not
+   under it: the tab's scroll keeps the footer's height clear at its bottom. */
+.excalidraw .sheet-sidebar .sidebar-tabs-root:has(.sheet-formulas__footer),
+.excalidraw .sheet-bottom__content:has(.sheet-formulas__footer) {
+  scroll-padding-bottom: 104px;
+}

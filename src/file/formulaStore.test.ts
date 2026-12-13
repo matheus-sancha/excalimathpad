@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { keptBothTitle, lineCount, listedFormulaStore, ownFormulasOf, sessionFormulaStore, type OwnFormula } from './formulaStore.ts'
+import { keptBothTitle, lineCount, listedFormulaStore, ownFormulasOf, renameRefusal, sessionFormulaStore, type OwnFormula } from './formulaStore.ts'
 
 /** My formulas' store (docs/spec-v1.md section 8a, My formulas), through a fake port. */
 
@@ -80,5 +80,49 @@ describe('the rest', () => {
   it('counts every line as typed', () => {
     expect(lineCount(entry('One', 'a = 1'))).toBe(1)
     expect(lineCount(entry('Six', 'a = 1\nb = 2\n# c\n\nd = a + b\ne = d'))).toBe(6)
+  })
+})
+
+describe('rename, remove and its Undo (section 8a, My formulas)', () => {
+  it('renames in place, refusing an empty name or one already taken', async () => {
+    const { store } = fakePort()
+    await store.save(entry('Bolt preload'))
+    await store.save(entry('Pump head'))
+    const list = await store.list()
+
+    expect(renameRefusal('Bolt preload', '  ', list)).toBe('empty')
+    expect(renameRefusal('Bolt preload', 'Pump head', list)).toBe('taken')
+    expect(renameRefusal('Bolt preload', 'Bolt preload', list)).toBeNull()
+    expect(renameRefusal('Bolt preload', 'Bolt torque', list)).toBeNull()
+
+    expect(await store.rename('Bolt preload', 'Bolt torque')).toEqual({ ok: true })
+    expect((await store.list()).map(({ title }) => title)).toEqual(['Bolt torque', 'Pump head'])
+  })
+
+  it('removes an entry, and Undo puts it back in its place', async () => {
+    const { store } = fakePort()
+    for (const title of ['A', 'B', 'C']) await store.save(entry(title))
+
+    await store.remove('B')
+    expect((await store.list()).map(({ title }) => title)).toEqual(['A', 'C'])
+
+    await store.restore(entry('B'), 1)
+    expect((await store.list()).map(({ title }) => title)).toEqual(['A', 'B', 'C'])
+  })
+
+  it('an Undo after the name was taken again keeps both', async () => {
+    const { store } = fakePort()
+    await store.save(entry('A'))
+    await store.remove('A')
+    await store.save(entry('A', 'b = 2'))
+
+    await store.restore(entry('A'), 0)
+    expect((await store.list()).map(({ title }) => title)).toEqual(['A (2)', 'A'])
+  })
+
+  it('a rename or a remove that fails gives its reason', async () => {
+    const { store } = fakePort('EACCES')
+    expect(await store.rename('A', 'B')).toEqual({ ok: false, reason: 'EACCES' })
+    expect(await store.remove('A')).toEqual({ ok: false, reason: 'EACCES' })
   })
 })

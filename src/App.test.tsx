@@ -719,6 +719,42 @@ describe('App', () => {
         expect([canUndo(), redo()]).toEqual([before, false])
       })
 
+      it('Rename, Remove and its toast’s Undo change My formulas alone: the sheet stays clean and undo holds none of them (section 8a)', async () => {
+        editorWidth(1440)
+        const formulas = sessionFormulaStore()
+        const entry = (title: string) => ({ title, titleFormat: '', source: 'a = 1', formats: '' })
+        for (const title of ['Bolt preload', 'Pump head']) await formulas.save(entry(title))
+        renderApp({ initialElements: problemSheet(), formulas })
+        await ready()
+        await screen.findAllByRole('list', { name: 'Lines' })
+        if (!panel()) fireEvent.click(await sheetButton())
+        await waitFor(() => expect(panel()).not.toBeNull())
+        fireEvent.mouseDown(await screen.findByRole('tab', { name: 'Formulas' }))
+        await waitFor(() => expect(selected()).toBe('Formulas'))
+        const inPanel = () => within(panel() as HTMLElement)
+        const { canUndo } = undoControls(document)
+        const before = canUndo()
+
+        fireEvent.click(await inPanel().findByRole('button', { name: 'Rename Bolt preload' }))
+        const field = inPanel().getByRole('textbox', { name: 'New name for Bolt preload' })
+        fireEvent.change(field, { target: { value: 'Bolt torque' } })
+        fireEvent.keyDown(field, { key: 'Enter' })
+        await waitFor(async () => expect((await formulas.list()).map(({ title }) => title)).toEqual(['Bolt torque', 'Pump head']))
+
+        fireEvent.click(await inPanel().findByRole('button', { name: 'Remove Bolt torque' }))
+        await waitFor(async () => expect((await formulas.list()).map(({ title }) => title)).toEqual(['Pump head']))
+        await waitFor(() => expect(document.querySelector('.Toast')).not.toBeNull())
+        const toast = document.querySelector<HTMLElement>('.Toast')!
+        expect(toast).toHaveTextContent('Removed Bolt torque.')
+        const undo = within(toast).getByRole('button', { name: 'Undo' })
+        fireEvent.click(undo)
+        await waitFor(async () => expect((await formulas.list()).map(({ title }) => title)).toEqual(['Bolt torque', 'Pump head']))
+        await waitFor(() => expect(inPanel().getByRole('button', { name: /^Bolt torque/ })).toBeInTheDocument())
+
+        expect(document.title).toBe('Untitled')
+        expect(canUndo()).toBe(before)
+      })
+
       describe('Place on sheet (section 8a, Placing an entry)', () => {
         const at = { clientX: 600, clientY: 500 }
         const press = (button: HTMLElement) => {

@@ -16,7 +16,9 @@ read there dropped). **My formulas** (spec section 8a, My formulas, #385) are it
 `OwnFormula`s read by `ownFormulasOf` (an item that is no entry is dropped, the rest kept): the plugin's
 one `formulas` store (`listedFormulaStore`, [file](file.md)), which `SheetMemory.formulas` hands every
 tab's App, writes through `keep`, which waits for `saveData` and changes nothing if it throws, so a
-save that fails shows its reason; the other keys go through `remember`, which doesn't wait. The view hands App the language memory as `language`, beside `panelMemory`. It registers New sheet and `SHEET_COMMANDS` (Add math,
+save that fails shows its reason; the other keys go through `remember`, which doesn't wait. On a phone
+the app's toasts are Obsidian's notice (`phoneNotice`, `SheetView.ts`), and one with a `ToastAction`
+(a remove's Undo) has its button after the words, which runs it and hides the notice. The view hands App the language memory as `language`, beside `panelMemory`. It registers New sheet and `SHEET_COMMANDS` (Add math,
 Toggle Math settings, Open Math guide, and Print…, marked `computer` and skipped where
 `Platform.isMobile`), whose `checkCallback` offers each only while
 `getActiveViewOfType(SheetView)` has that command in `commands`; none has a hotkey.

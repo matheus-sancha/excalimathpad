@@ -167,7 +167,9 @@ try {
     })
     try {
       await tab.goto(`${origin}/`)
-      await tab.evaluate(([text, m, phone]) => window.__start(text, m, phone), [sheet, manifest, device.phone])
+      // With the library on, one own entry in data.json, for its row's ✎ and 🗑 (section 8a, #386).
+      const data = LIBRARY ? { formulas: [{ title: 'Bolt preload', titleFormat: '', source: 'F_b = 20 kN', formats: '' }] } : null
+      await tab.evaluate(([text, m, phone, data]) => window.__start(text, m, phone, data), [sheet, manifest, device.phone, data])
       await tab.waitForSelector('[data-anchor-id="calc"] .katex', { timeout: 30_000 })
       await tab.waitForSelector('[data-anchor-id="plot"] [data-line="1"]', { timeout: 30_000 })
 
@@ -371,6 +373,21 @@ try {
         await pause()
         const undone = (await anchors()).length === before
         row('undo takes the placed block back', undone, `math elements ${before} → ${(await anchors()).length}`)
+
+        // An own row's ✎ Rename and 🗑 Remove are 40 px by touch, as the rename form's are (section 8a, #386).
+        if (!(await panelOpen())) await mathSettings()
+        await tabTo('Formulas')
+        const ownButtons = await tab.evaluate(() =>
+          [...document.querySelectorAll('.sheet-formulas__mine .sheet-formulas__own-button')].map((b) => {
+            const r = b.getBoundingClientRect()
+            return { w: r.width, h: r.height, name: b.getAttribute('aria-label') }
+          }),
+        )
+        row(
+          'an own row’s ✎ and 🗑 are 40 px or more',
+          ownButtons.length === 2 && ownButtons.every((b) => b.w >= 40 && b.h >= 40),
+          ownButtons.map((b) => `${b.name} ${Math.round(b.w)} × ${Math.round(b.h)}`).join(', ') || 'no own row',
+        )
 
         // A tap on a toolbar tool cancels placing: that tool is active, and nothing is placed.
         const toolbarTool = '[data-testid="toolbar-rectangle"]'

@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { useEffect } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FORMULA_ENTRIES, FORMULA_GROUPS, type FormulaEntry } from '../math/formulas.ts'
 import { en } from '../text/en.ts'
@@ -316,6 +317,70 @@ describe('the Formulas tab (section 8a)', () => {
       expect(header(/^My formulas/)).toHaveAttribute('aria-expanded', 'false')
     })
 
+    it('ends each row with ✎ Rename and 🗑 Remove, no-focus buttons, dimmed until given their actions', () => {
+      const onRemoveOwn = vi.fn()
+      const view = render(<FormulasTab memory={fakeMemory()} own={[bolt, one]} />)
+      const remove = () => screen.getByRole('button', { name: 'Remove Bolt preload' })
+      expect(screen.getByRole('button', { name: 'Rename Bolt preload' })).toHaveAttribute('aria-disabled', 'true')
+      expect(remove()).toHaveAttribute('tabindex', '-1')
+      expect(fireEvent.mouseDown(remove())).toBe(false)
+
+      view.rerender(<FormulasTab memory={fakeMemory()} own={[bolt, one]} onRemoveOwn={onRemoveOwn} onRenameOwn={async () => true} />)
+      fireEvent.click(remove())
+      expect(onRemoveOwn).toHaveBeenCalledExactlyOnceWith(bolt)
+    })
+
+    it('renames in a typed field, refusing an empty name or one already taken; Esc keeps the name', async () => {
+      const onRenameOwn = vi.fn(async () => true)
+      render(<FormulasTab memory={fakeMemory()} own={[bolt, one]} onRenameOwn={onRenameOwn} onRemoveOwn={() => {}} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Rename Bolt preload' }))
+      const field = screen.getByRole('textbox', { name: 'New name for Bolt preload' })
+      expect(field).toHaveFocus()
+      expect(field).toHaveAttribute('type', 'text')
+      const rename = () => screen.getByRole('button', { name: 'Rename' })
+
+      fireEvent.change(field, { target: { value: '  ' } })
+      expect(screen.getByText('Give it a name')).toBeInTheDocument()
+      expect(rename()).toBeDisabled()
+      fireEvent.change(field, { target: { value: 'Pump head' } })
+      expect(screen.getByText('Pump head is already in My formulas.')).toBeInTheDocument()
+      fireEvent.keyDown(field, { key: 'Enter' })
+      expect(onRenameOwn).not.toHaveBeenCalled()
+
+      fireEvent.keyDown(field, { key: 'Escape' })
+      expect(screen.queryByRole('textbox', { name: /^New name/ })).toBeNull()
+      expect(row(/^Bolt preload/)).toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Rename Bolt preload' }))
+      fireEvent.change(screen.getByRole('textbox', { name: 'New name for Bolt preload' }), { target: { value: 'Bolt torque ' } })
+      fireEvent.keyDown(screen.getByRole('textbox', { name: 'New name for Bolt preload' }), { key: 'Enter' })
+      expect(onRenameOwn).toHaveBeenCalledExactlyOnceWith('Bolt preload', 'Bolt torque ')
+      await waitFor(() => expect(screen.queryByRole('textbox', { name: /^New name/ })).toBeNull())
+    })
+
+    it('the filter finds an own row by its title or a word from its lines, My formulas open with a match', () => {
+      const memory = fakeMemory()
+      render(<FormulasTab memory={memory} own={[bolt, one]} />)
+      fireEvent.click(header(/^My formulas/))
+      const type = (value: string) => fireEvent.change(screen.getByRole('searchbox', { name: 'Filter formulas' }), { target: { value } })
+
+      type('torque')
+      expect(header(/^My formulas/)).toHaveAttribute('aria-expanded', 'true')
+      expect(header(/^My formulas/)).toHaveTextContent('My formulas 1')
+      expect(row(/^Bolt preload/)).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /^Pump head/ })).toBeNull()
+      type('PUMP')
+      expect(row(/^Pump head/)).toBeInTheDocument()
+      type('zzz')
+      expect(screen.queryByRole('region', { name: 'My formulas' })).toBeNull()
+      expect(screen.getByText('No formula matches.')).toBeInTheDocument()
+
+      // Its folding is left as it was: folded again once the filter is cleared.
+      type('')
+      expect(header(/^My formulas/)).toHaveAttribute('aria-expanded', 'false')
+      expect(memory.told).toEqual([[]])
+    })
+
     it('says how to fill it while empty', () => {
       render(<FormulasTab memory={fakeMemory()} own={[]} />)
       expect(screen.getByText('Select a titled math element and press Save to my formulas')).toBeInTheDocument()
@@ -362,7 +427,7 @@ describe('the pinned footer (section 8a, item 5)', () => {
 
   it('asks once on a name already taken, and shows a failed save', () => {
     const onAnswer = vi.fn()
-    render(footer({ clash: 'Bolt preload', onAnswer, failure: { title: 'Pump head', reason: 'QuotaExceededError' } }))
+    render(footer({ clash: 'Bolt preload', onAnswer, failure: { kind: 'save', title: 'Pump head', reason: 'QuotaExceededError' } }))
     const question = screen.getByRole('group', { name: 'Bolt preload is already in My formulas.' })
     fireEvent.click(within(question).getByRole('button', { name: 'Replace' }))
     fireEvent.click(within(question).getByRole('button', { name: 'Keep both' }))
@@ -406,6 +471,31 @@ describe('useMyFormulas (section 8a, My formulas)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'save bolt' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Keep both' }))
     await waitFor(() => expect(titles()).toEqual(['Bolt preload', 'Pump head', 'Bolt preload (2)', 'Bolt preload (3)']))
+  })
+
+  it('renames, removes and restores through the store, the list following', async () => {
+    const store = sessionFormulaStore()
+    for (const title of ['A', 'B', 'C']) await store.save(entry(title))
+    const probe: { mine?: ReturnType<typeof useMyFormulas> } = {}
+    function Probe() {
+      const mine = useMyFormulas(store)
+      useEffect(() => {
+        probe.mine = mine
+      })
+      return <FormulasTab memory={fakeMemory()} own={mine.entries} />
+    }
+    const mine = () => probe.mine!
+    render(<Probe />)
+    await waitFor(() => expect(titles()).toEqual(['A', 'B', 'C']))
+
+    expect(await act(() => mine().rename('A', 'C'))).toBe(false)
+    expect(await act(() => mine().rename('A', ' Z '))).toBe(true)
+    await waitFor(() => expect(titles()).toEqual(['Z', 'B', 'C']))
+    const index = await act(() => mine().remove(entry('B')))
+    expect(index).toBe(1)
+    await waitFor(() => expect(titles()).toEqual(['Z', 'C']))
+    await act(() => mine().restore(entry('B'), 1))
+    await waitFor(() => expect(titles()).toEqual(['Z', 'B', 'C']))
   })
 
   it('shows a save that fails, and keeps the list as it was', async () => {

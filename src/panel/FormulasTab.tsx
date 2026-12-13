@@ -1,14 +1,14 @@
-import { useState, type MouseEvent, type ReactNode } from 'react'
+import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { FORMULA_ENTRIES, type FormulaEntry } from '../math/formulas.ts'
 import { texToHtml, useKatexReady } from '../overlay/katex.ts'
 import { entryWords, useWords } from '../text/words.ts'
 import { en } from '../text/en.ts'
 import { ptBR } from '../text/ptBR.ts'
-import { formulaGroups, formulaRowView, matchFormula, type FormulaMatch, type FormulaRowLine } from './formulasTab.ts'
+import { formulaGroups, formulaRowView, matchFormula, matchOwnFormula, type FormulaMatch, type FormulaRowLine } from './formulasTab.ts'
 import type { PanelMemory } from './panelMemory.ts'
 import { FilterBox } from './FilterBox.tsx'
 import { FIGURES } from '../figures/figures.ts'
-import { lineCount, type OwnFormula } from '../file/formulaStore.ts'
+import { lineCount, renameRefusal, type OwnFormula } from '../file/formulaStore.ts'
 
 /** My formulas' id among the open groups, remembered with the seven (section 8a, item 3). */
 export const MINE = 'mine'
@@ -23,6 +23,10 @@ export interface FormulasTabProps {
   onPlace?: (entry: FormulaEntry) => void
   /** My formulas' entries, first, above the seven groups (section 8a, My formulas). Unset, there is no such group. */
   own?: readonly OwnFormula[]
+  /** An own row's ✎: renames it, true once done; false keeps the field open. Unset, the ✎ is dimmed. */
+  onRenameOwn?: (from: string, to: string) => Promise<boolean>
+  /** An own row's 🗑. Unset, it is dimmed. */
+  onRemoveOwn?: (entry: OwnFormula) => void
   /** An opened built-in row's figure, after its source (section 8a, Figures): the entry's own by default. */
   figure?: (entry: FormulaEntry) => ReactNode
   /** The pinned footer, under the list (section 8a, The Formulas tab, item 5). */
@@ -50,8 +54,19 @@ export interface FormulasTabProps {
  * `keepPanelPresses` prevents its `mousedown`, and Place on sheet, which acts
  * on the line, is a no-focus button besides.
  */
-export function FormulasTab({ memory, onPlace, own, figure = entryFigure, footer, entries = FORMULA_ENTRIES }: FormulasTabProps) {
+export function FormulasTab({
+  memory,
+  onPlace,
+  own,
+  onRenameOwn,
+  onRemoveOwn,
+  figure = entryFigure,
+  footer,
+  entries = FORMULA_ENTRIES,
+}: FormulasTabProps) {
   const [filter, setFilter] = useState('')
+  // The own row whose name is being edited, by its title; one at a time.
+  const [renaming, setRenaming] = useState<string | null>(null)
   // My formulas starts open, the seven folded (section 8a, items 2 and 3).
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(memory.rememberedFormulaGroups() ?? [MINE]))
   const [openRow, setOpenRow] = useState<string | null>(null)
@@ -78,45 +93,82 @@ export function FormulasTab({ memory, onPlace, own, figure = entryFigure, footer
     if (folding && id === MINE && openRow?.startsWith(OWN_ROW)) setOpenRow(null)
   }
   const mineOpen = open.has(MINE)
+  // While the filter has text, My formulas shows open if it has a match, and is hidden if not.
+  const ownShown = (own ?? []).filter((entry) => !filtering || matchOwnFormula(filter, entry))
+  const mineUnfolded = filtering || mineOpen
 
   return (
     <div className="sheet-panel sheet-formulas">
       <FilterBox label={w.panel.formulas.filter} value={filter} onChange={setFilter} />
-      {own && !filtering && (
+      {own && (!filtering || ownShown.length > 0) && (
         <section className="sheet-formulas__group sheet-formulas__mine" aria-label={w.panel.formulas.mine}>
           <h3 className="sheet-panel__group-label">
             <button
               type="button"
               className="sheet-formulas__header"
-              aria-expanded={mineOpen}
-              onClick={() => toggleGroup(MINE, mineOpen)}
+              aria-expanded={mineUnfolded}
+              onClick={() => {
+                if (!filtering) toggleGroup(MINE, mineOpen)
+              }}
             >
               <span className="sheet-formulas__fold" aria-hidden="true">
-                {mineOpen ? '▾' : '▸'}
+                {mineUnfolded ? '▾' : '▸'}
               </span>
               <span className="sheet-formulas__group-name">{w.panel.formulas.mine}</span>{' '}
-              <span className="sheet-formulas__count">{own.length}</span>
+              <span className="sheet-formulas__count">{ownShown.length}</span>
             </button>
           </h3>
-          {mineOpen &&
+          {mineUnfolded &&
             (own.length === 0 ? (
               <p className="sheet-panel__empty">{w.panel.formulas.mineEmpty}</p>
             ) : (
               <ul className="sheet-panel__list">
-                {own.map((entry) => {
+                {ownShown.map((entry) => {
                   const key = `${OWN_ROW}${entry.title}`
                   const opened = openRow === key
                   return (
                     <li key={key} className="sheet-formulas__entry">
-                      <button
-                        type="button"
-                        className="sheet-formulas__row"
-                        aria-expanded={opened}
-                        onClick={() => setOpenRow(opened ? null : key)}
-                      >
-                        <span className="sheet-formulas__name">{entry.title}</span>
-                        <span className="sheet-formulas__description">{w.panel.formulas.lines(lineCount(entry))}</span>
-                      </button>
+                      {renaming === entry.title ? (
+                        <OwnRenameField
+                          entry={entry}
+                          entries={own}
+                          onRename={(to) => {
+                            void onRenameOwn?.(entry.title, to).then((done) => {
+                              if (!done) return
+                              setRenaming(null)
+                              if (opened) setOpenRow(`${OWN_ROW}${to.trim()}`)
+                            })
+                          }}
+                          onCancel={() => setRenaming(null)}
+                        />
+                      ) : (
+                        <div className="sheet-formulas__own">
+                          <button
+                            type="button"
+                            className="sheet-formulas__row"
+                            aria-expanded={opened}
+                            onClick={() => setOpenRow(opened ? null : key)}
+                          >
+                            <span className="sheet-formulas__name">{entry.title}</span>
+                            <span className="sheet-formulas__description">{w.panel.formulas.lines(lineCount(entry))}</span>
+                          </button>
+                          <RowButton
+                            label={w.panel.formulas.renameEntry(entry.title)}
+                            glyph="✎"
+                            dimmed={!onRenameOwn}
+                            onPress={() => setRenaming(entry.title)}
+                          />
+                          <RowButton
+                            label={w.panel.formulas.removeEntry(entry.title)}
+                            glyph="🗑"
+                            dimmed={!onRemoveOwn}
+                            onPress={() => {
+                              if (opened) setOpenRow(null)
+                              onRemoveOwn?.(entry)
+                            }}
+                          />
+                        </div>
+                      )}
                       {opened && <OpenedOwnRow entry={entry} />}
                     </li>
                   )
@@ -181,7 +233,7 @@ export function FormulasTab({ memory, onPlace, own, figure = entryFigure, footer
           </section>
         )
       })}
-      {filtering && groups.length === 0 && <p className="sheet-panel__empty">{w.panel.formulas.noMatch}</p>}
+      {filtering && groups.length === 0 && ownShown.length === 0 && <p className="sheet-panel__empty">{w.panel.formulas.noMatch}</p>}
       {footer}
     </div>
   )
@@ -199,6 +251,85 @@ function entryFigure(entry: FormulaEntry): ReactNode {
 
 /** An own row's key in `openRow`, beside the built-in rows' ids: one row is open across both. */
 const OWN_ROW = 'own:'
+
+/** An own row's ✎ or 🗑: a no-focus button, so a press leaves an open line open (section 8, Sheet panel). */
+function RowButton({ label, glyph, dimmed, onPress }: { label: string; glyph: string; dimmed: boolean; onPress: () => void }) {
+  return (
+    <button
+      type="button"
+      className={`sheet-panel__rename sheet-formulas__own-button${dimmed ? ' is-dimmed' : ''}`}
+      aria-label={label}
+      title={label}
+      aria-disabled={dimmed ? true : undefined}
+      tabIndex={-1}
+      onMouseDown={(event: MouseEvent) => event.preventDefault()}
+      onClick={() => {
+        if (!dimmed) onPress()
+      }}
+    >
+      <span aria-hidden="true">{glyph}</span>
+    </button>
+  )
+}
+
+/**
+ * An own row's name, edited in place (section 8a, My formulas): a typed field that takes the
+ * keyboard as it mounts, the name selected, so it leaves an open line, as the rename form's
+ * does. Enter or Rename renames; Esc or Cancel keeps the name. An empty name, or one already in
+ * My formulas, is refused with its reason under the field.
+ */
+function OwnRenameField({
+  entry,
+  entries,
+  onRename,
+  onCancel,
+}: {
+  entry: OwnFormula
+  entries: readonly OwnFormula[]
+  onRename: (to: string) => void
+  onCancel: () => void
+}) {
+  const w = useWords().panel
+  const [typed, setTyped] = useState(entry.title)
+  const refusal = renameRefusal(entry.title, typed, entries)
+  const reason = refusal === 'empty' ? w.formulas.renameEmpty : refusal === 'taken' ? w.formulas.taken(typed.trim()) : null
+  const rename = () => {
+    if (refusal === null) onRename(typed)
+  }
+  return (
+    <div className="sheet-rename sheet-formulas__rename" role="group" aria-label={w.formulas.renameEntry(entry.title)}>
+      <input
+        type="text"
+        className="sheet-rename__field"
+        aria-label={w.formulas.renameField(entry.title)}
+        aria-invalid={refusal === null ? undefined : true}
+        value={typed}
+        autoFocus
+        onFocus={(event) => event.currentTarget.select()}
+        onChange={(event) => setTyped(event.currentTarget.value)}
+        onKeyDown={(event: KeyboardEvent) => {
+          if (event.key === 'Enter') {
+            event.preventDefault()
+            rename()
+          } else if (event.key === 'Escape') {
+            event.preventDefault()
+            event.stopPropagation()
+            onCancel()
+          }
+        }}
+      />
+      {reason && <p className="sheet-rename__reason is-refused">{reason}</p>}
+      <div className="sheet-rename__actions">
+        <button type="button" className="sheet-rename__button is-primary" disabled={refusal !== null} onClick={rename}>
+          {w.rename.rename}
+        </button>
+        <button type="button" className="sheet-rename__button" onClick={onCancel}>
+          {w.rename.cancel}
+        </button>
+      </div>
+    </div>
+  )
+}
 
 /**
  * An opened own row (section 8a, My formulas): the saved lines as text, then Place on sheet,
