@@ -43,12 +43,14 @@ function arrowhead(x, y, dx, dy) {
 export function dimension({ from: [x1, y1], to: [x2, y2], name, reach = 0, offset = 14 }) {
   const length = Math.hypot(x2 - x1, y2 - y1) || 1
   const [ux, uy] = [(x2 - x1) / length, (y2 - y1) / length]
-  // The normal away from the drawing: extension lines run back along it by `reach`.
+  // The normal; the label sits `offset` along it, and the extension lines run back the other way,
+  // towards the drawing, by `reach`, and 3 px past the line on the label's side.
   const [nx, ny] = [uy, -ux]
+  const side = offset < 0 ? -1 : 1
   const parts = []
   if (reach) {
     for (const [x, y] of [[x1, y1], [x2, y2]]) {
-      parts.push(`<path d="M${n(x + nx * 3)} ${n(y + ny * 3)}L${n(x - nx * reach)} ${n(y - ny * reach)}" stroke-width="${THIN}"/>`)
+      parts.push(`<path d="M${n(x + side * nx * 3)} ${n(y + side * ny * 3)}L${n(x - side * nx * reach)} ${n(y - side * ny * reach)}" stroke-width="${THIN}"/>`)
     }
   }
   parts.push(`<path d="M${n(x1)} ${n(y1)}L${n(x2)} ${n(y2)}" stroke-width="${THIN}"/>`)
@@ -147,6 +149,50 @@ function stressElement(x, y, a) {
     arrow({ from: [x + 6, y - 3], to: [x + a - 6, y - 3], width: THIN }),
     arrow({ from: [x + a - 6, y + a + 3], to: [x + 6, y + a + 3], width: THIN }),
   ]
+}
+
+/** A fixed end: a hatched wall at x, from y − h/2 to y + h/2, on the `side` (−1 left, 1 right) away from the beam. */
+export function wall({ x, y, h = 44, side = -1, id }) {
+  const [x0, w] = [side < 0 ? x - 12 : x, 12]
+  const outline = `M${n(x0)} ${n(y - h / 2)}L${n(x0 + w)} ${n(y - h / 2)}L${n(x0 + w)} ${n(y + h / 2)}L${n(x0)} ${n(y + h / 2)}Z`
+  return {
+    shapes: hatching({ id, outline, box: [x0, y - h / 2, w, h], gap: 6 }).shapes + `<path d="M${n(x)} ${n(y - h / 2)}L${n(x)} ${n(y + h / 2)}"/>`,
+    labels: [],
+  }
+}
+
+/** A roller support under (x, y): a triangle on two wheels above a ground line. */
+export function roller({ at: [x, y] }) {
+  const g = y + 12
+  return {
+    shapes:
+      `<path d="M${n(x)} ${n(y)}L${n(x - 8)} ${n(g - 4)}L${n(x + 8)} ${n(g - 4)}Z"/>` +
+      `<circle cx="${n(x - 4)}" cy="${n(g - 2)}" r="2" stroke-width="${THIN}"/><circle cx="${n(x + 4)}" cy="${n(g - 2)}" r="2" stroke-width="${THIN}"/>` +
+      `<path d="M${n(x - 14)} ${n(g)}L${n(x + 14)} ${n(g)}"/>`,
+    labels: [],
+  }
+}
+
+/** A uniform load from x1 to x2 on a beam at y: a line `rise` px above it and arrows down to it, labelled above. */
+export function uniform({ from: x1, to: x2, y, rise = 22, name }) {
+  const count = Math.max(2, Math.round((x2 - x1) / 18))
+  const arrows = []
+  for (let i = 0; i <= count; i++) {
+    const x = x1 + ((x2 - x1) * i) / count
+    arrows.push(`<path d="M${n(x)} ${n(y - rise)}L${n(x)} ${n(y - 2 - ARROW)}" stroke-width="${THIN}"/>` + arrowhead(x, y - 2, 0, 1))
+  }
+  return {
+    shapes: `<path d="M${n(x1)} ${n(y - rise)}L${n(x2)} ${n(y - rise)}"/>` + arrows.join(''),
+    labels: name ? [figureLabel(name, (x1 + x2) / 2, y - rise - 6)] : [],
+  }
+}
+
+/** A beam from x1 to x2 at y, thick, with its deflected shape dashed through the points `bent` (a quadratic or cubic path). */
+export function beam({ from: x1, to: x2, y, bent }) {
+  return {
+    shapes: `<path d="M${n(x1)} ${n(y)}L${n(x2)} ${n(y)}" stroke-width="3"/>` + (bent ? `<path d="${bent}" stroke-width="${THIN}" stroke-dasharray="4 3"/>` : ''),
+    labels: [],
+  }
 }
 
 /** A pin support under (x, y): a triangle on a hatched ground line. */
@@ -415,6 +461,86 @@ export const RECIPES = {
   // A plane stress element, the stresses on its faces.
   principalStresses: () => ({ height: 180, parts: stressElement(84, 56, 70) }),
   vonMises: () => ({ height: 180, parts: stressElement(84, 56, 70) }),
+  // Beams: the span L_b dimensioned below, the load above, the deflected shape dashed.
+  cantileverEndLoad: () => {
+    const [x1, x2, y] = [36, 184, 64]
+    return {
+      height: 144,
+      parts: [
+        wall({ x: x1, y, id: 'fig-cantileverEndLoad-hatch' }),
+        beam({ from: x1, to: x2, y, bent: `M${x1} ${y}Q${(x1 + x2) / 2} ${y} ${x2} ${y + 22}` }),
+        load({ at: [x2, y - 3], length: 34, name: 'F_p' }),
+        dimension({ from: [x1, y + 48], to: [x2, y + 48], name: 'L_b', reach: 44, offset: -14 }),
+        dimension({ from: [x2 + 14, y], to: [x2 + 14, y + 22], name: 'y_max', offset: 22 }),
+      ],
+    }
+  },
+  cantileverUniform: () => {
+    const [x1, x2, y] = [36, 184, 64]
+    return {
+      height: 144,
+      parts: [
+        wall({ x: x1, y, id: 'fig-cantileverUniform-hatch' }),
+        beam({ from: x1, to: x2, y, bent: `M${x1} ${y}Q${(x1 + x2) / 2} ${y} ${x2} ${y + 22}` }),
+        uniform({ from: x1 + 4, to: x2, y, name: 'w_u' }),
+        dimension({ from: [x1, y + 48], to: [x2, y + 48], name: 'L_b', reach: 44, offset: -14 }),
+        dimension({ from: [x2 + 14, y], to: [x2 + 14, y + 22], name: 'y_max', offset: 22 }),
+      ],
+    }
+  },
+  simplyCentreLoad: () => {
+    const [x1, x2, y] = [30, 210, 64]
+    return {
+      height: 152,
+      parts: [
+        pin({ at: [x1, y + 2] }),
+        roller({ at: [x2, y + 2] }),
+        beam({ from: x1, to: x2, y, bent: `M${x1} ${y}Q${(x1 + x2) / 2} ${y + 40} ${x2} ${y}` }),
+        load({ at: [(x1 + x2) / 2, y - 3], length: 34, name: 'F_p' }),
+        dimension({ from: [x1, y + 56], to: [x2, y + 56], name: 'L_b', reach: 40, offset: -14 }),
+      ],
+    }
+  },
+  simplyOffCentreLoad: () => {
+    const [x1, x2, y, a] = [30, 210, 64, 60]
+    return {
+      height: 152,
+      parts: [
+        pin({ at: [x1, y + 2] }),
+        roller({ at: [x2, y + 2] }),
+        beam({ from: x1, to: x2, y, bent: `M${x1} ${y}C${x1 + 50} ${y + 26} ${x1 + 120} ${y + 28} ${x2} ${y}` }),
+        load({ at: [x1 + a, y - 3], length: 34, name: 'F_p' }),
+        dimension({ from: [x1, y - 48], to: [x1 + a, y - 48], name: 'a_p', reach: 44, offset: 10 }),
+        dimension({ from: [x1, y + 56], to: [x2, y + 56], name: 'L_b', reach: 40, offset: -14 }),
+      ],
+    }
+  },
+  simplyUniform: () => {
+    const [x1, x2, y] = [30, 210, 64]
+    return {
+      height: 152,
+      parts: [
+        pin({ at: [x1, y + 2] }),
+        roller({ at: [x2, y + 2] }),
+        beam({ from: x1, to: x2, y, bent: `M${x1} ${y}Q${(x1 + x2) / 2} ${y + 40} ${x2} ${y}` }),
+        uniform({ from: x1, to: x2, y, name: 'w_u' }),
+        dimension({ from: [x1, y + 56], to: [x2, y + 56], name: 'L_b', reach: 40, offset: -14 }),
+      ],
+    }
+  },
+  fixedUniform: () => {
+    const [x1, x2, y] = [36, 204, 64]
+    return {
+      height: 144,
+      parts: [
+        wall({ x: x1, y, id: 'fig-fixedUniform-left' }),
+        wall({ x: x2, y, side: 1, id: 'fig-fixedUniform-right' }),
+        beam({ from: x1, to: x2, y, bent: `M${x1} ${y}C${x1 + 50} ${y} ${x1 + 50} ${y + 20} ${(x1 + x2) / 2} ${y + 20}S${x2} ${y} ${x2} ${y}` }),
+        uniform({ from: x1 + 4, to: x2 - 4, y, name: 'w_u' }),
+        dimension({ from: [x1, y + 48], to: [x2, y + 48], name: 'L_b', reach: 26, offset: -14 }),
+      ],
+    }
+  },
 }
 
 /** One entry's SVG, as committed. */

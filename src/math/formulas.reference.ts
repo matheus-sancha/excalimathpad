@@ -9,6 +9,31 @@
  * never from a book's answer, and holds no numbers of the cases.
  */
 
+/** ∫ f from a to b, by Simpson's rule over `n` (even) strips. */
+function simpson(f: (x: number) => number, a: number, b: number, n = 2000): number {
+  const h = (b - a) / n
+  let sum = f(a) + f(b)
+  for (let i = 1; i < n; i++) sum += f(a + i * h) * (i % 2 ? 4 : 2)
+  return (sum * h) / 3
+}
+
+/** The largest |f| over [a, b], sampled at `n` steps and at the points `at`. */
+function largest(f: (x: number) => number, a: number, b: number, at: readonly number[] = [], n = 4000): number {
+  let most = 0
+  for (let i = 0; i <= n; i++) most = Math.max(most, Math.abs(f(a + ((b - a) * i) / n)))
+  for (const x of at) most = Math.max(most, Math.abs(f(x)))
+  return most
+}
+
+/** A simply supported span L's moment under a unit load at `s`, at x. */
+const unitMoment = (L: number, s: number) => (x: number) => (x <= s ? ((L - s) * x) / L : (s * (L - x)) / L)
+
+/**
+ * A beam's deflection at a point by virtual work: ∫ M m dx / (E I), with m the moment of a unit
+ * load there on a released (statically determinate) beam, which holds for a fixed-fixed beam too.
+ */
+const deflection = (M: (x: number) => number, m: (x: number) => number, L: number, EI: number) => simpson((x) => M(x) * m(x), 0, L) / EI
+
 /** Inputs or results, in SI base units, by name. */
 export type SiValues = Readonly<Record<string, number>>
 
@@ -92,5 +117,53 @@ export const FORMULA_REFERENCE: Readonly<Record<string, FormulaReference>> = {
     const radius = Math.hypot((sigma_x - sigma_y) / 2, tau_xy)
     const [s1, s2] = [centre + radius, centre - radius]
     return { sigma_vm: Math.sqrt(s1 * s1 - s1 * s2 + s2 * s2) }
+  },
+  // Beams: the moment along the span from statics, its largest value sampled, and the deflection
+  // where it is largest by virtual work (the tip of a cantilever, a symmetric span's middle).
+  // A cantilever fixed at x = 0: a unit load at the tip bends it by L − x.
+  cantileverEndLoad: ({ F_p, L_b, E_y, I_z }) => {
+    const M = (x: number) => F_p * (L_b - x)
+    return { M_max: largest(M, 0, L_b), y_max: deflection(M, (x) => L_b - x, L_b, E_y * I_z) }
+  },
+  cantileverUniform: ({ w_u, L_b, E_y, I_z }) => {
+    const M = (x: number) => (w_u * (L_b - x) ** 2) / 2
+    return { M_max: largest(M, 0, L_b), y_max: deflection(M, (x) => L_b - x, L_b, E_y * I_z) }
+  },
+  simplyCentreLoad: ({ F_p, L_b, E_y, I_z }) => {
+    const M = (x: number) => F_p * unitMoment(L_b, L_b / 2)(x)
+    return { M_max: largest(M, 0, L_b, [L_b / 2]), y_max: deflection(M, unitMoment(L_b, L_b / 2), L_b, E_y * I_z) }
+  },
+  // The load a from the left support. The deflection is largest where the slope is zero: the slope
+  // at s by virtual work with a unit couple there (its moment −x / L, then 1 − x / L), its root found
+  // by bisection, and given from the right (farther) support.
+  simplyOffCentreLoad: ({ F_p, a_p, L_b, E_y, I_z }) => {
+    const M = (x: number) => F_p * unitMoment(L_b, a_p)(x)
+    const couple = (s: number) => (x: number) => (x < s ? -x / L_b : 1 - x / L_b)
+    const pieces = (f: (x: number) => number, cuts: number[]) => {
+      const ends = [0, ...cuts.sort((p, q) => p - q), L_b]
+      return ends.slice(1).reduce((sum, end, i) => sum + simpson(f, ends[i], end), 0)
+    }
+    const slope = (s: number) => pieces((x) => M(x) * couple(s)(x), [a_p, s])
+    let [lo, hi] = [a_p, L_b]
+    for (let i = 0; i < 80; i++) {
+      const mid = (lo + hi) / 2
+      if (Math.sign(slope(mid)) === Math.sign(slope(lo))) lo = mid
+      else hi = mid
+    }
+    const s = (lo + hi) / 2
+    const y = pieces((x) => M(x) * unitMoment(L_b, s)(x), [a_p, s]) / (E_y * I_z)
+    return { M_max: largest(M, 0, L_b, [a_p]), y_max: y, x_max: L_b - s }
+  },
+  simplyUniform: ({ w_u, L_b, E_y, I_z }) => {
+    const M = (x: number) => (w_u * x * (L_b - x)) / 2
+    return { M_max: largest(M, 0, L_b), y_max: deflection(M, unitMoment(L_b, L_b / 2), L_b, E_y * I_z) }
+  },
+  // Fixed at both ends: the simply supported moment less the end moment, w L² / 12 by symmetry and
+  // zero end slope (∫ M dx = 0); its largest value is at the ends.
+  fixedUniform: ({ w_u, L_b, E_y, I_z }) => {
+    const free = (x: number) => (w_u * x * (L_b - x)) / 2
+    const end = simpson(free, 0, L_b) / L_b
+    const M = (x: number) => free(x) - end
+    return { M_max: largest(M, 0, L_b), y_max: deflection(M, unitMoment(L_b, L_b / 2), L_b, E_y * I_z) }
   },
 }
