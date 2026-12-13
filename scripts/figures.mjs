@@ -217,6 +217,26 @@ export function wheel({ centre: [cx, cy], r, angle = -35, name }) {
   }
 }
 
+/** A pipe from x1 to x2, its axis at y, its inner diameter `d` px: two walls, the axis dash-dotted. */
+export function pipe({ from: x1, to: x2, y, d }) {
+  return {
+    shapes:
+      `<path d="M${n(x1)} ${n(y - d / 2)}L${n(x2)} ${n(y - d / 2)}M${n(x1)} ${n(y + d / 2)}L${n(x2)} ${n(y + d / 2)}"/>` +
+      `<path d="M${n(x1 - 8)} ${n(y)}L${n(x2 + 8)} ${n(y)}" stroke-width="${THIN}" stroke-dasharray="10 3 2 3"/>`,
+    labels: [],
+  }
+}
+
+/** A free surface at y from x1 to x2, with its small inverted-triangle mark at `mark`. */
+export function surface({ from: x1, to: x2, y, mark }) {
+  return {
+    shapes:
+      `<path d="M${n(x1)} ${n(y)}L${n(x2)} ${n(y)}" stroke-width="${THIN}"/>` +
+      `<path d="M${n(mark - 5)} ${n(y - 8)}L${n(mark + 5)} ${n(y - 8)}L${n(mark)} ${n(y - 1)}Z" stroke-width="${THIN}"/>`,
+    labels: [],
+  }
+}
+
 /** A pin support under (x, y): a triangle on a hatched ground line. */
 export function pin({ at: [x, y] }) {
   const s = 1
@@ -655,6 +675,117 @@ export const RECIPES = {
         { shapes: `<path d="M${x} ${g}L${x + w} ${g}" stroke-width="${THIN}" stroke-dasharray="4 3"/>`, labels: [] },
         dimension({ from: [x - 18, g], to: [x - 18, y + h], name: 'h_p', reach: 18, offset: 14 }),
         arrow({ from: [x + w + 24, y + 8], to: [x + w + 24, y + 48], width: THIN }),
+      ],
+    }
+  },
+  // Fluid mechanics: a pipe, its inner diameter, the mean velocity along it, the flow out of its end.
+  volumetricFlow: () => {
+    const [x1, x2, y, d] = [30, 180, 70, 50]
+    return {
+      height: 136,
+      parts: [
+        pipe({ from: x1, to: x2, y, d }),
+        { shapes: `<ellipse cx="${x2}" cy="${y}" rx="8" ry="${d / 2}" stroke-width="${THIN}"/>`, labels: [] },
+        tag({ name: 'A_i', at: [x2 + 14, y - d / 2 - 6], to: [x2 + 4, y - d / 2 + 6] }),
+        arrow({ from: [x1 + 50, y - 10], to: [x1 + 100, y - 10], width: THIN, name: 'v_m', at: [x1 + 75, y - 14] }),
+        arrow({ from: [x2 + 14, y], to: [x2 + 46, y], name: 'Q_v', at: [x2 + 30, y + 16] }),
+        dimension({ from: [x1 + 20, y + d / 2], to: [x1 + 20, y - d / 2], name: 'D_i', offset: -12 }),
+      ],
+    }
+  },
+  massFlow: () => {
+    const [x1, x2, y, d] = [30, 180, 70, 50]
+    return {
+      height: 136,
+      parts: [
+        pipe({ from: x1, to: x2, y, d }),
+        tag({ name: 'rho_w', at: [x1 + 60, y + 14], anchor: 'middle' }),
+        arrow({ from: [x1 + 40, y - 8], to: [x1 + 110, y - 8], width: THIN, name: 'Q_v', at: [x1 + 75, y - 13] }),
+        arrow({ from: [x2 + 4, y], to: [x2 + 46, y], name: 'm_f', at: [x2 + 26, y + 16] }),
+      ],
+    }
+  },
+  // A tank, its free surface, the point at depth h_w.
+  hydrostaticPressure: () => {
+    const [x, y, w, h, top] = [60, 20, 130, 150, 44]
+    const point = [x + 84, top + 92]
+    return {
+      height: 186,
+      parts: [
+        { shapes: `<path d="M${x} ${y}L${x} ${y + h}L${x + w} ${y + h}L${x + w} ${y}"/>`, labels: [] },
+        surface({ from: x, to: x + w, y: top, mark: x + 100 }),
+        { shapes: `<circle cx="${point[0]}" cy="${point[1]}" r="3" fill="currentColor" stroke="none"/>`, labels: [] },
+        tag({ name: 'p_h', at: [point[0] + 8, point[1] + 4] }),
+        tag({ name: 'rho_w', at: [x + 40, y + h - 14], anchor: 'middle' }),
+        dimension({ from: [x + 20, point[1]], to: [x + 20, top], name: 'h_w', offset: -12 }),
+        { shapes: `<path d="M${x + 14} ${point[1]}L${point[0]} ${point[1]}" stroke-width="${THIN}" stroke-dasharray="3 3"/>`, labels: [] },
+      ],
+    }
+  },
+  // A pipe narrowing and rising from 1 to 2, the heights from one datum.
+  bernoulli: () => {
+    const [x1, x2, y1, y2, d1, d2, datum] = [20, 220, 120, 60, 44, 24, 170]
+    const [a, b] = [96, 146]
+    const wall = (s) => `M${x1} ${y1 + (s * d1) / 2}L${a} ${y1 + (s * d1) / 2}L${b} ${y2 + (s * d2) / 2}L${x2} ${y2 + (s * d2) / 2}`
+    return {
+      height: 196,
+      parts: [
+        { shapes: `<path d="${wall(-1)}${wall(1)}"/>`, labels: [] },
+        { shapes: `<path d="M${x1} ${datum}L${x2} ${datum}" stroke-width="${THIN}" stroke-dasharray="6 3"/>`, labels: [] },
+        arrow({ from: [x1 + 16, y1], to: [x1 + 56, y1], width: THIN, name: 'v_1', at: [x1 + 36, y1 - 6] }),
+        arrow({ from: [b + 14, y2], to: [b + 54, y2], width: THIN, name: 'v_2', at: [b + 34, y2 - d2 / 2 - 6] }),
+        tag({ name: 'p_1', at: [x1 + 36, y1 + 15], anchor: 'middle' }),
+        tag({ name: 'p_2', at: [b + 34, y2 + d2 / 2 + 16], anchor: 'middle' }),
+        dimension({ from: [x1 + 72, datum], to: [x1 + 72, y1], name: 'z_1', offset: -12 }),
+        dimension({ from: [x2 - 12, datum], to: [x2 - 12, y2], name: 'z_2', offset: 12 }),
+      ],
+    }
+  },
+  // A pipe and what its Reynolds number reads: the density, mean velocity, diameter and viscosity.
+  reynolds: () => {
+    const [x1, x2, y, d] = [30, 200, 70, 50]
+    return {
+      height: 136,
+      parts: [
+        pipe({ from: x1, to: x2, y, d }),
+        arrow({ from: [x1 + 50, y - 10], to: [x1 + 100, y - 10], width: THIN, name: 'v_m', at: [x1 + 75, y - 14] }),
+        tag({ name: 'rho_w', at: [x1 + 130, y + 16], anchor: 'middle' }),
+        tag({ name: 'mu_w', at: [x1 + 160, y + 16], anchor: 'middle' }),
+        dimension({ from: [x1 + 20, y + d / 2], to: [x1 + 20, y - d / 2], name: 'D_i', offset: -12 }),
+      ],
+    }
+  },
+  // A pipe of length L_p with a tube rising at each end: the water in the second stands h_f lower.
+  darcyWeisbach: () => {
+    const [x1, x2, y, d] = [24, 216, 110, 34]
+    const [t1, t2, top1, top2] = [56, 184, 26, 58]
+    const tube = (x, top) =>
+      `<path d="M${x - 5} ${y - d / 2}L${x - 5} ${top - 8}M${x + 5} ${y - d / 2}L${x + 5} ${top - 8}"/>` +
+      `<path d="M${x - 5} ${top}L${x + 5} ${top}" stroke-width="${THIN}"/>`
+    return {
+      height: 190,
+      parts: [
+        pipe({ from: x1, to: x2, y, d }),
+        { shapes: tube(t1, top1) + tube(t2, top2) + `<path d="M${t1 + 5} ${top1}L${t2 + 30} ${top1}" stroke-width="${THIN}" stroke-dasharray="3 3"/>`, labels: [] },
+        dimension({ from: [t2 + 24, top2], to: [t2 + 24, top1], name: 'h_f', offset: -12 }),
+        arrow({ from: [x1 + 70, y - 6], to: [x1 + 112, y - 6], width: THIN, name: 'v_m', at: [x1 + 91, y - 10] }),
+        dimension({ from: [t1 - 5, y + d / 2 + 26], to: [t2 + 5, y + d / 2 + 26], name: 'L_p', offset: -14 }),
+        dimension({ from: [x2 - 10, y + d / 2], to: [x2 - 10, y - d / 2], name: 'D_i', offset: -12 }),
+      ],
+    }
+  },
+  // A pump between two pipes: the flow through it and the pressure it adds.
+  hydraulicPower: () => {
+    const [cx, cy, r] = [120, 80, 30]
+    return {
+      height: 150,
+      parts: [
+        { shapes: `<path d="${circlePath(cx, cy, r)}"/><path d="M${cx - r + 6} ${cy - 14}L${cx + r - 2} ${cy}L${cx - r + 6} ${cy + 14}" stroke-width="${THIN}"/>`, labels: [] },
+        pipe({ from: 24, to: cx - r, y: cy, d: 20 }),
+        pipe({ from: cx + r, to: 216, y: cy, d: 20 }),
+        arrow({ from: [30, cy - 22], to: [70, cy - 22], width: THIN, name: 'Q_v', at: [50, cy - 28] }),
+        tag({ name: 'dp_p', at: [cx, cy + r + 22], anchor: 'middle' }),
+        tag({ name: 'P_h', at: [cx, cy - r - 10], anchor: 'middle' }),
       ],
     }
   },

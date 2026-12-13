@@ -230,7 +230,7 @@ describe('the Formulas tab (section 8a)', () => {
     it('shows every group with a match open, hides the rest, and changes no remembered folding', () => {
       const memory = fakeMemory(['stress'])
       render(<FormulasTab memory={memory} />)
-      type('inertia')
+      type('moment of inertia')
 
       expect(screen.getAllByRole('region').map((group) => group.getAttribute('aria-label'))).toEqual([
         'Section properties',
