@@ -486,6 +486,98 @@ export const FORMULA_ENTRIES: readonly FormulaEntry[] = [
     source: 'Hibbeler, Engineering Mechanics: Dynamics, 14th ed., Sec. 14-5',
     check: { m_l: '2500 g', h_p: '120 cm' },
   },
+  {
+    id: 'volumetricFlow',
+    group: 'fluidMechanics',
+    inputs: [
+      { name: 'D_i', value: '80 mm' },
+      { name: 'v_m', value: '1.8 m/s' },
+    ],
+    formulas: [
+      { name: 'A_i', expr: 'pi * D_i^2 / 4', unit: 'mm^2' },
+      { name: 'Q_v', expr: 'A_i * v_m', unit: 'm^3/s' },
+    ],
+    source: 'Munson et al., Fundamentals of Fluid Mechanics, 7th ed., Sec. 3.6.2',
+    check: { D_i: '0.25 m', v_m: '90 cm/s' },
+  },
+  {
+    id: 'massFlow',
+    group: 'fluidMechanics',
+    inputs: [
+      { name: 'rho_w', value: '1000 kg/m^3' },
+      { name: 'Q_v', value: '9 L/s' },
+    ],
+    formulas: [{ name: 'm_f', expr: 'rho_w * Q_v', unit: 'kg/s' }],
+    source: 'Munson et al., Fundamentals of Fluid Mechanics, 7th ed., Sec. 5.1.2',
+    check: { rho_w: '1.2 kg/m^3', Q_v: '0.5 m^3/s' },
+  },
+  {
+    id: 'hydrostaticPressure',
+    group: 'fluidMechanics',
+    inputs: [
+      { name: 'rho_w', value: '1000 kg/m^3' },
+      { name: 'h_w', value: '5 m' },
+    ],
+    formulas: [{ name: 'p_h', expr: 'rho_w * gravity * h_w', unit: 'kPa' }],
+    source: 'Munson et al., Fundamentals of Fluid Mechanics, 7th ed., Sec. 2.3',
+    check: { rho_w: '1025 kg/m^3', h_w: '350 cm' },
+  },
+  {
+    id: 'bernoulli',
+    group: 'fluidMechanics',
+    inputs: [
+      { name: 'p_1', value: '200 kPa' },
+      { name: 'v_1', value: '1.5 m/s' },
+      { name: 'z_1', value: '0 m' },
+      { name: 'v_2', value: '3 m/s' },
+      { name: 'z_2', value: '4 m' },
+      { name: 'rho_w', value: '1000 kg/m^3' },
+    ],
+    formulas: [{ name: 'p_2', expr: 'p_1 + rho_w * (v_1^2 - v_2^2) / 2 + rho_w * gravity * (z_1 - z_2)', unit: 'kPa' }],
+    source: 'Munson et al., Fundamentals of Fluid Mechanics, 7th ed., Sec. 3.2',
+    check: { p_1: '3 bar', v_1: '2 m/s', z_1: '1.5 m', v_2: '0.5 m/s', z_2: '0 m', rho_w: '850 kg/m^3' },
+  },
+  {
+    id: 'reynolds',
+    group: 'fluidMechanics',
+    inputs: [
+      { name: 'rho_w', value: '1000 kg/m^3' },
+      { name: 'v_m', value: '1.8 m/s' },
+      { name: 'D_i', value: '80 mm' },
+      { name: 'mu_w', value: '1.002 mPa*s' },
+    ],
+    formulas: [{ name: 'Re_d', expr: 'rho_w * v_m * D_i / mu_w', unit: '' }],
+    source: 'Munson et al., Fundamentals of Fluid Mechanics, 7th ed., Sec. 8.1.1',
+    check: { rho_w: '1.2 kg/m^3', v_m: '15 m/s', D_i: '0.3 m', mu_w: '1.8e-5 Pa*s' },
+  },
+  {
+    id: 'darcyWeisbach',
+    group: 'fluidMechanics',
+    inputs: [
+      { name: 'f_D', value: '0.02' },
+      { name: 'L_p', value: '120 m' },
+      { name: 'D_i', value: '80 mm' },
+      { name: 'v_m', value: '1.8 m/s' },
+      { name: 'rho_w', value: '1000 kg/m^3' },
+    ],
+    formulas: [
+      { name: 'h_f', expr: 'f_D * L_p / D_i * v_m^2 / (2 * gravity)', unit: 'm' },
+      { name: 'dp_f', expr: 'rho_w * gravity * h_f', unit: 'kPa' },
+    ],
+    source: 'Munson et al., Fundamentals of Fluid Mechanics, 7th ed., Sec. 8.4',
+    check: { f_D: '0.035', L_p: '0.5 km', D_i: '0.15 m', v_m: '120 cm/s', rho_w: '880 kg/m^3' },
+  },
+  {
+    id: 'hydraulicPower',
+    group: 'fluidMechanics',
+    inputs: [
+      { name: 'Q_v', value: '9 L/s' },
+      { name: 'dp_p', value: '300 kPa' },
+    ],
+    formulas: [{ name: 'P_h', expr: 'Q_v * dp_p', unit: 'W' }],
+    source: 'Munson et al., Fundamentals of Fluid Mechanics, 7th ed., Sec. 5.3.3',
+    check: { Q_v: '0.12 m^3/s', dp_p: '6 bar' },
+  },
 ]
 
 /** A math line of an entry's block: an input's or a result's, by its name. */

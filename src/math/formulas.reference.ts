@@ -192,4 +192,27 @@ export const FORMULA_REFERENCE: Readonly<Record<string, FormulaReference>> = {
   },
   // The weight m g lifted through h.
   potentialEnergy: ({ m_l, h_p }) => ({ E_p: m_l * STANDARD_GRAVITY * h_p }),
+  // The flow through a round section from its radius, at the mean velocity.
+  volumetricFlow: ({ D_i, v_m }) => {
+    const A = Math.PI * (D_i / 2) ** 2
+    return { A_i: A, Q_v: A * v_m }
+  },
+  // Mass per volume times volume per second.
+  massFlow: ({ rho_w, Q_v }) => ({ m_f: rho_w * Q_v }),
+  // dp / dz = ρ g, integrated down from the free surface (gauge zero there).
+  hydrostaticPressure: ({ rho_w, h_w }) => ({ p_h: simpson(() => rho_w * STANDARD_GRAVITY, 0, h_w) }),
+  // Energy per volume along a streamline: pressure, kinetic and potential, the same at 1 and 2.
+  bernoulli: ({ p_1, v_1, z_1, v_2, z_2, rho_w }) => {
+    const energy = p_1 + (rho_w * v_1 * v_1) / 2 + rho_w * STANDARD_GRAVITY * z_1
+    return { p_2: energy - (rho_w * v_2 * v_2) / 2 - rho_w * STANDARD_GRAVITY * z_2 }
+  },
+  // With the kinematic viscosity ν = μ / ρ: v D / ν.
+  reynolds: ({ rho_w, v_m, D_i, mu_w }) => ({ Re_d: (v_m * D_i) / (mu_w / rho_w) }),
+  // The pressure loss f (L / D) ρ v² / 2 first, then the head it is: Δp / (ρ g).
+  darcyWeisbach: ({ f_D, L_p, D_i, v_m, rho_w }) => {
+    const loss = (f_D * (L_p / D_i) * rho_w * v_m * v_m) / 2
+    return { h_f: loss / (rho_w * STANDARD_GRAVITY), dp_f: loss }
+  },
+  // Pressure times volume is work: per second, power.
+  hydraulicPower: ({ Q_v, dp_p }) => ({ P_h: dp_p * Q_v }),
 }
