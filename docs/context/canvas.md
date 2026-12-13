@@ -201,13 +201,23 @@ element `BESIDE_GAP` (24) to the right of the block's `width`, top-aligned, in o
 it, both selected (`selectedGroupIds`), in the same write; `insertImage` isn't used, since it
 centres, measures and writes its own step.
 `elementPayload(api, element, placed, atClick?)` is its placing payload: `size` the estimate
-(`estimatedHeight`), `beside` the figure's box (`withBeside` in `placing.ts` widens the ghost by
+(`estimatedHeight`), `beside` the figure's box (`ghostBox` in `placing.ts` widens the ghost by
 it), `preview` the element for the overlay to lay out, which writes its laid-out box to
 `measured`, and the click hands the new id to `placed`, with the element written: `atClick(at)`'s,
 when given, for "use yours" (#375). The figure goes beside `measured`'s width, else the estimate's:
 when "use yours" makes the block wider or narrower than its ghost, the gap is off its 24 px by
-that difference, and the figure isn't moved later. `PlacingPayload.preview`, `beside` and `measured` are optional;
+that difference, and the figure isn't moved later. `PlacingPayload.preview`, `beside`, `around` and `measured` are optional;
 Add math has none.
+**An own entry's grouped drawings** (spec section 8a, My formulas, #388; `ownDrawings.ts`, pure):
+`groupedDrawings(anchor, scene)` gives the live non-math elements in the anchor's outermost group
+as JSON relative to its top-left (`OwnDrawing`), a binding to the anchor saved as `BLOCK`, one to
+an element not saved dropped, the frame dropped; `'image'` when the group holds an image.
+`placedDrawings(drawings, anchorId, at, group)` gives them new ids at their offsets, `group` last
+in their groups, bindings remapped, and the anchor's `boundElements`. A `PlacedElement`'s
+`drawings` make `placeMathElement` write block, drawings and their selection in one new group, one
+step; `elementPayload` gives their box (`drawingsBox`, Excalidraw's `getCommonBounds`) as
+`around`, `ghostBox` in `placing.ts` widens the ghost to cover it, and the click puts the block
+where it sits in that box. `ownDrawings.test.ts` and `placeEntry.excalidraw.test.tsx` hold them.
 `mathAnchor.ts` also has `removeAnchor`, the one-step removal of an element
 left empty. `SheetCanvas` draws the welcome screen (its hint naming the taps
 while `touch` is set, spec section 13), and the app's two

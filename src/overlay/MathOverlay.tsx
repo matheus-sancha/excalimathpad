@@ -11,7 +11,7 @@ import {
 } from 'react'
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 import { ABOVE_DRAWING_BELOW_UI_Z_INDEX, DARK_THEME_FILTER } from '../canvas/layers.ts'
-import { cancelPlacing, isPlacing, placingPayload, withBeside, type PlacingPayload, type PlacingSize } from '../canvas/placing.ts'
+import { cancelPlacing, ghostBox, isPlacing, placingPayload, type PlacingPayload, type PlacingSize } from '../canvas/placing.ts'
 import { inViewMode, watchViewMode } from '../canvas/viewMode.ts'
 import {
   isMathAnchor,
@@ -289,7 +289,7 @@ interface SceneSnapshot {
    * While placing waits for its click, the payload's ghost box and what it previews
    * (docs/spec-v1.md section 8; 8a, Placing an entry); else null.
    */
-  placing: Pick<PlacingPayload, 'size' | 'preview' | 'beside'> | null
+  placing: Pick<PlacingPayload, 'size' | 'preview' | 'beside' | 'around'> | null
   /** The selected math elements' ids, sorted and joined by spaces: on touch they show their slots. */
   selected: string
 }
@@ -930,7 +930,7 @@ export function MathOverlay({
       {placing && (
         <PlacingGhost
           canvasRoot={canvasRoot}
-          size={withBeside(measured && measured.preview === placing.preview ? measured.size : placing.size, placing.beside)}
+          size={ghostBox(measured && measured.preview === placing.preview ? measured.size : placing.size, placing.beside, placing.around)}
           zoom={viewport.zoom}
         />
       )}
@@ -1204,7 +1204,7 @@ function sameSnapshot(a: SceneSnapshot, b: SceneSnapshot): boolean {
 
 function placingOf(api: SceneApi): SceneSnapshot['placing'] {
   const payload = placingPayload(api)
-  return payload && { size: payload.size, preview: payload.preview, beside: payload.beside }
+  return payload && { size: payload.size, preview: payload.preview, beside: payload.beside, around: payload.around }
 }
 
 function samePlacing(a: SceneSnapshot['placing'], b: SceneSnapshot['placing']): boolean {

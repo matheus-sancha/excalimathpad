@@ -3,7 +3,8 @@ import type { BinaryFileData, DataURL, ExcalidrawImperativeAPI } from '@excalidr
 import type { FileId } from '@excalidraw/excalidraw/element/types'
 import { NEW_ANCHOR_SIZE } from './addMath.ts'
 import { createMathAnchorElements, isMathAnchor } from './mathAnchor.ts'
-import { BESIDE_GAP, type PlacingPayload } from './placing.ts'
+import { drawingsBox, placedDrawings, type OwnDrawing } from './ownDrawings.ts'
+import { BESIDE_GAP, ghostBox, type PlacingPayload } from './placing.ts'
 
 /**
  * A proposal's Insert (docs/spec-v1.md section 8, Proposals, Insert; section 6, a proposal's
@@ -121,6 +122,8 @@ export interface FigureImage {
 /** An element Place on sheet puts down: a new element, and the figure that goes beside it, if any. */
 export interface PlacedElement extends NewElement {
   figure?: FigureImage
+  /** An own entry's grouped drawings, relative to the element's top-left (section 8a, My formulas). */
+  drawings?: readonly OwnDrawing[]
 }
 
 /** A figure's size from its SVG's own `width` and `height` (240 px wide, section 8a). */
@@ -158,6 +161,22 @@ export function placeMathElement(
     },
   ])
   const { figure } = element
+  if (element.drawings && element.drawings.length > 0) {
+    // The drawings go back at their saved offsets, in one new group with the block: one write.
+    const group = `formula-${crypto.randomUUID()}`
+    const { elements, anchorBound } = placedDrawings(element.drawings, anchor.id, at, group)
+    const block = { ...anchor, groupIds: [group], boundElements: anchorBound.length > 0 ? anchorBound : null }
+    api.updateScene({
+      elements: [...api.getSceneElementsIncludingDeleted(), block, ...elements],
+      appState: {
+        selectedElementIds: Object.fromEntries([block, ...elements].map(({ id }) => [id, true])),
+        selectedGroupIds: { [group]: true },
+        editingGroupId: null,
+      },
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    })
+    return anchor.id
+  }
   if (!figure) {
     api.updateScene({
       elements: [...api.getSceneElementsIncludingDeleted(), anchor],
@@ -219,13 +238,17 @@ export function elementPayload<T extends PlacedElement>(
   placed: (anchorId: string, written: T) => void,
   atClick: (at: { x: number; y: number }) => T = () => element,
 ): PlacingPayload {
+  const around = element.drawings ? drawingsBox(element.drawings) : null
   const payload: PlacingPayload = {
     size: { width: NEW_ANCHOR_SIZE.width, height: estimatedHeight(element) },
     preview: element,
     ...(element.figure ? { beside: { width: element.figure.width, height: element.figure.height } } : {}),
+    ...(around ? { around } : {}),
     place: (at) => {
       const written = atClick(at)
-      placed(placeMathElement(api, written, at, payload.measured?.width), written)
+      // The ghost's top-left is at the click; the element goes where it sits in the ghost.
+      const { element: offset } = ghostBox(payload.measured ?? payload.size, payload.beside, around ?? undefined)
+      placed(placeMathElement(api, written, { x: at.x + offset.x, y: at.y + offset.y }, payload.measured?.width), written)
     },
   }
   return payload

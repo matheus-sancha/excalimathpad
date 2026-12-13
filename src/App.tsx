@@ -8,6 +8,7 @@ import {
   type SheetPanelTab,
 } from './canvas/SheetCanvas.tsx'
 import { isMathAnchor, toMathAnchor, writeAnchorSources } from './canvas/mathAnchor.ts'
+import { groupedDrawings } from './canvas/ownDrawings.ts'
 import { mathSelection } from './canvas/mathSelection.ts'
 import { inViewMode, watchViewMode } from './canvas/viewMode.ts'
 import { sceneFileFor } from './canvas/sceneFile.ts'
@@ -605,14 +606,19 @@ function Sheet({
   // The one math element selected, alone: the Format tab's Edit opens it, as Enter does, and
   // Save to my formulas saves it once it has a title (section 8a, My formulas).
   const [selectedMath, setSelectedMath] = useState<string | null>(null)
-  const [selectedTitled, setSelectedTitled] = useState(false)
+  const [selectedSave, setSelectedSave] = useState<SaveState>('none')
+  const [saveTargetId, setSaveTargetId] = useState<string | null>(null)
   useEffect(() => {
     if (!canvas) return
     const read = () => {
       const { selectedElementIds } = canvas.api.getAppState()
       const id = mathSelection(canvas.api) === 'one' ? Object.keys(selectedElementIds).find((key) => selectedElementIds[key]) ?? null : null
       setSelectedMath(id)
-      setSelectedTitled(id !== null && ownFormulaOf(canvas.api.getSceneElements().find((element) => element.id === id)) !== null)
+      const scene = canvas.api.getSceneElements()
+      const target = saveTarget(scene, selectedElementIds)
+      setSaveTargetId(target?.id ?? null)
+      const own = target ? ownFormulaOf(target, scene) : null
+      setSelectedSave(target === null ? 'none' : own === 'image' ? 'image' : own ? 'ready' : 'untitled')
     }
     read()
     return canvas.api.onChange(read)
@@ -655,13 +661,14 @@ function Sheet({
   // Save to my formulas (section 8a, My formulas): on only while one titled math element is
   // selected. It writes the store alone, so the sheet stays as clean as it was, and undo holds
   // nothing of it.
-  const saveState: SaveState = selectedMath === null ? 'none' : selectedTitled ? 'ready' : 'untitled'
+  const saveState: SaveState = selectedSave
   const { save: saveFormula } = myFormulas
   const saveOwn = useCallback(() => {
-    if (!canvas || selectedMath === null) return
-    const entry = ownFormulaOf(canvas.api.getSceneElements().find((element) => element.id === selectedMath))
-    if (entry) saveFormula(entry)
-  }, [canvas, selectedMath, saveFormula])
+    if (!canvas || saveTargetId === null) return
+    const scene = canvas.api.getSceneElements()
+    const entry = ownFormulaOf(scene.find((element) => element.id === saveTargetId), scene)
+    if (entry && entry !== 'image') saveFormula(entry)
+  }, [canvas, saveTargetId, saveFormula])
 
   // Remove (section 8a, My formulas): the store alone, then a toast with Undo, which puts the
   // entry back in its place. Neither is a step on the sheet, and neither marks it dirty.
@@ -767,6 +774,8 @@ function Sheet({
         title: plan.title,
         titleFormat: plan.titleFormat,
         plan,
+        // Its grouped drawings go back where they were, in one group with it (#388).
+        ...(entry.drawings ? { drawings: entry.drawings } : {}),
       })
       const panel = canvas.sheetPanel()
       const ghost = asElement(planOwnInsert(entry, shown))
@@ -1169,18 +1178,36 @@ async function printInVault(
 }
 
 /**
- * A titled math element as an own entry (section 8a, My formulas): its title, title format,
- * lines and stored formats as its `customData` holds them; null for anything else, or an
- * element with no title.
+ * The math element Save to my formulas would save (section 8a, My formulas): the one math
+ * element selected, alone or through its group (every other element selected is in its
+ * outermost group); null for anything else.
  */
-function ownFormulaOf(element: ExcalidrawElement | undefined): OwnFormula | null {
+function saveTarget(scene: readonly ExcalidrawElement[], selectedIds: Readonly<Record<string, boolean>>): ExcalidrawElement | null {
+  const selected = scene.filter(({ id }) => selectedIds[id])
+  const math = selected.filter(isMathAnchor)
+  if (math.length !== 1) return null
+  const [anchor] = math
+  const outer = anchor.groupIds.at(-1)
+  return selected.every((element) => element === anchor || (outer !== undefined && element.groupIds.includes(outer))) ? anchor : null
+}
+
+/**
+ * A titled math element as an own entry (section 8a, My formulas): its title, title format,
+ * lines and stored formats as its `customData` holds them, and the drawings grouped with it;
+ * `'image'` when that group holds an image; null for anything else, or an element with no title.
+ */
+function ownFormulaOf(element: ExcalidrawElement | undefined, scene: readonly ExcalidrawElement[]): OwnFormula | 'image' | null {
   if (!element || !isMathAnchor(element)) return null
   const { title, titleFormat, source, formats } = element.customData ?? {}
   if (typeof title !== 'string' || title.trim() === '') return null
+  // Its group's drawings go with it; a group that holds an image is refused (#388).
+  const drawings = groupedDrawings(element, scene)
+  if (drawings === 'image') return 'image'
   return {
     title,
     titleFormat: typeof titleFormat === 'string' ? titleFormat : '',
     source: typeof source === 'string' ? source : '',
     formats: typeof formats === 'string' ? formats : '',
+    ...(drawings.length > 0 ? { drawings } : {}),
   }
 }

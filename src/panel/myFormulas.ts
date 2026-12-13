@@ -9,7 +9,7 @@ import { keptBothTitle, renameRefusal, type FormulaStore, type OwnFormula, type 
  */
 
 /** Whether Save is on, and if not, why: one titled math element, one untitled, or anything else. */
-export type SaveState = 'ready' | 'untitled' | 'none'
+export type SaveState = 'ready' | 'untitled' | 'image' | 'none'
 
 /** A save, or a rename, remove or its Undo, that failed: the entry's name and the reason the store gave. */
 export interface SaveFailure {

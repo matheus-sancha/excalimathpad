@@ -4,6 +4,7 @@ import App from './App.tsx'
 import { en } from './text/en.ts'
 import { fakeFileAccess, fakeRecovery } from './test/files.ts'
 import { clickOnCanvas, doubleClickLine, linePoint } from './test/gestures.ts'
+import { convertToExcalidrawElements } from '@excalidraw/excalidraw'
 import { createMathAnchorElements } from './canvas/mathAnchor.ts'
 import { sampleSheet } from './test/sheets.ts'
 import { linesOf, resultsOf } from './test/sheetView.ts'
@@ -717,6 +718,61 @@ describe('App', () => {
         expect(await formulas.list()).toEqual([{ title: 'Pipe flow', titleFormat: '', source: 'K = 5.4\nx = 1 m + 1 s', formats: '' }])
         expect(document.title).toBe('Untitled')
         expect([canUndo(), redo()]).toEqual([before, false])
+      })
+
+      it('Save to my formulas keeps the drawings grouped with the block, and refuses a group that holds an image (#388)', async () => {
+        editorWidth(1440)
+        const formulas = sessionFormulaStore()
+        const [box, ring, picture] = convertToExcalidrawElements(
+          [
+            { type: 'rectangle', id: 'box', x: 450, y: 100, width: 100, height: 60 },
+            { type: 'ellipse', id: 'ring', x: 60, y: 60, width: 30, height: 30 },
+            { type: 'image', id: 'picture', x: 450, y: 400, width: 40, height: 40, fileId: 'none' as never, status: 'saved' },
+          ],
+          { regenerateIds: false },
+        )
+        const [pump] = createMathAnchorElements([{ id: 'm3', x: 100, y: 400, width: 300, height: 48, source: 'y = 2', title: 'Pump' }])
+        const inGroup = <T extends { groupIds: readonly string[] }>(element: T, group: string): T => ({ ...element, groupIds: [group] })
+        renderApp({
+          initialElements: [
+            ...problemSheet().map((element) => inGroup(element, 'g1')),
+            inGroup(box, 'g1'),
+            inGroup(ring, 'g1'),
+            inGroup(pump, 'g2'),
+            inGroup(picture, 'g2'),
+          ],
+          formulas,
+        })
+        await ready()
+        await screen.findAllByRole('list', { name: 'Lines' })
+        const inPanel = () => within(panel() as HTMLElement)
+        const save = () => inPanel().getByRole('button', { name: 'Save to my formulas' })
+        const openFormulas = async () => {
+          if (!panel()) fireEvent.click(await sheetButton())
+          await waitFor(() => expect(panel()).not.toBeNull())
+          if (selected() !== 'Formulas') fireEvent.mouseDown(screen.getByRole('tab', { name: 'Formulas' }))
+          await waitFor(() => expect(selected()).toBe('Formulas'))
+        }
+
+        // The block grouped with an image, selected through its group: Save stays off, with its reason.
+        clickOnCanvas({ clientX: 200, clientY: 420 })
+        await openFormulas()
+        expect(save()).toHaveAttribute('aria-disabled', 'true')
+        await waitFor(() => expect(inPanel().getByText("Images can't be saved; remove it from the group first")).toBeInTheDocument())
+
+        // The block through its group: both drawings go with it, relative to its top-left.
+        clickOnCanvas({ clientX: 200, clientY: 130 })
+        await openFormulas()
+        await waitFor(() => expect(save()).not.toHaveAttribute('aria-disabled'))
+        fireEvent.click(save())
+        await waitFor(async () => expect(await formulas.list()).toHaveLength(1))
+        const [kept] = await formulas.list()
+        expect(kept.drawings?.map(({ type, x, y }) => ({ type, x, y }))).toEqual([
+          { type: 'rectangle', x: 350, y: 0 },
+          { type: 'ellipse', x: -40, y: -40 },
+        ])
+        fireEvent.click(await inPanel().findByRole('button', { name: /^Pipe flow/ }))
+        expect(inPanel().getByText('With 2 drawings')).toBeInTheDocument()
       })
 
       it('Rename, Remove and its toast’s Undo change My formulas alone: the sheet stays clean and undo holds none of them (section 8a)', async () => {

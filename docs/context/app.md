@@ -48,7 +48,9 @@ draws the panel's line (the text table's `panel.viewMode`). `panelMemory` is whe
 page only if unset); `formulas` is where My formulas are kept (a `FormulaStore`, spec section 8a, My
 formulas, #385: `indexedDbFormulas` from `src/main.tsx`, `data.json` from the plugin,
 `sessionFormulaStore` if unset), read through `useMyFormulas` (`src/panel/myFormulas.ts`), and Save to
-my formulas reads the one selected anchor's `customData` (`ownFormulaOf`) once it has a title, so a
+my formulas reads the one selected anchor's `customData` (`ownFormulaOf`) once it has a title, the anchor
+alone or through its group (`saveTarget`), with its group's drawings (`groupedDrawings`; an image
+makes `SaveState` `'image'`, #388), so a
 save writes the store alone: no undo step, and the sheet stays clean; so do a rename and a remove
 (#386), whose toast (`removeOwn`) holds its Undo, a no-focus button in Excalidraw's toast (its
 `message` is a node), or on a phone the vault's `notify` with a `ToastAction`; App hands it to the canvas as the slot's `width`, and
@@ -84,7 +86,8 @@ with the toast.
 **Place on sheet for an own entry** (spec section 8a, My formulas, #387): the tab's
 `onPlaceOwn(entry)` is `placeOwn`, unset in View mode. It is `placeEntry` with
 `planOwnInsert` and no figure: the element carries the plan's `formats` and `titleFormat`
-(`NewElement.titleFormat`, written by `createMathAnchorElements` as `customData.titleFormat`).
+(`NewElement.titleFormat`, written by `createMathAnchorElements` as `customData.titleFormat`). Its
+`drawings` ride on the element written (#388).
 **A rename** (spec section 4, Renaming a name, 0.5.0, #261): the Variables
 tab's form hands App a `RenameRequest`, and `rename` leaves an open line
 (its own step), applies the plan's lines to the scene's anchors

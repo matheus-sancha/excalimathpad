@@ -3597,7 +3597,12 @@ block's input lines with one `symbols` line.
 - **Drawings grouped with the block** (Excalidraw's group) are saved with it, as Excalidraw
   elements, and placed beside it again. **A group that holds an image is refused**, with the reason
   under Save: "Images can't be saved; remove it from the group first". (An anchor can already be
-  selected through its group.)
+  selected through its group.) The group is the block's outermost; every element in it but math
+  elements is a drawing, kept relative to the block's top-left. Placed, they go back at those
+  offsets in one new group with the block, and the ghost box covers them all, its top-left at the
+  pointer. An arrow bound to the block is bound to the new block; a binding to an element not
+  saved is dropped, as is a frame. The row's count leaves out a text bound in a shape or on an
+  arrow, which Excalidraw draws as part of it.
 - **A name already in My formulas** asks once: **Replace** swaps the old entry for the new one in
   its place; **Keep both** adds it as "Bolt preload (2)".
 - **Kept in the app's own memory, never in a file:**
