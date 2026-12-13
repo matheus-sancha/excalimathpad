@@ -215,4 +215,23 @@ export const FORMULA_REFERENCE: Readonly<Record<string, FormulaReference>> = {
   },
   // Pressure times volume is work: per second, power.
   hydraulicPower: ({ Q_v, dp_p }) => ({ P_h: dp_p * Q_v }),
+  // The voltage across R carrying I, and the heat it gives, I² R.
+  ohmsLaw: ({ R_o, I_R }) => ({ U_R: R_o * I_R, P_R: I_R * I_R * R_o }),
+  // In series the voltages add for one current; in parallel the conductances add for one voltage.
+  resistors: ({ R_1, R_2, R_3 }) => ({ R_s: R_1 + R_2 + R_3, R_p: 1 / [R_1, R_2, R_3].reduce((sum, R) => sum + 1 / R, 0) }),
+  // The charge over the current that would fill it at the start: C U / (U / R).
+  rcTimeConstant: ({ R_c, C_c }) => ({ tau_c: (C_c * 1) / (1 / R_c) }),
+  // The work to charge C to U, ∫ C u du, and to bring L's current to I, ∫ L i di.
+  storedEnergy: ({ C_c, U_c, L_i, I_i }) => ({
+    E_C: simpson((u) => C_c * u, 0, U_c),
+    E_L: simpson((i) => L_i * i, 0, I_i),
+  }),
+  // |I L × B| with I L along x and B in the xy plane at θ from it (θ arrives in radians): the cross
+  // product's z part, (I L)ₓ B_y − (I L)_y Bₓ, with (I L)_y zero.
+  conductorForce: ({ B_f, I_f, L_f, theta_f }) => {
+    const [ILx, ILy, Bx, By] = [I_f * L_f, 0, B_f * Math.cos(theta_f), B_f * Math.sin(theta_f)]
+    return { F_B: Math.abs(ILx * By - ILy * Bx) }
+  },
+  // Three phases, each its line-to-neutral voltage U_L / √3 times I_L times the power factor.
+  threePhasePower: ({ U_L, I_L, phi_p }) => ({ P_3: 3 * (U_L / Math.sqrt(3)) * I_L * Math.cos(phi_p) }),
 }

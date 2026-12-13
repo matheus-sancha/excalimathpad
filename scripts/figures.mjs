@@ -237,6 +237,38 @@ export function surface({ from: x1, to: x2, y, mark }) {
   }
 }
 
+/** A resistor from (x1, y) to (x2, y): leads, and a zigzag of six points in its middle 36 px. Vertical when `vertical`. */
+export function resistor({ from: x1, to: x2, y, vertical = false }) {
+  const mid = (x1 + x2) / 2
+  const points = [[x1, 0], [mid - 18, 0]]
+  for (let i = 0; i < 6; i++) points.push([mid - 15 + i * 6, i % 2 ? 6 : -6])
+  points.push([mid + 18, 0], [x2, 0])
+  const d = points.map(([a, b], i) => `${i ? 'L' : 'M'}${n(vertical ? y + b : a)} ${n(vertical ? a : y + b)}`).join('')
+  return { shapes: `<path d="${d}"/>`, labels: [] }
+}
+
+/** A capacitor from (x1, y) to (x2, y): leads to two plates 6 px apart. */
+export function capacitor({ from: x1, to: x2, y }) {
+  const mid = (x1 + x2) / 2
+  return {
+    shapes: `<path d="M${n(x1)} ${n(y)}L${n(mid - 3)} ${n(y)}M${n(mid + 3)} ${n(y)}L${n(x2)} ${n(y)}"/><path d="M${n(mid - 3)} ${n(y - 12)}L${n(mid - 3)} ${n(y + 12)}M${n(mid + 3)} ${n(y - 12)}L${n(mid + 3)} ${n(y + 12)}" stroke-width="2"/>`,
+    labels: [],
+  }
+}
+
+/** An inductor from (x1, y) to (x2, y): leads to four loops in its middle 40 px. */
+export function coil({ from: x1, to: x2, y }) {
+  const mid = (x1 + x2) / 2
+  let d = `M${n(x1)} ${n(y)}L${n(mid - 20)} ${n(y)}`
+  for (let i = 0; i < 4; i++) d += `A5 6 0 0 1 ${n(mid - 20 + (i + 1) * 10)} ${n(y)}`
+  return { shapes: `<path d="${d}L${n(x2)} ${n(y)}"/>`, labels: [] }
+}
+
+/** A wire through the points, as one path. */
+export function wire(points) {
+  return { shapes: `<path d="${points.map(([x, y], i) => `${i ? 'L' : 'M'}${n(x)} ${n(y)}`).join('')}"/>`, labels: [] }
+}
+
 /** A pin support under (x, y): a triangle on a hatched ground line. */
 export function pin({ at: [x, y] }) {
   const s = 1
@@ -786,6 +818,116 @@ export const RECIPES = {
         arrow({ from: [30, cy - 22], to: [70, cy - 22], width: THIN, name: 'Q_v', at: [50, cy - 28] }),
         tag({ name: 'dp_p', at: [cx, cy + r + 22], anchor: 'middle' }),
         tag({ name: 'P_h', at: [cx, cy - r - 10], anchor: 'middle' }),
+      ],
+    }
+  },
+  // Electricity: a resistor, the current through it and the voltage across it.
+  ohmsLaw: () => {
+    const [x1, x2, y] = [40, 200, 70]
+    return {
+      height: 140,
+      parts: [
+        resistor({ from: x1, to: x2, y }),
+        tag({ name: 'R_o', at: [120, y - 14], anchor: 'middle' }),
+        arrow({ from: [x1 + 6, y - 8], to: [x1 + 40, y - 8], width: THIN, name: 'I_R', at: [x1 + 23, y - 14] }),
+        { shapes: `<circle cx="${x1}" cy="${y}" r="3"/><circle cx="${x2}" cy="${y}" r="3"/>`, labels: [] },
+        arrow({ from: [x2, y + 30], to: [x1, y + 30], width: THIN, name: 'U_R', at: [120, y + 48] }),
+      ],
+    }
+  },
+  // Three resistors in series above, the same three in parallel below.
+  resistors: () => {
+    const y = 34
+    const [px1, px2, top, gap] = [56, 184, 104, 30]
+    return {
+      height: 210,
+      parts: [
+        resistor({ from: 20, to: 87, y }),
+        resistor({ from: 87, to: 153, y }),
+        resistor({ from: 153, to: 220, y }),
+        tag({ name: 'R_1', at: [53, y - 12], anchor: 'middle' }),
+        tag({ name: 'R_2', at: [120, y - 12], anchor: 'middle' }),
+        tag({ name: 'R_3', at: [187, y - 12], anchor: 'middle' }),
+        tag({ name: 'R_s', at: [120, y + 26], anchor: 'middle' }),
+        resistor({ from: px1, to: px2, y: top }),
+        resistor({ from: px1, to: px2, y: top + gap }),
+        resistor({ from: px1, to: px2, y: top + 2 * gap }),
+        wire([[px1, top], [px1, top + 2 * gap]]),
+        wire([[px2, top], [px2, top + 2 * gap]]),
+        wire([[24, top + gap], [px1, top + gap]]),
+        wire([[px2, top + gap], [216, top + gap]]),
+        tag({ name: 'R_p', at: [120, top + 2 * gap + 26], anchor: 'middle' }),
+      ],
+    }
+  },
+  // A resistor charging a capacitor from a source, through a switch.
+  rcTimeConstant: () => {
+    const [l, r, t, b] = [40, 200, 30, 120]
+    return {
+      height: 150,
+      parts: [
+        resistor({ from: l + 30, to: r - 30, y: t }),
+        wire([[l, t], [l + 30, t]]),
+        wire([[r - 30, t], [r, t], [r, (t + b) / 2 - 18]]),
+        { shapes: `<path d="M${r - 12} ${(t + b) / 2 - 3}L${r + 12} ${(t + b) / 2 - 3}M${r - 12} ${(t + b) / 2 + 3}L${r + 12} ${(t + b) / 2 + 3}" stroke-width="2"/>`, labels: [] },
+        wire([[r, (t + b) / 2 - 3], [r, (t + b) / 2 - 18]]),
+        wire([[r, (t + b) / 2 + 3], [r, b], [l, b], [l, (t + b) / 2 + 10]]),
+        { shapes: `<path d="M${l - 10} ${(t + b) / 2 + 4}L${l + 10} ${(t + b) / 2 + 4}" stroke-width="2"/><path d="M${l - 6} ${(t + b) / 2 - 4}L${l + 6} ${(t + b) / 2 - 4}"/>`, labels: [] },
+        wire([[l, (t + b) / 2 - 4], [l, t]]),
+        tag({ name: 'R_c', at: [120, t - 12], anchor: 'middle' }),
+        tag({ name: 'C_c', at: [r + 18, (t + b) / 2 + 4] }),
+      ],
+    }
+  },
+  // A charged capacitor and an inductor carrying a current.
+  storedEnergy: () => {
+    const [y1, y2] = [44, 124]
+    return {
+      height: 166,
+      parts: [
+        capacitor({ from: 40, to: 200, y: y1 }),
+        tag({ name: 'C_c', at: [120, y1 - 18], anchor: 'middle' }),
+        arrow({ from: [200, y1 + 24], to: [40, y1 + 24], width: THIN, name: 'U_c', at: [80, y1 + 40] }),
+        coil({ from: 40, to: 200, y: y2 }),
+        tag({ name: 'L_i', at: [120, y2 - 16], anchor: 'middle' }),
+        arrow({ from: [46, y2 - 8], to: [86, y2 - 8], width: THIN, name: 'I_i', at: [66, y2 - 14] }),
+      ],
+    }
+  },
+  // A wire across a field going into the page, the current along it and the force on it.
+  conductorForce: () => {
+    const [x1, x2, y] = [30, 210, 100]
+    const crosses = []
+    for (let gx = 40; gx <= 200; gx += 32) {
+      for (const gy of [44, 140]) crosses.push(`M${gx - 4} ${gy - 4}L${gx + 4} ${gy + 4}M${gx + 4} ${gy - 4}L${gx - 4} ${gy + 4}`)
+    }
+    return {
+      height: 176,
+      parts: [
+        { shapes: `<path d="${crosses.join('')}" stroke-width="${THIN}"/>`, labels: [] },
+        tag({ name: 'B_f', at: [214, 48] }),
+        { shapes: `<path d="M${x1} ${y}L${x2} ${y}" stroke-width="3"/>`, labels: [] },
+        arrow({ from: [x1 + 20, y + 12], to: [x1 + 70, y + 12], width: THIN, name: 'I_f', at: [x1 + 45, y + 26] }),
+        arrow({ from: [120, y - 4], to: [120, y - 46], name: 'F_B', at: [128, y - 34], anchor: 'start' }),
+        dimension({ from: [x1 + 90, y + 50], to: [x2, y + 50], name: 'L_f', offset: -14 }),
+      ],
+    }
+  },
+  // Three lines to a balanced load: the voltage between two of them and the current in one.
+  threePhasePower: () => {
+    const ys = [40, 80, 120]
+    const [x1, x2] = [24, 160]
+    return {
+      height: 160,
+      parts: [
+        ...ys.map((y) => wire([[x1, y], [x2, y]])),
+        ...ys.map((y) => ({ shapes: `<circle cx="${x1}" cy="${y}" r="3"/>`, labels: [] })),
+        block([x2, 24, 52, 112]),
+        arrow({ from: [x1 + 30, ys[0] - 8], to: [x1 + 70, ys[0] - 8], width: THIN, name: 'I_L', at: [x1 + 50, ys[0] - 14] }),
+        arrow({ from: [x1 + 100, ys[1]], to: [x1 + 100, ys[0]], width: THIN }),
+        tag({ name: 'U_L', at: [x1 + 106, (ys[0] + ys[1]) / 2 + 4] }),
+        tag({ name: 'phi_p', at: [x2 + 26, 84], anchor: 'middle' }),
+        tag({ name: 'P_3', at: [x2 + 26, 150], anchor: 'middle' }),
       ],
     }
   },

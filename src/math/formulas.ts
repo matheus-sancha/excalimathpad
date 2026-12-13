@@ -578,6 +578,87 @@ export const FORMULA_ENTRIES: readonly FormulaEntry[] = [
     source: 'Munson et al., Fundamentals of Fluid Mechanics, 7th ed., Sec. 5.3.3',
     check: { Q_v: '0.12 m^3/s', dp_p: '6 bar' },
   },
+  {
+    id: 'ohmsLaw',
+    group: 'electricityMagnetism',
+    inputs: [
+      { name: 'R_o', value: '47 ohm' },
+      { name: 'I_R', value: '250 mA' },
+    ],
+    formulas: [
+      { name: 'U_R', expr: 'R_o * I_R', unit: 'V' },
+      { name: 'P_R', expr: 'U_R * I_R', unit: 'W' },
+    ],
+    source: 'Nilsson & Riedel, Electric Circuits, 11th ed., Sec. 2.2',
+    check: { R_o: '2.2 kohm', I_R: '0.004 A' },
+  },
+  {
+    id: 'resistors',
+    group: 'electricityMagnetism',
+    inputs: [
+      { name: 'R_1', value: '100 ohm' },
+      { name: 'R_2', value: '220 ohm' },
+      { name: 'R_3', value: '470 ohm' },
+    ],
+    formulas: [
+      { name: 'R_s', expr: 'R_1 + R_2 + R_3', unit: 'ohm' },
+      { name: 'R_p', expr: '1 / (1 / R_1 + 1 / R_2 + 1 / R_3)', unit: 'ohm' },
+    ],
+    source: 'Nilsson & Riedel, Electric Circuits, 11th ed., Sec. 3.1 and 3.2',
+    check: { R_1: '1 kohm', R_2: '1500 ohm', R_3: '0.01 Mohm' },
+  },
+  {
+    id: 'rcTimeConstant',
+    group: 'electricityMagnetism',
+    inputs: [
+      { name: 'R_c', value: '10 kohm' },
+      { name: 'C_c', value: '100 uF' },
+    ],
+    formulas: [{ name: 'tau_c', expr: 'R_c * C_c', unit: 's' }],
+    source: 'Nilsson & Riedel, Electric Circuits, 11th ed., Sec. 7.2',
+    check: { R_c: '330 ohm', C_c: '4.7 nF' },
+  },
+  {
+    id: 'storedEnergy',
+    group: 'electricityMagnetism',
+    inputs: [
+      { name: 'C_c', value: '100 uF' },
+      { name: 'U_c', value: '400 V' },
+      { name: 'L_i', value: '50 mH' },
+      { name: 'I_i', value: '10 A' },
+    ],
+    formulas: [
+      { name: 'E_C', expr: 'C_c * U_c^2 / 2', unit: 'J' },
+      { name: 'E_L', expr: 'L_i * I_i^2 / 2', unit: 'J' },
+    ],
+    source: 'Nilsson & Riedel, Electric Circuits, 11th ed., Sec. 6.1 and 6.2',
+    check: { C_c: '2200 uF', U_c: '24 V', L_i: '0.3 H', I_i: '1500 mA' },
+  },
+  {
+    id: 'conductorForce',
+    group: 'electricityMagnetism',
+    inputs: [
+      { name: 'B_f', value: '0.8 T' },
+      { name: 'I_f', value: '20 A' },
+      { name: 'L_f', value: '150 mm' },
+      { name: 'theta_f', value: '90 deg' },
+    ],
+    formulas: [{ name: 'F_B', expr: 'B_f * I_f * L_f * sin(theta_f)', unit: 'N' }],
+    source: 'Halliday, Resnick & Walker, Fundamentals of Physics, 10th ed., Sec. 28-6',
+    check: { B_f: '1200 mT', I_f: '3 A', L_f: '0.5 m', theta_f: '30 deg' },
+  },
+  {
+    id: 'threePhasePower',
+    group: 'electricityMagnetism',
+    inputs: [
+      { name: 'U_L', value: '400 V' },
+      { name: 'I_L', value: '32 A' },
+      { name: 'phi_p', value: '30 deg' },
+    ],
+    formulas: [{ name: 'P_3', expr: 'sqrt(3) * U_L * I_L * cos(phi_p)', unit: 'W' }],
+    source: 'Nilsson & Riedel, Electric Circuits, 11th ed., Sec. 11.6',
+    check: { U_L: '13.8 kV', I_L: '0.2 kA', phi_p: '18 deg' },
+  },
 ]
 
 /** A math line of an entry's block: an input's or a result's, by its name. */
