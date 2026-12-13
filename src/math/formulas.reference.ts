@@ -63,4 +63,34 @@ export const FORMULA_REFERENCE: Readonly<Record<string, FormulaReference>> = {
     const stress = S_y - (S_y * S_y * lambda_s * lambda_s) / (4 * Math.PI * Math.PI * E_y)
     return { S_cr: stress, P_J: stress * A_z }
   },
+  // Force over the area it acts on.
+  axialStress: ({ F_a, A_s }) => ({ sigma_a: F_a / A_s }),
+  // The moment over the section modulus I / c.
+  bendingStress: ({ M_b, c_f, I_b }) => ({ sigma_b: M_b / (I_b / c_f) }),
+  // The shear flow V Q / I spread over the width at the cut.
+  transverseShear: ({ V_s, Q_s, I_s, b_s }) => ({ tau_s: (V_s * Q_s) / I_s / b_s }),
+  // A solid round shaft from its radius: J = π r⁴ / 2, τ = T r / J, θ = T L / (G J) in radians.
+  torsion: ({ T_t, d_t, L_t, G_t }) => {
+    const r = d_t / 2
+    const J = (Math.PI * r ** 4) / 2
+    return { J_p: J, tau_t: (T_t * r) / J, theta_t: (T_t * L_t) / (G_t * J) }
+  },
+  // A thin cylinder from its radius: hoop p r / t, and the axial stress half of it.
+  pressureVessel: ({ p_v, d_v, t_v }) => {
+    const hoop = (p_v * (d_v / 2)) / t_v
+    return { sigma_h: hoop, sigma_l: hoop / 2 }
+  },
+  // Mohr's circle: centre and radius.
+  principalStresses: ({ sigma_x, sigma_y, tau_xy }) => {
+    const centre = (sigma_x + sigma_y) / 2
+    const radius = Math.hypot((sigma_x - sigma_y) / 2, tau_xy)
+    return { sigma_1: centre + radius, sigma_2: centre - radius, tau_max: radius }
+  },
+  // From the principal stresses: sqrt(σ1² − σ1 σ2 + σ2²).
+  vonMises: ({ sigma_x, sigma_y, tau_xy }) => {
+    const centre = (sigma_x + sigma_y) / 2
+    const radius = Math.hypot((sigma_x - sigma_y) / 2, tau_xy)
+    const [s1, s2] = [centre + radius, centre - radius]
+    return { sigma_vm: Math.sqrt(s1 * s1 - s1 * s2 + s2 * s2) }
+  },
 }

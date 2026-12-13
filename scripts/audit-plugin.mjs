@@ -38,8 +38,8 @@ export const BUDGET = {
   // up: 4,752,000. That leaves 270,785 bytes under the cap for the formula library, Export and the
   // phone chat. Interim step (spec section 8a, Releases; the formula library's release replaces
   // it): Section properties and Buckling's entries, words and figures (#379) take the release
-  // build to 4,762,539, so the next 5,000 above it.
-  'main.js': 4_765_000,
+  // build to 4,762,539, and Stress's (#380) to 4,782,815, so the next 5,000 above it.
+  'main.js': 4_785_000,
   'styles.css': 651_000,
 }
 

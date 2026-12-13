@@ -113,6 +113,42 @@ export function load({ at: [x, y], length = 34, name }) {
   return { shapes, labels: name ? [figureLabel(name, x + 8, y - length + FIGURE_FONT_SIZE / 2, 'start')] : [] }
 }
 
+/** A straight arrow from `from` to `to`, its head at `to`, labelled `name` at `at` when given. */
+export function arrow({ from: [x1, y1], to: [x2, y2], name, at, anchor = 'middle', width = STROKE }) {
+  const length = Math.hypot(x2 - x1, y2 - y1) || 1
+  const [ex, ey] = [x2 - ((x2 - x1) / length) * ARROW, y2 - ((y2 - y1) / length) * ARROW]
+  const stroke = width === STROKE ? '' : ` stroke-width="${width}"`
+  const shapes = `<path d="M${n(x1)} ${n(y1)}L${n(ex)} ${n(ey)}"${stroke}/>` + arrowhead(x2, y2, x2 - x1, y2 - y1)
+  return { shapes, labels: name ? [figureLabel(name, at[0], at[1], anchor)] : [] }
+}
+
+/** A turning arrow: an arc about (cx, cy), radii `rx` and `ry`, from angle `a1` to `a2` (degrees), its head at `a2`. */
+export function turn({ centre: [cx, cy], rx, ry, from: a1, to: a2, name, at, anchor = 'start' }) {
+  const point = (a) => [cx + rx * Math.cos((a * Math.PI) / 180), cy + ry * Math.sin((a * Math.PI) / 180)]
+  const [[x1, y1], [x2, y2]] = [point(a1), point(a2)]
+  const [bx, by] = point(a2 - Math.sign(a2 - a1) * 8)
+  const large = Math.abs(a2 - a1) > 180 ? 1 : 0
+  const sweep = a2 > a1 ? 1 : 0
+  const shapes = `<path d="M${n(x1)} ${n(y1)}A${n(rx)} ${n(ry)} 0 ${large} ${sweep} ${n(bx)} ${n(by)}"/>` + arrowhead(x2, y2, x2 - bx, y2 - by)
+  return { shapes, labels: name ? [figureLabel(name, at[0], at[1], anchor)] : [] }
+}
+
+/** A plane stress element: a square at (x, y), side `a`, with its normal and shear stresses on each face. */
+function stressElement(x, y, a) {
+  const [cx, cy, g, L] = [x + a / 2, y + a / 2, 6, 30]
+  return [
+    section([[x, y], [x + a, y], [x + a, y + a], [x, y + a]]),
+    arrow({ from: [x + a + g, cy], to: [x + a + g + L, cy], name: 'sigma_x', at: [x + a + g + L + 4, cy + 4], anchor: 'start' }),
+    arrow({ from: [x - g, cy], to: [x - g - L, cy] }),
+    arrow({ from: [cx, y - g], to: [cx, y - g - L], name: 'sigma_y', at: [cx + 6, y - g - L + 6], anchor: 'start' }),
+    arrow({ from: [cx, y + a + g], to: [cx, y + a + g + L] }),
+    arrow({ from: [x + a + 3, y + a - 6], to: [x + a + 3, y + 6], width: THIN, name: 'tau_xy', at: [x + a + 8, y + 18], anchor: 'start' }),
+    arrow({ from: [x - 3, y + 6], to: [x - 3, y + a - 6], width: THIN }),
+    arrow({ from: [x + 6, y - 3], to: [x + a - 6, y - 3], width: THIN }),
+    arrow({ from: [x + a - 6, y + a + 3], to: [x + 6, y + a + 3], width: THIN }),
+  ]
+}
+
 /** A pin support under (x, y): a triangle on a hatched ground line. */
 export function pin({ at: [x, y] }) {
   const s = 1
@@ -287,6 +323,98 @@ export const RECIPES = {
       ],
     }
   },
+  // A bar pulled at both ends, its section hatched in the middle.
+  axialStress: () => {
+    const [x, y, w, h] = [56, 40, 128, 36]
+    const cut = x + w / 2
+    const face = section([[cut - 6, y], [cut + 6, y], [cut + 6, y + h], [cut - 6, y + h]])
+    return {
+      height: 116,
+      parts: [
+        section([[x, y], [x + w, y], [x + w, y + h], [x, y + h]]),
+        hatching({ id: 'fig-axialStress-hatch', outline: face.outline, box: [cut - 6, y, 12, h], gap: 5 }),
+        arrow({ from: [x + w, y + h / 2], to: [x + w + 40, y + h / 2], name: 'F_a', at: [x + w + 24, y + h / 2 - 8] }),
+        arrow({ from: [x, y + h / 2], to: [x - 40, y + h / 2], name: 'F_a', at: [x - 24, y + h / 2 - 8] }),
+        tag({ name: 'A_s', at: [cut + 14, y + h + 24], to: [cut + 2, y + h - 4] }),
+      ],
+    }
+  },
+  // A section, its neutral axis, the fibre c_f from it, and the stress growing with the distance.
+  bendingStress: () => {
+    const [x, y, w, h] = [40, 24, 56, 140]
+    const axis = y + h / 2
+    const outline = section([[x, y], [x + w, y], [x + w, y + h], [x, y + h]])
+    const [base, spread] = [168, 36]
+    return {
+      height: 190,
+      parts: [
+        hatching({ id: 'fig-bendingStress-hatch', outline: outline.outline, box: [x, y, w, h] }),
+        outline,
+        centreLine({ from: [x - 14, axis], to: [base + spread + 6, axis], name: 'I_b' }),
+        dimension({ from: [x + w + 18, axis], to: [x + w + 18, y], name: 'c_f', reach: 18, offset: -12 }),
+        { shapes: `<path d="M${base} ${y}L${base} ${y + h}M${base - spread} ${y}L${base + spread} ${y + h}" stroke-width="${THIN}"/>`, labels: [] },
+        arrow({ from: [base, y], to: [base - spread, y], width: THIN, name: 'sigma_b', at: [base - spread / 2, y - 6] }),
+        arrow({ from: [base, y + h], to: [base + spread, y + h], width: THIN }),
+      ],
+    }
+  },
+  // A section cut at a height: the part beyond the cut (Q_s) hatched, the width b_s there.
+  transverseShear: () => {
+    const [x, y, w, h, cut] = [80, 30, 72, 140, 60]
+    const beyond = section([[x, y], [x + w, y], [x + w, y + cut], [x, y + cut]])
+    return {
+      height: 214,
+      parts: [
+        hatching({ id: 'fig-transverseShear-hatch', outline: beyond.outline, box: [x, y, w, cut] }),
+        section([[x, y], [x + w, y], [x + w, y + h], [x, y + h]]),
+        { shapes: `<path d="M${x - 10} ${y + cut}L${x + w + 10} ${y + cut}" stroke-width="${THIN}" stroke-dasharray="4 3"/>`, labels: [] },
+        tag({ name: 'Q_s', at: [x + w + 18, y + 20], to: [x + w - 10, y + 20] }),
+        centreLine({ from: [x - 14, y + h / 2], to: [x + w + 14, y + h / 2], name: 'I_s' }),
+        dimension({ from: [x, y + h + 14], to: [x + w, y + h + 14], name: 'b_s', reach: h + 14 - cut, offset: -14 }),
+        arrow({ from: [x - 30, y + 20], to: [x - 30, y + 80], name: 'V_s', at: [x - 36, y + 54], anchor: 'end' }),
+      ],
+    }
+  },
+  // A shaft held at a wall, twisted at its free end, its length and diameter dimensioned.
+  torsion: () => {
+    const [x, y, w, d] = [40, 60, 150, 40]
+    const wall = section([[x - 14, y - 26], [x, y - 26], [x, y + d + 26], [x - 14, y + d + 26]])
+    return {
+      height: 160,
+      parts: [
+        hatching({ id: 'fig-torsion-hatch', outline: wall.outline, box: [x - 14, y - 26, 14, d + 52], gap: 6 }),
+        { shapes: `<path d="M${x} ${y - 26}L${x} ${y + d + 26}"/>`, labels: [] },
+        section([[x, y], [x + w, y], [x + w, y + d], [x, y + d]]),
+        { shapes: `<ellipse cx="${x + w}" cy="${y + d / 2}" rx="7" ry="${d / 2}" stroke-width="${THIN}"/>`, labels: [] },
+        turn({ centre: [x + w + 18, y + d / 2], rx: 10, ry: d / 2 + 8, from: -80, to: 80, name: 'T_t', at: [x + w + 32, y + 2] }),
+        dimension({ from: [x, y + d + 40], to: [x + w, y + d + 40], name: 'L_t', reach: 40, offset: -14 }),
+        dimension({ from: [x + w - 30, y + d], to: [x + w - 30, y], name: 'd_t', offset: 12 }),
+      ],
+    }
+  },
+  // A thin cylinder's cross-section, the pressure pushing out on its wall.
+  pressureVessel: () => {
+    const [cx, cy, R, t] = [116, 82, 64, 6]
+    const outline = hollow(circlePath(cx, cy, R), circlePath(cx, cy, R - t))
+    const pushes = [30, 150, 270].map((a) => {
+      const [c, s] = [Math.cos((a * Math.PI) / 180), Math.sin((a * Math.PI) / 180)]
+      return arrow({ from: [cx + c * (R - t - 26), cy + s * (R - t - 26)], to: [cx + c * (R - t - 3), cy + s * (R - t - 3)], width: THIN })
+    })
+    return {
+      height: 190,
+      parts: [
+        hatching({ id: 'fig-pressureVessel-hatch', outline: outline.outline, box: [cx - R, cy - R, 2 * R, 2 * R], gap: 4, hollow: true }),
+        outline,
+        ...pushes,
+        tag({ name: 'p_v', at: [cx + 20, cy - 26] }),
+        dimension({ from: [cx - R + t, cy + 10], to: [cx + R - t, cy + 10], name: 'd_v', offset: -14 }),
+        tag({ name: 't_v', at: [cx + R + 12, cy - R + 8], to: [cx + R * 0.72, cy - R * 0.7] }),
+      ],
+    }
+  },
+  // A plane stress element, the stresses on its faces.
+  principalStresses: () => ({ height: 180, parts: stressElement(84, 56, 70) }),
+  vonMises: () => ({ height: 180, parts: stressElement(84, 56, 70) }),
 }
 
 /** One entry's SVG, as committed. */
