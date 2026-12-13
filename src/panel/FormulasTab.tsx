@@ -8,7 +8,7 @@ import { formulaGroups, formulaRowView, matchFormula, matchOwnFormula, type Form
 import type { PanelMemory } from './panelMemory.ts'
 import { FilterBox } from './FilterBox.tsx'
 import { FIGURES } from '../figures/figures.ts'
-import { lineCount, renameRefusal, type OwnFormula } from '../file/formulaStore.ts'
+import { drawingCount, lineCount, renameRefusal, type OwnFormula } from '../file/formulaStore.ts'
 
 /** My formulas' id among the open groups, remembered with the seven (section 8a, item 3). */
 export const MINE = 'mine'
@@ -343,6 +343,7 @@ function OpenedOwnRow({ entry, onPlace }: { entry: OwnFormula; onPlace?: (entry:
   return (
     <div className="sheet-formulas__opened" role="region" aria-label={entry.title}>
       <pre className="sheet-formulas__lines">{entry.source}</pre>
+      {drawingCount(entry) > 0 && <p className="sheet-formulas__drawings">{w.drawings(drawingCount(entry))}</p>}
       <button
         type="button"
         className={`sheet-formulas__place${onPlace ? '' : ' is-dimmed'}`}

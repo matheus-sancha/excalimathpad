@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { keptBothTitle, lineCount, listedFormulaStore, ownFormulasOf, renameRefusal, sessionFormulaStore, type OwnFormula } from './formulaStore.ts'
+import { drawingCount, keptBothTitle, lineCount, listedFormulaStore, ownFormulasOf, renameRefusal, sessionFormulaStore, type OwnFormula } from './formulaStore.ts'
 
 /** My formulas' store (docs/spec-v1.md section 8a, My formulas), through a fake port. */
 
@@ -75,6 +75,22 @@ describe('the rest', () => {
     const store = sessionFormulaStore()
     await store.save(entry('Bolt preload'))
     expect(await store.list()).toEqual([entry('Bolt preload')])
+  })
+
+  it('keeps an entry’s drawings through the port, drops one it can’t read, and counts them without bound text (#388)', async () => {
+    const { store } = fakePort()
+    const drawings = [
+      { id: 'box', type: 'rectangle', x: 350, y: -20 },
+      { id: 'label', type: 'text', x: 360, y: -10, containerId: 'box' },
+      { id: 'arrow', type: 'arrow', x: 300, y: 40 },
+    ]
+    await store.save({ ...entry('Bolt preload'), drawings })
+    const [kept] = await store.list()
+    expect(kept.drawings).toEqual(drawings)
+    expect(drawingCount(kept)).toBe(2)
+    // An entry saved before drawings, or with none that can be read, has no key at all.
+    expect(ownFormulasOf([{ ...entry('Old') }, { ...entry('Bad'), drawings: [{ id: 'x' }, 'no'] }])).toEqual([entry('Old'), entry('Bad')])
+    expect(drawingCount(entry('Old'))).toBe(0)
   })
 
   it('counts every line as typed', () => {

@@ -128,6 +128,8 @@ export const ptBR: Words = {
       save: 'Salvar nas minhas fórmulas',
       saveUntitled: 'Dê um título primeiro',
       saveSelect: 'Selecione um bloco de cálculo com título para salvá-lo',
+      saveImage: 'Imagens não podem ser salvas; tire-a do grupo primeiro',
+      drawings: (count) => (count === 1 ? 'Com 1 desenho' : `Com ${count} desenhos`),
       taken: (title) => `${title} já está em Minhas fórmulas.`,
       replace: 'Substituir',
       keepBoth: 'Manter as duas',

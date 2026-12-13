@@ -1144,6 +1144,12 @@ li + li > .sheet-panel__constant {
   overflow-wrap: anywhere;
 }
 
+/* Its count of the drawings grouped with it, one grey line (section 8a, The Formulas tab, item 2). */
+.sheet-formulas__drawings {
+  margin: 0;
+  color: var(--color-gray-50, #868e96);
+}
+
 /* The pinned footer (section 8a, The Formulas tab, item 5): always in view at the bottom of
    the tab, over the list as it scrolls. */
 .sheet-formulas__footer {

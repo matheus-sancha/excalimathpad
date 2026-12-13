@@ -32,6 +32,32 @@ export function withBeside(size: PlacingSize, beside: PlacingSize | undefined): 
   return { width: size.width + BESIDE_GAP + beside.width, height: Math.max(size.height, beside.height) }
 }
 
+/** A box relative to the placed element's top-left, in scene units: it can reach left of it or above it. */
+export interface PlacingAround {
+  left: number
+  top: number
+  right: number
+  bottom: number
+}
+
+/**
+ * The ghost box of an element of `size` with `beside` to its right and `around` (an own entry's
+ * drawings, section 8a, My formulas): its size, and where the element's top-left is in it, so
+ * the box's top-left goes at the pointer and covers all of them.
+ */
+export function ghostBox(size: PlacingSize, beside?: PlacingSize, around?: PlacingAround): PlacingSize & { element: { x: number; y: number } } {
+  const box = withBeside(size, beside)
+  if (!around) return { ...box, element: { x: 0, y: 0 } }
+  const left = Math.min(0, around.left)
+  const top = Math.min(0, around.top)
+  return {
+    width: Math.max(box.width, around.right) - left,
+    height: Math.max(box.height, around.bottom) - top,
+    // `|| 0`: no -0 for an element at the box's edge.
+    element: { x: -left || 0, y: -top || 0 },
+  }
+}
+
 /** What placing puts down. */
 export interface PlacingPayload {
   /** The ghost box's size, in scene units: the box the click puts down. */
@@ -47,6 +73,11 @@ export interface PlacingPayload {
    * figure, section 8a, Figures): the ghost box covers both.
    */
   beside?: PlacingSize
+  /**
+   * What goes down around it where it was saved (an own entry's drawings, section 8a, My
+   * formulas): the ghost box covers it too, and the element goes as far in as `ghostBox` says.
+   */
+  around?: PlacingAround
   /**
    * The laid-out size of `preview`, once the overlay has measured it: the click then puts what
    * goes beside it that far to the right of the element. The overlay writes it.

@@ -24,7 +24,7 @@ export function FormulasFooter({ save, onSave, clash, onAnswer, failure, kept }:
   return (
     <div className="sheet-formulas__footer">
       <FooterButton label={w.save} dimmed={!on} onPress={on ? onSave : undefined} />
-      {!on && <p className="sheet-formulas__reason">{save === 'untitled' ? w.saveUntitled : w.saveSelect}</p>}
+      {!on && <p className="sheet-formulas__reason">{save === 'untitled' ? w.saveUntitled : save === 'image' ? w.saveImage : w.saveSelect}</p>}
       {clash !== null && (
         <div className="sheet-formulas__clash" role="group" aria-label={w.taken(clash)}>
           <p className="sheet-formulas__question">{w.taken(clash)}</p>

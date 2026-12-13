@@ -56,6 +56,7 @@ describe.each(Object.entries(TABLES))('the %s table', (_, w) => {
     for (const tab of SHEET_PANEL_TABS) expect(w.panel.tabs[tab], tab).toMatch(/\S/)
     expect(Object.keys(w.panel.formulas).sort()).toEqual([
       'changeFailed',
+      'drawings',
       'filter',
       'inputs',
       'keepBoth',
@@ -74,6 +75,7 @@ describe.each(Object.entries(TABLES))('the %s table', (_, w) => {
       'replace',
       'save',
       'saveFailed',
+      'saveImage',
       'saveSelect',
       'saveUntitled',
       'source',
@@ -181,6 +183,12 @@ describe('the panel’s words in Português (0.6.0)', () => {
       'Filter formulas',
       'Place on sheet',
     ])
+  })
+
+  it('words a group with an image and the drawings count as section 13 has them (#388)', () => {
+    const words = (t: typeof en | typeof ptBR) => [t.panel.formulas.saveImage, t.panel.formulas.drawings(1), t.panel.formulas.drawings(2)]
+    expect(words(en)).toEqual(["Images can't be saved; remove it from the group first", 'With 1 drawing', 'With 2 drawings'])
+    expect(words(ptBR)).toEqual(['Imagens não podem ser salvas; tire-a do grupo primeiro', 'Com 1 desenho', 'Com 2 desenhos'])
   })
 
   it('words My formulas as section 13 has it', () => {

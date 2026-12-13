@@ -174,9 +174,12 @@ export const en = {
       lines: (count: number) => (count === 1 ? '1 line' : `${count} lines`),
       mineEmpty: 'Select a titled math element and press Save to my formulas',
       save: 'Save to my formulas',
-      /** Under Save while it is dimmed: one untitled element, or anything else. */
+      /** Under Save while it is dimmed: one untitled element, its group holding an image, or anything else. */
       saveUntitled: 'Give it a title first',
       saveSelect: 'Select one titled math element to save it',
+      saveImage: "Images can't be saved; remove it from the group first",
+      /** An opened own row's count of the drawings grouped with it. */
+      drawings: (count: number) => (count === 1 ? 'With 1 drawing' : `With ${count} drawings`),
       /** A name already in My formulas, asked once, with Replace and Keep both. */
       taken: (title: string) => `${title} is already in My formulas.`,
       replace: 'Replace',

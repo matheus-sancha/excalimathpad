@@ -295,6 +295,19 @@ describe('the Formulas tab (section 8a)', () => {
       expect(place).toHaveAttribute('aria-disabled', 'true')
     })
 
+    it('counts its grouped drawings in one grey line after its lines, before Place on sheet (#388)', () => {
+      const drawn = { ...bolt, drawings: [1, 2].map((n) => ({ id: `d${n}`, type: 'rectangle', x: 0, y: 0 })) }
+      render(<FormulasTab memory={fakeMemory()} own={[drawn, one]} />)
+      fireEvent.click(row(/^Bolt preload/))
+      const opened = screen.getByRole('region', { name: 'Bolt preload' })
+      const count = opened.querySelector('.sheet-formulas__drawings')!
+      expect(count).toHaveTextContent('With 2 drawings')
+      expect(count.previousElementSibling).toHaveClass('sheet-formulas__lines')
+      expect(count.nextElementSibling).toHaveTextContent('Place on sheet')
+      fireEvent.click(row(/^Pump head/))
+      expect(document.querySelector('.sheet-formulas__drawings')).toBeNull()
+    })
+
     it('hands the entry to Place on sheet once given its action, a no-focus button', () => {
       const placed: unknown[] = []
       render(<FormulasTab memory={fakeMemory()} own={[bolt]} onPlaceOwn={(entry) => placed.push(entry)} />)
@@ -425,6 +438,12 @@ describe('the pinned footer (section 8a, item 5)', () => {
 
     view.rerender(footer({ save: 'none', onSave }))
     expect(save().nextElementSibling).toHaveTextContent('Select one titled math element to save it')
+    fireEvent.click(save())
+
+    // A group that holds an image (#388).
+    view.rerender(footer({ save: 'image', onSave }))
+    expect(save()).toHaveAttribute('aria-disabled', 'true')
+    expect(save().nextElementSibling).toHaveTextContent("Images can't be saved; remove it from the group first")
     fireEvent.click(save())
     expect(onSave).not.toHaveBeenCalled()
   })

@@ -1,3 +1,7 @@
+import type { OwnDrawing } from '../canvas/ownDrawings.ts'
+
+export type { OwnDrawing }
+
 /**
  * My formulas, the user's own entries (docs/spec-v1.md section 8a, My formulas): kept in the
  * app's own memory, never in a file. Each home gives App a `FormulaStore`: the web app an
@@ -20,6 +24,12 @@ export interface OwnFormula {
   source: string
   /** The lines' stored formats (`customData.formats`); `''` when no line has one. */
   formats: string
+  /**
+   * The drawings grouped with the block (section 8a, My formulas), as Excalidraw elements with
+   * `x` and `y` from the block's top-left; absent for none, and on an entry saved before 0.12.0's
+   * drawings (#388). Their shape is the canvas's (`ownDrawings.ts`); this module only keeps them.
+   */
+  drawings?: readonly OwnDrawing[]
 }
 
 /** How a write went: a save that fails, storage full among the reasons, gives the reason to show. */
@@ -111,7 +121,17 @@ export function sessionFormulaStore(): FormulaStore {
  */
 export function ownFormulasOf(value: unknown): readonly OwnFormula[] | null {
   if (!Array.isArray(value)) return null
-  return value.filter(isOwnFormula).map(({ title, titleFormat, source, formats }) => ({ title, titleFormat, source, formats }))
+  return value.filter(isOwnFormula).map(({ title, titleFormat, source, formats, drawings }) => {
+    // Drawings that can't be read are dropped, never the entry.
+    const kept = Array.isArray(drawings) ? drawings.filter(isOwnDrawing) : []
+    return { title, titleFormat, source, formats, ...(kept.length > 0 ? { drawings: kept } : {}) }
+  })
+}
+
+function isOwnDrawing(value: unknown): value is OwnDrawing {
+  if (typeof value !== 'object' || value === null) return false
+  const { id, type, x, y } = value as Record<string, unknown>
+  return typeof id === 'string' && typeof type === 'string' && Number.isFinite(x) && Number.isFinite(y)
 }
 
 function isOwnFormula(value: unknown): value is OwnFormula {
@@ -129,6 +149,14 @@ export function keptBothTitle(title: string, entries: readonly OwnFormula[]): st
   let n = 2
   while (taken.has(`${title} (${n})`)) n++
   return `${title} (${n})`
+}
+
+/**
+ * How many drawings an opened own row counts ("With 2 drawings"); 0 for none. A text bound in a
+ * shape or on an arrow is part of it, as Excalidraw draws it, and isn't counted.
+ */
+export function drawingCount(entry: OwnFormula): number {
+  return (entry.drawings ?? []).filter((drawing) => typeof drawing.containerId !== 'string').length
 }
 
 /** How many lines an own row counts ("6 lines"): every line as typed. */

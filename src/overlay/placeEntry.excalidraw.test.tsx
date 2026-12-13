@@ -167,3 +167,45 @@ describe('placing a planned block', () => {
     })
   })
 })
+
+describe('placing an own entry with its grouped drawings (section 8a, My formulas, #388)', () => {
+  // A box 350 px right of the block and 20 px above it, and an arrow from the block to the box.
+  const drawings = [
+    { id: 'box', type: 'rectangle', x: 350, y: -20, width: 100, height: 60, angle: 0, strokeColor: '#1e1e1e', backgroundColor: 'transparent', fillStyle: 'solid', strokeWidth: 2, strokeStyle: 'solid', roughness: 1, opacity: 100, groupIds: [], frameId: null, roundness: null, seed: 1, version: 1, versionNonce: 1, isDeleted: false, boundElements: [{ id: 'arrow', type: 'arrow' }], updated: 1, link: null, locked: false, index: null },
+    { id: 'arrow', type: 'arrow', x: 300, y: 40, width: 50, height: 0, angle: 0, strokeColor: '#1e1e1e', backgroundColor: 'transparent', fillStyle: 'solid', strokeWidth: 2, strokeStyle: 'solid', roughness: 1, opacity: 100, groupIds: [], frameId: null, roundness: null, seed: 2, version: 1, versionNonce: 2, isDeleted: false, boundElements: [], updated: 1, link: null, locked: false, index: null, points: [[0, 0], [50, 0]], lastCommittedPoint: null, startBinding: { elementId: '@block', focus: 0, gap: 4 }, endBinding: { elementId: 'box', focus: 0, gap: 4 }, startArrowhead: null, endArrowhead: 'arrow', elbowed: false },
+  ]
+  const own = { source: 'L_p = 120 mm\nF_p = 2 kN', formats: '', title: 'Bolt preload', drawings }
+
+  it('the ghost box covers the block and its drawings; the click puts the drawings at their offsets, in one new group, as one undo step', async () => {
+    const { api, placed, undo, canUndo, blocks, selected } = await mount()
+    act(() => startPlacing(api, elementPayload(api, own, placed)))
+    act(() => {
+      fireEvent.pointerMove(interactiveCanvas(), { ...at, pointerType: 'mouse' })
+    })
+    // The box reaches 20 px above the block, and 450 px right of its left edge.
+    expect(ghost()).toHaveStyle({ width: `${Math.max(NEW_ANCHOR_SIZE.width, 450)}px`, height: `${estimatedHeight(own) + 20}px` })
+
+    clickOnCanvas(at)
+
+    const [block] = blocks()
+    // The pointer is the ghost's top-left, so the block goes 20 px below it.
+    expect(block).toMatchObject({ x: 300, y: 420 })
+    const drawn = api.getSceneElements().filter((each) => !isMathAnchor(each))
+    expect(drawn.map(({ type, x, y }) => ({ type, x, y }))).toEqual([
+      { type: 'rectangle', x: 650, y: 400 },
+      { type: 'arrow', x: 600, y: 460 },
+    ])
+    const [group] = block.groupIds
+    expect(drawn.every((each) => each.groupIds.at(-1) === group)).toBe(true)
+    expect(drawn.map(({ id }) => id)).not.toContain('box')
+    const [box, arrow] = drawn as unknown as { id: string; startBinding?: { elementId: string }; endBinding?: { elementId: string }; boundElements: unknown }[]
+    expect(arrow.startBinding?.elementId).toBe(block.id)
+    expect(arrow.endBinding?.elementId).toBe(box.id)
+    expect(block.boundElements).toEqual([{ id: arrow.id, type: 'arrow' }])
+    expect(selected().sort()).toEqual([block.id, box.id, arrow.id].sort())
+
+    undo()
+    await waitFor(() => expect(api.getSceneElements().filter((each) => each.id !== 'm1')).toHaveLength(0))
+    expect(canUndo()).toBe(false)
+  })
+})
