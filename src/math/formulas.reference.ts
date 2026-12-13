@@ -34,6 +34,9 @@ const unitMoment = (L: number, s: number) => (x: number) => (x <= s ? ((L - s) *
  */
 const deflection = (M: (x: number) => number, m: (x: number) => number, L: number, EI: number) => simpson((x) => M(x) * m(x), 0, L) / EI
 
+/** Standard gravity, in m/s², as defined (CGPM 1901). */
+const STANDARD_GRAVITY = 9.80665
+
 /** Inputs or results, in SI base units, by name. */
 export type SiValues = Readonly<Record<string, number>>
 
@@ -166,4 +169,27 @@ export const FORMULA_REFERENCE: Readonly<Record<string, FormulaReference>> = {
     const M = (x: number) => free(x) - end
     return { M_max: largest(M, 0, L_b), y_max: deflection(M, unitMoment(L_b, L_b / 2), L_b, E_y * I_z) }
   },
+  // n turns a second (rpm arrives in SI as turns per second), a full turn 2π: ω in 1/s, the rim v = ω r.
+  angularVelocity: ({ n_s, r_w }) => {
+    const omega = n_s * 2 * Math.PI
+    return { omega_s: omega, v_r: omega * r_w }
+  },
+  // Work per turn, 2π T, times turns per second, with ω as 2π n.
+  powerTorque: ({ T_s, omega_s }) => ({ P_s: 2 * Math.PI * T_s * (omega_s / (2 * Math.PI)) }),
+  // The moment of a force about a point, with the arm perpendicular to it.
+  torqueForce: ({ F_t, r_t }) => ({ T_f: F_t * r_t }),
+  // Work per metre times metres per second.
+  powerForceSpeed: ({ F_d, v_d }) => ({ P_d: F_d * v_d }),
+  // The work to bring the mass to v under a constant force: F s with v² = 2 a s.
+  kineticEnergy: ({ m_k, v_k }) => {
+    const [a, s] = [1, (v_k * v_k) / 2]
+    return { E_k: m_k * a * s }
+  },
+  // The disc's ∫ r² dm over rings of mass 2 m r dr / R², then ½ I ω².
+  rotationalEnergy: ({ m_d, r_d, omega_d }) => {
+    const I = simpson((r) => r * r * ((2 * m_d * r) / (r_d * r_d)), 0, r_d)
+    return { I_d: I, E_r: (I * omega_d * omega_d) / 2 }
+  },
+  // The weight m g lifted through h.
+  potentialEnergy: ({ m_l, h_p }) => ({ E_p: m_l * STANDARD_GRAVITY * h_p }),
 }

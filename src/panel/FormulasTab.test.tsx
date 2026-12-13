@@ -232,8 +232,12 @@ describe('the Formulas tab (section 8a)', () => {
       render(<FormulasTab memory={memory} />)
       type('inertia')
 
-      expect(screen.getAllByRole('region').map((group) => group.getAttribute('aria-label'))).toEqual(['Section properties'])
+      expect(screen.getAllByRole('region').map((group) => group.getAttribute('aria-label'))).toEqual([
+        'Section properties',
+        'Energy and rotation',
+      ])
       expect(header(/^Section properties/)).toHaveAttribute('aria-expanded', 'true')
+      expect(header(/^Energy and rotation/)).toHaveAttribute('aria-expanded', 'true')
       expect(row(/^Rectangle/)).toHaveTextContent('keyword: moment of inertia')
       // A header pressed while filtering does nothing.
       fireEvent.click(header(/^Section properties/))

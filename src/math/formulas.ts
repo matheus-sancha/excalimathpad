@@ -402,6 +402,90 @@ export const FORMULA_ENTRIES: readonly FormulaEntry[] = [
     source: "Shigley, Mechanical Engineering Design, 11th ed., Table A-9, case 14",
     check: { w_u: '12 kN/m', L_b: '6 m', E_y: '210 GPa', I_z: '3000 cm^4' },
   },
+  {
+    id: 'angularVelocity',
+    group: 'energyRotation',
+    inputs: [
+      { name: 'n_s', value: '1500 rpm' },
+      { name: 'r_w', value: '200 mm' },
+    ],
+    formulas: [
+      { name: 'omega_s', expr: '2 * pi * n_s', unit: 's^-1', in: '1/s' },
+      { name: 'v_r', expr: 'omega_s * r_w', unit: 'm/s' },
+    ],
+    source: 'Hibbeler, Engineering Mechanics: Dynamics, 14th ed., Sec. 16-3',
+    check: { n_s: '50 Hz', r_w: '0.65 m' },
+  },
+  {
+    id: 'powerTorque',
+    group: 'energyRotation',
+    inputs: [
+      { name: 'T_s', value: '200 N*m' },
+      { name: 'omega_s', value: '150 / s' },
+    ],
+    formulas: [{ name: 'P_s', expr: 'T_s * omega_s', unit: 'W' }],
+    source: 'Hibbeler, Engineering Mechanics: Dynamics, 14th ed., Sec. 18-4',
+    check: { T_s: '0.8 kN*m', omega_s: '400 / s' },
+  },
+  {
+    id: 'torqueForce',
+    group: 'energyRotation',
+    inputs: [
+      { name: 'F_t', value: '250 N' },
+      { name: 'r_t', value: '400 mm' },
+    ],
+    formulas: [{ name: 'T_f', expr: 'F_t * r_t', unit: 'N*m' }],
+    source: 'Hibbeler, Engineering Mechanics: Statics, 14th ed., Sec. 4-1',
+    check: { F_t: '1.2 kN', r_t: '35 cm' },
+  },
+  {
+    id: 'powerForceSpeed',
+    group: 'energyRotation',
+    inputs: [
+      { name: 'F_d', value: '1.5 kN' },
+      { name: 'v_d', value: '2 m/s' },
+    ],
+    formulas: [{ name: 'P_d', expr: 'F_d * v_d', unit: 'W' }],
+    source: 'Hibbeler, Engineering Mechanics: Dynamics, 14th ed., Sec. 14-4',
+    check: { F_d: '400 N', v_d: '0.5 m/s' },
+  },
+  {
+    id: 'kineticEnergy',
+    group: 'energyRotation',
+    inputs: [
+      { name: 'm_k', value: '1200 kg' },
+      { name: 'v_k', value: '25 m/s' },
+    ],
+    formulas: [{ name: 'E_k', expr: 'm_k * v_k^2 / 2', unit: 'J' }],
+    source: 'Hibbeler, Engineering Mechanics: Dynamics, 14th ed., Sec. 14-1',
+    check: { m_k: '0.08 kg', v_k: '120 m/s' },
+  },
+  {
+    id: 'rotationalEnergy',
+    group: 'energyRotation',
+    inputs: [
+      { name: 'm_d', value: '20 kg' },
+      { name: 'r_d', value: '250 mm' },
+      { name: 'omega_d', value: '100 / s' },
+    ],
+    formulas: [
+      { name: 'I_d', expr: 'm_d * r_d^2 / 2', unit: 'kg*m^2' },
+      { name: 'E_r', expr: 'I_d * omega_d^2 / 2', unit: 'J' },
+    ],
+    source: 'Hibbeler, Engineering Mechanics: Dynamics, 14th ed., Sec. 18-1',
+    check: { m_d: '3500 g', r_d: '0.6 m', omega_d: '250 / s' },
+  },
+  {
+    id: 'potentialEnergy',
+    group: 'energyRotation',
+    inputs: [
+      { name: 'm_l', value: '50 kg' },
+      { name: 'h_p', value: '10 m' },
+    ],
+    formulas: [{ name: 'E_p', expr: 'm_l * gravity * h_p', unit: 'J' }],
+    source: 'Hibbeler, Engineering Mechanics: Dynamics, 14th ed., Sec. 14-5',
+    check: { m_l: '2500 g', h_p: '120 cm' },
+  },
 ]
 
 /** A math line of an entry's block: an input's or a result's, by its name. */
