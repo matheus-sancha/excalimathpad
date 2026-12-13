@@ -180,6 +180,11 @@ export const en = {
       saveImage: "Images can't be saved; remove it from the group first",
       /** An opened own row's count of the drawings grouped with it. */
       drawings: (count: number) => (count === 1 ? 'With 1 drawing' : `With ${count} drawings`),
+      /** Save as sheet… (section 8a, My formulas): the button, its reason while dimmed, the file's name, a save that fails. */
+      saveSheet: 'Save as sheet…',
+      saveSheetEmpty: 'My formulas is empty',
+      sheetName: 'My formulas',
+      saveSheetFailed: (reason: string) => `Couldn't save My formulas as a sheet: ${reason}`,
       /** A name already in My formulas, asked once, with Replace and Keep both. */
       taken: (title: string) => `${title} is already in My formulas.`,
       replace: 'Replace',

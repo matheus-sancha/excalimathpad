@@ -42,7 +42,7 @@ import type { SymbolInsert } from './math/symbols.ts'
 import { FormatTab, type FormatActions } from './panel/FormatTab.tsx'
 import { QuickKeys } from './panel/QuickKeys.tsx'
 import { SettingsTab } from './panel/SettingsTab.tsx'
-import { DEFAULT_SETTINGS, readSheet, type SheetSettings } from './file/sheetFormat.ts'
+import { DEFAULT_SETTINGS, readSheet, SHEET_EXTENSION, type SheetSettings } from './file/sheetFormat.ts'
 import { errorCount, type PanelTarget } from './panel/sheetPanel.ts'
 import type { RenameRequest } from './panel/RenameForm.tsx'
 import { OfferCard } from './overlay/OfferCard.tsx'
@@ -52,7 +52,8 @@ import { createDialogHost } from './file/dialogs.ts'
 import type { FileAccess } from './file/fileAccess.ts'
 import { FileChrome } from './file/FileChrome.tsx'
 import type { RecoveryStore } from './file/recovery.ts'
-import { createLineRelay, createSheetSession, displayName, type KeptSheet } from './file/sheetSession.ts'
+import { createLineRelay, createSheetSession, displayName, reason as errorReason, type KeptSheet } from './file/sheetSession.ts'
+import { formulasSheet } from './file/formulasSheet.ts'
 import { createVaultSheet, type VaultSheet, type VaultSheetData } from './file/vaultSheet.ts'
 import { ignoreSceneDrops } from './canvas/fileRoutes.ts'
 import type { PickedImage } from './canvas/imageTool.ts'
@@ -151,6 +152,12 @@ export interface VaultHome {
    * Print… command and no ☰ item.
    */
   print?: (sheet: () => SheetToPrint, page: PageSetting) => Promise<void>
+  /**
+   * Writes `text` as a new sheet named `name` (no extension) by New sheet's rules and opens it in
+   * a new tab (section 7, A sheet in a vault): My formulas' Save as sheet… (section 8a, #389).
+   * The view shows a failure itself.
+   */
+  newSheet?: (name: string, text: string) => Promise<void>
 }
 
 /** A toast's one button (section 8a, My formulas: a remove's Undo). */
@@ -670,6 +677,24 @@ function Sheet({
     if (entry && entry !== 'image') saveFormula(entry)
   }, [canvas, saveTargetId, saveFormula])
 
+  // Save as sheet… (section 8a, My formulas, #389): My formulas as an ordinary sheet, named in
+  // the language shown; the web's Save picker or a download, a vault's New sheet route. The open
+  // sheet, its clean mark and its undo stack are untouched.
+  const saveFormulasSheet = useCallback(async () => {
+    const shown = words()
+    const sheet = formulasSheet(myFormulas.entries, shown)
+    if (vault) {
+      await vault.newSheet?.(sheet.name, sheet.text)
+      return
+    }
+    try {
+      await files?.saveAs(`${sheet.name}${SHEET_EXTENSION}`, sheet.text)
+    } catch (error) {
+      if (!canvas) return
+      canvas.api.setToast({ message: shown.panel.formulas.saveSheetFailed(errorReason(error)), closable: true, duration: 6000 })
+    }
+  }, [myFormulas.entries, vault, files, canvas])
+
   // Remove (section 8a, My formulas): the store alone, then a toast with Undo, which puts the
   // entry back in its place. Neither is a step on the sheet, and neither marks it dirty.
   const { remove: removeFormula, restore: restoreFormula } = myFormulas
@@ -1014,6 +1039,8 @@ function Sheet({
                         onAnswer={myFormulas.answer}
                         failure={myFormulas.failure}
                         kept={vault ? 'vault' : 'web'}
+                        onSaveSheet={vault && !vault.newSheet ? undefined : () => void saveFormulasSheet()}
+                        hasEntries={myFormulas.entries.length > 0}
                       />
                     }
                   />,

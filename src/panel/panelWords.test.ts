@@ -77,7 +77,11 @@ describe.each(Object.entries(TABLES))('the %s table', (_, w) => {
       'saveFailed',
       'saveImage',
       'saveSelect',
+      'saveSheet',
+      'saveSheetEmpty',
+      'saveSheetFailed',
       'saveUntitled',
+      'sheetName',
       'source',
       'taken',
       'throughKeyword',
@@ -189,6 +193,20 @@ describe('the panel’s words in Português (0.6.0)', () => {
     const words = (t: typeof en | typeof ptBR) => [t.panel.formulas.saveImage, t.panel.formulas.drawings(1), t.panel.formulas.drawings(2)]
     expect(words(en)).toEqual(["Images can't be saved; remove it from the group first", 'With 1 drawing', 'With 2 drawings'])
     expect(words(ptBR)).toEqual(['Imagens não podem ser salvas; tire-a do grupo primeiro', 'Com 1 desenho', 'Com 2 desenhos'])
+  })
+
+  it('words Save as sheet… as section 13 has it (#389)', () => {
+    const words = (t: typeof en | typeof ptBR) => {
+      const f = t.panel.formulas
+      return [f.saveSheet, f.saveSheetEmpty, f.sheetName, f.saveSheetFailed('<reason>')]
+    }
+    expect(words(en)).toEqual(['Save as sheet…', 'My formulas is empty', 'My formulas', "Couldn't save My formulas as a sheet: <reason>"])
+    expect(words(ptBR)).toEqual([
+      'Salvar como folha…',
+      'Minhas fórmulas está vazia',
+      'Minhas fórmulas',
+      'Não foi possível salvar Minhas fórmulas como folha: <reason>',
+    ])
   })
 
   it('words My formulas as section 13 has it', () => {

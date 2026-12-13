@@ -91,6 +91,7 @@ export default class ExcalimathpadPlugin extends Plugin {
         rememberLanguage: (language) => this.remember({ language }),
       },
       formulas: this.formulas,
+      newSheet: (name, text) => this.createSheet(name, text),
     }
     this.registerView(VIEW_TYPE, (leaf) => new SheetView(leaf, memory))
     this.registerExtensions([SHEET_EXTENSION_NAME], VIEW_TYPE)
@@ -164,13 +165,22 @@ export default class ExcalimathpadPlugin extends Plugin {
    * the language at creation), never over a file.
    */
   async newSheet(folder?: TFolder) {
+    await this.createSheet(this.words().vault.untitled, writeSheet(emptyScene(), DEFAULT_SETTINGS), folder)
+  }
+
+  /**
+   * New sheet's route for a sheet already written (section 7, A sheet in a vault): `text` as
+   * `name`, numbered when taken (`My formulas 1`…), in `folder` or where Obsidian's *Default
+   * location for new notes* puts a note, opened in a new tab. My formulas' Save as sheet… takes
+   * it too (section 8a, #389). A failure is a notice.
+   */
+  async createSheet(name: string, text: string, folder?: TFolder) {
     const { vault, workspace, fileManager } = this.app
     const parent = folder ?? fileManager.getNewFileParent(workspace.getActiveFile()?.path ?? '')
-    const text = this.words().vault
-    const path = freeSheetPath(parent.path, text.untitled, (at) => vault.getAbstractFileByPath(at) !== null)
+    const path = freeSheetPath(parent.path, name, (at) => vault.getAbstractFileByPath(at) !== null)
     let file
     try {
-      file = await vault.create(path, writeSheet(emptyScene(), DEFAULT_SETTINGS))
+      file = await vault.create(path, text)
     } catch (error) {
       // Worded again: the language may have changed while the file was being created.
       new Notice(this.words().vault.createFailed(path.slice(path.lastIndexOf('/') + 1), errorReason(error)))

@@ -195,9 +195,10 @@ Esc or Cancel to keep it, an empty or taken name refused under it (`renameRefusa
 an own row by its title and lines (`matchOwnFormula`, `formulasTab.ts`: folded, every word
 somewhere), My formulas shown open with a match and hidden with none, its folding untouched. The `footer` slot comes last: App's `FormulasFooter` (`MyFormulas.tsx`), pinned
 (`position: sticky` at the bottom of the tab's scroll), with Save to my formulas (a no-focus
-button, dimmed with `saveUntitled` or `saveSelect` under it unless App's `SaveState` is `ready`), the
-question on a name already taken (Replace, Keep both), a failed save's `role="alert"` line and where
-the library is kept (`keptWeb`, `keptVault`). `useMyFormulas` (`myFormulas.ts`) holds the list as
+button, dimmed with `saveUntitled`, `saveImage` or `saveSelect` under it unless App's `SaveState` is `ready`), the
+question on a name already taken (Replace, Keep both), a failed save's `role="alert"` line, where
+the library is kept (`keptWeb`, `keptVault`), then Save as sheet… (`onSaveSheet`, #389; dimmed with
+`saveSheetEmpty` under it without `hasEntries`). `useMyFormulas` (`myFormulas.ts`) holds the list as
 read from App's `FormulaStore` ([file](file.md)), the clash and the failure. **The filter** (spec section 8a,
 Search, #377): `matchFormula(query, entry, words, otherWords)` (`formulasTab.ts`, pure) folds
 case and accents (`foldText`) and needs every typed word somewhere in the row: its name,

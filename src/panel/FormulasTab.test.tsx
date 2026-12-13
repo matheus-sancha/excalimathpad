@@ -429,6 +429,27 @@ describe('the pinned footer (section 8a, item 5)', () => {
     expect(document.querySelector('.sheet-formulas__reason')).toBeNull()
   })
 
+  it('ends with Save as sheet… after where it is kept, dimmed with its reason while My formulas is empty (#389)', () => {
+    const onSaveSheet = vi.fn()
+    const sheet = () => screen.getByRole('button', { name: 'Save as sheet…' })
+    const view = render(footer({ onSaveSheet, hasEntries: false }))
+    expect(sheet()).toHaveAttribute('aria-disabled', 'true')
+    expect(sheet().previousElementSibling).toHaveTextContent('Kept in this browser')
+    expect(sheet().nextElementSibling).toHaveTextContent('My formulas is empty')
+    fireEvent.click(sheet())
+    expect(onSaveSheet).not.toHaveBeenCalled()
+
+    view.rerender(footer({ onSaveSheet, hasEntries: true }))
+    expect(sheet()).not.toHaveAttribute('aria-disabled')
+    expect(sheet()).toHaveAttribute('tabindex', '-1')
+    fireEvent.click(sheet())
+    expect(onSaveSheet).toHaveBeenCalledOnce()
+    expect(screen.queryByText('My formulas is empty')).toBeNull()
+
+    view.rerender(footer())
+    expect(screen.queryByRole('button', { name: 'Save as sheet…' })).toBeNull()
+  })
+
   it('dims Save with its reason under it otherwise', () => {
     const onSave = vi.fn()
     const view = render(footer({ save: 'untitled', onSave }))

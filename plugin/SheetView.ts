@@ -55,6 +55,8 @@ export interface SheetMemory {
   language: LanguageMemory
   /** My formulas, a `formulas` key (section 8a, My formulas); unset in tests that need none. */
   formulas?: FormulaStore
+  /** New sheet's route for a sheet already written (section 7, A sheet in a vault): Save as sheet… (#389). */
+  newSheet?: (name: string, text: string) => Promise<void>
 }
 
 export interface SheetViewOptions {
@@ -315,6 +317,7 @@ export class SheetView extends TextFileView {
           device: Platform.isPhone ? 'phone' : Platform.isTablet ? 'tablet' : 'desktop',
           // On a phone the pinned Excalidraw draws no toast, so the app's show as Obsidian's
           // notice (section 8, On a phone), for as long as Excalidraw's would.
+          ...(this.memory.newSheet ? { newSheet: this.memory.newSheet } : {}),
           notify: Platform.isPhone ? (message, action) => phoneNotice(content.ownerDocument, message, action) : undefined,
           // Print… on a computer only (section 11, Changed on 2026-11-15), in
           // the window the view is in now: a pop-out prints its own sheet.

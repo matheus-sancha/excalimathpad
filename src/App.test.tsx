@@ -10,7 +10,7 @@ import { sampleSheet } from './test/sheets.ts'
 import { linesOf, resultsOf } from './test/sheetView.ts'
 import { undoControls } from './test/excalidraw.ts'
 import { sessionFormulaStore } from './file/formulaStore.ts'
-import { FORMAT } from './file/sheetFormat.ts'
+import { FORMAT, readSheet } from './file/sheetFormat.ts'
 
 const renderApp = (props: Parameters<typeof App>[0] = {}) => {
   const files = fakeFileAccess()
@@ -773,6 +773,34 @@ describe('App', () => {
         ])
         fireEvent.click(await inPanel().findByRole('button', { name: /^Pipe flow/ }))
         expect(inPanel().getByText('With 2 drawings')).toBeInTheDocument()
+      })
+
+      it.each([
+        ['en', undefined, 'Save as sheet…', 'My formulas.excalimathpad'],
+        ['pt-BR', { rememberedLanguage: () => 'pt-BR' as const, rememberLanguage: () => {} }, 'Salvar como folha…', 'Minhas fórmulas.excalimathpad'],
+      ])('Save as sheet… in %s offers My formulas to the Save picker by its name, and leaves the open sheet clean and its undo as it was (#389)', async (_, language, label, fileName) => {
+        editorWidth(1440)
+        const formulas = sessionFormulaStore()
+        await formulas.save({ title: 'Bolt preload', titleFormat: '', source: 'F_b = 2 kN', formats: '' })
+        const { files } = renderApp({ initialElements: problemSheet(), formulas, ...(language ? { language } : {}) })
+        await screen.findByTestId('file-name')
+        await screen.findAllByRole('list', { name: 'Lines' })
+        const clean = document.title
+        if (!panel()) fireEvent.click(await sheetButton())
+        await waitFor(() => expect(panel()).not.toBeNull())
+        fireEvent.mouseDown(screen.getAllByRole('tab').find((tab) => ['Formulas', 'Fórmulas'].includes(tab.title))!)
+        const { canUndo } = undoControls(document)
+        const before = canUndo()
+
+        fireEvent.click(await within(panel() as HTMLElement).findByRole('button', { name: label }))
+
+        await waitFor(() => expect(files.saveAs).toHaveBeenCalledOnce())
+        const [name, text] = files.saveAs.mock.calls[0]
+        expect(name).toBe(fileName)
+        const read = readSheet(text)
+        expect(read.kind === 'sheet' && (read.scene.elements as { customData?: { title?: string } }[]).map((element) => element.customData?.title)).toEqual(['Bolt preload'])
+        expect(document.title).toBe(clean)
+        expect(canUndo()).toBe(before)
       })
 
       it('Rename, Remove and its toast’s Undo change My formulas alone: the sheet stays clean and undo holds none of them (section 8a)', async () => {

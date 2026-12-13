@@ -10,15 +10,19 @@ export interface FormulasFooterProps {
   failure: SaveFailure | null
   /** Where the library is kept: this browser, or this vault's plugin settings. */
   kept: 'web' | 'vault'
+  /** Save as sheet… (#389): unset, it isn't drawn; dimmed, with its reason, while My formulas is empty. */
+  onSaveSheet?: () => void
+  /** Whether My formulas holds an entry. */
+  hasEntries?: boolean
 }
 
 /**
  * The pinned footer (section 8a, The Formulas tab, item 5), always in view under the list:
  * Save to my formulas, dimmed with its reason under it unless one titled math element is
  * selected; the question on a name already taken; a save's failure; then where the library is
- * kept. Every button is a no-focus button, so an open line stays open (section 8, Sheet panel).
+ * kept, and Save as sheet… (#389), dimmed with its reason while My formulas is empty. Every button is a no-focus button, so an open line stays open (section 8, Sheet panel).
  */
-export function FormulasFooter({ save, onSave, clash, onAnswer, failure, kept }: FormulasFooterProps) {
+export function FormulasFooter({ save, onSave, clash, onAnswer, failure, kept, onSaveSheet, hasEntries = false }: FormulasFooterProps) {
   const w = useWords().panel.formulas
   const on = save === 'ready'
   return (
@@ -38,6 +42,12 @@ export function FormulasFooter({ save, onSave, clash, onAnswer, failure, kept }:
         </p>
       )}
       <p className="sheet-formulas__kept">{kept === 'vault' ? w.keptVault : w.keptWeb}</p>
+      {onSaveSheet && (
+        <>
+          <FooterButton label={w.saveSheet} dimmed={!hasEntries} onPress={hasEntries ? onSaveSheet : undefined} />
+          {!hasEntries && <p className="sheet-formulas__reason">{w.saveSheetEmpty}</p>}
+        </>
+      )}
     </div>
   )
 }

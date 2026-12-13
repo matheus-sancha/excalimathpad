@@ -18,7 +18,7 @@ one `formulas` store (`listedFormulaStore`, [file](file.md)), which `SheetMemory
 tab's App, writes through `keep`, which waits for `saveData` and changes nothing if it throws, so a
 save that fails shows its reason; the other keys go through `remember`, which doesn't wait. On a phone
 the app's toasts are Obsidian's notice (`phoneNotice`, `SheetView.ts`), and one with a `ToastAction`
-(a remove's Undo) has its button after the words, which runs it and hides the notice. The view hands App the language memory as `language`, beside `panelMemory`. It registers New sheet and `SHEET_COMMANDS` (Add math,
+(a remove's Undo) has its button after the words, which runs it and hides the notice. The view hands App the language memory as `language`, beside `panelMemory`. New sheet is `createSheet(name, text, folder?)` (free name by `freeSheetPath`, *Default location for new notes*, a new tab, a notice on failure), which the view also hands App as `newSheet` through `SheetMemory` for My formulas' Save as sheet… (#389). It registers New sheet and `SHEET_COMMANDS` (Add math,
 Toggle Math settings, Open Math guide, and Print…, marked `computer` and skipped where
 `Platform.isMobile`), whose `checkCallback` offers each only while
 `getActiveViewOfType(SheetView)` has that command in `commands`; none has a hotkey.
