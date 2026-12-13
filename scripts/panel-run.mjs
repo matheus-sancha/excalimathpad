@@ -28,7 +28,9 @@
 //   properties opened and its Rectangle row opened, A_r, I_r and W_r typeset
 //   one per row, then the inputs, the source and Place on sheet dimmed; and a
 //   formula far wider than its row scrolls sideways in its own box, at full
-//   size, with the row's other content still.
+//   size, with the row's other content still. My formulas first and open (#385), and the
+//   pinned footer in view at the panel's bottom with every group open and the list
+//   scrolled to its top, middle and end.
 // - A symbol's and a formula's Variables rows (section 9a, Everywhere else, #405), at 280 px, in English and in Português, in the plugin and the web
 //   app: a symbol reads `symbol` (`símbolo`) with its declared unit, or none; one given a
 //   value below is listed twice; a formula is typeset beside its name with its unit; one too
@@ -610,10 +612,17 @@ const px = (n) => (n === null || n === undefined ? 'none' : Math.round(n * 10) /
  */
 async function formulasTab(tab, row, least, language) {
   const at = `Formulas (${least} px${language === 'en' ? '' : `, ${language}`})`
-  const folded = await tab.evaluate(() => [...document.querySelectorAll('.sheet-sidebar .sheet-formulas__header')].map((h) => h.getAttribute('aria-expanded')))
-  row(`${at}: the seven groups, folded when the tab first opens`, folded.length === 7 && folded.every((open) => open === 'false'), folded.join(', '))
-  await tab.click('.sheet-sidebar .sheet-formulas__header >> nth=0')
-  await tab.click('.sheet-sidebar .sheet-formulas__row >> nth=0')
+  const folded = await tab.evaluate(() => ({
+    mine: document.querySelector('.sheet-sidebar .sheet-formulas__mine .sheet-formulas__header')?.getAttribute('aria-expanded'),
+    groups: [...document.querySelectorAll('.sheet-sidebar .sheet-formulas__group:not(.sheet-formulas__mine) .sheet-formulas__header')].map((h) => h.getAttribute('aria-expanded')),
+  }))
+  row(
+    `${at}: My formulas first and open, then the seven groups, folded when the tab first opens`,
+    folded.mine === 'true' && folded.groups.length === 7 && folded.groups.every((open) => open === 'false'),
+    `My formulas ${folded.mine}; ${folded.groups.join(', ')}`,
+  )
+  await tab.click('.sheet-sidebar .sheet-formulas__group:not(.sheet-formulas__mine) .sheet-formulas__header >> nth=0')
+  await tab.click('.sheet-sidebar .sheet-formulas__group:not(.sheet-formulas__mine) .sheet-formulas__row >> nth=0')
   await tab.waitForSelector('.sheet-sidebar .sheet-formulas__opened .katex')
   const opened = await tab.evaluate(() => {
     const box = (e) => e && e.getBoundingClientRect()
@@ -678,6 +687,48 @@ async function formulasTab(tab, row, least, language) {
     `${at}: a formula wider than its row scrolls sideways in its own box, at full size and on one line, the rest of the row still`,
     wide.scrolls && scrolled.scrollLeft > 50 && wide.lines === 1 && wide.size.every((size) => size === before.size[0]) && wide.height === before.height && wide.box.width === before.box.width && scrolled.others === before.others && wide.others === before.others && scrolled.sideways.every((x) => x === 0),
     `scrolled ${px(scrolled.scrollLeft)} px; ${wide.lines} line; ${wide.size[0]}, ${wide.height} px tall (was ${before.height}); others ${scrolled.others === before.others ? 'still' : `moved: ${before.others} → ${scrolled.others}`}`,
+  )
+  await pinnedFooter(tab, row, at, language)
+}
+
+/**
+ * The pinned footer (section 8a, The Formulas tab, item 5; #385): with every group open, the
+ * list is far taller than the panel, and at its top, its middle and its end the footer, Save
+ * to my formulas and the line saying where the library is kept, stays whole in view at the
+ * panel's bottom, inside it.
+ */
+async function pinnedFooter(tab, row, at, language) {
+  const closed = tab.locator('.sheet-sidebar .sheet-formulas__header[aria-expanded="false"]')
+  while ((await closed.count()) > 0) await closed.first().click()
+  const where = async (to) =>
+    tab.evaluate((to) => {
+      const footer = document.querySelector('.sheet-sidebar .sheet-formulas__footer')
+      let scroller = footer.parentElement
+      while (scroller && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement
+      scroller.scrollTop = to === 'top' ? 0 : to === 'middle' ? (scroller.scrollHeight - scroller.clientHeight) / 2 : scroller.scrollHeight
+      const view = scroller.getBoundingClientRect()
+      const panel = document.querySelector('.excalidraw .sidebar.sheet-sidebar').getBoundingClientRect()
+      const box = footer.getBoundingClientRect()
+      const save = footer.querySelector('.sheet-formulas__action')
+      const kept = footer.querySelector('.sheet-formulas__kept')
+      // What is drawn at the footer's middle is the footer itself, not a row over it.
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+      return {
+        long: scroller.scrollHeight > scroller.clientHeight * 2,
+        inView: box.top >= view.top - 0.5 && box.bottom <= view.bottom + 0.5 && view.bottom - box.bottom < 40,
+        inside: box.left >= panel.left - 0.5 && box.right <= panel.right + 0.5,
+        onTop: footer.contains(hit),
+        save: save?.textContent,
+        kept: kept?.textContent,
+        at: `${Math.round(box.top)}–${Math.round(box.bottom)} of ${Math.round(view.top)}–${Math.round(view.bottom)}`,
+      }
+    }, to)
+  const seen = [await where('top'), await where('middle'), await where('end')]
+  const words = language === 'en' ? ['Save to my formulas', 'Kept in this browser', "Kept in this vault's plugin settings"] : ['Salvar nas minhas fórmulas', 'Guardadas neste navegador', 'Guardadas nas configurações do plugin deste cofre']
+  row(
+    `${at}: the footer stays in view at the panel's bottom with the long list scrolled to its top, middle and end, Save and where it is kept`,
+    seen.every((s) => s.long && s.inView && s.inside && s.onTop && s.save === words[0] && (s.kept === words[1] || s.kept === words[2])),
+    seen.map((s) => `${s.inView ? 'in view' : 'out of view'} ${s.at}${s.onTop ? '' : ', covered'}`).join('; ') + ` · ${seen[0].kept}`,
   )
 }
 
@@ -1251,8 +1302,8 @@ try {
         await start({ theme: 'dark', sheetPanelWidth: least })
         await edit()
         await tab.click(`.sheet-sidebar .sheet-tab >> nth=${TABS.indexOf('Formulas')}`)
-        await tab.click('.sheet-sidebar .sheet-formulas__header >> nth=0')
-        await tab.click('.sheet-sidebar .sheet-formulas__row >> nth=0')
+        await tab.click('.sheet-sidebar .sheet-formulas__group:not(.sheet-formulas__mine) .sheet-formulas__header >> nth=0')
+        await tab.click('.sheet-sidebar .sheet-formulas__group:not(.sheet-formulas__mine) .sheet-formulas__row >> nth=0')
         await tab.waitForSelector('.sheet-sidebar .sheet-formulas__figure svg')
         const figure = await figureRow(tab, row, `Formulas, dark (${least} px)`)
         const light = (color) => (color?.match(/\d+/g) ?? []).slice(0, 3).reduce((sum, c) => sum + Number(c), 0) > 3 * 128

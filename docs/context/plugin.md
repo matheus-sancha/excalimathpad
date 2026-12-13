@@ -12,7 +12,11 @@ view for `.excalimathpad` only and keeps the panel's open state, its width
 of group ids, spec section 8a, #373; `formulaGroupsOf` reads it), light or dark, from 0.5.0 the language
 (`language`: `en` or `pt-BR`) and, from the Excalidraw upgrade (#272), nine of ☰ → Preferences
 (`preferences`, kept by `cleanPreferences`) in `data.json` (`loadData`/`saveData`; `SheetMemory`, anything else
-read there dropped). The view hands App the language memory as `language`, beside `panelMemory`. It registers New sheet and `SHEET_COMMANDS` (Add math,
+read there dropped). **My formulas** (spec section 8a, My formulas, #385) are its `formulas` key, a list of
+`OwnFormula`s read by `ownFormulasOf` (an item that is no entry is dropped, the rest kept): the plugin's
+one `formulas` store (`listedFormulaStore`, [file](file.md)), which `SheetMemory.formulas` hands every
+tab's App, writes through `keep`, which waits for `saveData` and changes nothing if it throws, so a
+save that fails shows its reason; the other keys go through `remember`, which doesn't wait. The view hands App the language memory as `language`, beside `panelMemory`. It registers New sheet and `SHEET_COMMANDS` (Add math,
 Toggle Math settings, Open Math guide, and Print…, marked `computer` and skipped where
 `Platform.isMobile`), whose `checkCallback` offers each only while
 `getActiveViewOfType(SheetView)` has that command in `commands`; none has a hotkey.

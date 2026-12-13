@@ -1,4 +1,5 @@
 import type { SheetFileHandle } from './fileAccess.ts'
+import { listedFormulaStore, type FormulaStore } from './formulaStore.ts'
 import { words } from '../text/words.ts'
 
 /**
@@ -23,6 +24,47 @@ export interface RecoveryStore {
 
 const STORE = 'recovery'
 const KEY = 'current'
+/** My formulas' store, beside the recovery copy (section 8a, My formulas), from 0.12.0. */
+const FORMULAS = 'formulas'
+const FORMULAS_KEY = 'all'
+/** 2 from 0.12.0, which adds `formulas`; an upgrade from 1 keeps the recovery copy. */
+const VERSION = 2
+
+/**
+ * The app's one IndexedDB database, `excalimathpad`, with its two stores: the recovery copy
+ * and My formulas. Anything unreadable reads as nothing stored.
+ */
+function appDatabase(name: string, factory: IDBFactory) {
+  let opening: Promise<IDBDatabase> | null = null
+  const database = () => {
+    opening ??= new Promise<IDBDatabase>((resolve, reject) => {
+      const request = factory.open(name, VERSION)
+      request.onupgradeneeded = () => {
+        for (const store of [STORE, FORMULAS]) {
+          if (!request.result.objectStoreNames.contains(store)) request.result.createObjectStore(store)
+        }
+      }
+      request.onsuccess = () => {
+        // A later version opened in another tab waits for this one to close.
+        request.result.onversionchange = () => request.result.close()
+        resolve(request.result)
+      }
+      request.onerror = () => reject(request.error ?? new Error(words().dialogs.reasons.storeWontOpen))
+    })
+    return opening
+  }
+
+  return async <T>(store: string, mode: IDBTransactionMode, act: (store: IDBObjectStore) => IDBRequest) =>
+    new Promise<T>((resolve, reject) => {
+      database().then((db) => {
+        const transaction = db.transaction(store, mode)
+        const request = act(transaction.objectStore(store))
+        transaction.oncomplete = () => resolve(request.result as T)
+        transaction.onerror = () => reject(transaction.error ?? new Error(words().dialogs.reasons.storeFailed))
+        transaction.onabort = () => reject(transaction.error ?? new Error(words().dialogs.reasons.storeAborted))
+      }, reject)
+    })
+}
 
 /**
  * The recovery copy in IndexedDB. A file handle is structured-cloneable in
@@ -32,40 +74,34 @@ export function indexedDbRecovery(
   name = 'excalimathpad',
   factory: IDBFactory = indexedDB,
 ): RecoveryStore {
-  let opening: Promise<IDBDatabase> | null = null
-  const database = () => {
-    opening ??= new Promise<IDBDatabase>((resolve, reject) => {
-      const request = factory.open(name, 1)
-      request.onupgradeneeded = () => request.result.createObjectStore(STORE)
-      request.onsuccess = () => resolve(request.result)
-      request.onerror = () => reject(request.error ?? new Error(words().dialogs.reasons.storeWontOpen))
-    })
-    return opening
-  }
-
-  const run = async <T>(mode: IDBTransactionMode, act: (store: IDBObjectStore) => IDBRequest) =>
-    new Promise<T>((resolve, reject) => {
-      database().then((db) => {
-        const transaction = db.transaction(STORE, mode)
-        const request = act(transaction.objectStore(STORE))
-        transaction.oncomplete = () => resolve(request.result as T)
-        transaction.onerror = () => reject(transaction.error ?? new Error(words().dialogs.reasons.storeFailed))
-        transaction.onabort = () => reject(transaction.error ?? new Error(words().dialogs.reasons.storeAborted))
-      }, reject)
-    })
-
+  const run = appDatabase(name, factory)
   return {
     async read() {
-      const value = await run<unknown>('readonly', (store) => store.get(KEY))
+      const value = await run<unknown>(STORE, 'readonly', (store) => store.get(KEY))
       return isCopy(value) ? value : null
     },
     async write(copy) {
-      await run('readwrite', (store) => store.put(copy, KEY))
+      await run(STORE, 'readwrite', (store) => store.put(copy, KEY))
     },
     async clear() {
-      await run('readwrite', (store) => store.delete(KEY))
+      await run(STORE, 'readwrite', (store) => store.delete(KEY))
     },
   }
+}
+
+/**
+ * My formulas on the web (section 8a, My formulas): the whole list under one key of a store
+ * beside the recovery copy, in this browser only. A write that fails (storage full among the
+ * reasons) gives its reason; a list that can't be read is none.
+ */
+export function indexedDbFormulas(name = 'excalimathpad', factory: IDBFactory = indexedDB): FormulaStore {
+  const run = appDatabase(name, factory)
+  return listedFormulaStore(
+    () => run<unknown>(FORMULAS, 'readonly', (store) => store.get(FORMULAS_KEY)),
+    async (entries) => {
+      await run(FORMULAS, 'readwrite', (store) => store.put(entries, FORMULAS_KEY))
+    },
+  )
 }
 
 function isCopy(value: unknown): value is RecoveryCopy {

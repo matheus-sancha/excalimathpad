@@ -24,7 +24,14 @@ ports (scene, file access, recovery store, dialogs, line), so it knows no
 Excalidraw, React or DOM. Its `onOpened` is called once another sheet has loaded in this
 one's place, which ends the Math assistant's conversation (0.7.0, #310). `fileAccess.ts` wraps the File System Access API,
 with a download and file-input fallback. `recovery.ts` keeps the one copy in
-IndexedDB. `vaultSheet.ts` is the vault's counterpart (M4d): the same
+IndexedDB, and from 0.12.0 My formulas beside it (`indexedDbFormulas`, spec section 8a, My formulas,
+#385): one database, `excalimathpad`, at version 2, whose upgrade adds whichever of its two stores,
+`recovery` and `formulas`, is missing, so a database from before keeps its copy; the whole list is one
+value under the key `all`. `formulaStore.ts` (pure) is the port App knows, `FormulaStore` (`list`,
+`save` at the end, `replace` in place, each write a `StoreResult` with the reason it failed), built over
+one kept list by `listedFormulaStore` in both homes; `OwnFormula` is a titled math element's
+`title`, `titleFormat`, `source` and `formats` as `customData` holds them; `keptBothTitle` names Keep
+both's copy ("Bolt preload (2)", then "(3)"), and `lineCount` an own row's count. `vaultSheet.ts` is the vault's counterpart (M4d): the same
 clean-key rule and `keepClean` over the scene and line ports, but it never
 writes itself; the view asks it what is `unwritten()` (an open line
 committed first), tells it what was `written`, asks if it is `busy()`, and

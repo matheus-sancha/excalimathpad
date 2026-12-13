@@ -17,8 +17,8 @@ what to read for an issue and where to write.
 ## Entry points
 
 - `index.html` → `src/main.tsx` — the web app's entry; mounts `App` with the
-  browser's ports: the file pickers, the IndexedDB recovery copy and the
-  per-browser memory (`localStorage`: the panel open or closed, its width,
+  browser's ports: the file pickers, the IndexedDB recovery copy, My
+  formulas beside it (`FormulaStore`, 0.12.0) and the per-browser memory (`localStorage`: the panel open or closed, its width,
   from 0.5.0 the language, and the Math assistant's setup, 0.7.0).
 - `plugin/main.ts` — the plugin's entry (section 12a), built by
   `esbuild.plugin.mjs` into `dist-plugin/` (`main.js`, `styles.css`, a copy of

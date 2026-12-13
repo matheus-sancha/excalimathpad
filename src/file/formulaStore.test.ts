@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest'
+import { keptBothTitle, lineCount, listedFormulaStore, ownFormulasOf, sessionFormulaStore, type OwnFormula } from './formulaStore.ts'
+
+/** My formulas' store (docs/spec-v1.md section 8a, My formulas), through a fake port. */
+
+const entry = (title: string, source = 'F_b = 2 kN'): OwnFormula => ({ title, titleFormat: '', source, formats: '' })
+
+/** A port that keeps the list as the web's IndexedDB or a vault's `data.json` would, or refuses. */
+function fakePort(refuse: string | null = null) {
+  let kept: unknown = undefined
+  const store = listedFormulaStore(
+    async () => kept,
+    async (entries) => {
+      if (refuse) throw new Error(refuse)
+      kept = JSON.parse(JSON.stringify(entries))
+    },
+  )
+  return { store, kept: () => kept }
+}
+
+describe('listedFormulaStore', () => {
+  it('lists nothing before the first save, then each entry in order', async () => {
+    const { store } = fakePort()
+    expect(await store.list()).toEqual([])
+
+    expect(await store.save(entry('Bolt preload'))).toEqual({ ok: true })
+    expect(await store.save(entry('Pump head'))).toEqual({ ok: true })
+
+    expect((await store.list()).map(({ title }) => title)).toEqual(['Bolt preload', 'Pump head'])
+  })
+
+  it('Replace swaps the old entry for the new one in its place', async () => {
+    const { store } = fakePort()
+    await store.save(entry('Bolt preload'))
+    await store.save(entry('Pump head'))
+
+    await store.replace(entry('Bolt preload', 'F_b = 3 kN'))
+
+    expect(await store.list()).toEqual([entry('Bolt preload', 'F_b = 3 kN'), entry('Pump head')])
+  })
+
+  it('Keep both adds the copy as "(2)", then "(3)"', async () => {
+    const { store } = fakePort()
+    await store.save(entry('Bolt preload'))
+    await store.save(entry(keptBothTitle('Bolt preload', await store.list())))
+    await store.save(entry(keptBothTitle('Bolt preload', await store.list())))
+
+    expect((await store.list()).map(({ title }) => title)).toEqual(['Bolt preload', 'Bolt preload (2)', 'Bolt preload (3)'])
+  })
+
+  it('a save that fails gives its reason, and keeps nothing', async () => {
+    const { store, kept } = fakePort('QuotaExceededError')
+
+    expect(await store.save(entry('Bolt preload'))).toEqual({ ok: false, reason: 'QuotaExceededError' })
+    expect(kept()).toBeUndefined()
+  })
+
+  it('reads a list it cannot read as none, and drops an item that is no entry', async () => {
+    expect(await listedFormulaStore(async () => 'nonsense', async () => {}).list()).toEqual([])
+    expect(
+      await listedFormulaStore(
+        async () => {
+          throw new Error('blocked')
+        },
+        async () => {},
+      ).list(),
+    ).toEqual([])
+    expect(ownFormulasOf([entry('Kept'), { title: 3 }, { ...entry(''), title: '' }])).toEqual([entry('Kept')])
+    expect(ownFormulasOf({})).toBeNull()
+  })
+})
+
+describe('the rest', () => {
+  it('a session store keeps entries for the page', async () => {
+    const store = sessionFormulaStore()
+    await store.save(entry('Bolt preload'))
+    expect(await store.list()).toEqual([entry('Bolt preload')])
+  })
+
+  it('counts every line as typed', () => {
+    expect(lineCount(entry('One', 'a = 1'))).toBe(1)
+    expect(lineCount(entry('Six', 'a = 1\nb = 2\n# c\n\nd = a + b\ne = d'))).toBe(6)
+  })
+})

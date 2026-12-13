@@ -169,8 +169,11 @@ release (#373), the Formulas tab's open groups (`rememberedFormulaGroups`,
 told; `SheetCanvas` brings a remembered width into range.
 **The Formulas tab** (spec section 8a, The Formulas tab, #373;
 `FormulasTab.tsx`; App mounts it only while `__FORMULA_LIBRARY__` is on, which a release build
-leaves off until the library ships: `featureSwitches.ts`, spec section 12a, Releases, #413): the filter box, the
-`mine` slot, then the seven groups of `FORMULA_ENTRIES` (`formulaGroups` in
+leaves off until the library ships: `featureSwitches.ts`, spec section 12a, Releases, #413): the filter box,
+**My formulas** (`own`, spec section 8a, My formulas, #385: a group like the others, id `MINE`,
+open when nothing is remembered, its rows the entry's title and its line count, opened its lines as
+text in `.sheet-formulas__lines` and Place on sheet dimmed; empty, `panel.formulas.mineEmpty`; hidden
+while the filter has text, until own rows match), then the seven groups of `FORMULA_ENTRIES` (`formulaGroups` in
 `formulasTab.ts`, pure), each a header with its count that folds, read from the
 memory once as the tab mounts and told it at each fold (`FormulaGroupMemory`,
 the part of `PanelMemory` it needs; App passes its own). A row is the entry's
@@ -182,7 +185,13 @@ gives every result's line as the engine typesets it (`evaluateSheet` over
 input names, the source (`panel.formulas`), the `figure` slot (by default `entryFigure`: the entry's SVG from
 `FIGURES`, drawn in `currentColor` at the row's width, 240 px at most, `aria-hidden`) and Place on
 sheet, a no-focus button that hands `onPlace(entry)` to App and is dimmed
-while App passes none. The `footer` slot comes last. **The filter** (spec section 8a,
+while App passes none. One row is open across own and built-in rows (an own row's key is `own:` and
+its title). The `footer` slot comes last: App's `FormulasFooter` (`MyFormulas.tsx`), pinned
+(`position: sticky` at the bottom of the tab's scroll), with Save to my formulas (a no-focus
+button, dimmed with `saveUntitled` or `saveSelect` under it unless App's `SaveState` is `ready`), the
+question on a name already taken (Replace, Keep both), a failed save's `role="alert"` line and where
+the library is kept (`keptWeb`, `keptVault`). `useMyFormulas` (`myFormulas.ts`) holds the list as
+read from App's `FormulaStore` ([file](file.md)), the clash and the failure. **The filter** (spec section 8a,
 Search, #377): `matchFormula(query, entry, words, otherWords)` (`formulasTab.ts`, pure) folds
 case and accents (`foldText`) and needs every typed word somewhere in the row: its name,
 description or keywords in the language shown or the other table (the tab passes `en` and
@@ -193,7 +202,7 @@ filter has text only matching rows show, every group with one open and the rest 
 header press does nothing; folding and its memory are untouched, so clearing it brings them
 back. `panel.formulas.noMatch` when no row matches. Own rows join it with My formulas. Its presses keep an open
 line by the panel's rule (`App.test.tsx`); `FormulasTab.test.tsx` holds the
-folding, its memory, the opened row and the filter, `formulasTab.test.ts` the matcher; `scripts/panel-run.mjs` the layout at
+folding, its memory, the opened row, the filter, My formulas, the footer and `useMyFormulas`, `formulasTab.test.ts` the matcher; `scripts/panel-run.mjs` the layout at
 280 and 320 px in both languages, the opened Rectangle row and a wide
 formula's sideways scroll. The frame the tabs
 are drawn in, the icon tabs, each tab's heading and the drag handle are the

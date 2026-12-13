@@ -45,7 +45,11 @@ plugin's `data.json`, or the web's `preferences` prop, browser storage, #272). A
 (`watchViewMode`): the Settings tab is `readOnly` and takes no change, and the slot's `viewMode`
 draws the panel's line (the text table's `panel.viewMode`). `panelMemory` is where the panel's open state and its width live
 (a port: `storagePanelMemory` on the web, `data.json` in the plugin, this
-page only if unset); App hands it to the canvas as the slot's `width`, and
+page only if unset); `formulas` is where My formulas are kept (a `FormulaStore`, spec section 8a, My
+formulas, #385: `indexedDbFormulas` from `src/main.tsx`, `data.json` from the plugin,
+`sessionFormulaStore` if unset), read through `useMyFormulas` (`src/panel/myFormulas.ts`), and Save to
+my formulas reads the one selected anchor's `customData` (`ownFormulaOf`) once it has a title, so a
+save writes the store alone: no undo step, and the sheet stays clean; App hands it to the canvas as the slot's `width`, and
 holds no width itself. `language` (a `LanguageMemory`, spec section 8,
 Language, 0.5.0) is where ☰ → Language is kept, the same way: browser
 storage on the web, `data.json` in the plugin; App passes it to the canvas

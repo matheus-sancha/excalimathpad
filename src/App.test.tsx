@@ -8,6 +8,7 @@ import { createMathAnchorElements } from './canvas/mathAnchor.ts'
 import { sampleSheet } from './test/sheets.ts'
 import { linesOf, resultsOf } from './test/sheetView.ts'
 import { undoControls } from './test/excalidraw.ts'
+import { sessionFormulaStore } from './file/formulaStore.ts'
 import { FORMAT } from './file/sheetFormat.ts'
 
 const renderApp = (props: Parameters<typeof App>[0] = {}) => {
@@ -664,6 +665,58 @@ describe('App', () => {
         // The control: the filter is a typed field, and takes the keyboard (section 8).
         const filter = screen.getByRole('searchbox', { name: 'Filter formulas' })
         expect(press(filter).defaultPrevented).toBe(false)
+      })
+
+      it('Save to my formulas saves the one titled element selected, leaves the sheet clean and adds no undo step (section 8a)', async () => {
+        editorWidth(1440)
+        const formulas = sessionFormulaStore()
+        renderApp({
+          initialElements: [
+            ...problemSheet(),
+            ...createMathAnchorElements([{ id: 'm2', x: 100, y: 400, width: 300, height: 48, source: 'y = 2' }]),
+          ],
+          formulas,
+        })
+        await ready()
+        await screen.findAllByRole('list', { name: 'Lines' })
+        const inPanel = () => within(panel() as HTMLElement)
+        const save = () => inPanel().getByRole('button', { name: 'Save to my formulas' })
+        // In jsdom the panel floats, and a press on the canvas closes it: select, then open it.
+        const openFormulas = async () => {
+          if (!panel()) fireEvent.click(await sheetButton())
+          await waitFor(() => expect(panel()).not.toBeNull())
+          if (selected() !== 'Formulas') fireEvent.mouseDown(screen.getByRole('tab', { name: 'Formulas' }))
+          await waitFor(() => expect(selected()).toBe('Formulas'))
+        }
+        await openFormulas()
+        expect(save()).toHaveAttribute('aria-disabled', 'true')
+        expect(inPanel().getByText('Select one titled math element to save it')).toBeInTheDocument()
+        expect(inPanel().getByText('Kept in this browser')).toBeInTheDocument()
+        expect(inPanel().getByText('Select a titled math element and press Save to my formulas')).toBeInTheDocument()
+
+        // Two selected: still off. The untitled one alone: its own reason.
+        fireEvent.keyDown(document.querySelector<HTMLElement>('.excalidraw')!, { key: 'a', code: 'KeyA', ctrlKey: true })
+        await waitFor(() => expect(document.querySelector('[data-math-selection="several"]')).not.toBeNull())
+        await openFormulas()
+        expect(save()).toHaveAttribute('aria-disabled', 'true')
+        clickOnCanvas({ clientX: 200, clientY: 420 })
+        await waitFor(() => expect(document.querySelector('[data-math-selection="one"]')).not.toBeNull())
+        await openFormulas()
+        expect(inPanel().getByText('Give it a title first')).toBeInTheDocument()
+
+        clickOnCanvas({ clientX: 200, clientY: 130 })
+        await openFormulas()
+        await waitFor(() => expect(save()).not.toHaveAttribute('aria-disabled'))
+        // Excalidraw records the selection itself as a step, so the stack is compared before and after.
+        const { canUndo } = undoControls(document)
+        const before = canUndo()
+        const redo = () => !document.querySelector<HTMLButtonElement>('[data-testid="button-redo"]')!.disabled
+        fireEvent.click(save())
+
+        await waitFor(() => expect(inPanel().getByRole('button', { name: /^Pipe flow/ })).toHaveTextContent('Pipe flow2 lines'))
+        expect(await formulas.list()).toEqual([{ title: 'Pipe flow', titleFormat: '', source: 'K = 5.4\nx = 1 m + 1 s', formats: '' }])
+        expect(document.title).toBe('Untitled')
+        expect([canUndo(), redo()]).toEqual([before, false])
       })
 
       describe('Place on sheet (section 8a, Placing an entry)', () => {
