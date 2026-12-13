@@ -308,6 +308,15 @@ describe('the Formulas tab (section 8a)', () => {
       expect(document.querySelector('.sheet-formulas__drawings')).toBeNull()
     })
 
+    it('empty, has Add this sheet’s formulas beside its sentence (#390)', () => {
+      const onAddSheet = vi.fn()
+      render(<FormulasTab memory={fakeMemory()} own={[]} onAddSheet={onAddSheet} canAddSheet />)
+      const sentence = screen.getByText('Select a titled math element and press Save to my formulas')
+      expect(sentence.nextElementSibling).toHaveTextContent("Add this sheet's formulas")
+      fireEvent.click(screen.getByRole('button', { name: "Add this sheet's formulas" }))
+      expect(onAddSheet).toHaveBeenCalledOnce()
+    })
+
     it('hands the entry to Place on sheet once given its action, a no-focus button', () => {
       const placed: unknown[] = []
       render(<FormulasTab memory={fakeMemory()} own={[bolt]} onPlaceOwn={(entry) => placed.push(entry)} />)
@@ -448,6 +457,28 @@ describe('the pinned footer (section 8a, item 5)', () => {
 
     view.rerender(footer())
     expect(screen.queryByRole('button', { name: 'Save as sheet…' })).toBeNull()
+  })
+
+  it('ends with Add this sheet’s formulas, dimmed with its reason on a sheet with no titled element, and one question for every clash (#390)', () => {
+    const onAddSheet = vi.fn()
+    const onAnswerImport = vi.fn()
+    const add = () => screen.getByRole('button', { name: "Add this sheet's formulas" })
+    const view = render(footer({ onAddSheet, canAddSheet: false }))
+    expect(add()).toHaveAttribute('aria-disabled', 'true')
+    expect(add().nextElementSibling).toHaveTextContent('This sheet has no titled math element')
+    fireEvent.click(add())
+    expect(onAddSheet).not.toHaveBeenCalled()
+
+    view.rerender(footer({ onAddSheet, canAddSheet: true, importClash: 3, onAnswerImport }))
+    fireEvent.click(add())
+    expect(onAddSheet).toHaveBeenCalledOnce()
+    const question = screen.getByRole('group', { name: '3 of these formulas have names already in My formulas.' })
+    expect(within(question).getAllByRole('button').map((button) => button.textContent)).toEqual(['Replace', 'Keep both', 'Skip'])
+    for (const name of ['Replace', 'Keep both', 'Skip']) fireEvent.click(within(question).getByRole('button', { name }))
+    expect(onAnswerImport.mock.calls).toEqual([['replace'], ['keep'], ['skip']])
+
+    view.rerender(footer({ failure: { kind: 'import', title: '', reason: 'storage full' } }))
+    expect(screen.getByRole('alert')).toHaveTextContent("Couldn't add this sheet's formulas: storage full")
   })
 
   it('dims Save with its reason under it otherwise', () => {

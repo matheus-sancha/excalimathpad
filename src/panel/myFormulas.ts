@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
-import { keptBothTitle, renameRefusal, type FormulaStore, type OwnFormula, type StoreResult } from '../file/formulaStore.ts'
+import {
+  importClashes,
+  keptBothTitle,
+  mergeImport,
+  renameRefusal,
+  type FormulaStore,
+  type ImportChoice,
+  type OwnFormula,
+  type StoreResult,
+} from '../file/formulaStore.ts'
 
 /**
  * My formulas in the Formulas tab (docs/spec-v1.md section 8a, My formulas): the list as the
@@ -13,7 +22,7 @@ export type SaveState = 'ready' | 'untitled' | 'image' | 'none'
 
 /** A save, or a rename, remove or its Undo, that failed: the entry's name and the reason the store gave. */
 export interface SaveFailure {
-  kind: 'save' | 'change'
+  kind: 'save' | 'change' | 'import'
   title: string
   reason: string
 }
@@ -33,6 +42,14 @@ export interface MyFormulas {
   remove: (entry: OwnFormula) => Promise<number | null>
   /** A remove's Undo: puts `entry` back at `index`. */
   restore: (entry: OwnFormula, index: number) => Promise<void>
+  /**
+   * Add this sheet's formulas (#390): adds `incoming` in one write, asking once first when any
+   * name is already kept; `done` gets how many went in, once they have (never on a failure).
+   */
+  importAll: (incoming: readonly OwnFormula[], done: (added: number) => void) => void
+  /** How many names the import waiting on its question has already in My formulas; null when none waits. */
+  importClash: number | null
+  answerImport: (choice: ImportChoice) => void
 }
 
 /**
@@ -126,5 +143,54 @@ export function useMyFormulas(store: FormulaStore): MyFormulas {
     [entries, pending, write],
   )
 
-  return { entries, save, clash: pending?.title ?? null, answer, failure, rename, remove, restore }
+  // An import: the store alone, one write, so no undo step and the sheet stays clean.
+  const [importing, setImporting] = useState<{ incoming: readonly OwnFormula[]; clashes: number; done: (added: number) => void } | null>(null)
+  const writeImport = useCallback(
+    async (incoming: readonly OwnFormula[], choice: ImportChoice, done: (added: number) => void) => {
+      const { added } = mergeImport(await store.list(), incoming, choice)
+      const result = await store.addAll(incoming, choice)
+      if (!result.ok) {
+        setFailure({ kind: 'import', title: '', reason: result.reason })
+        return
+      }
+      setFailure(null)
+      setEntries(await store.list())
+      done(added)
+    },
+    [store],
+  )
+  const importAll = useCallback(
+    (incoming: readonly OwnFormula[], done: (added: number) => void) => {
+      const clashes = importClashes(entries, incoming)
+      if (clashes > 0) {
+        setImporting({ incoming, clashes, done })
+        return
+      }
+      setImporting(null)
+      void writeImport(incoming, 'keep', done)
+    },
+    [entries, writeImport],
+  )
+  const answerImport = useCallback(
+    (choice: ImportChoice) => {
+      if (!importing) return
+      setImporting(null)
+      void writeImport(importing.incoming, choice, importing.done)
+    },
+    [importing, writeImport],
+  )
+
+  return {
+    entries,
+    save,
+    clash: pending?.title ?? null,
+    answer,
+    failure,
+    rename,
+    remove,
+    restore,
+    importAll,
+    importClash: importing?.clashes ?? null,
+    answerImport,
+  }
 }

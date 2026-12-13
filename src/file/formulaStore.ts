@@ -51,7 +51,12 @@ export interface FormulaStore {
    * shorter now; a name taken meanwhile gives it Keep both's.
    */
   restore(entry: OwnFormula, index: number): Promise<StoreResult>
+  /** Adds a sheet's entries in one write, a name already kept answered by `choice` (`mergeImport`). */
+  addAll(incoming: readonly OwnFormula[], choice: ImportChoice): Promise<StoreResult>
 }
+
+/** The one answer an import's name clashes get (section 8a, Add this sheet's formulas). */
+export type ImportChoice = 'replace' | 'keep' | 'skip'
 
 /**
  * A store over one kept list: `read` gives what is kept (anything, checked here), `write`
@@ -89,7 +94,44 @@ export function listedFormulaStore(read: () => Promise<unknown>, write: (entries
         const back = entries.some(({ title }) => title === entry.title) ? { ...entry, title: keptBothTitle(entry.title, entries) } : entry
         return [...entries.slice(0, index), back, ...entries.slice(index)]
       }),
+    addAll: (incoming, choice) => change((entries) => mergeImport(entries, incoming, choice).entries),
   }
+}
+
+/**
+ * How many of `incoming`'s names My formulas already has: the count the import's one question
+ * gives ("3 of these formulas have names already in My formulas.").
+ */
+export function importClashes(entries: readonly OwnFormula[], incoming: readonly OwnFormula[]): number {
+  const kept = new Set(entries.map(({ title }) => title))
+  return incoming.filter(({ title }) => kept.has(title)).length
+}
+
+/**
+ * The library after an import (section 8a, Add this sheet's formulas), and how many went in.
+ * A name already kept is answered by `choice`: Replace swaps the entry in its place, Keep both
+ * adds it as Keep both names it, Skip leaves it out. A name new to the library goes at the end;
+ * one the sheet holds twice is kept both times, numbered as Keep both.
+ */
+export function mergeImport(
+  entries: readonly OwnFormula[],
+  incoming: readonly OwnFormula[],
+  choice: ImportChoice,
+): { entries: readonly OwnFormula[]; added: number } {
+  const before = new Set(entries.map(({ title }) => title))
+  let next = [...entries]
+  let added = 0
+  for (const entry of incoming) {
+    if (before.has(entry.title)) {
+      if (choice === 'skip') continue
+      if (choice === 'replace') next = next.map((kept) => (kept.title === entry.title ? entry : kept))
+      else next.push({ ...entry, title: keptBothTitle(entry.title, next) })
+    } else {
+      next.push(next.some(({ title }) => title === entry.title) ? { ...entry, title: keptBothTitle(entry.title, next) } : entry)
+    }
+    added++
+  }
+  return { entries: next, added }
 }
 
 /**

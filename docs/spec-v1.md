@@ -3643,6 +3643,12 @@ block's input lines with one `symbols` line.
   - **An element whose group holds an image is skipped,** as Save refuses one. The import ends with
     one toast that counts what went in and names what was skipped: "Added 5 formulas. Skipped Pump
     curve: its group holds an image."
+  - **What goes in:** every titled math element in the sheet's order, as Save would save it, in one
+    write. The question counts the names already kept ("3 of these formulas have names already in
+    My formulas."); Replace swaps each in its place, Keep both numbers each as Save does, Skip
+    leaves each out. A name the sheet holds twice goes in both times, numbered as Keep both. The
+    toast counts what went in, replaced ones included. A write that fails shows its reason under
+    the footer, as a save's does. The sheet, its clean mark and its undo stack are untouched.
 - **An empty My formulas** says "Select a titled math element and press Save to my formulas", with
   Add this sheet's formulas beside it.
 - **Placing an own entry** follows [Placing an entry](#placing-an-entry): click to place, "use
@@ -5829,6 +5835,7 @@ Português column, were written for this spec and agreed by Matheus on 2026-11-2
 | Save as sheet… dimmed, and a save that fails on the web | `My formulas is empty`; `Couldn't save My formulas as a sheet: <reason>` | `Minhas fórmulas está vazia`; `Não foi possível salvar Minhas fórmulas como folha: <reason>` | Formula library release |
 | Import, names already in My formulas | `3 of these formulas have names already in My formulas.` with `Replace`, `Keep both` and `Skip` | `3 destas fórmulas já têm nomes em Minhas fórmulas.` com `Substituir`, `Manter as duas` e `Pular` | Formula library release |
 | Import off, no titled element | `This sheet has no titled math element` | `Esta folha não tem bloco de cálculo com título` | Formula library release |
+| Import that fails | `Couldn't add this sheet's formulas: <reason>` | `Não foi possível adicionar as fórmulas desta folha: <reason>` | Formula library release |
 | Import done (toast) | `Added 1 formula.`, `Added 5 formulas.`; with a skip, `Skipped Pump curve: its group holds an image.` after it (`Skipped Pump curve and Fan curve: their groups hold an image.`) | `1 fórmula adicionada.`, `5 fórmulas adicionadas.`; `Pump curve não entrou: o grupo tem uma imagem.` (`Pump curve e Fan curve não entraram: os grupos têm uma imagem.`) | Formula library release |
 | An empty My formulas | `Select a titled math element and press Save to my formulas` | `Selecione um bloco de cálculo com título e pressione Salvar nas minhas fórmulas` | Formula library release |
 | The guide's section | `The Formulas tab` | `A aba Fórmulas` | Formula library release |

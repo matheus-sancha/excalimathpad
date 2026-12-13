@@ -55,9 +55,14 @@ describe.each(Object.entries(TABLES))('the %s table', (_, w) => {
   it('names every tab, the Formulas tab among them, and words that tab', () => {
     for (const tab of SHEET_PANEL_TABS) expect(w.panel.tabs[tab], tab).toMatch(/\S/)
     expect(Object.keys(w.panel.formulas).sort()).toEqual([
+      'addSheet',
+      'addSheetNone',
+      'added',
       'changeFailed',
       'drawings',
       'filter',
+      'importFailed',
+      'importTaken',
       'inputs',
       'keepBoth',
       'keptVault',
@@ -82,6 +87,8 @@ describe.each(Object.entries(TABLES))('the %s table', (_, w) => {
       'saveSheetFailed',
       'saveUntitled',
       'sheetName',
+      'skip',
+      'skippedImage',
       'source',
       'taken',
       'throughKeyword',
@@ -206,6 +213,33 @@ describe('the panel’s words in Português (0.6.0)', () => {
       'Minhas fórmulas está vazia',
       'Minhas fórmulas',
       'Não foi possível salvar Minhas fórmulas como folha: <reason>',
+    ])
+  })
+
+  it('words Add this sheet’s formulas, its question and its toast as section 13 has them (#390)', () => {
+    const words = (t: typeof en | typeof ptBR) => {
+      const f = t.panel.formulas
+      return [f.addSheet, f.addSheetNone, f.importTaken(3), f.skip, f.added(1), f.added(5), f.skippedImage(['Pump curve']), f.skippedImage(['Pump curve', 'Fan curve'])]
+    }
+    expect(words(en)).toEqual([
+      "Add this sheet's formulas",
+      'This sheet has no titled math element',
+      '3 of these formulas have names already in My formulas.',
+      'Skip',
+      'Added 1 formula.',
+      'Added 5 formulas.',
+      'Skipped Pump curve: its group holds an image.',
+      'Skipped Pump curve and Fan curve: their groups hold an image.',
+    ])
+    expect(words(ptBR)).toEqual([
+      'Adicionar as fórmulas desta folha',
+      'Esta folha não tem bloco de cálculo com título',
+      '3 destas fórmulas já têm nomes em Minhas fórmulas.',
+      'Pular',
+      '1 fórmula adicionada.',
+      '5 fórmulas adicionadas.',
+      'Pump curve não entrou: o grupo tem uma imagem.',
+      'Pump curve e Fan curve não entraram: os grupos têm uma imagem.',
     ])
   })
 

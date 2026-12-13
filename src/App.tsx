@@ -8,7 +8,6 @@ import {
   type SheetPanelTab,
 } from './canvas/SheetCanvas.tsx'
 import { isMathAnchor, toMathAnchor, writeAnchorSources } from './canvas/mathAnchor.ts'
-import { groupedDrawings } from './canvas/ownDrawings.ts'
 import { mathSelection } from './canvas/mathSelection.ts'
 import { inViewMode, watchViewMode } from './canvas/viewMode.ts'
 import { sceneFileFor } from './canvas/sceneFile.ts'
@@ -53,7 +52,7 @@ import type { FileAccess } from './file/fileAccess.ts'
 import { FileChrome } from './file/FileChrome.tsx'
 import type { RecoveryStore } from './file/recovery.ts'
 import { createLineRelay, createSheetSession, displayName, reason as errorReason, type KeptSheet } from './file/sheetSession.ts'
-import { formulasSheet } from './file/formulasSheet.ts'
+import { formulasSheet, ownFormulaOf, sheetFormulas } from './file/formulasSheet.ts'
 import { createVaultSheet, type VaultSheet, type VaultSheetData } from './file/vaultSheet.ts'
 import { ignoreSceneDrops } from './canvas/fileRoutes.ts'
 import type { PickedImage } from './canvas/imageTool.ts'
@@ -615,6 +614,8 @@ function Sheet({
   const [selectedMath, setSelectedMath] = useState<string | null>(null)
   const [selectedSave, setSelectedSave] = useState<SaveState>('none')
   const [saveTargetId, setSaveTargetId] = useState<string | null>(null)
+  // Whether the sheet has a titled math element: Add this sheet's formulas is on (#390).
+  const [sheetTitled, setSheetTitled] = useState(false)
   useEffect(() => {
     if (!canvas) return
     const read = () => {
@@ -626,6 +627,7 @@ function Sheet({
       setSaveTargetId(target?.id ?? null)
       const own = target ? ownFormulaOf(target, scene) : null
       setSelectedSave(target === null ? 'none' : own === 'image' ? 'image' : own ? 'ready' : 'untitled')
+      setSheetTitled(scene.some((element) => isMathAnchor(element) && ownFormulaOf(element, scene) !== null))
     }
     read()
     return canvas.api.onChange(read)
@@ -694,6 +696,22 @@ function Sheet({
       canvas.api.setToast({ message: shown.panel.formulas.saveSheetFailed(errorReason(error)), closable: true, duration: 6000 })
     }
   }, [myFormulas.entries, vault, files, canvas])
+
+  // Add this sheet's formulas (section 8a, My formulas, #390): every titled math element on the
+  // sheet, in the scene's order, with its grouped drawings, as Save would save it; one whose group
+  // holds an image is skipped. The store alone, one write, then one toast that counts what went
+  // in and names what was skipped. The sheet, its clean mark and its undo stack are untouched.
+  const { importAll } = myFormulas
+  const addSheetFormulas = useCallback(() => {
+    if (!canvas) return
+    const { incoming, skipped } = sheetFormulas(canvas.api.getSceneElements())
+    importAll(incoming, (added) => {
+      const w = words().panel.formulas
+      const message = [w.added(added), ...(skipped.length > 0 ? [w.skippedImage(skipped)] : [])].join(' ')
+      if (vault?.notify) vault.notify(message)
+      else canvas.api.setToast({ message, closable: true, duration: 6000 })
+    })
+  }, [canvas, importAll, vault])
 
   // Remove (section 8a, My formulas): the store alone, then a toast with Undo, which puts the
   // entry back in its place. Neither is a step on the sheet, and neither marks it dirty.
@@ -1031,6 +1049,8 @@ function Sheet({
                     onRenameOwn={myFormulas.rename}
                     onRemoveOwn={(entry) => void removeOwn(entry)}
                     onPlaceOwn={viewMode ? undefined : placeOwn}
+                    onAddSheet={addSheetFormulas}
+                    canAddSheet={sheetTitled}
                     footer={
                       <FormulasFooter
                         save={saveState}
@@ -1041,6 +1061,10 @@ function Sheet({
                         kept={vault ? 'vault' : 'web'}
                         onSaveSheet={vault && !vault.newSheet ? undefined : () => void saveFormulasSheet()}
                         hasEntries={myFormulas.entries.length > 0}
+                        onAddSheet={addSheetFormulas}
+                        canAddSheet={sheetTitled}
+                        importClash={myFormulas.importClash}
+                        onAnswerImport={myFormulas.answerImport}
                       />
                     }
                   />,
@@ -1218,23 +1242,3 @@ function saveTarget(scene: readonly ExcalidrawElement[], selectedIds: Readonly<R
   return selected.every((element) => element === anchor || (outer !== undefined && element.groupIds.includes(outer))) ? anchor : null
 }
 
-/**
- * A titled math element as an own entry (section 8a, My formulas): its title, title format,
- * lines and stored formats as its `customData` holds them, and the drawings grouped with it;
- * `'image'` when that group holds an image; null for anything else, or an element with no title.
- */
-function ownFormulaOf(element: ExcalidrawElement | undefined, scene: readonly ExcalidrawElement[]): OwnFormula | 'image' | null {
-  if (!element || !isMathAnchor(element)) return null
-  const { title, titleFormat, source, formats } = element.customData ?? {}
-  if (typeof title !== 'string' || title.trim() === '') return null
-  // Its group's drawings go with it; a group that holds an image is refused (#388).
-  const drawings = groupedDrawings(element, scene)
-  if (drawings === 'image') return 'image'
-  return {
-    title,
-    titleFormat: typeof titleFormat === 'string' ? titleFormat : '',
-    source: typeof source === 'string' ? source : '',
-    formats: typeof formats === 'string' ? formats : '',
-    ...(drawings.length > 0 ? { drawings } : {}),
-  }
-}

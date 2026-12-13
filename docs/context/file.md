@@ -40,7 +40,10 @@ both's copy ("Bolt preload (2)", then "(3)"), and `lineCount` an own row's count
 in the language shown (`panel.formulas.sheetName`) and its text, written by `writeSheet` with the
 default settings over canvas's `ownEntriesScene` (one column, drawings grouped per entry, none
 overlapping); App hands it to `FileAccess.saveAs` (the picker or a download, both named so) or the
-vault's `newSheet`. `vaultSheet.ts` is the vault's counterpart (M4d): the same
+vault's `newSheet`. Its `ownFormulaOf(element, scene)` is a titled element as Save saves it (with
+`groupedDrawings`, or `'image'`), and `sheetFormulas(scene)` every one on a sheet with the titles
+skipped for an image, for Add this sheet's formulas (#390); `formulaStore.ts`'s `mergeImport`,
+`importClashes` and `addAll` (one write) are its store side. `vaultSheet.ts` is the vault's counterpart (M4d): the same
 clean-key rule and `keepClean` over the scene and line ports, but it never
 writes itself; the view asks it what is `unwritten()` (an open line
 committed first), tells it what was `written`, asks if it is `busy()`, and
