@@ -18,11 +18,12 @@ O Excalimathpad põe cálculo vivo, com unidades, numa folha do Excalidraw. Voc�
 12. [Comentários e notas](#12-comentários-e-notas)
 13. [Formatação](#13-formatação)
 14. [A aba Símbolos](#14-a-aba-símbolos)
-15. [O painel de cálculo](#15-o-painel-de-cálculo)
-16. [Arquivos e recuperação](#16-arquivos-e-recuperação)
-17. [Teclas e gestos](#17-teclas-e-gestos)
-18. [Mensagens comuns](#18-mensagens-comuns)
-19. [O Assistente de cálculo](#19-o-assistente-de-cálculo)
+15. [A aba Fórmulas](#15-a-aba-fórmulas)
+16. [O painel de cálculo](#16-o-painel-de-cálculo)
+17. [Arquivos e recuperação](#17-arquivos-e-recuperação)
+18. [Teclas e gestos](#18-teclas-e-gestos)
+19. [Mensagens comuns](#19-mensagens-comuns)
+20. [O Assistente de cálculo](#20-o-assistente-de-cálculo)
 
 **Como ler os exemplos:**
 
@@ -70,7 +71,7 @@ Uma linha tem uma instrução. A atribuição é um `=` simples; o `:=` do Mathc
 - Uma palavra grega vira sua letra: `rho_w` mostra ρ com w embaixo, `DeltaP` mostra ΔP, `T_alpha` mostra T com α embaixo.
 - Um nome usado acima da linha que o define é um erro: `x é definido abaixo`. Um nome cuja própria linha falhou é um erro abaixo dela: `x tem um erro acima`.
 - `table`, `plot`, `solve` e `if` pertencem ao app e não podem receber atribuição.
-- **Para renomear um nome** em todas as linhas que o usam, pressione seu ✎ na aba Variáveis, ou mude-o na sua própria linha e responda ao cartão ao lado dela: veja [O painel de cálculo](#15-o-painel-de-cálculo).
+- **Para renomear um nome** em todas as linhas que o usam, pressione seu ✎ na aba Variáveis, ou mude-o na sua própria linha e responda ao cartão ao lado dela: veja [O painel de cálculo](#16-o-painel-de-cálculo).
 
 **Leituras que pegam as pessoas:**
 
@@ -102,7 +103,7 @@ Escreva uma unidade depois de um número: `15 L/s`, `102.3 mm`, `1.002 cP`, `20 
 
 **Escolher uma unidade com o mouse.** Passe o mouse sobre um resultado e clique na sua unidade: esse é o seu **seletor de unidade**. Abre-se uma lista com **Unidades da folha** no topo, depois as unidades da mesma grandeza, cada uma com o valor. Digite para filtrar, use **↑ ↓** e pressione **Enter**. **Esc** cancela. Escolher escreve `in <unidade>` no fim da linha para você; escolher Unidades da folha o remove.
 
-**Sistemas de unidades.** Um resultado sem `in` segue o sistema de unidades da folha, definido na aba Configurações do [painel de cálculo](#15-o-painel-de-cálculo):
+**Sistemas de unidades.** Um resultado sem `in` segue o sistema de unidades da folha, definido na aba Configurações do [painel de cálculo](#16-o-painel-de-cálculo):
 
 - **SI com prefixos** (o padrão) mantém o número entre 1 e 1000 onde pode: `45.43 kPa`, `5.412 kW`.
 - **SI, unidades de base** não usa prefixos: `4.543·10⁴ Pa`.
@@ -145,7 +146,7 @@ Todo resultado aparece com **Dígitos** algarismos significativos, 4 a menos que
 | `sqrt(-4)` | `2i` | Um resultado complexo mostra as duas partes |
 | `(3 + 4i) mm` | ● `um valor complexo com unidade não pode ser exibido` | Um valor complexo não leva unidade, sozinho ou numa lista |
 
-**Constantes.** Toda constante do math.js vem embutida com seu próprio nome, e as comuns têm também um nome curto, como no Mathcad. A aba Constantes do [painel de cálculo](#15-o-painel-de-cálculo) lista todas.
+**Constantes.** Toda constante do math.js vem embutida com seu próprio nome, e as comuns têm também um nome curto, como no Mathcad. A aba Constantes do [painel de cálculo](#16-o-painel-de-cálculo) lista todas.
 
 | Escreva | Mostra | Nota |
 |---|---|---|
@@ -420,7 +421,7 @@ dP = f_d * (L_p/D) rho v^2 / 2 in kPa @bold @text-red if dP > 50 kPa # friction 
 
 ## 13. Formatação
 
-O **formato** de uma linha é uma cláusula de palavras com `@` depois do seu código e do seu `in <unidade>`, antes da sua nota. Ele nunca muda um valor. O jeito fácil de escrever um é a **aba Formato** do [painel de cálculo](#15-o-painel-de-cálculo), que abre quando você edita uma linha onde o painel fica encaixado.
+O **formato** de uma linha é uma cláusula de palavras com `@` depois do seu código e do seu `in <unidade>`, antes da sua nota. Ele nunca muda um valor. O jeito fácil de escrever um é a **aba Formato** do [painel de cálculo](#16-o-painel-de-cálculo), que abre quando você edita uma linha onde o painel fica encaixado.
 
 **Um formato fica guardado ao lado da sua linha, não no seu texto.** Você ainda pode digitar as palavras no fim de uma linha (antes do `#` num comentário): elas aparecem enquanto você digita e, quando você sai da linha, saem do seu texto. Da próxima vez que você abrir a linha, ela mostra só o cálculo e a nota, e a aba Formato mostra e muda o formato. Copiar o texto de uma linha copia o cálculo; copiar ou duplicar o bloco leva o formato de cada linha. Uma folha salva pela versão 0.2 abre com seus formatos como estavam; depois de salva de novo, ela não abre mais na 0.2.
 
@@ -480,9 +481,52 @@ A aba Símbolos do painel de cálculo é um conjunto de botões que digitam, no 
 - Sem nenhuma linha aberta e com um bloco de cálculo selecionado, um clique abre sua última linha e insere no fim.
 - Uma fileira da aba Constantes insere o nome daquela constante do mesmo jeito.
 
-## 15. O painel de cálculo
+## 15. A aba Fórmulas
 
-**Configurações de cálculo**, em Mais ferramentas, abre e fecha o painel de cálculo. Um selo vermelho nele conta os erros da folha. O painel tem seis abas, e num computador uma sétima, cada uma um ícone com uma dica; o nome da aba mostrada é o cabeçalho sobre o seu conteúdo:
+A aba Fórmulas do painel de cálculo guarda fórmulas prontas: 42 entradas embutidas em sete grupos, cada uma conferida com o seu livro, e **Minhas fórmulas**, as suas. A caixa de filtro no topo encontra uma entrada pelo nome, pela descrição, por uma palavra-chave ou por um símbolo, em Português ou em English (`momento de inércia`, `Pcr`). Abra uma fileira para ver suas fórmulas, suas entradas, sua fonte e sua figura, e pressione **Colocar na folha**.
+
+Uma entrada colocada é um bloco de cálculo comum, com o nome da entrada como título. **Retângulo**, como chega:
+
+```sheet
+# Valores de exemplo: substitua-os
+b_r = 50 mm # largura, ao longo do eixo de flexão
+h_r = 100 mm # altura, perpendicular ao eixo de flexão
+A_r = b_r * h_r # área   → 50 cm²
+I_r = b_r * h_r^3 / 12 # momento de inércia em relação ao eixo centroidal   → 4.167·10⁻⁶ m⁴
+W_r = b_r * h_r^2 / 6 # módulo de resistência elástico, I_r / (h_r / 2)   → 83.33 cm³
+# Seção maciça; flexão em torno do eixo centroidal paralelo a b_r
+# Fonte: Shigley, Mechanical Engineering Design, 11th ed., Table A-18
+```
+
+| Escreva | Mostra | Nota |
+|---|---|---|
+| *Colocar na folha, e depois um clique na folha* | O bloco, com o canto superior esquerdo no clique e a primeira linha de entrada aberta | Uma caixa fantasma segue o ponteiro, e Esc cancela. Por toque, o próximo toque o coloca |
+| *Retângulo colocado abaixo do seu `b_r = 80 mm`* | `# b_r: usa o seu, de cima` no lugar da linha de `b_r` | As fórmulas usam o seu valor |
+| *Retângulo colocado numa folha que já tem `A_r`* | `A_r_2 = b_r * h_r`, e `A_r_2` em toda linha que o lê | Nenhum dos seus resultados muda. O rótulo da figura também é renomeado |
+| *Retângulo colocado acima do seu `h_r = 120 mm`* | Uma mensagem: h_r também é definido abaixo deste bloco; ele usa o próprio valor de exemplo. | O bloco mantém seu valor de exemplo. Nenhum ⚠ fica |
+| *Uma entrada com figura* | A figura 24 px à direita, alinhada pelo topo, agrupada com o bloco | Os dois se movem juntos. Desagrupe-os para separá-los |
+| *Salvar nas minhas fórmulas, com um bloco com título selecionado* | Uma nova fileira em Minhas fórmulas | Ela guarda o título, seu formato, cada linha como foi digitada e os desenhos agrupados com ele. Um nome já guardado pergunta: **Substituir** ou **Manter as duas** |
+| *✎ ou 🗑 numa fileira de Minhas fórmulas* | A fileira renomeada, ou removida com **Desfazer** numa mensagem | Nenhum dos dois muda a folha ou o seu desfazer |
+| *Salvar como folha…* | Uma folha, `Minhas fórmulas.excalimathpad`, com um bloco com título por entrada | É como você passa as suas fórmulas a alguém. Num cofre, é uma folha nova |
+| *Adicionar as fórmulas desta folha* | Todo bloco com título da folha aberta entra em Minhas fórmulas | Uma pergunta cobre todos os nomes repetidos: **Substituir**, **Manter as duas** ou **Pular**. Um bloco cujo grupo tem uma imagem fica de fora |
+
+- As linhas de comentário e as notas vêm no idioma mostrado quando você coloca a entrada; as linhas de cálculo e a fonte nunca mudam.
+- Uma linha que você está editando continua aberta enquanto você coloca. O clique a grava primeiro, e depois o bloco e sua figura num só passo: o primeiro **Ctrl+Z** remove os dois.
+- Uma entrada sua entra como você a salvou, sem a linha de valores de exemplo nem a de fonte. Suas entradas são as linhas que dão um valor a um nome sem usar um nome que o bloco define.
+
+**As entradas embutidas, grupo por grupo:**
+
+- **Propriedades de seção:** Retângulo; Retângulo vazado; Círculo maciço; Tubo; Perfil I simétrico; Teorema dos eixos paralelos
+- **Tensões:** Tensão axial; Tensão de flexão; Tensão de cisalhamento transversal; Torção de um eixo redondo; Vaso de pressão de parede fina; Tensões principais em 2D; Tensão de von Mises
+- **Deflexão de vigas:** Viga em balanço, carga na ponta; Viga em balanço, carga distribuída; Biapoiada, carga no centro; Biapoiada, carga fora do centro; Biapoiada, carga distribuída; Biengastada, carga distribuída
+- **Flambagem:** Flambagem de Euler; Índice de esbeltez; Flambagem de Johnson
+- **Energia e rotação:** Velocidade angular e velocidade periférica; Potência a partir do torque; Torque a partir da força; Potência a partir de força e velocidade; Energia cinética; Energia cinética de rotação; Energia potencial
+- **Mecânica dos fluidos:** Vazão volumétrica; Vazão mássica; Pressão hidrostática; Bernoulli; Número de Reynolds; Perda de carga de Darcy–Weisbach; Potência hidráulica
+- **Eletricidade e magnetismo:** Lei de Ohm com potência; Resistores em série e em paralelo; Constante de tempo RC; Energia num capacitor e num indutor; Força sobre um condutor; Potência trifásica
+
+## 16. O painel de cálculo
+
+**Configurações de cálculo**, em Mais ferramentas, abre e fecha o painel de cálculo. Um selo vermelho nele conta os erros da folha. Suas abas são ícones, cada um com uma dica; o nome da aba mostrada é o cabeçalho sobre o seu conteúdo:
 
 | Aba | Contém |
 |---|---|
@@ -491,8 +535,9 @@ A aba Símbolos do painel de cálculo é um conjunto de botões que digitam, no 
 | **Variáveis** | Todos os nomes em ordem de leitura, agrupados por bloco, com seu valor e sua unidade. Um clique salta para a sua linha |
 | **Problemas** | Todo erro `●` e todo aviso `⚠`, com seu bloco e sua linha. Um clique salta para ele. O selo conta só os erros |
 | **Constantes** | Toda constante embutida com seu valor, o que ela é e os nomes pelos quais é lida. Um clique insere seu nome |
+| **Fórmulas** | Fórmulas prontas e as suas, para colocar na folha: veja [A aba Fórmulas](#15-a-aba-fórmulas) |
 | **Configurações** | O sistema de unidades (e, para Personalizado, uma unidade por grandeza), Dígitos de 2 a 15, e a Cor dos resultados |
-| **Assistente de cálculo** | Num computador, uma conversa sobre a folha: veja [O Assistente de cálculo](#19-o-assistente-de-cálculo) |
+| **Assistente de cálculo** | Num computador, uma conversa sobre a folha: veja [O Assistente de cálculo](#20-o-assistente-de-cálculo) |
 
 - Um salto rola o bloco até a vista, seleciona-o e faz a linha piscar.
 - Um bloco com título é nomeado pelo seu título em Variáveis e Problemas; caso contrário, pela sua posição na folha.
@@ -504,11 +549,11 @@ A aba Símbolos do painel de cálculo é um conjunto de botões que digitam, no 
 
 **Renomear um nome.** Toda fileira de Variáveis termina num ✎. Ele abre um formulário sob a fileira: digite o novo nome, leia as linhas que ele muda e pressione **Renomear** ou Enter (Esc cancela). Ele muda a linha que atribui o nome e todas as linhas abaixo que o usam, até a próxima linha que o atribui de novo; notas, comentários, textos entre aspas, títulos e a unidade depois de `in` ficam como estão.
 
-- Renomear fica esmaecido para um nome que a folha já tem, uma palavra reservada, ou um texto que não é um nome (veja [Mensagens comuns](#18-mensagens-comuns)). O nome de uma unidade é permitido, com o seu ⚠. Se renomear mudaria um resultado, o formulário diz isso em âmbar, com as linhas.
+- Renomear fica esmaecido para um nome que a folha já tem, uma palavra reservada, ou um texto que não é um nome (veja [Mensagens comuns](#19-mensagens-comuns)). O nome de uma unidade é permitido, com o seu ⚠. Se renomear mudaria um resultado, o formulário diz isso em âmbar, com as linhas.
 - Renomear é um passo de desfazer: **Ctrl+Z** desfaz tudo. Toda linha que ele mudou pisca.
 - **Ou mude o nome na sua própria linha.** Quando você sai da linha, um cartão ao lado dela pergunta "Renomear `rho` para `rho_w` em 6 linhas?". **Renomear** muda também essas linhas, como um passo de desfazer próprio, depois do da linha; **Manter rho** as deixa, para quando você quis um nome novo. Num celular o cartão é uma fileira no topo da folha de baixo.
 
-## 16. Arquivos e recuperação
+## 17. Arquivos e recuperação
 
 **No navegador,** uma folha é um arquivo `.excalimathpad` no seu disco: o próprio JSON do Excalidraw mais as configurações da folha.
 
@@ -531,7 +576,7 @@ A aba Símbolos do painel de cálculo é um conjunto de botões que digitam, no 
 
 **Desfazer** é o do próprio Excalidraw e cobre o cálculo: um passo por linha que você edita, um por renomeação, um por toque na aba Formato e um por mudança da largura de um bloco. Enquanto uma linha está aberta, **Ctrl+Z** desfaz a digitação só dentro daquela linha.
 
-## 17. Teclas e gestos
+## 18. Teclas e gestos
 
 As teclas do próprio Excalidraw para desenhar estão na sua **Ajuda** (pressione `?`, ou ☰ → Ajuda). Estas são as teclas e os gestos do cálculo.
 
@@ -591,7 +636,7 @@ As teclas do próprio Excalidraw para desenhar estão na sua **Ajuda** (pression
 - Enquanto uma linha está aberta, **teclas rápidas** ficam acima das abas do painel: `_` `^` `=` `(` `)` `*` `/` `,` `..` e um par de aspas.
 - Um **toque** mostra o que o mouse mostraria: a mensagem de um problema, os detalhes de um solve, os valores de uma lista. Um bloco selecionado mostra seus seletores de unidade e o ⚙ dos seus gráficos.
 
-## 18. Mensagens comuns
+## 19. Mensagens comuns
 
 As mensagens dizem o que está errado em palavras simples, na célula de resultado e na aba Problemas. Passe o mouse sobre um `●` ou um `⚠` para ver o texto completo.
 
@@ -646,7 +691,7 @@ As mensagens dizem o que está errado em palavras simples, na célula de resulta
 
 **Para relatar uma,** pressione **Copiar detalhes**, depois **Relatar este erro**, que abre no seu navegador a página do projeto para um novo problema, sem nada preenchido; cole ali os detalhes com os passos que levaram a ele. Os detalhes têm a versão, onde rodou e o próprio erro, nunca as linhas, os nomes ou os valores da sua folha. O app não envia nada sozinho. Os dois botões estão na tela de falha, num bloco que falhou e na fileira de uma linha que falhou na aba Problemas.
 
-## 19. O Assistente de cálculo
+## 20. O Assistente de cálculo
 
 Num computador, a última aba do painel, **Assistente de cálculo**, é uma conversa ao lado da folha. Pergunte se uma fórmula, uma unidade ou uma entrada parece certa, o que uma linha faz, ou como escrever algo neste app, e anexe uma imagem ou um PDF para perguntar sobre ele (abaixo). Ele responde na língua em que você escreve. **Ele só escreve na folha quando você pressiona Inserir ou Aplicar** numa **proposta** que ele fez (abaixo); o resto que ele sugere, você digita ou cola. Ainda não existe num celular ou num tablet.
 

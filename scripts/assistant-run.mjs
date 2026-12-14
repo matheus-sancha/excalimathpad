@@ -89,8 +89,11 @@ import { guideAsBuilt } from '../src/guide/markdown.ts'
 import { crc32, deflateSync } from 'node:zlib'
 import { chromium, dist, REQUIRE_SHIM, root, serve } from './plugin-page.mjs'
 
-/** The instructions every build sends: with the Files section since attachments are on (#329). */
-const INSTRUCTIONS = instructionsFor(PROPOSAL_PARTS, true)
+/**
+ * The instructions every build sends: with the Files section since attachments are on (#329), and
+ * the line pointing at the guide's Formulas tab where the formula library is in the build (#391).
+ */
+const INSTRUCTIONS = instructionsFor(PROPOSAL_PARTS, true, featureOn('formulaLibrary', process.env, true))
 
 const args = process.argv.slice(2)
 const probeBackground = args.includes('--probe-background')

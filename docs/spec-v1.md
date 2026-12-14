@@ -2296,10 +2296,13 @@ Excalidraw's Help). It is the same on the web, offline and in a vault, and makes
   symbols** (`0.11.0`, #408) is a section of its own after solve, the 8th of 19, and raises the
   limit by the 37 lines it adds, to 713: the section's 36 and its line in the contents list
   ([section 9a](#everywhere-else)). Until `0.11.0` a release build left the section out, with
-  the symbols switch; since then every build carries it ([section 12a](#releases)). The
-  formula library release adds one more, **The
-  Formulas tab**, after the Symbols tab, and raises the limit by what it adds
-  ([section 8a](#the-math-guide-and-the-math-assistant)), renumbering on top of this one.
+  the symbols switch; since then every build carries it ([section 12a](#releases)). **The
+  Formulas tab** (`0.12.0`, #391) is a section of its own after the Symbols tab, the 15th of 20,
+  renumbering on top of this one, and raises the limit by the 45 lines it adds, to 758: the
+  section's 43, its line in the contents list and the Sheet panel's **Formulas** row
+  ([section 8a](#the-math-guide-and-the-math-assistant)). Until the formula library ships, a
+  release build leaves out the section and that row, with the library's switch
+  ([section 12a](#releases)).
 - Each form is a row of **Write | Shows | Note**; a multi-line example is a code block with
   each line's result after `→`. No screenshots.
 - It links only to its own sections, and to no file or site.
@@ -2309,14 +2312,16 @@ Excalidraw's Help). It is the same on the web, offline and in a vault, and makes
 - The dialog closes on Esc, ✕ or a click outside, and is as wide as the view allows up to
   about 760 px.
 - **Two files, one shape** (0.6.0): `docs/math-guide.pt-BR.md` is the guide in Português, with
-  the same sections (18 from `0.7.0`, 19 from `0.11.0`) in the same order and the same Write cells, row for row and character
+  the same sections (18 from `0.7.0`, 19 from `0.11.0`, 20 from `0.12.0`) in the same order and the same Write cells, row for row and character
   for character: only the titles, the prose, the Notes and the Shows cells that hold the app's
-  words are translated. ☰ → Math guide (Guia de cálculo) opens the one for the language shown,
+  words are translated. A grey block's lines match by their code: their comments and notes may
+  be the app's words too, as in the Formulas tab's placed entry, which lands worded in the
+  language shown ([section 8a](#placing-an-entry)). ☰ → Math guide (Guia de cálculo) opens the one for the language shown,
   and a language chosen while it is open changes it at once. Both builds carry both, and the
   test runs each against the engine in its own language: an error from math.js that isn't in
   the [known list](#13-messages) reads the same English in both guides. A CI test fails if the
   two files differ in sections, rows or Write cells, so a form added to one is added to the
-  other in the same pull request. Each stays within the 713 lines.
+  other in the same pull request. Each stays within the 758 lines.
 
 ### Language
 
@@ -2781,8 +2786,10 @@ How to write:
 
 From the formula library release the instructions gain one line, after the last line above:
 "When the user asks for a formula that the Math guide's Formulas tab section lists, name its group
-and its row first, and draft it only if the user still asks." The instruction hand checks run again
-for that release ([section 8a](#the-math-guide-and-the-math-assistant)).
+and its row first, and draft it only if the user still asks." It is the last "How to write" item,
+written as a list item like the others, and it is there while the library is in the build (#391),
+as the guide's section is. The instruction hand checks run again for that release
+([section 8a](#the-math-guide-and-the-math-assistant)).
 
 **An answer**
 
@@ -5208,7 +5215,8 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   A switch also leaves its feature's Math guide section out of the build
   ([Math guide](#math-guide)), as any guide section written before its feature ships is: the
   section is named in `SWITCHED_SECTIONS` (`src/guide/markdown.ts`), by the feature's name, and a
-  build fails if another section links into one it leaves out. The ticket that ships the feature
+  build fails if another section links into one it leaves out, except from a table row, which
+  goes with it (the Sheet panel's **Formulas** row, since the tab isn't in that build either). The ticket that ships the feature
   removes that line with the switch. The Math assistant had one from #420 until #314 shipped it in
   `0.7.0`, its proposals two, one per part, from #317 until #321, its attachments one, from #326
   until #329, and formulas with symbols one, with its guide section, from #399 until #409 shipped

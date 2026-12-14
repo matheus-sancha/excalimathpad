@@ -19,9 +19,11 @@ typed in `src/assistant/guideText.d.ts`, 0.7.0, #310) is the file's own text, un
 for the Math assistant's model: a second copy in the bundle, read nowhere else. Both builds pass
 each file through `guideAsBuilt` first (spec section 12a, Releases, #408): while a feature's switch
 is off, `withoutSection` drops the section `SWITCHED_SECTIONS` names for it and moves the later
-ones up one, in headings, contents and links, so `?guide` and `?text` both lack it. Today no
-section is switched: Formulas with symbols was, until `0.11.0` (#409). The tests and the dev
-server have every feature on. `MathGuide.tsx`
+ones up one, in headings, contents and links, so `?guide` and `?text` both lack it; a table
+row that links to it goes too, and any other link to it fails the build. Today the Formulas tab
+is switched, with the formula library (`formulaLibrary`, #391), and with it the Sheet panel's
+Formulas row; Formulas with symbols was, until `0.11.0` (#409). The tests and the dev server have
+every feature on. `MathGuide.tsx`
 is the dialog: React draws the tree in a box that scrolls and starts at
 the top (the contents list) with the keyboard; it closes on Esc, ✕ or a
 click outside that also started outside; its links scroll within it; its
@@ -36,8 +38,13 @@ first heading's id (`titleId`). `src/test/guideExamples.ts` reads either file (`
 Portuguese tables are headed `Escreva | Mostra | Nota`), and `math-guide.test.ts` runs each
 guide's examples against the engine in its own language and checks, section by section, that
 the two have the same rows and the same Write cells (`shape`; an italic Write cell, a row that
-isn't math, is written in each guide's language). A formula's Shows cell (section 9a, 0.11.0,
+isn't math, is written in each guide's language, and a grey block's line is compared by its code
+before `#`, since the Formulas tab's placed entry has its comments and notes in each language). A formula's Shows cell (section 9a, 0.11.0,
 #408) is the formula on one line with its unit beside it, `4 F / (π d²) MPa`: the test compares it
 with the formula as a line of source (`formulaSource`, `src/math/formulaText.ts`), `pi` read as
-`π`. `rename.test.ts` renames every name in the examples, a symbol with its later values. The
+`π`. The Formulas tab's section (spec section 8a, #391) has two more checks there: its grey
+block is `planEntryInsert`'s rectangle in that guide's language, and its group lines
+(`- **Stress:** …`, `;` between names) are the text table's group and entry names, so renaming an
+entry fails until both guides follow. `rename.test.ts` renames every name in the examples, a
+symbol with its later values. The
 Math assistant reads the English guide only (`?text`).

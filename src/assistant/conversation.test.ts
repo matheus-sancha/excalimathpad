@@ -2,11 +2,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Target } from './adapters.ts'
 import { createConversation, turnsOf, type Answer, type SendWith, type SentWith } from './conversation.ts'
 import { fakeRequest, fixture, type Sent } from './fixtures/load.ts'
-import { INSTRUCTIONS } from './instructions.ts'
+import { instructionsFor } from './instructions.ts'
+import { PROPOSAL_PARTS } from './parts.ts'
 import { REPAIR_MESSAGE } from './repair.ts'
 import type { AssistantRequest } from './ports.ts'
 import { DEFAULT_DISPLAY } from '../math/evaluate.ts'
 import { en } from '../text/en.ts'
+
+const INSTRUCTIONS = instructionsFor(PROPOSAL_PARTS, false, true)
 
 /**
  * The conversation (docs/spec-v1.md section 8, Math assistant, The conversation and What a

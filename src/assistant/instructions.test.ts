@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import guide from '../../docs/math-guide.md?text'
-import { FIRST_SLICE, INSTRUCTIONS, instructionsFor } from './instructions.ts'
+import { FIRST_SLICE, instructionsFor } from './instructions.ts'
 
 /**
  * The instructions are the spec's text word for word (docs/spec-v1.md section 8, The model's
@@ -38,10 +38,10 @@ it('each of the four part states is the spec’s text, word for word (section 8,
   expect(first.endsWith(" The app does not run them.")).toBe(true)
   const changed = first.replace(oldDoNot, doNot).slice(0, -' The app does not run them.'.length)
 
-  expect(instructionsFor({ elements: false, changes: false })).toBe(first)
-  expect(instructionsFor({ elements: false, changes: true })).toBe(`${changed}\n\n${changes}`)
-  expect(instructionsFor({ elements: true, changes: false })).toBe(`${changed}\n\n${drafting}`)
-  expect(instructionsFor({ elements: true, changes: true })).toBe(`${changed}\n\n${changes}\n\n${drafting}`)
+  expect(instructionsFor({ elements: false, changes: false }, false, false)).toBe(first)
+  expect(instructionsFor({ elements: false, changes: true }, false, false)).toBe(`${changed}\n\n${changes}`)
+  expect(instructionsFor({ elements: true, changes: false }, false, false)).toBe(`${changed}\n\n${drafting}`)
+  expect(instructionsFor({ elements: true, changes: true }, false, false)).toBe(`${changed}\n\n${changes}\n\n${drafting}`)
 })
 
 it('with attachments on, each part state is the spec’s text, word for word (section 8, Attachments)', () => {
@@ -66,17 +66,35 @@ it('with attachments on, each part state is the spec’s text, word for word (se
   for (const elements of [false, true]) {
     for (const changes of [false, true]) {
       const parts = { elements, changes }
-      const off = instructionsFor(parts)
+      const off = instructionsFor(parts, false, false)
       expect(off).not.toContain('Files.')
       const expected = [withFiles(off), files, ...(elements ? [fromAFile] : [])].join('\n\n')
-      expect(instructionsFor(parts, true)).toBe(expected)
-      expect(instructionsFor(parts, true)).toContain('the conversation, where a message may come with files; the')
+      expect(instructionsFor(parts, true, false)).toBe(expected)
+      expect(instructionsFor(parts, true, false)).toContain('the conversation, where a message may come with files; the')
     }
   }
 })
 
-it('this build sends both parts’ instructions (both parts on since #321)', () => {
-  expect(INSTRUCTIONS).toBe(instructionsFor({ elements: true, changes: true }))
+it('with the formula library on, "How to write" ends with the spec’s line, in every state (section 8a, #391)', () => {
+  const spec = read('../../docs/spec-v1.md')
+  const [, quoted] = /the instructions gain one line[^"]*"([^"]+)"/.exec(spec.slice(spec.indexOf("**The model's job**")))!
+  const words = (text: string) => text.replace(/\s+/g, ' ').trim()
+  for (const elements of [false, true]) {
+    for (const changes of [false, true]) {
+      for (const files of [false, true]) {
+        const parts = { elements, changes }
+        const off = instructionsFor(parts, files, false)
+        const on = instructionsFor(parts, files, true)
+        // The same text with one line more, right after the last "How to write" line.
+        const last = /- When you suggest lines for the sheet[^]*?only in the Math guide's forms\.(?: The app does not run them\.)?/.exec(off)![0]
+        const at = on.indexOf(last) + last.length
+        const added = on.slice(at, at + on.length - off.length)
+        expect(on.replace(added, '')).toBe(off)
+        expect(added.startsWith('\n- ')).toBe(true)
+        expect(words(added.slice(3))).toBe(words(quoted))
+      }
+    }
+  }
 })
 
 it('the guide for the model is the English file, unchanged', () => {

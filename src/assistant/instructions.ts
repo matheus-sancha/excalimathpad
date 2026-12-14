@@ -1,4 +1,4 @@
-import { PROPOSAL_PARTS, type ProposalParts } from './parts.ts'
+import type { ProposalParts } from './parts.ts'
 
 /**
  * The Math assistant's instructions (docs/spec-v1.md section 8, Math assistant, The model's
@@ -84,6 +84,13 @@ const DRAFTING = `Drafting a sheet. When the user asks for a sheet or a template
 - never write a result after a line: the app computes it;
 - outside the code blocks write a few sentences at most.`
 
+/**
+ * Added as the last "How to write" line while the formula library is in the build (section 8,
+ * The model's job; section 8a, The Math guide and the Math assistant; #391).
+ */
+const LIBRARY = `- When the user asks for a formula that the Math guide's Formulas tab section lists, name
+  its group and its row first, and draft it only if the user still asks.`
+
 /** The third slice's change to the second paragraph. */
 const WITH_FILES = {
   from: 'the conversation; the\nuser\'s message.',
@@ -115,10 +122,13 @@ rules above, and:
  * off they are the first slice's exactly; with either part on, the two lines change and each
  * part's section is added at the end; with files on, the second paragraph names files, the
  * Files section follows, and "Turning a file into a sheet" after it when new elements are on.
+ * With the formula library on (`library`: the chat passes its switch, `__FORMULA_LIBRARY__`), "How to
+ * write" ends with the line that points at the guide's Formulas tab section.
  */
-export function instructionsFor(parts: ProposalParts, files = false): string {
-  const text =
+export function instructionsFor(parts: ProposalParts, files: boolean, library: boolean): string {
+  const slice =
     parts.elements || parts.changes ? FIRST_SLICE.replace(WRITES.from, WRITES.to).replace(NOT_RUN, '') : FIRST_SLICE
+  const text = library ? `${slice}\n${LIBRARY}` : slice
   return [
     files ? text.replace(WITH_FILES.from, WITH_FILES.to) : text,
     ...(parts.changes ? [CHANGES] : []),
@@ -127,6 +137,3 @@ export function instructionsFor(parts: ProposalParts, files = false): string {
     ...(files && parts.elements ? [FROM_A_FILE] : []),
   ].join('\n\n')
 }
-
-/** This build's instructions with attachments off: the second slice's, both parts on. */
-export const INSTRUCTIONS = instructionsFor(PROPOSAL_PARTS)

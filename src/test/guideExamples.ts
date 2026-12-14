@@ -1,5 +1,6 @@
 import guide from '../../docs/math-guide.md?raw'
 import guidePtBR from '../../docs/math-guide.pt-BR.md?raw'
+import { commentStart } from '../math/lineForm.ts'
 
 /**
  * The Math guide's examples, read from `docs/math-guide.md`: each numbered
@@ -104,7 +105,9 @@ export function guideIn(text: string) {
 /**
  * Every table row and `sheet` line of a section, math or not, as its Write cell or line: the shape
  * two guides share (section 8, Math guide). A Write cell in italics (a row that isn't math) is
- * `*…*`, its words left out, since each guide writes it in its own language.
+ * `*…*`, its words left out, since each guide writes it in its own language. A `sheet` line is its
+ * code, before any `#`: a placed formula entry's comments and notes are in the language shown
+ * (section 8a, Placing an entry), so the Formulas tab's block words them in each guide's.
  */
 export function shape(section: ReturnType<typeof sections>[number]): string[] {
   const found: string[] = []
@@ -116,7 +119,11 @@ export function shape(section: ReturnType<typeof sections>[number]): string[] {
         found.push(/^\*.+\*$/.test(write) ? '*…*' : write)
       }
     } else if (lines[i] === '```sheet') {
-      for (i++; lines[i] !== '```'; i++) found.push(readBlockLine(lines[i]).source)
+      for (i++; lines[i] !== '```'; i++) {
+        const { source } = readBlockLine(lines[i])
+        const comment = commentStart(source)
+        found.push(comment < 0 ? source : source.slice(0, comment).trimEnd())
+      }
     }
   }
   return found

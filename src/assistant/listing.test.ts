@@ -5,7 +5,9 @@ import { DEFAULT_SETTINGS, type SheetSettings } from '../file/sheetFormat.ts'
 import { evaluateSheet, type SheetBlock, type SheetLine } from '../math/evaluate.ts'
 import { storeFormats } from '../math/lineForm.ts'
 import { examples, sections } from '../test/guideExamples.ts'
-import { wordsFor } from '../text/words.ts'
+import { entryWords, wordsFor } from '../text/words.ts'
+import { FORMULA_ENTRIES } from '../math/formulas.ts'
+import { planEntryInsert } from '../math/formulaInsert.ts'
 import { chipTarget, LISTING_LIMIT, listSheet, resultRows, type ListedElement, type ListingInput } from './listing.ts'
 
 /**
@@ -479,5 +481,26 @@ describe('the listing of every acceptance sheet and Math guide example', () => {
     expect(listSheet(input(elements, [text('t', 'Notes', [500, 0])]))).toEqual(listing)
     const portuguese = listed(listSheet(input(elements, [text('t', 'Notes', [500, 0])], DEFAULT_SETTINGS, pt)))
     expectShape(portuguese.text)
+  })
+})
+
+describe('the formula library in a Send (section 8a, The Math guide and the Math assistant; #391)', () => {
+  it('lists no entry, built-in or own: a placed entry is an ordinary element, listed like any other', () => {
+    const rectangle = FORMULA_ENTRIES.find((entry) => entry.id === 'rectangle')!
+    const source = planEntryInsert(rectangle, en).lines.join('\n')
+    const sheet = input([{ id: 'placed', title: 'Rectangle', source, at: [0, 0] }])
+    // What a listing is made from holds the scene and the settings, and nothing from the library.
+    expect(Object.keys(sheet).sort()).toEqual(['anchors', 'elements', 'settings', 'texts', 'words'])
+    const listing = listed(listSheet(sheet))
+    expectShape(listing.text)
+    expect(listing.counts).toEqual({ elements: 1, lines: source.split('\n').length, texts: 0 })
+    expect(listing.text).toContain('E1  title: "Rectangle"')
+    for (const entry of FORMULA_ENTRIES) {
+      const words = entryWords(en, entry.id)!
+      if (entry.id !== 'rectangle') expect(listing.text).not.toContain(words.name)
+      expect(listing.text).not.toContain(words.description)
+    }
+    // A sheet with no math has no listing at all: the library doesn't make one.
+    expect(listSheet(input([])).kind).toBe('empty')
   })
 })
