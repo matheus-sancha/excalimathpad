@@ -28,23 +28,18 @@ export const MAX_BYTES = 5_000_000
  * the canary 0.18.0-9fbeaed with CodeMirror trimmed, before `main` was merged
  * in: main.js 3,904,270, styles.css 605,789. Set again by the merge (#273),
  * from the canary's build with `main` merged in at 0.7.1: main.js 4,224,654,
- * styles.css 619,068.
+ * styles.css 619,068. Set again by the symbols release (0.11.0, #409), from its build: main.js
+ * 4,729,215, budget 4,752,000.
  * Raise one only on purpose, in a commit that says what was added.
  */
 export const BUDGET = {
-  // The symbols release's one measured raise (0.11.0, #409), replacing the interim steps of #399,
-  // #401 and #404: the release build's main.js went from 4,284,873 (0.10.0) to 4,729,215, 444,342
-  // more (nerdamer/core, stubbed, about 401,535 of it), so the build plus 5% of the growth, rounded
-  // up: 4,752,000. That leaves 270,785 bytes under the cap for the formula library, Export and the
-  // phone chat. Interim step (spec section 8a, Releases; the formula library's release replaces
-  // it): Section properties and Buckling's entries, words and figures (#379) take the release
-  // build to 4,762,539, Stress's (#380) to 4,782,815, Beam deflection's (#381) to 4,802,764 and
-  // Energy and rotation's (#382) to 4,817,214, Fluid mechanics' (#383) to 4,833,645 and Electricity
-  // and magnetism's (#384), the last 6 of the 42, to 4,846,994, and Save to my formulas, its
-  // store in each home and the pinned footer (#385), to 4,850,678; rename, remove and Place for an
-  // own entry (#386, #387) to 4,854,898, its grouped drawings (#388) to 4,858,611, and Save as
-  // sheet… (#389) to 4,860,182, so the next 5,000 above it.
-  'main.js': 4_865_000,
+  // The formula library's one measured raise (0.12.0, #394), replacing every interim step of #379
+  // to #389: the library build (EXCALIMATHPAD_FORMULA_LIBRARY=on, what the release builds once its
+  // switch goes) takes main.js from 4,729,215 (0.11.0) to 4,911,374, 182,159 more: the 42 entries,
+  // their words in both tables, the 42 figures (64,390 bytes of SVG) and My formulas with its store
+  // in each home. The build plus 5% of the growth, rounded up: 4,921,000, which leaves 79,000 bytes
+  // under the cap for Export and the phone chat. styles.css is the same in both forms (627,194).
+  'main.js': 4_921_000,
   'styles.css': 651_000,
 }
 

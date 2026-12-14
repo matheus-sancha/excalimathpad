@@ -3691,7 +3691,7 @@ block's input lines with one `symbols` line.
     `ptBR.ts`.
   - **From whichever release ships second,** one row: to see the formula, replace the input lines
     with one `symbols` line.
-- **The assistant's instructions gain one line,** among the drafting rules: "When the user asks
+- **The assistant's instructions gain one line,** as the last "How to write" line ([Math assistant](#math-assistant)): "When the user asks
   for a formula that the Math guide's Formulas tab section lists, name its group and its row first,
   and draft it only if the user still asks." So the instruction hand checks run again for this
   release ([Math assistant](#math-assistant)). The assistant gets the English guide, so it names the
@@ -3720,6 +3720,12 @@ block's input lines with one `symbols` line.
   raise is still measured from the whole bundle and replaces every interim step (the Formulas tab,
   [#373](https://github.com/matheus-sancha/excalimathpad/issues/373): 3,591,620 to 3,596,714 bytes,
   `BUDGET` 3,600,000).
+- **Measured** (2026-12-14, [#394](https://github.com/matheus-sancha/excalimathpad/issues/394)): the
+  library build takes `main.js` from 4,729,215 bytes (`0.11.0`) to 4,911,374, 182,159 more, the 42
+  figures 64,390 bytes of it; `styles.css` is unchanged at 627,194. `BUDGET` is 4,921,000, the build
+  plus 5% of the growth, which leaves **79,000 bytes under the cap** for Export and the phone chat,
+  less than the ~0.2 MB [section 11a](#11a-export) counts on, so the issue that maps the phone chat
+  weighs it.
 
 ### Not in the library release
 
@@ -7771,9 +7777,7 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
   check covers each one.
 - A placed figure, a black-stroke SVG image, under Excalidraw's dark theme: whether it is inverted,
   and how it reads.
-- The figures' size: about 2 kB each, 80 to 100 kB for the set, estimated, not measured.
 - A block with its figure, about 580 px wide, near a page edge in print.
-- Eight tab icons at 280 px (21.1 px each), measured on the prototype, not in the built panel.
 - My formulas in a vault's `data.json` edited on two devices: nothing reconciles `data.json` today
   (`onExternalSettingsChange` is unused).
 - A tap on a tool in Excalidraw's toolbar ending a custom tool's placing (Add math's included), on a
