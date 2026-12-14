@@ -875,6 +875,13 @@ The items with a recorded result. Those still open are in
   the spec says: `pi` is a built-in, not a name the block assigns, so the line is an input and its value
   opens for editing. A line that calls a function the block defines (`y = f(3)`) is a result.
   `formulaInsert.test.ts` holds both.
+- The figures' size: about 2 kB each, 80 to 100 kB for the set, estimated. **Measured (2026-12-14,
+  [#394](https://github.com/matheus-sancha/excalimathpad/issues/394)):** 64,390 bytes for the 42 SVGs,
+  838 to 2,845 bytes each, in `src/figures/`. The whole library added 182,159 bytes to `main.js`.
+- Eight tab icons at 280 px (21.1 px each), measured on the prototype. **Held in the built panel
+  (2026-12-14, [#394](https://github.com/matheus-sancha/excalimathpad/issues/394)):** the panel run
+  (`scripts/panel-run.mjs`) with the library built in checks eight tabs at 26.2 px at 320 px and
+  21.1 px at 280 px in the plugin, and passed.
 
 **Export** (`0.14.0`, spec section 11a; on the map [#477](https://github.com/matheus-sancha/excalimathpad/issues/477))
 
