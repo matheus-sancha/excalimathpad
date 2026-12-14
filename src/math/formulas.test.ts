@@ -4,12 +4,12 @@ import referenceSource from './formulas.reference.ts?raw'
 import { FORMULA_ENTRIES, FORMULA_GROUPS, formulaLines, type FormulaEntry } from './formulas.ts'
 import { FORMULA_REFERENCE } from './formulas.reference.ts'
 import { evaluateSheet } from './evaluate.ts'
-import { caseSource, nameProblems, runProblems, valueProblems } from '../test/formulaCheck.ts'
+import { caseSource, exampleUnit, nameProblems, runProblems, symbolsProblems, symbolsSource, valueProblems } from '../test/formulaCheck.ts'
 
 /**
  * The formula library's built-in entries and the book check in CI
  * (docs/spec-v1.md section 8a, An entry, The book check; Testing the
- * library). Every entry passes the names, the two runs and the values; the
+ * library). Every entry passes the names, the two runs, the third run with symbols and the values; the
  * words are `panelWords.test.ts`'s. Each check is also fed a broken entry, to
  * show it fails when it should.
  */
@@ -109,6 +109,10 @@ describe.each(FORMULA_ENTRIES.map((entry) => [entry.id, entry] as const))('the b
     expect(runProblems(entry)).toEqual([])
   })
 
+  it('2b. runs with every input a symbol carrying its example value’s unit, with no error and no warning (#393)', () => {
+    expect(symbolsProblems(entry)).toEqual([])
+  })
+
   it('3. gives the reference’s values at 4 significant figures, in each result’s unit, in both runs', () => {
     expect(valueProblems(entry)).toEqual([])
   })
@@ -132,6 +136,17 @@ describe('the book check fails when it should', () => {
     // Right with the example values, wrong with the check's: a time for a height.
     const sum: FormulaEntry = { ...rectangle, formulas: [{ name: 'L_r', expr: 'b_r + h_r', unit: 'mm' }], check: { h_r: '0.24 s' } }
     expect(runProblems(sum)).toEqual(['check: L_r = b_r + h_r: Units do not match'])
+  })
+
+  it('in the third run, on a symbol that warns or a formula whose units don’t match (#393)', () => {
+    expect(symbolsSource(rectangle).split('\n')).toEqual(['symbols b_r in mm, h_r in mm', 'A_r = b_r * h_r', 'I_r = b_r * h_r^3 / 12', 'W_r = b_r * h_r^2 / 6'])
+    expect([exampleUnit('50 mm'), exampleUnit('-40 MPa'), exampleUnit('100 / s'), exampleUnit('0.02'), exampleUnit('1.002 mPa*s')]).toEqual(['mm', 'MPa', '1 / s', null, 'mPa*s'])
+    expect(symbolsProblems({ ...rectangle, formulas: [{ name: 'L_r', expr: 'b_r + h_r', unit: 'mm' }], inputs: [rectangle.inputs[0], { name: 'h_r', value: '0.24 s' }] })).toEqual([
+      'symbols: L_r = b_r + h_r: Units do not match',
+    ])
+    expect(symbolsProblems({ ...rectangle, formulas: [{ name: 'Z_r', expr: 'b_r * h_r^2 / 6', in: 'mm^2', unit: 'mm^2' }] })).toEqual([
+      'symbols: Z_r = b_r * h_r^2 / 6 in mm^2: ⚠ Z_r is in m^3',
+    ])
   })
 
   it('on a result 1% off the reference, in both runs', () => {

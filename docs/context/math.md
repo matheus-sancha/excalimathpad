@@ -356,11 +356,13 @@ function per check, each giving an entry's problems (none when it passes): `name
 (every name unknown to the engine: `knownName`, which `engine.ts` builds from `what` in
 `warnings.ts` and the engine's facts, then `SHORT_CONSTANTS` and `isReservedName`),
 `runProblems` (the block built and run as one block, with the example values and with `check`,
-no error and no warning), `valueProblems` (the block at 12 digits; each result read back by a
+no error and no warning), `symbolsProblems` (the third run, #393: `symbolsSource` declares every
+input on one `symbols` line with its example value's unit, `exampleUnit`, then the results; no
+error, no warning and no result a number), `valueProblems` (the block at 12 digits; each result read back by a
 separate math.js with the app units and converted to its `unit`, which fails on a wrong
 dimension, equals the reference's at 4 significant figures; the inputs are converted to SI there
 and handed to the reference) and `wordProblems` (a table's name, description, a note on every
-line and on nothing else, assumptions and keywords). `formulas.test.ts` runs the first three for
+line and on nothing else, assumptions and keywords). `formulas.test.ts` runs all but the words for
 every entry, feeds each a broken entry to show it fails, and holds that `formulas.ts` imports
 nothing and the reference no math.js; `panelWords.test.ts` runs the words in both tables. A
 later entry joins the set by its entry, its reference function and its words.
@@ -373,7 +375,8 @@ line the click opens and its caret: the first input line at the end of its value
 formula line. **"Use yours"** (#375): `planEntryInsert(entry, words, sheet)` takes a
 `SheetAround` (the elements above and below the block in reading order) and runs `planUseYours` on
 the math lines: `assignedNames` reads each line's `defines` with `readSheetLine`, so an
-assignment with an error counts; an input assigned above becomes the comment
+assignment with an error counts, and so does a name a `symbols` line declares (#393: reused above,
+the block's results then formulas in it; below only, in `belowOnly`); an input assigned above becomes the comment
 `formulas.placed.usesYours` (its note dropped); a result assigned anywhere gets the first free
 `_<n>` in every line of the block (a whole-name swap on the code, never the notes, which stay
 keyed by the entry's own name). The `EntryInsert` also carries `reused`, `renames` (old to new,

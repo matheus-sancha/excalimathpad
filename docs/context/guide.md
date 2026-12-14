@@ -45,6 +45,7 @@ with the formula as a line of source (`formulaSource`, `src/math/formulaText.ts`
 `π`. The Formulas tab's section (spec section 8a, #391) has two more checks there: its grey
 block is `planEntryInsert`'s rectangle in that guide's language, and its group lines
 (`- **Stress:** …`, `;` between names) are the text table's group and entry names, so renaming an
-entry fails until both guides follow. `rename.test.ts` renames every name in the examples, a
+entry fails until both guides follow. Its one math row (#393) is the `symbols` line that takes
+the place of the input lines. `rename.test.ts` renames every name in the examples, a
 symbol with its later values. The
 Math assistant reads the English guide only (`?text`).

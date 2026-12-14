@@ -64,6 +64,45 @@ export function runProblems(entry: FormulaEntry): string[] {
   })
 }
 
+/**
+ * The unit of an example value, as a `symbols` line writes it after `in`: the value less its
+ * number (`50 mm` gives `mm`, `100 / s` gives `1 / s`), or none for a plain number.
+ */
+export function exampleUnit(value: string): string | null {
+  const unit = value.replace(/^-?\d+(?:\.\d+)?\s*/, '')
+  if (unit === '') return null
+  return unit.startsWith('/') ? `1 ${unit}` : unit
+}
+
+/**
+ * The third run's block (section 8a, Testing the library; from the symbols release): one
+ * `symbols` line declaring every input with its example value's unit, then the results.
+ */
+export function symbolsSource(entry: FormulaEntry): string {
+  const declared = entry.inputs.map(({ name, value }) => {
+    const unit = exampleUnit(value)
+    return unit === null ? name : `${name} in ${unit}`
+  })
+  const results = formulaLines(entry).filter(({ role }) => role === 'result')
+  return [`symbols ${declared.join(', ')}`, ...results.map(({ code }) => code)].join('\n')
+}
+
+/**
+ * 2b. The third run: every input a symbol, with no error and no warning on any line, and no result
+ * a number. A result that uses only symbols reads as its own equation, its cell empty; one that uses
+ * an earlier result shows a formula (section 9a).
+ */
+export function symbolsProblems(entry: FormulaEntry): string[] {
+  const source = symbolsSource(entry)
+  const codes = source.split('\n')
+  const lines = evaluateSheet([{ id: entry.id, source }]).get(entry.id)!
+  return lines.flatMap(({ result, warnings }, i) => [
+    ...(result.kind === 'error' ? [`symbols: ${codes[i]}: ${result.message}`] : []),
+    ...(i > 0 && result.kind !== 'error' && result.kind !== 'formula' && result.kind !== 'empty' ? [`symbols: ${codes[i]}: a ${result.kind}, not a formula`] : []),
+    ...warnings.map((warning) => `symbols: ${codes[i]}: ⚠ ${warning}`),
+  ])
+}
+
 /** A separate math.js, with the app units, to read values the engine never touches. */
 const reader = create(all)
 for (const { name, definition } of APP_UNITS) reader.createUnit(name, { definition, prefixes: 'none' })

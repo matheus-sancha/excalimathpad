@@ -2300,7 +2300,8 @@ Excalidraw's Help). It is the same on the web, offline and in a vault, and makes
   Formulas tab** (`0.12.0`, #391) is a section of its own after the Symbols tab, the 15th of 20,
   renumbering on top of this one, and raises the limit by the 45 lines it adds, to 758: the
   section's 43, its line in the contents list and the Sheet panel's **Formulas** row
-  ([section 8a](#the-math-guide-and-the-math-assistant)). Until the formula library ships, a
+  ([section 8a](#the-math-guide-and-the-math-assistant)); its symbols row and the line on a symbol
+  declared above (#393) add 2 more, to 760. Until the formula library ships, a
   release build leaves out the section and that row, with the library's switch
   ([section 12a](#releases)).
 - Each form is a row of **Write | Shows | Note**; a multi-line example is a code block with
@@ -2321,7 +2322,7 @@ Excalidraw's Help). It is the same on the web, offline and in a vault, and makes
   test runs each against the engine in its own language: an error from math.js that isn't in
   the [known list](#13-messages) reads the same English in both guides. A CI test fails if the
   two files differ in sections, rows or Write cells, so a form added to one is added to the
-  other in the same pull request. Each stays within the 758 lines.
+  other in the same pull request. Each stays within the 760 lines.
 
 ### Language
 

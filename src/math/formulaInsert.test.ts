@@ -148,6 +148,35 @@ describe('"use yours"', () => {
     expect(planEntryInsert(rectangle, en).belowOnly).toEqual([])
   })
 
+  it('counts a symbol declared above as set: its line is the comment, and the results are formulas in it (#393)', () => {
+    const above = [{ id: 'mine', source: 'symbols b_r in mm' }]
+    const block = planEntryInsert(rectangle, en, { above, below: [] })
+    expect(block.reused).toEqual(['b_r'])
+    expect(block.belowOnly).toEqual([])
+    expect(block.lines[1]).toBe('# b_r: uses yours, from above')
+    const lines = run([...above, { id: 'block', source: block.lines.join('\n') }]).get('block')!
+    // Each result is a formula in b_r (the Variables row's), its cell empty where it reads as its
+    // own equation (section 9a); none is a number, an error or a warning.
+    for (const at of [3, 4, 5]) {
+      const { result, warnings, variables } = lines[at]
+      expect(['formula', 'empty'], block.lines[at]).toContain(result.kind)
+      expect(warnings).toEqual([])
+      const [variable] = variables
+      expect(variable.kind, block.lines[at]).toBe('formula')
+      expect(variable.kind === 'formula' && variable.text).toMatch(/\bb_r\b/)
+    }
+    // The same for an own entry.
+    const own = planOwnInsert({ title: 'Mine', titleFormat: '', source: 'b_r = 50 mm\nA_r = b_r * 2 mm', formats: '' }, en, { above, below: [] })
+    expect(own.reused).toEqual(['b_r'])
+  })
+
+  it('lists a symbol declared only below with the inputs set below, and keeps its example value (#393)', () => {
+    const block = planEntryInsert(rectangle, en, { above: [], below: [{ id: 'b', source: 'symbols h_r in mm' }] })
+    expect(block.reused).toEqual([])
+    expect(block.belowOnly).toEqual(['h_r'])
+    expect(block.lines[2]).toBe('h_r = 100 mm # height, across the bending axis')
+  })
+
   it('opens the first input that isn’t reused; with every input reused, the first formula line', () => {
     const one = planEntryInsert(rectangle, en, { above: [{ id: 'a', source: 'b_r = 1 mm' }], below: [] })
     expect(one.open.line).toBe(2)

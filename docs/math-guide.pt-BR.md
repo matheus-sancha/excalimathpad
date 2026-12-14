@@ -505,12 +505,14 @@ W_r = b_r * h_r^2 / 6 # módulo de resistência elástico, I_r / (h_r / 2)   →
 | *Retângulo colocado numa folha que já tem `A_r`* | `A_r_2 = b_r * h_r`, e `A_r_2` em toda linha que o lê | Nenhum dos seus resultados muda. O rótulo da figura também é renomeado |
 | *Retângulo colocado acima do seu `h_r = 120 mm`* | Uma mensagem: h_r também é definido abaixo deste bloco; ele usa o próprio valor de exemplo. | O bloco mantém seu valor de exemplo. Nenhum ⚠ fica |
 | *Uma entrada com figura* | A figura 24 px à direita, alinhada pelo topo, agrupada com o bloco | Os dois se movem juntos. Desagrupe-os para separá-los |
+| `symbols b_r in mm, h_r in mm` | — | Para ver as fórmulas, ponha esta linha no lugar das linhas de entrada do bloco: `A_r` passa a ser `b_r h_r`, e uma linha que usa um resultado o mostra em `b_r` e `h_r` |
 | *Salvar nas minhas fórmulas, com um bloco com título selecionado* | Uma nova fileira em Minhas fórmulas | Ela guarda o título, seu formato, cada linha como foi digitada e os desenhos agrupados com ele. Um nome já guardado pergunta: **Substituir** ou **Manter as duas** |
 | *✎ ou 🗑 numa fileira de Minhas fórmulas* | A fileira renomeada, ou removida com **Desfazer** numa mensagem | Nenhum dos dois muda a folha ou o seu desfazer |
 | *Salvar como folha…* | Uma folha, `Minhas fórmulas.excalimathpad`, com um bloco com título por entrada | É como você passa as suas fórmulas a alguém. Num cofre, é uma folha nova |
 | *Adicionar as fórmulas desta folha* | Todo bloco com título da folha aberta entra em Minhas fórmulas | Uma pergunta cobre todos os nomes repetidos: **Substituir**, **Manter as duas** ou **Pular**. Um bloco cujo grupo tem uma imagem fica de fora |
 
 - As linhas de comentário e as notas vêm no idioma mostrado quando você coloca a entrada; as linhas de cálculo e a fonte nunca mudam.
+- Um nome que você declarou acima numa linha `symbols` também conta como definido acima: sua linha vira `# b_r: usa o seu, de cima`, e os resultados saem como fórmulas nele. Um declarado só abaixo é nomeado na mensagem.
 - Uma linha que você está editando continua aberta enquanto você coloca. O clique a grava primeiro, e depois o bloco e sua figura num só passo: o primeiro **Ctrl+Z** remove os dois.
 - Uma entrada sua entra como você a salvou, sem a linha de valores de exemplo nem a de fonte. Suas entradas são as linhas que dão um valor a um nome sem usar um nome que o bloco define.
 
