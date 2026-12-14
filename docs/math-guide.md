@@ -505,12 +505,14 @@ W_r = b_r * h_r^2 / 6 # elastic section modulus, I_r / (h_r / 2)   → 83.33 cm�
 | *Rectangle placed on a sheet that already has `A_r`* | `A_r_2 = b_r * h_r`, and `A_r_2` in every line that reads it | None of your results change. The figure's label is renamed too |
 | *Rectangle placed above your own `h_r = 120 mm`* | A toast: h_r is also set below this block; it uses its own example value. | The block keeps its example value. No ⚠ stays |
 | *An entry with a figure* | The figure 24 px to the right, top-aligned, grouped with the block | The two move together. Ungroup them to part them |
+| `symbols b_r in mm, h_r in mm` | — | To see the formulas, put this line in place of the block's input lines: `A_r` is then `b_r h_r`, and a line that uses a result shows it in `b_r` and `h_r` |
 | *Save to my formulas, with one titled element selected* | A new row in My formulas | It keeps the title, its format, every line as typed, and the drawings grouped with it. A name already kept asks: **Replace** or **Keep both** |
 | *✎ or 🗑 on a My formulas row* | The row renamed, or removed with **Undo** in a toast | Neither changes the sheet or its undo |
 | *Save as sheet…* | A sheet, `My formulas.excalimathpad`, with one titled element per entry | How you hand your formulas to someone. In a vault it is a new sheet |
 | *Add this sheet's formulas* | Every titled element on the open sheet joins My formulas | One question covers every name clash: **Replace**, **Keep both** or **Skip**. An element whose group holds an image is skipped |
 
 - The comment lines and the notes are in the language shown when you place it; the math lines and the source never change.
+- A name you declared above on a `symbols` line counts as set above too: its line becomes `# b_r: uses yours, from above`, and the results come out as formulas in it. One declared only below is named in the toast.
 - A line you are editing stays open while you place. The click writes it first, then the block and its figure as one step: the first **Ctrl+Z** removes them both.
 - An entry of yours goes in as you saved it, with no example-values or source line. Its inputs are the lines that give a name a value without using a name the block sets.
 
