@@ -37,7 +37,6 @@
 
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { featureOn } from '../featureSwitches.ts'
 import { chromium, dist, REQUIRE_SHIM, root, serve } from './plugin-page.mjs'
 
 const args = process.argv.slice(2)
@@ -186,10 +185,9 @@ try {
     .catch(() => null)
   if (stamp?.trim() !== manifest.version) failures.push(`the ☰ stamp reads ${JSON.stringify(stamp)}, not the version ${manifest.version}`)
   // ☰ → Math guide (section 8, Math guide): the guide opens from the bundle,
-  // inside the view, with its sections listed, and asks for nothing: 19, Formulas with symbols
-  // among them since 0.11.0, and 20 where the formula library is in the build, with the Formulas
-  // tab's section (section 8a; featureSwitches.ts, #413).
-  const guideSections = featureOn('formulaLibrary', process.env, true) ? 20 : 19
+  // inside the view, with its sections listed, and asks for nothing: 20, Formulas with symbols
+  // among them since 0.11.0 and the Formulas tab since 0.12.0.
+  const guideSections = 20
   await tab.click('[data-testid="math-guide-item"]')
   const guide = await tab
     .waitForSelector('.view-content .math-guide [role="dialog"]', { timeout: 10_000 })

@@ -4,33 +4,35 @@
  * leaves it out until the ticket that ships it removes its switch here. Each switch is off in a
  * release build (`vite build`, `node esbuild.plugin.mjs`, so the Release button) and on in dev
  * and the tests, and its environment variable turns it on or off in any build:
- * `EXCALIMATHPAD_FORMULA_LIBRARY=on npm run build`. The Playwright runs read the same variable,
+ * `EXCALIMATHPAD_<FEATURE>=on npm run build`. The Playwright runs read the same variable,
  * so they check the form the build was made in. It is a constant of the build: no address,
  * setting or file changes it in a built home.
+ *
+ * None now: the formula library left with its switch in 0.12.0 (#394). Export's switch joins
+ * here with its first ticket (section 11a).
  */
-export const FEATURES = {
-  /** The formula library (section 8a): the Formulas tab. */
-  formulaLibrary: { variable: 'EXCALIMATHPAD_FORMULA_LIBRARY', define: '__FORMULA_LIBRARY__' },
-} as const
+export const FEATURES: Readonly<Record<string, { variable: string; define: string }>> = {}
 
 export type Feature = keyof typeof FEATURES
 
-/** Whether a feature is on: what its variable says, else off in a release build and on otherwise. */
-export function featureOn(feature: Feature, env: Readonly<Record<string, string | undefined>>, release: boolean): boolean {
-  const value = env[FEATURES[feature].variable]
+/** Whether a switch is on: what its variable says, else off in a release build and on otherwise. */
+export function switchOn(value: string | undefined, release: boolean): boolean {
   if (value === 'on') return true
   if (value === 'off') return false
   return !release
 }
 
+/** Whether a feature is on, by its variable in `env`. */
+export function featureOn(feature: Feature, env: Readonly<Record<string, string | undefined>>, release: boolean): boolean {
+  return switchOn(env[FEATURES[feature].variable], release)
+}
+
 /** Whether each feature is on, for what a build leaves out by name (the Math guide's sections). */
 export function featuresOn(env: Readonly<Record<string, string | undefined>>, release: boolean): Record<Feature, boolean> {
-  return Object.fromEntries((Object.keys(FEATURES) as Feature[]).map((feature) => [feature, featureOn(feature, env, release)])) as Record<Feature, boolean>
+  return Object.fromEntries(Object.keys(FEATURES).map((feature) => [feature, featureOn(feature, env, release)]))
 }
 
 /** Each feature's define, for `vite.config.ts` and `esbuild.plugin.mjs`. */
 export function featureDefines(env: Readonly<Record<string, string | undefined>>, release: boolean): Record<string, string> {
-  return Object.fromEntries(
-    (Object.keys(FEATURES) as Feature[]).map((feature) => [FEATURES[feature].define, JSON.stringify(featureOn(feature, env, release))]),
-  )
+  return Object.fromEntries(Object.keys(FEATURES).map((feature) => [FEATURES[feature].define, JSON.stringify(featureOn(feature, env, release))]))
 }

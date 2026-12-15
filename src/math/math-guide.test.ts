@@ -291,11 +291,8 @@ describe('the Formulas tab in the Math guide (0.12.0, #391)', () => {
       )
     })
 
-    it(`leaves the section and the Sheet panel's Formulas row out of a release build, in ${language}`, () => {
-      const release = guideAsBuilt(text, { formulaLibrary: false })
-      expect(guideIn(release).sections().map((found) => found.title)).not.toContain(title)
-      expect(release.split('\n').length).toBe(text.split('\n').length - 47)
-      expect(() => guideTree(release)).not.toThrow()
+    it(`is in every build, the Sheet panel's Formulas row too (0.12.0, #394), in ${language}`, () => {
+      expect(guideAsBuilt(text, { formulaLibrary: false })).toBe(text)
     })
   }
 })

@@ -54,18 +54,13 @@
 
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { featureOn } from '../featureSwitches.ts'
 import { chromium, dist, REQUIRE_SHIM, serve } from './plugin-page.mjs'
 
-/**
- * Whether the build holds the Formulas tab (section 8a): off in a release build until the library
- * ships (`featureSwitches.ts`, #413). On a phone or a tablet that is six tabs, or seven with it.
- */
-const LIBRARY = featureOn('formulaLibrary', process.env, true)
-const TAB_COUNT = LIBRARY ? 7 : 6
-const COUNT = LIBRARY ? 'seven' : 'six'
-/** Where the bottom sheet shows a name that fits: 360 px with six tabs, 412 px with seven. */
-const NAMED_AT = LIBRARY ? 412 : 360
+/** On a phone or a tablet the bottom sheet has seven tabs: no Math assistant, the Formulas tab (section 8a). */
+const TAB_COUNT = 7
+const COUNT = 'seven'
+/** Where the bottom sheet shows a name that fits: 412 px with seven tabs (360 px held six). */
+const NAMED_AT = 412
 /** The bar drops its frame below this width: the tabs at 40 px and Close, inside the frame. */
 const TIGHT = TAB_COUNT * 40 + 66
 
@@ -167,8 +162,8 @@ try {
     })
     try {
       await tab.goto(`${origin}/`)
-      // With the library on, one own entry in data.json, for its row's ✎ and 🗑 (section 8a, #386).
-      const data = LIBRARY ? { formulas: [{ title: 'Bolt preload', titleFormat: '', source: 'F_b = 20 kN', formats: '' }] } : null
+      // One own entry in data.json, for its row's ✎ and 🗑 (section 8a, #386).
+      const data = { formulas: [{ title: 'Bolt preload', titleFormat: '', source: 'F_b = 20 kN', formats: '' }] }
       await tab.evaluate(([text, m, phone, data]) => window.__start(text, m, phone, data), [sheet, manifest, device.phone, data])
       await tab.waitForSelector('[data-anchor-id="calc"] .katex', { timeout: 30_000 })
       await tab.waitForSelector('[data-anchor-id="plot"] [data-line="1"]', { timeout: 30_000 })
@@ -328,7 +323,7 @@ try {
       // the block with its top-left there and opens its first input line; on a phone the bottom
       // sheet closes while placing waits, and is open again on that line. A tap on a toolbar tool
       // cancels placing, Place on sheet's and Add math's, with nothing written (#376).
-      if (LIBRARY) {
+      {
         const anchors = () =>
           tab.evaluate(() => JSON.parse(window.__leaf.view.getViewData()).elements.filter((e) => !e.isDeleted && e.customData?.kind === 'math'))
         const startPlace = async () => {
@@ -961,7 +956,7 @@ try {
   // The Português pass (0.6.0, #293): the bottom sheet's fit rules where they are at risk.
   // With the formula library (seven tabs) no name fits at 360 px: a 412 px phone shows one.
   const widths = [['pt-BR', 360], ['pt-BR', 320], ['en', 320]]
-  for (const [language, width] of LIBRARY ? [['pt-BR', 412], ...widths] : widths) {
+  for (const [language, width] of [['pt-BR', 412], ...widths]) {
     const where = `phone ${language} ${width}`
     if (ONLY && !where.startsWith(ONLY)) continue
     const began = Date.now()

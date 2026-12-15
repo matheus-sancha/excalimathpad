@@ -148,11 +148,9 @@ describe('the guide a build carries while a feature is off (section 12a, Release
     expect(() => guideTree(withoutSection(guide, ['Formulas with symbols']))).not.toThrow()
   })
 
-  it('leaves out the Formulas tab while the formula library is off, and nothing while it is on (#391)', () => {
-    const library = guide.replaceAll('Formulas with symbols', 'The Formulas tab').replaceAll('#2-formulas-with-symbols', '#2-the-formulas-tab')
-    expect(guideAsBuilt(library, { formulaLibrary: true })).toBe(library)
-    expect(guideAsBuilt(library, { formulaLibrary: false })).toBe(withoutSection(library, ['The Formulas tab']))
-    expect(guideAsBuilt(library, { formulaLibrary: false })).not.toContain('The Formulas tab')
+  it('is the file as it is while no feature names a section (since 0.12.0, #394)', () => {
+    expect(guideAsBuilt(guide, {})).toBe(guide)
+    expect(guideAsBuilt(guide, { formulaLibrary: false })).toBe(guide)
   })
 
   it('fails the build on a guide with no such section, or with a link into it from another', () => {

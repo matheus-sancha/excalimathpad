@@ -425,10 +425,10 @@ Proposals, The instructions, from the second slice); with `files` (#328; section
 instructions, from the third slice) the second paragraph names files, its line break kept where the
 first slice has it, and the Files section follows, then "Turning a file into a sheet" when new
 elements are on. With `library` (section 8, The model's job; section 8a, #391) "How to write"
-ends with one more item, pointing at the guide's Formulas tab section, which a build without the
-library leaves out too. A Send still lists no formula entry, built-in or own (`listing.test.ts`).
+ends with one more item, pointing at the guide's Formulas tab section; every build sends it since
+0.12.0 (#394). A Send still lists no formula entry, built-in or own (`listing.test.ts`).
 The switches reach the instructions through the chat: `SendWith.instructions` is
-`instructionsFor(PROPOSAL_PARTS, attachments, __FORMULA_LIBRARY__)`, `attachments` being whether the tab handed a drop target, and the conversation sends
+`instructionsFor(PROPOSAL_PARTS, attachments, true)`, `attachments` being whether the tab handed a drop target, and the conversation sends
 what it is given; the assistant run builds the same from the switches it reads.
 `instructions.test.ts` reads every block from the spec and holds each of the eight states to
 it, with the library's line and without. **From the second slice** (#321) the empty chat has a fourth suggested question, "Draft a sheet
