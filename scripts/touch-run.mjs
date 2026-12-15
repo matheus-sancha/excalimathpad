@@ -329,10 +329,13 @@ try {
         const startPlace = async () => {
           if (!(await panelOpen())) await mathSettings()
           await tabTo('Formulas')
+          // The groups below My formulas start under the pinned footer: scroll to them first, as a finger would.
           if ((await tab.locator('.sheet-formulas__row:has-text("Rectangle")').count()) === 0) {
+            await tab.locator('.sheet-formulas__header:has-text("Section properties")').first().scrollIntoViewIfNeeded()
             await tap(await pointOf('.sheet-formulas__header:has-text("Section properties")', 1000))
           }
           if ((await tab.locator('.sheet-formulas__opened[aria-label="Rectangle"]').count()) === 0) {
+            await tab.locator('.sheet-formulas__row:has-text("Rectangle")').first().scrollIntoViewIfNeeded()
             await tap(await pointOf('.sheet-formulas__row:has-text("Rectangle")', 1000))
           }
           await tab.locator('.sheet-formulas__place').scrollIntoViewIfNeeded()

@@ -1277,3 +1277,9 @@ li + li > .sheet-panel__constant {
 .excalidraw .sheet-bottom__content:has(.sheet-formulas__footer) {
   scroll-padding-bottom: 104px;
 }
+
+/* By touch its buttons are 40 px high, so the footer is about 200 px: the clear space grows to match. */
+[data-math-touch] .sheet-sidebar .sidebar-tabs-root:has(.sheet-formulas__footer),
+.excalidraw .sheet-bottom__content:has(.sheet-formulas__footer) {
+  scroll-padding-bottom: 212px;
+}
