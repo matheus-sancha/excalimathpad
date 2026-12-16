@@ -1,26 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { FEATURES, featureDefines, featureOn, featuresOn } from './featureSwitches.ts'
+import { FEATURES, featureDefines, featuresOn, switchOn } from './featureSwitches.ts'
 
 describe('the unfinished features’ build-time switches (section 12a, Releases; #413)', () => {
-  it('turns a feature off in a release build and on in dev and the tests', () => {
-    expect(featureOn('formulaLibrary', {}, true)).toBe(false)
-    expect(featureOn('formulaLibrary', {}, false)).toBe(true)
+  it('turns a switch off in a release build and on in dev and the tests', () => {
+    expect(switchOn(undefined, true)).toBe(false)
+    expect(switchOn(undefined, false)).toBe(true)
   })
 
   it('lets a build say on or off, whatever its kind', () => {
-    const variable = FEATURES.formulaLibrary.variable
-    expect(featureOn('formulaLibrary', { [variable]: 'on' }, true)).toBe(true)
-    expect(featureOn('formulaLibrary', { [variable]: 'off' }, false)).toBe(false)
-    expect(featureOn('formulaLibrary', { [variable]: '' }, true)).toBe(false)
+    expect(switchOn('on', true)).toBe(true)
+    expect(switchOn('off', false)).toBe(false)
+    expect(switchOn('', true)).toBe(false)
   })
 
-  it('gives both builds one define per feature', () => {
-    expect(featureDefines({}, true)).toEqual({ __FORMULA_LIBRARY__: 'false' })
-    expect(featureDefines({}, false)).toEqual({ __FORMULA_LIBRARY__: 'true' })
-  })
-
-  it('says whether each feature is on, by name', () => {
-    expect(featuresOn({}, true)).toEqual({ formulaLibrary: false })
-    expect(featuresOn({ [FEATURES.formulaLibrary.variable]: 'on' }, true)).toEqual({ formulaLibrary: true })
+  it('has no switch since the formula library shipped (0.12.0, #394): no define, nothing left out', () => {
+    expect(FEATURES).toEqual({})
+    expect(featureDefines({ EXCALIMATHPAD_FORMULA_LIBRARY: 'off' }, true)).toEqual({})
+    expect(featuresOn({}, true)).toEqual({})
   })
 })

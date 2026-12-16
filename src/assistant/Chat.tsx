@@ -161,9 +161,9 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
     request,
     target: targetOf(setup),
     model: setup.model,
-    // The Files section goes only while this build takes files (section 8, Attachments), and the
-    // line pointing at the guide's Formulas tab only while the formula library is built (#391).
-    instructions: instructionsFor(PROPOSAL_PARTS, attachments, __FORMULA_LIBRARY__),
+    // The Files section goes only while this build takes files (section 8, Attachments); the line
+    // pointing at the guide's Formulas tab goes in every build since 0.12.0 (#391).
+    instructions: instructionsFor(PROPOSAL_PARTS, attachments, true),
     guide,
     sent,
     // The repair turn checks the proposal as the card does: against the sheet when the answer ends.

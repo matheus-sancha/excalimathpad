@@ -257,8 +257,8 @@ export const GUIDE_TEXT_QUERY = '?text'
  * assistant isn't taught it. The ticket that ships a feature removes its line here with its switch.
  */
 export const SWITCHED_SECTIONS: Readonly<Record<string, readonly string[]>> = {
-  // The formula library's section (section 8a, The Math guide and the Math assistant; #391).
-  formulaLibrary: ['The Formulas tab', 'A aba Fórmulas'],
+  // None now: Formulas with symbols left with its switch in 0.11.0 (#409), the Formulas tab with
+  // the formula library's in 0.12.0 (#394).
 }
 
 /** The guide's text as a build carries it: the file, less the section of each feature that is off. */

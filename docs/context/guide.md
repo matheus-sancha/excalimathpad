@@ -20,9 +20,9 @@ for the Math assistant's model: a second copy in the bundle, read nowhere else. 
 each file through `guideAsBuilt` first (spec section 12a, Releases, #408): while a feature's switch
 is off, `withoutSection` drops the section `SWITCHED_SECTIONS` names for it and moves the later
 ones up one, in headings, contents and links, so `?guide` and `?text` both lack it; a table
-row that links to it goes too, and any other link to it fails the build. Today the Formulas tab
-is switched, with the formula library (`formulaLibrary`, #391), and with it the Sheet panel's
-Formulas row; Formulas with symbols was, until `0.11.0` (#409). The tests and the dev server have
+row that links to it goes too, and any other link to it fails the build. Today no section is
+switched: Formulas with symbols was, until `0.11.0` (#409), and the Formulas tab with the Sheet
+panel's Formulas row, until `0.12.0` (#394). The tests and the dev server have
 every feature on. `MathGuide.tsx`
 is the dialog: React draws the tree in a box that scrolls and starts at
 the top (the contents list) with the keyboard; it closes on Esc, ✕ or a

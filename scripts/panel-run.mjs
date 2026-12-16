@@ -22,8 +22,7 @@
 //   web it survives a reload (`localStorage`).
 // - At 280 px every tab's content is usable: no control is cut by the panel's
 //   edge and nothing scrolls sideways (section 17's check for M4e).
-// - The Formulas tab (section 8a, The Formulas tab, #373), in a build with the library on
-//   (EXCALIMATHPAD_FORMULA_LIBRARY=on; a release build has none, #413), at 280 and 320 px
+// - The Formulas tab (section 8a, The Formulas tab, #373; in every build from 0.12.0), at 280 and 320 px
 //   and in Português at 280 px: its groups folded at first, Section
 //   properties opened and its Rectangle row opened, A_r, I_r and W_r typeset
 //   one per row, then the inputs, the source and Place on sheet dimmed; and a
@@ -109,27 +108,16 @@
 import { build } from 'esbuild'
 import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { featureOn } from '../featureSwitches.ts'
 import { chromium, dist, REQUIRE_SHIM, root, serve } from './plugin-page.mjs'
 
 const FILE = 'Calcs/panel.excalimathpad'
 const SHOTS = process.env.PANEL_RUN_SHOTS
 const ONLY = process.env.PANEL_RUN_ONLY
-/**
- * Whether the build holds the Formulas tab (section 8a). It is off in a release build until the
- * library ships (`featureSwitches.ts`, #413); build and run with
- * `EXCALIMATHPAD_FORMULA_LIBRARY=on` to check the tab itself. Off, the run checks it isn't there.
- */
-const LIBRARY = featureOn('formulaLibrary', process.env, true)
-// The Math assistant, last, on a computer (section 8, Sheet panel); with the formula library,
-// Formulas after Constants (section 8a).
-const TABS = ['Format', 'Symbols', 'Variables', 'Problems', 'Constants', 'Formulas', 'Settings', 'Math assistant'].filter(
-  (name) => LIBRARY || name !== 'Formulas',
-)
+// The Math assistant, last, on a computer (section 8, Sheet panel); Formulas after Constants
+// (section 8a, 0.12.0).
+const TABS = ['Format', 'Symbols', 'Variables', 'Problems', 'Constants', 'Formulas', 'Settings', 'Math assistant']
 // The same tabs in Português, read to check, never pressed by (0.6.0).
-const TABS_PT = ['Formato', 'Símbolos', 'Variáveis', 'Problemas', 'Constantes', 'Fórmulas', 'Configurações', 'Assistente de cálculo'].filter(
-  (name) => LIBRARY || name !== 'Fórmulas',
-)
+const TABS_PT = ['Formato', 'Símbolos', 'Variáveis', 'Problemas', 'Constantes', 'Fórmulas', 'Configurações', 'Assistente de cálculo']
 const COUNT = ['six', 'seven', 'eight'][TABS.length - 6]
 /**
  * A tab's width (section 8, Sheet panel; section 8a, The Formulas tab). With eight: about 26.2 px
@@ -903,7 +891,7 @@ try {
         row('the panel opens at launch, docked beside the sheet', docked(s) && s.tab === 'Variables', `panel ${s.panel ? px(s.panel.width) : 'closed'} px, UI layer ${px(s.layer.width)} of ${px(s.editor.width)}, dock button ${s.dock}`)
         row('the panel itself is 8 px narrower, at the editor’s right edge', s.panel && Math.abs(s.panel.width - 312) < 0.5 && Math.abs(s.panel.right - s.editor.right) < 0.5, s.panel && `${px(s.panel.width)} px`)
         row(
-          `the ${COUNT} tabs are icons of about ${TAB[320]} px with no name shown, ${LIBRARY ? 'Formulas after Constants' : 'no Formulas tab (its switch is off in a release build)'}, the Math assistant last`,
+          `the ${COUNT} tabs are icons of about ${TAB[320]} px with no name shown, Formulas after Constants, the Math assistant last`,
           s.tabs.length === TABS.length && s.tabs.every((t, i) => t.title === TABS[i] && t.name === TABS[i] && Math.abs(t.box.width - TAB[320]) < 0.5 && t.label.width <= 1 && t.icon.left >= t.box.left && t.icon.right <= t.box.right),
           s.tabs.map((t) => `${t.title} ${px(t.box.width)}`).join(', '),
         )
@@ -1296,21 +1284,19 @@ try {
 
   // An opened row's figure in the dark theme (section 8a, Figures, #378): drawn in currentColor,
   // it takes the dark panel's light text colour, at 280 and 320 px.
-  if (LIBRARY) {
-    for (const least of [280, 320]) {
-      await run(`figure dark ${least} px`, 1280, async ({ tab, row, start, edit }) => {
-        await start({ theme: 'dark', sheetPanelWidth: least })
-        await edit()
-        await tab.click(`.sheet-sidebar .sheet-tab >> nth=${TABS.indexOf('Formulas')}`)
-        await tab.click('.sheet-sidebar .sheet-formulas__group:not(.sheet-formulas__mine) .sheet-formulas__header >> nth=0')
-        await tab.click('.sheet-sidebar .sheet-formulas__group:not(.sheet-formulas__mine) .sheet-formulas__row >> nth=0')
-        await tab.waitForSelector('.sheet-sidebar .sheet-formulas__figure svg')
-        const figure = await figureRow(tab, row, `Formulas, dark (${least} px)`)
-        const light = (color) => (color?.match(/\d+/g) ?? []).slice(0, 3).reduce((sum, c) => sum + Number(c), 0) > 3 * 128
-        row(`Formulas, dark (${least} px): the figure is drawn light on the dark panel`, !!figure && light(figure.stroke), figure?.stroke)
-        if (SHOTS) await tab.screenshot({ path: join(SHOTS, `figure-dark-${least}.png`) })
-      })
-    }
+  for (const least of [280, 320]) {
+    await run(`figure dark ${least} px`, 1280, async ({ tab, row, start, edit }) => {
+      await start({ theme: 'dark', sheetPanelWidth: least })
+      await edit()
+      await tab.click(`.sheet-sidebar .sheet-tab >> nth=${TABS.indexOf('Formulas')}`)
+      await tab.click('.sheet-sidebar .sheet-formulas__group:not(.sheet-formulas__mine) .sheet-formulas__header >> nth=0')
+      await tab.click('.sheet-sidebar .sheet-formulas__group:not(.sheet-formulas__mine) .sheet-formulas__row >> nth=0')
+      await tab.waitForSelector('.sheet-sidebar .sheet-formulas__figure svg')
+      const figure = await figureRow(tab, row, `Formulas, dark (${least} px)`)
+      const light = (color) => (color?.match(/\d+/g) ?? []).slice(0, 3).reduce((sum, c) => sum + Number(c), 0) > 3 * 128
+      row(`Formulas, dark (${least} px): the figure is drawn light on the dark panel`, !!figure && light(figure.stroke), figure?.stroke)
+      if (SHOTS) await tab.screenshot({ path: join(SHOTS, `figure-dark-${least}.png`) })
+    })
   }
 
   // The charts (section 10, Plots, M4e): nothing past the chart, a round circle, a label inside.
@@ -1931,4 +1917,4 @@ if (failed.length || errors.length || results.length === 0) {
   process.exit(1)
 }
 for (const { where, ms } of timings.filter(({ where }) => where.includes('pt-BR'))) console.log(`${where}: the Português pass took ${(ms / 1000).toFixed(1)} s`)
-console.log(`Panel run passed: 320 px, ${COUNT} icon tabs, ${LIBRARY ? 'the Formulas tab and its opened row' : 'no Formulas tab (off in a release build)'}, the drag handle, docking by width, every tab usable at 280 px (the Math assistant’s setup card too), a symbol’s and a formula’s Variables rows, a symbol’s rename, the Format tab’s sample, the charts, the Page row, the page breaks, a rename from a Variables row, the offer on a committed line, the Português pass and Language on the web.`)
+console.log(`Panel run passed: 320 px, ${COUNT} icon tabs, the Formulas tab and its opened row, the drag handle, docking by width, every tab usable at 280 px (the Math assistant’s setup card too), a symbol’s and a formula’s Variables rows, a symbol’s rename, the Format tab’s sample, the charts, the Page row, the page breaks, a rename from a Variables row, the offer on a committed line, the Português pass and Language on the web.`)

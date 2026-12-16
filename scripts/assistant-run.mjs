@@ -83,7 +83,7 @@ import { createServer } from 'node:http'
 import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { instructionsFor } from '../src/assistant/instructions.ts'
-import { featureOn, featuresOn } from '../featureSwitches.ts'
+import { featuresOn } from '../featureSwitches.ts'
 import { PROPOSAL_PARTS } from '../src/assistant/parts.ts'
 import { guideAsBuilt } from '../src/guide/markdown.ts'
 import { crc32, deflateSync } from 'node:zlib'
@@ -91,9 +91,9 @@ import { chromium, dist, REQUIRE_SHIM, root, serve } from './plugin-page.mjs'
 
 /**
  * The instructions every build sends: with the Files section since attachments are on (#329), and
- * the line pointing at the guide's Formulas tab where the formula library is in the build (#391).
+ * the line pointing at the guide's Formulas tab since the formula library shipped (0.12.0, #391).
  */
-const INSTRUCTIONS = instructionsFor(PROPOSAL_PARTS, true, featureOn('formulaLibrary', process.env, true))
+const INSTRUCTIONS = instructionsFor(PROPOSAL_PARTS, true, true)
 
 const args = process.argv.slice(2)
 const probeBackground = args.includes('--probe-background')
@@ -960,10 +960,9 @@ async function pass(home, target) {
 
     // A failure's text: the chat made to fail as it draws, into its tab's notice.
     await tab.evaluate(() => (window.__breakChat = true))
-    // Constants, then the Math assistant, last: the eighth tab with the formula library on (section
-    // 8a), the seventh in a release build, where its switch is off (featureSwitches.ts, #413).
+    // Constants, then the Math assistant, last: the eighth tab, after Formulas (section 8a).
     await tab.click('.sheet-sidebar .sheet-tab >> nth=4')
-    await tab.click(`.sheet-sidebar .sheet-tab >> nth=${featureOn('formulaLibrary', process.env, true) ? 7 : 6}`)
+    await tab.click('.sheet-sidebar .sheet-tab >> nth=7')
     const failedTab = await tab.locator('.sheet-panel__failed').first().getAttribute('title', { timeout: 5000 }).catch(() => null)
     row('the tab fails: its failure’s text carries no key', failedTab?.includes('The assistant tab failed') && !failedTab.includes(CANARY), failedTab)
     await tab.evaluate(() => (window.__breakChat = false))

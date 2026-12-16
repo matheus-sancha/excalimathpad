@@ -122,8 +122,8 @@ rules above, and:
  * off they are the first slice's exactly; with either part on, the two lines change and each
  * part's section is added at the end; with files on, the second paragraph names files, the
  * Files section follows, and "Turning a file into a sheet" after it when new elements are on.
- * With the formula library on (`library`: the chat passes its switch, `__FORMULA_LIBRARY__`), "How to
- * write" ends with the line that points at the guide's Formulas tab section.
+ * With the formula library (`library`, true in every build since 0.12.0), "How to write" ends with
+ * the line that points at the guide's Formulas tab section; off gives the text before it.
  */
 export function instructionsFor(parts: ProposalParts, files: boolean, library: boolean): string {
   const slice =

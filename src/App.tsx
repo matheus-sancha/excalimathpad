@@ -1038,38 +1038,35 @@ function Sheet({
               ),
             viewMode,
             constants: tab(<ConstantsTab settings={settings} canInsert={canInsert} onInsert={insert} />),
-            // The formula library (section 8a); its open groups are remembered per device. Off in a
-            // release build until the library ships (featureSwitches.ts, #413).
-            formulas: __FORMULA_LIBRARY__
-              ? tab(
-                  <FormulasTab
-                    memory={memory}
-                    onPlace={viewMode ? undefined : placeEntry}
-                    own={myFormulas.entries}
-                    onRenameOwn={myFormulas.rename}
-                    onRemoveOwn={(entry) => void removeOwn(entry)}
-                    onPlaceOwn={viewMode ? undefined : placeOwn}
+            // The formula library (section 8a); its open groups are remembered per device.
+            formulas: tab(
+              <FormulasTab
+                memory={memory}
+                onPlace={viewMode ? undefined : placeEntry}
+                own={myFormulas.entries}
+                onRenameOwn={myFormulas.rename}
+                onRemoveOwn={(entry) => void removeOwn(entry)}
+                onPlaceOwn={viewMode ? undefined : placeOwn}
+                onAddSheet={addSheetFormulas}
+                canAddSheet={sheetTitled}
+                footer={
+                  <FormulasFooter
+                    save={saveState}
+                    onSave={saveOwn}
+                    clash={myFormulas.clash}
+                    onAnswer={myFormulas.answer}
+                    failure={myFormulas.failure}
+                    kept={vault ? 'vault' : 'web'}
+                    onSaveSheet={vault && !vault.newSheet ? undefined : () => void saveFormulasSheet()}
+                    hasEntries={myFormulas.entries.length > 0}
                     onAddSheet={addSheetFormulas}
                     canAddSheet={sheetTitled}
-                    footer={
-                      <FormulasFooter
-                        save={saveState}
-                        onSave={saveOwn}
-                        clash={myFormulas.clash}
-                        onAnswer={myFormulas.answer}
-                        failure={myFormulas.failure}
-                        kept={vault ? 'vault' : 'web'}
-                        onSaveSheet={vault && !vault.newSheet ? undefined : () => void saveFormulasSheet()}
-                        hasEntries={myFormulas.entries.length > 0}
-                        onAddSheet={addSheetFormulas}
-                        canAddSheet={sheetTitled}
-                        importClash={myFormulas.importClash}
-                        onAnswerImport={myFormulas.answerImport}
-                      />
-                    }
-                  />,
-                )
-              : undefined,
+                    importClash={myFormulas.importClash}
+                    onAnswerImport={myFormulas.answerImport}
+                  />
+                }
+              />,
+            ),
             // Only where the home passed the ports (section 14, 0.7.0).
             assistant:
               assistant &&

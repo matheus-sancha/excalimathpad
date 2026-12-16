@@ -2301,8 +2301,8 @@ Excalidraw's Help). It is the same on the web, offline and in a vault, and makes
   renumbering on top of this one, and raises the limit by the 45 lines it adds, to 758: the
   section's 43, its line in the contents list and the Sheet panel's **Formulas** row
   ([section 8a](#the-math-guide-and-the-math-assistant)); its symbols row and the line on a symbol
-  declared above (#393) add 2 more, to 760. Until the formula library ships, a
-  release build leaves out the section and that row, with the library's switch
+  declared above (#393) add 2 more, to 760. Until `0.12.0` a release build left out the section and
+  that row, with the library's switch; since then every build carries them
   ([section 12a](#releases)).
 - Each form is a row of **Write | Shows | Note**; a multi-line example is a code block with
   each line's result after `→`. No screenshots.
@@ -5216,8 +5216,8 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   `main` shows testers nothing half-built. The switch is on in dev and in the tests, and an
   environment variable turns it on in any build. The Playwright runs check the form the build was
   made in: in CI that is the release form, so a switch left on fails the run. The switches are
-  listed in `featureSwitches.ts`: the formula library ([section 8a](#8a-formula-library)) now,
-  and each later feature as its first ticket merges: Export ([section 11a](#11a-export)) from its
+  listed in `featureSwitches.ts`, which holds none since `0.12.0`; each later feature joins as its
+  first ticket merges: Export ([section 11a](#11a-export)) from its
   first issue, one switch for the whole swap, so with it off the build is exactly today's Print….
   A switch also leaves its feature's Math guide section out of the build
   ([Math guide](#math-guide)), as any guide section written before its feature ships is: the
@@ -5226,8 +5226,9 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   goes with it (the Sheet panel's **Formulas** row, since the tab isn't in that build either). The ticket that ships the feature
   removes that line with the switch. The Math assistant had one from #420 until #314 shipped it in
   `0.7.0`, its proposals two, one per part, from #317 until #321, its attachments one, from #326
-  until #329, and formulas with symbols one, with its guide section, from #399 until #409 shipped
-  it in `0.11.0`.
+  until #329, formulas with symbols one, with its guide section, from #399 until #409 shipped
+  it in `0.11.0`, and the formula library one, with its guide section, from #413 until #394 shipped
+  it in `0.12.0`.
 - **Before Publish,** Matheus ticks the draft's checklist, kept also in `CONTRIBUTING.md`: install
   the three files in a test vault (by hand or with BRAT), open a sheet, type a line and see its
   result, close and reopen, repeat on one phone or tablet, and (M4e) run the odd-values probe
