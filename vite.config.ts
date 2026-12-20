@@ -71,8 +71,14 @@ export function viteConfig({ command }: { command: 'build' | 'serve' }): ViteUse
           display: 'standalone',
           theme_color: '#ffffff',
           background_color: '#ffffff',
-          // The 192 and 512 px PNGs Chrome's install needs come with #433.
-          icons: [{ src: 'favicon.svg', sizes: 'any', type: 'image/svg+xml' }],
+          // Chrome's install needs the 192 and 512 px PNGs (section 12, Icons); the maskable one
+          // is the same mark on a full-bleed tile, for a system that crops it to its own shape.
+          icons: [
+            { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+            { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+            { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+            { src: 'favicon.svg', sizes: 'any', type: 'image/svg+xml' },
+          ],
           // A `.excalimathpad` opened from Windows, installed app only (section 12, Opening files):
           // `src/main.tsx` hands `launchQueue` to Open's route. A window per file: one sheet each
           // (`launch_type`, which vite-plugin-pwa's type doesn't list yet).
