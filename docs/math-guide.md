@@ -566,6 +566,7 @@ W_r = b_r * h_r^2 / 6 # elastic section modulus, I_r / (h_r / 2)   → 83.33 cm�
 - A file from a newer Excalimathpad is refused rather than overwritten: update the app.
 - A sheet saved by Excalimathpad 0.8.0 or later is refused by an older one, so update every device, browser or vault, before one of them saves.
 - **Ctrl+P**, or **Print…** in the ☰ menu, prints the whole sheet on pages of the size in Settings → Page, with the file name, the date and the page number at the foot of each. The browser's dialog shows the pages; choose Save as PDF there for a PDF. To move a break, close the dialog, move something on the sheet and print again.
+- **Install it** (Chrome or Edge on a computer): the install icon in the address bar makes Excalimathpad an app of its own that opens and works with no network, and opens a `.excalimathpad` you double-click or open with **Open with**. A new version asks "A new version of Excalimathpad is ready. Reload to use it?"; **Later** keeps your sheet as it is.
 
 **In an Obsidian vault,** a sheet is a `.excalimathpad` file in the vault and saves itself, as notes do.
 

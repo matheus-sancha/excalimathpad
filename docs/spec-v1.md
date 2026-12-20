@@ -2303,7 +2303,10 @@ Excalidraw's Help). It is the same on the web, offline and in a vault, and makes
   ([section 8a](#the-math-guide-and-the-math-assistant)); its symbols row and the line on a symbol
   declared above (#393) add 2 more, to 760. Until `0.12.0` a release build left out the section and
   that row, with the library's switch; since then every build carries them
-  ([section 12a](#releases)).
+  ([section 12a](#releases)). **Installing the web app** (`0.13.0`, #434) is one line in Files and
+  recovery's browser part: installing from the address bar, working offline, opening a file from
+  Windows and the update question with its Later ([section 12](#12-offline-pwa)). It raises the
+  limit by 1, to 761.
 - Each form is a row of **Write | Shows | Note**; a multi-line example is a code block with
   each line's result after `→`. No screenshots.
 - It links only to its own sections, and to no file or site.
@@ -2322,7 +2325,7 @@ Excalidraw's Help). It is the same on the web, offline and in a vault, and makes
   test runs each against the engine in its own language: an error from math.js that isn't in
   the [known list](#13-messages) reads the same English in both guides. A CI test fails if the
   two files differ in sections, rows or Write cells, so a form added to one is added to the
-  other in the same pull request. Each stays within the 760 lines.
+  other in the same pull request. Each stays within the 761 lines.
 
 ### Language
 

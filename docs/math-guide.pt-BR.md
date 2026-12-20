@@ -566,6 +566,7 @@ W_r = b_r * h_r^2 / 6 # módulo de resistência elástico, I_r / (h_r / 2)   →
 - Um arquivo de um Excalimathpad mais novo é recusado em vez de sobrescrito: atualize o app.
 - Uma folha salva pelo Excalimathpad 0.8.0 ou mais novo é recusada por um mais antigo, então atualize todos os dispositivos, navegador ou cofre, antes que um deles salve.
 - **Ctrl+P**, ou **Imprimir…** no menu ☰, imprime a folha inteira em páginas do tamanho definido em Configurações → Página, com o nome do arquivo, a data e o número da página no rodapé de cada uma. A caixa de diálogo do navegador mostra as páginas; escolha Salvar como PDF ali para ter um PDF. Para mover uma quebra, feche a caixa de diálogo, mova algo na folha e imprima de novo.
+- **Instale-o** (Chrome ou Edge num computador): o ícone de instalar na barra de endereço faz do Excalimathpad um app próprio, que abre e funciona sem rede, e abre um `.excalimathpad` em que você clica duas vezes ou que abre com **Abrir com**. Uma nova versão pergunta "Uma nova versão do Excalimathpad está pronta. Recarregar para usá-la?"; **Mais tarde** mantém a sua folha como está.
 
 **Num cofre do Obsidian,** uma folha é um arquivo `.excalimathpad` no cofre e se salva sozinha, como as notas.
 
