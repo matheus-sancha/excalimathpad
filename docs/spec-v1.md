@@ -7792,8 +7792,6 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
 
 **Formula library release** (section 8a)
 
-- Every cited chapter, section and equation number. The sources research opened no book; the book
-  check covers each one.
 - A placed figure, a black-stroke SVG image, under Excalidraw's dark theme: whether it is inverted,
   and how it reads.
 - A block with its figure, about 580 px wide, near a page edge in print.
