@@ -3,7 +3,8 @@
 //
 // 1. First launch online: the service worker installs and precaches. Every file of `dist/` the
 //    precache should hold is in it (the entry chunk too, which is over workbox's 2 MiB
-//    default), and the Xiaolai CJK font is not.
+//    default), and the Xiaolai CJK font is not. The manifest names the 192 and 512 px PNG icons
+//    install needs (#433) and opens a `.excalimathpad` from Windows (#432).
 // 2. Offline: a reload draws the app from the cache alone. The pump sheet, dropped on it, shows
 //    its typeset lines (the lazy KaTeX chunk) and its plot (the lazy Plot chunk), in
 //    Excalidraw's fonts, and no request reaches the network.
@@ -29,6 +30,7 @@ const TYPES = {
   '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2',
   '.webmanifest': 'application/manifest+json',
+  '.png': 'image/png',
 }
 const PRECACHED = new Set(['.js', '.css', '.html', '.svg', '.woff2'])
 
@@ -107,6 +109,14 @@ try {
   row('1 online', `the entry chunk is precached (${entry})`, cachedFiles.has(entry))
   row('1 online', 'the Xiaolai CJK font is not', ![...cachedFiles].some((file) => file.startsWith('fonts/Xiaolai/')))
   const manifest = await tab.evaluate(async () => (await fetch(document.querySelector('link[rel="manifest"]').href)).json())
+  // Chrome's install needs a 192 and a 512 px PNG (section 12, Icons; #433). Headless Chromium's
+  // own installability check passes even with no icon, so the run reads each PNG's size itself.
+  for (const size of [192, 512]) {
+    const icon = manifest.icons?.find((i) => i.type === 'image/png' && i.sizes === `${size}x${size}` && (i.purpose ?? 'any') === 'any')
+    const png = icon ? await readFile(join(web, icon.src)).catch(() => null) : null
+    const [width, height] = png ? [png.readUInt32BE(16), png.readUInt32BE(20)] : [0, 0]
+    row('1 online', `the manifest names a ${size} px PNG icon, and it is ${size} × ${size}`, width === size && height === size, icon ? `${icon.src}: ${width} × ${height}` : 'none')
+  }
   const handler = manifest.file_handlers?.[0]
   row('1 online', 'the manifest opens a .excalimathpad from Windows in a window of its own (#432)', handler?.action === './' && Object.values(handler.accept ?? {}).flat().includes('.excalimathpad') && handler.launch_type === 'multiple-clients')
 

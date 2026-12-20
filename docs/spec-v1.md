@@ -4855,9 +4855,14 @@ Built in M6, the beta `0.13.0` (changed on 2026-11-15, and on 2026-11-28: it was
   recovery offer, with the unsaved-changes question, and the window then holds that file, so Save
   writes back to it. Each file opens in a window of its own (`launch_type: multiple-clients`), since a
   window holds one sheet.
-- **Icons:** 192 px and 512 px PNGs, which the repo doesn't have yet.
+- **Icons:** 192 px and 512 px PNGs, and a maskable 512 px one (`public/icons/`, #433): a bold purple
+  Σ with a soft highlight, chosen by Matheus on 2026-12-20, also the favicon (it was Vite's logo until then). The offline run
+  checks the manifest names the two sizes and that each file is that size; headless Chromium's own
+  install check passes even with no icon, so it isn't used.
 - **Hosting:** the [hosted build](#hosted-build), which M4b sets up. Fallback: install from
-  `npm run preview` on localhost.
+  `npm run preview` on localhost. Confirmed on 2026-12-20 (#433): every push to `main` runs CI's
+  deploy job to Cloudflare Pages (`CLOUDFLARE_PAGES_PROJECT` is set), and its log shows the
+  service worker's and fonts' files uploaded.
 - The build stays static files with a relative `base`.
 
 ### Hosted build
