@@ -47,7 +47,7 @@ import type { RenameRequest } from './panel/RenameForm.tsx'
 import { OfferCard } from './overlay/OfferCard.tsx'
 import { applyRename } from './math/rename.ts'
 import { words } from './text/words.ts'
-import { createDialogHost } from './file/dialogs.ts'
+import { createDialogHost, type AppUpdates } from './file/dialogs.ts'
 import type { FileAccess } from './file/fileAccess.ts'
 import { FileChrome } from './file/FileChrome.tsx'
 import type { RecoveryStore } from './file/recovery.ts'
@@ -199,6 +199,11 @@ export interface AppProps {
    * bundle names no browser storage. Unset: for this page only.
    */
   formulas?: FormulaStore
+  /**
+   * The installed web app's updates (section 12, Updates): the service worker's, from
+   * `src/main.tsx`. Unset: nothing asks.
+   */
+  updates?: AppUpdates
   /** Set inside an Obsidian view: the sheet is the vault's file. */
   vault?: VaultHome
   /**
@@ -284,6 +289,7 @@ function Sheet({
   language,
   assistant,
   formulas,
+  updates,
   vault,
   initialElements,
   box,
@@ -1122,7 +1128,7 @@ function Sheet({
               onRenameOffer={rename}
               onOffers={phone ? setOffers : undefined}
             />
-            {web && <FileChrome session={web.session} dialogs={web.dialogs} canvasRoot={canvas.root} print={print} />}
+            {web && <FileChrome session={web.session} dialogs={web.dialogs} canvasRoot={canvas.root} print={print} updates={updates} />}
           </>
         )
       }
