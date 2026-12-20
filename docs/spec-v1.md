@@ -4863,8 +4863,8 @@ machine, the work laptop first.
 - **Build stamp:** the ☰ menu's last line shows the build's short commit and date, such as
   `389dd51 · 2026-11-12`, so two machines can be compared. A local build shows `dev`. The plugin's
   stamp shows only its version (`0.1.0`).
-- **Until M6** there is no service worker: the app needs the network at each launch, a reload takes the
-  newest build, and Excalidraw's fonts aren't yet served from our own origin.
+- **Until M6** there is no service worker: the app needs the network at each launch, and a reload takes
+  the newest build. Excalidraw's fonts are served from our own origin from M6's first issue (#430).
 - **Between machines** a sheet moves as its `.excalimathpad` file. The recovery copy belongs to one
   browser and doesn't travel.
 - **The work laptop can't use it** (found on 2026-11-14, #115): the hosted app doesn't open there,
@@ -4996,9 +4996,6 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     background; a timer or a retry of ours.
   - **Excalidraw's own AI items are off in both homes** (`aiEnabled={false}`), so the Math
     assistant is the only AI in the app.
-  - **The web app also loads its own files** from its address and, until it can be installed
-    (M6), Excalidraw's drawing fonts from esm.sh. Nothing of a sheet goes with those
-    requests. M6 deletes this line when the fonts are served from the app's own address.
 - **Storage only in the vault, with one exception** (the exception from 0.7.0): the Math
   assistant's setup (provider, address, model, key, confirmed hosts), one entry
   `excalimathpad-assistant` in `App#secretStorage`, on this device only, from Obsidian
@@ -5085,8 +5082,8 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   - Static files, no telemetry, no account, as today. Until you set up the Math assistant, it
     sends your sheets nowhere. With it, the rules are the same as in Obsidian, from this
     browser.
-  - The web app also loads its own files from its address and, until it can be installed,
-    Excalidraw's drawing fonts from esm.sh. Nothing of a sheet goes with those requests.
+  - The web app also loads its own files from its address, Excalidraw's drawing fonts
+    included. Nothing of a sheet goes with those requests.
   - Your Math assistant setup, key included, is kept in this browser's local storage, in this
     profile only. Anyone using this browser profile can send with it; remove it when you leave
     a shared computer.
@@ -5170,8 +5167,8 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     message, a provider's quoted error); sees no Text to diagram and no Magic frame in the
     web app's More tools; and has two deliberate failing cases, as the blocked run has: a
     request with no press, and a request to another host. In the web home it lets through
-    the page's own origin and a `GET` of a font file from `esm.sh` (answered by Playwright,
-    counted), and fails on anything else; in the plugin home it lets through nothing but
+    the page's own origin only, where it counts Excalidraw's font files (from M6's first
+    issue, #430; before it, a `GET` of a font file from `esm.sh`), and fails on anything else; in the plugin home it lets through nothing but
     the stand-in.
     As built (#312): the built-in is Anthropic and the typed address Chat Completions at
     `http://127.0.0.1:<port>/v1`, in four passes. Playwright 1.63 answers a route in one
@@ -7651,8 +7648,9 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
 **M4b**
 
 - The address opening through the work laptop's network.
-- Excalidraw's fonts on the work laptop. No asset path is set in `src/`, so they are expected to come from
-  Excalidraw's CDN, a second host a filter could block. Read from the code, not seen in a browser.
+- Excalidraw's fonts on the work laptop. Until M6 no asset path was set, so they were expected to come from
+  Excalidraw's CDN, a second host a filter could block. From M6's first issue (#430) they come from the app's
+  own address. Read from the code, not seen in a browser.
 - The file pickers under the work laptop's browser policy, and the download and file-input fallback if they
   are turned off.
 

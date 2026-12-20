@@ -482,9 +482,8 @@ and everything downstream recalculates. Engine: math.js, client-side.
 
 ## Incidental
 
-- Excalidraw loads its canvas fonts (Excalifont etc.) from the esm.sh CDN by
-  default; UI fonts are bundled. Fine online; self-host them if offline use
-  matters (`window.EXCALIDRAW_ASSET_PATH`).
+- Excalidraw's canvas fonts are copied to `dist/fonts/` (`vite.config.ts`);
+  `index.html` sets `window.EXCALIDRAW_ASSET_PATH`, absolute (section 12).
 - The production bundle is large. The entry chunk (`index-*.js`) is about
   2.23 MB (689 kB gzip): math.js `create(all)` is about 170 kB gzip of that
   (accepted for v1; trimming to fewer factories is a later follow-up) and
