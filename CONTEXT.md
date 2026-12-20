@@ -17,7 +17,7 @@ what to read for an issue and where to write.
 ## Entry points
 
 - `index.html` → `src/main.tsx` — the web app's entry; mounts `App` with the
-  browser's ports: the file pickers, the IndexedDB recovery copy, My
+  browser's ports (`src/pwa.ts`: the service worker's updates, M6): the file pickers, the IndexedDB recovery copy, My
   formulas beside it (`FormulaStore`, 0.12.0) and the per-browser memory (`localStorage`: the panel open or closed, its width,
   from 0.5.0 the language, and the Math assistant's setup, 0.7.0).
 - `plugin/main.ts` — the plugin's entry (section 12a), built by
@@ -39,7 +39,8 @@ what to read for an issue and where to write.
   the built plugin and web app; the sample, #199; the charts, #200; the Page
   row and the page breaks, M5, #80; a rename, #261, and its offer, #262), and the **print run** (`scripts/print-run.mjs`, M5, #81:
   the built web app's and plugin's Print… in Chromium PDFs, read by `scripts/pdf-read.mjs`), and the **assistant
-  run** (`scripts/assistant-run.mjs`, #312: both homes against a stand-in provider, a canary key). `npm test` holds the **typing test**
+  run** (`scripts/assistant-run.mjs`, #312: both homes against a stand-in provider, a canary key), and the **offline
+  run** (`scripts/offline-run.mjs`, M6, #431: the web app's precache, offline reload and update prompt). `npm test` holds the **typing test**
   (`src/typing.test.tsx`, M4e, #193: the guide's examples and the acceptance
   sheets, a character at a time); `npm run test:probe` is the **odd-values
   probe** (`src/oddValues.probe.tsx`), by hand before a release. `npm test`
@@ -48,7 +49,7 @@ what to read for an issue and where to write.
   child process that Node runs from the TypeScript as it is) and the **font
   test** (`src/overlay/katexFonts.test.tsx`, #201: no KaTeX class the guide
   or a sheet draws is in a family the plugin drops). CI installs Playwright's Chromium (the
-  version `package.json` pins) for the last seven. The network-blocked run and the pop-out
+  version `package.json` pins) for the last eight. The network-blocked run and the pop-out
   run also open ☰ → Math guide in the built plugin (M4d, #148).
 - `docs/math-guide.md` — the **Math guide** (spec section 8, M4d, #148): every
   form, key and setting, in 20 sections; `docs/math-guide.pt-BR.md`, the same in

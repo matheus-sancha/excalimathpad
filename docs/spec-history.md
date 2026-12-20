@@ -883,6 +883,15 @@ The items with a recorded result. Those still open are in
   (`scripts/panel-run.mjs`) with the library built in checks eight tabs at 26.2 px at 320 px and
   21.1 px at 280 px in the plugin, and passed.
 
+**M6** (`0.13.0`, spec section 12)
+
+- The service worker precaching the lazy plot and KaTeX chunks. **Passed (2026-12-20,
+  [#431](https://github.com/matheus-sancha/excalimathpad/issues/431)):** in headless Chromium the
+  offline run (`scripts/offline-run.mjs`, part of `npm run check`) finds every precacheable file of
+  `dist/` in the cache after the first launch (191, the 3.66 MB entry chunk included, Xiaolai left
+  out), then, with the network off, reloads the app and draws the pump sheet's KaTeX and its plot,
+  with nothing reaching the server.
+
 **Export** (`0.14.0`, spec section 11a; on the map [#477](https://github.com/matheus-sancha/excalimathpad/issues/477))
 
 - Which route draws a sheet's math and drawings into one PNG offline, within the bundle audit and about

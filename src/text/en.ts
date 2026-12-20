@@ -1146,6 +1146,10 @@ export const en = {
     save: 'Save',
     dontSave: "Don't save",
     cancel: 'Cancel',
+    /** A new version is ready (section 12, Updates). */
+    update: 'A new version of Excalimathpad is ready. Reload to use it?',
+    reload: 'Reload',
+    later: 'Later',
     newer: 'This sheet was saved by a newer Excalimathpad. Update the app.',
     notASheet: "This file isn't a sheet, so it wasn't opened.",
     saveFailed: (name: string, reason: string) => `Couldn't save ${name}: ${reason}`,

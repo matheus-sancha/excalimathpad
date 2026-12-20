@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } fro
 import { createPortal } from 'react-dom'
 import { useBesideMenu, useFileRoutes, type FileRouteHandlers } from '../canvas/fileRoutes.ts'
 import { ABOVE_DRAWING_BELOW_UI_Z_INDEX } from '../canvas/layers.ts'
-import { dialogTitle, type Choice, type DialogHost, type PendingDialog } from './dialogs.ts'
+import { dialogTitle, type AppUpdates, type Choice, type DialogHost, type PendingDialog } from './dialogs.ts'
 import type { SheetFileHandle } from './fileAccess.ts'
 import { displayName, type SheetSession } from './sheetSession.ts'
 import { useWords, type Words } from '../text/words.ts'
@@ -15,6 +15,8 @@ export interface FileChromeProps {
   canvasRoot: HTMLElement | null
   /** Print… (section 11, Print flow): Ctrl+P, taken from the browser. */
   print: () => void
+  /** The installed app's updates (section 12, Updates); unset, nothing asks. */
+  updates?: AppUpdates
 }
 
 /**
@@ -23,7 +25,7 @@ export interface FileChromeProps {
  * leave prompt. The keys and drops it answers are taken from Excalidraw by
  * `src/canvas/fileRoutes.ts`.
  */
-export function FileChrome({ session, dialogs, canvasRoot, print }: FileChromeProps) {
+export function FileChrome({ session, dialogs, canvasRoot, print, updates }: FileChromeProps) {
   const { name, dirty } = useSyncExternalStore(session.subscribe, session.getState)
   const pending = useSyncExternalStore(dialogs.subscribe, dialogs.getPending)
   const besideMenu = useBesideMenu(canvasRoot)
@@ -34,6 +36,22 @@ export function FileChrome({ session, dialogs, canvasRoot, print }: FileChromePr
     void session.start()
     return detach
   }, [session])
+
+  // A new version waits until it is asked for, after the recovery offer at launch: Reload
+  // takes it, Later keeps this page and its sheet, and the next launch asks again (section 12,
+  // Updates). A sheet with unsaved changes still gets the leave prompt below.
+  useEffect(
+    () =>
+      updates?.onReady(() => {
+        void session
+          .start()
+          .then(() => dialogs.askUpdate())
+          .then((choice) => {
+            if (choice === 'reload') updates.reload()
+          })
+      }),
+    [updates, dialogs, session],
+  )
 
   // The window title, and the line the browser's own Print shows (`src/index.css`),
   // in the language shown (section 8, Language, 0.6.0).
@@ -117,6 +135,8 @@ const label = (choice: Choice, { dialogs }: Words): string =>
     save: dialogs.save,
     'dont-save': dialogs.dontSave,
     cancel: dialogs.cancel,
+    reload: dialogs.reload,
+    later: dialogs.later,
   })[choice]
 
 function FileDialog({ dialog }: { dialog: PendingDialog }) {

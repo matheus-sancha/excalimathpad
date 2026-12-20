@@ -8,7 +8,7 @@ import type { Words } from '../text/words.ts'
  * button settles.
  */
 export interface PendingDialog {
-  kind: 'restore' | 'save-changes'
+  kind: 'restore' | 'save-changes' | 'update'
   /** The file the question names; null for an untitled sheet. Worded when drawn (`dialogTitle`). */
   name: string | null
   /** The first is the default button. */
@@ -18,11 +18,28 @@ export interface PendingDialog {
   escape: Choice | null
 }
 
-export type Choice = 'restore' | 'discard' | 'save' | 'dont-save' | 'cancel'
+export type Choice = 'restore' | 'discard' | 'save' | 'dont-save' | 'cancel' | 'reload' | 'later'
 
 export interface DialogHost extends SessionDialogs {
   getPending: () => PendingDialog | null
   subscribe: (listener: () => void) => () => void
+  /**
+   * A new version is ready (section 12, Updates). Asked once no other question is open, so
+   * the recovery offer at launch is answered first; asked again while it waits or shows, it
+   * is the same question.
+   */
+  askUpdate(): Promise<'reload' | 'later'>
+}
+
+/**
+ * The installed app's updates (section 12, Updates): `src/pwa.ts` gives the service worker's
+ * on the web; unset in tests and in a vault, where nothing asks.
+ */
+export interface AppUpdates {
+  /** Calls `listener` when a new version is waiting, at once if one already is. */
+  onReady(listener: () => void): () => void
+  /** Reloads onto the waiting version. */
+  reload(): void
 }
 
 /**
@@ -31,6 +48,7 @@ export interface DialogHost extends SessionDialogs {
  */
 export function dialogTitle({ kind, name }: Pick<PendingDialog, 'kind' | 'name'>, words: Words): string {
   if (kind === 'restore') return words.dialogs.restore(name)
+  if (kind === 'update') return words.dialogs.update
   return words.dialogs.saveChanges(name ?? `${words.file.untitled}${SHEET_EXTENSION}`)
 }
 
@@ -48,6 +66,8 @@ export function createDialogHost(message: (text: string) => void): DialogHost {
     choices: readonly C[],
     escape: C | null,
   ): Promise<C> {
+    // One question at a time: a second waits for the first's answer, never replaces it.
+    if (pending) return whenClear().then(() => ask(kind, name, choices, escape))
     return new Promise((resolve) =>
       show({
         kind,
@@ -62,8 +82,28 @@ export function createDialogHost(message: (text: string) => void): DialogHost {
     )
   }
 
+  /** Resolves once no question is open. */
+  function whenClear() {
+    return new Promise<void>((resolve) => {
+      const check = () => {
+        if (pending) return
+        listeners.delete(check)
+        resolve()
+      }
+      listeners.add(check)
+      check()
+    })
+  }
+
+  let update: Promise<'reload' | 'later'> | null = null
   return {
     getPending: () => pending,
+    askUpdate() {
+      update ??= ask('update', null, ['reload', 'later'], 'later').finally(() => {
+          update = null
+        })
+      return update
+    },
     subscribe(listener) {
       listeners.add(listener)
       return () => listeners.delete(listener)

@@ -52,5 +52,5 @@ before reading the code.
 
 ## Checks
 
-`npm run check` is what CI runs: lint, the tests, both builds, the bundle audit and the seven
+`npm run check` is what CI runs: lint, the tests, both builds, the bundle audit and the eight
 Playwright runs. `npm test` alone is the quick loop.

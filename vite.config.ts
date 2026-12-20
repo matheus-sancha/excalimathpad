@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
+import { VitePWA } from 'vite-plugin-pwa'
 import { viteStaticCopy } from 'vite-plugin-static-copy'
 import { defineConfig, type ViteUserConfig } from 'vitest/config'
 import { buildStamp } from './buildStamp.ts'
@@ -53,6 +54,42 @@ export function viteConfig({ command }: { command: 'build' | 'serve' }): ViteUse
             rename: { stripBase: 5 },
           },
         ],
+      }),
+      // The service worker and the manifest (section 12, Offline PWA). `src/pwa.ts` registers it.
+      VitePWA({
+        // A new deploy waits to be asked for: an open sheet is never reloaded unasked.
+        registerType: 'prompt',
+        injectRegister: false,
+        includeAssets: ['favicon.svg'],
+        manifest: {
+          name: 'Excalimathpad',
+          short_name: 'Excalimathpad',
+          description: 'Engineering calculations on an Excalidraw canvas.',
+          start_url: './',
+          scope: './',
+          id: './',
+          display: 'standalone',
+          theme_color: '#ffffff',
+          background_color: '#ffffff',
+          // The 192 and 512 px PNGs Chrome's install needs come with #433.
+          icons: [{ src: 'favicon.svg', sizes: 'any', type: 'image/svg+xml' }],
+        },
+        workbox: {
+          // The app, its fonts, the font-subset worker and its WASM chunk, the lazy KaTeX and
+          // Plot chunks, KaTeX's woff2 and the formula figures. Not the 13 MB Xiaolai CJK font:
+          // cached on first use, below.
+          globPatterns: ['**/*.{js,css,html,svg,woff2}'],
+          globIgnores: ['fonts/Xiaolai/**'],
+          // The entry chunk is over workbox's 2 MiB default, which would leave it out unsaid.
+          maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+          runtimeCaching: [
+            {
+              urlPattern: ({ sameOrigin, url }) => sameOrigin && url.pathname.includes('/fonts/Xiaolai/'),
+              handler: 'CacheFirst',
+              options: { cacheName: 'xiaolai-font', expiration: { maxEntries: 250 } },
+            },
+          ],
+        },
       }),
     ],
     // Relative asset URLs, so `dist/` works from any static host and sub-path

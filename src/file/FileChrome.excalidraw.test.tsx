@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import App from '../App.tsx'
 import { fakeFileAccess, fakeRecovery } from '../test/files.ts'
@@ -6,6 +6,7 @@ import { doubleClickLine } from '../test/gestures.ts'
 import { fireResizeObservers, layOutBodies } from '../test/layout.ts'
 import { sampleSheet } from '../test/sheets.ts'
 import { linesOf } from '../test/sheetView.ts'
+import type { AppUpdates } from './dialogs.ts'
 import type { RecoveryCopy } from './recovery.ts'
 import { FORMAT, writeSheet } from './sheetFormat.ts'
 import { ptBR } from '../text/ptBR.ts'
@@ -15,12 +16,12 @@ import { showLanguage } from '../text/words.ts'
  * The file chrome in the whole app, on the real Excalidraw: the menu, the keys
  * it takes from Excalidraw, the name and title, and the two questions.
  */
-async function mount(copy: RecoveryCopy | null = null, { portuguese = false } = {}) {
+async function mount(copy: RecoveryCopy | null = null, { portuguese = false, updates = undefined as AppUpdates | undefined } = {}) {
   const files = fakeFileAccess()
   const recovery = fakeRecovery(copy)
   // Português as a device remembers it (section 8, Language).
   const language = portuguese ? { rememberedLanguage: () => 'pt-BR' as const, rememberLanguage: () => {} } : undefined
-  const view = render(<App files={files} recovery={recovery} initialElements={sampleSheet()} language={language} />)
+  const view = render(<App files={files} recovery={recovery} initialElements={sampleSheet()} language={language} updates={updates} />)
   await screen.findAllByRole('list', { name: 'Lines' })
   const name = await screen.findByTestId('file-name')
   // The session takes the clean mark once Excalidraw has loaded the sheet.
@@ -657,5 +658,83 @@ describe('in Português (section 13, App, 0.6.0)', () => {
     onTestFinished(() => showLanguage('en'))
     expect(dialog).toHaveTextContent('Restaurar as alterações não salvas de uma folha sem título?')
     expect(within(dialog).getByRole('button', { name: 'Restaurar' })).toBeInTheDocument()
+  })
+})
+
+/** A service worker stand-in (section 12, Updates): `ready()` is a new deploy waiting. */
+function fakeUpdates() {
+  const listeners = new Set<() => void>()
+  let waiting = false
+  const updates: AppUpdates & { ready: () => void } = {
+    onReady(listener) {
+      listeners.add(listener)
+      if (waiting) listener()
+      return () => listeners.delete(listener)
+    },
+    reload: vi.fn(),
+    ready() {
+      waiting = true
+      act(() => listeners.forEach((listener) => listener()))
+    },
+  }
+  return updates
+}
+
+describe('a new deploy (section 12, Updates)', () => {
+  it('asks, and Later keeps the page and its sheet', async () => {
+    const updates = fakeUpdates()
+    const { name } = await mount(null, { updates })
+    commitLine(1, 'R = 3 kohm')
+    updates.ready()
+
+    const dialog = await screen.findByRole('alertdialog')
+    expect(dialog).toHaveTextContent('A new version of Excalimathpad is ready. Reload to use it?')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Later' }))
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(updates.reload).not.toHaveBeenCalled()
+    expect(linesOnScreen()[0]).toContain('R = 3 kohm')
+    expect(name).toHaveTextContent('● Untitled')
+  })
+
+  it('Reload takes the new deploy, and Esc is Later', async () => {
+    const updates = fakeUpdates()
+    await mount(null, { updates })
+    updates.ready()
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Reload' }))
+    await waitFor(() => expect(updates.reload).toHaveBeenCalledOnce())
+
+    const again = fakeUpdates()
+    cleanup()
+    await mount(null, { updates: again })
+    again.ready()
+    fireEvent.keyDown(await screen.findByRole('alertdialog'), { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(again.reload).not.toHaveBeenCalled()
+  })
+
+  it('waits until the recovery offer at launch is answered', async () => {
+    const updates = fakeUpdates()
+    updates.ready()
+    await mount({ text: sheetText(['x = 7 m']), name: null, handle: null }, { updates })
+
+    const offer = await screen.findByRole('alertdialog')
+    expect(offer).toHaveTextContent('Restore unsaved changes to an untitled sheet?')
+    fireEvent.click(within(offer).getByRole('button', { name: 'Restore' }))
+
+    await waitFor(() => expect(screen.getByRole('alertdialog')).toHaveTextContent('A new version of Excalimathpad is ready.'))
+    expect(screen.getAllByRole('alertdialog')).toHaveLength(1)
+  })
+
+  it('asks in Português', async () => {
+    const updates = fakeUpdates()
+    await mount(null, { portuguese: true, updates })
+    onTestFinished(() => showLanguage('en'))
+    updates.ready()
+
+    const dialog = await screen.findByRole('alertdialog')
+    expect(dialog).toHaveTextContent('Uma nova versão do Excalimathpad está pronta. Recarregar para usá-la?')
+    expect(within(dialog).getByRole('button', { name: 'Recarregar' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Mais tarde' })).toBeInTheDocument()
   })
 })

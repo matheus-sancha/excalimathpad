@@ -4840,7 +4840,15 @@ Built in M6, the beta `0.13.0` (changed on 2026-11-15, and on 2026-11-28: it was
 - **Precache:** the app, its fonts, the font-subset worker and WASM chunk, and the lazy chunks for
   KaTeX and Observable Plot. The 13 MB Xiaolai CJK font stays out and is cached on first use.
 - **Updates:** prompt, not automatic. A new deploy asks, and accepting reloads onto the new bundle,
-  so an open sheet is never reloaded unasked.
+  so an open sheet is never reloaded unasked. The question is `A new version of Excalimathpad is ready.
+  Reload to use it?` with Reload and Later ([section 13](#13-messages), App); Esc is Later. It waits
+  until the recovery offer at launch is answered. Later keeps the page and its sheet as they are, on
+  the version it runs, and the next launch asks again. Reload with unsaved changes still meets the
+  browser's leave prompt ([section 7](#7-file-and-save)). The browser looks for a new deploy when
+  the app launches and on its own schedule after that.
+- **Requests the service worker leaves alone:** it answers only the app's own address, from the
+  precache, and Xiaolai's files from their cache. A request to any other host, the Math
+  assistant's included, goes to the network as before.
 - **Opening files:** manifest `file_handlers` for `.excalimathpad` plus `launchQueue` (Chrome and Edge
   102+ on desktop, installed app only). The first launch asks to confirm. The app writes files itself,
   as in [section 7](#7-file-and-save).
@@ -4863,8 +4871,9 @@ machine, the work laptop first.
 - **Build stamp:** the ☰ menu's last line shows the build's short commit and date, such as
   `389dd51 · 2026-11-12`, so two machines can be compared. A local build shows `dev`. The plugin's
   stamp shows only its version (`0.1.0`).
-- **Until M6** there is no service worker: the app needs the network at each launch, and a reload takes
-  the newest build. Excalidraw's fonts are served from our own origin from M6's first issue (#430).
+- **Until M6** there was no service worker: the app needed the network at each launch, and a reload took
+  the newest build. Excalidraw's fonts are served from our own origin from M6's first issue (#430), and
+  the service worker from its second (#431).
 - **Between machines** a sheet moves as its `.excalimathpad` file. The recovery copy belongs to one
   browser and doesn't travel.
 - **The work laptop can't use it** (found on 2026-11-14, #115): the hosted app doesn't open there,
@@ -5582,6 +5591,7 @@ types math.js writes (`number or Complex`) keeps its names, with `or` as `ou`.
 | Hint, one math element selected | `Double-click a line or press Enter to edit` (on touch: `Double-tap a line, or tap Edit in Math settings`, M4d; none on a phone from the Excalidraw upgrade) | `Clique duas vezes em uma linha ou pressione Enter para editar` (no toque: `Toque duas vezes em uma linha, ou toque em Editar em Configurações de cálculo`; nenhuma num celular) | M1 |
 | Browser's Print, on the web | `Use Print… from the app's menu`; from `0.14.0` `Use Export… from the app's menu` | `Use Imprimir… no menu do app`; from `0.14.0` `Use Exportar… no menu do app` | M5 |
 | The pages couldn't be built (notice) | `The pages couldn't be built, so nothing was printed.` | `Não foi possível montar as páginas, então nada foi impresso.` | M5 |
+| A new deploy is ready, web app ([Updates](#12-offline-pwa)) | `A new version of Excalimathpad is ready. Reload to use it?` Reload, Later | `Uma nova versão do Excalimathpad está pronta. Recarregar para usá-la?` Recarregar, Mais tarde | M6 |
 
 **Unexpected failures** (M4e)
 
@@ -7768,7 +7778,6 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
 **M6**
 
 - Installing, the Windows "Open with" association, and saving back to an opened file.
-- The service worker precaching the lazy plot and KaTeX chunks.
 
 **Formula library release** (section 8a)
 
