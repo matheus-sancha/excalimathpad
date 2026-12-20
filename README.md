@@ -11,7 +11,7 @@ You place math elements wherever you want them on the sheet, type one statement 
 ## Get it
 
 - **In Obsidian:** open **Settings → Community plugins → Browse**, search for **Excalimathpad**, then **Install** and **Enable**. It needs Obsidian 1.7.2 or later. Your sheets are `.excalimathpad` files in your vault.
-- **In the browser:** open **<https://excalimathpad.pages.dev>** in Chrome or Edge on desktop. Your sheets save as `.excalimathpad` files on your disk.
+- **In the browser:** open **<https://excalimathpad.pages.dev>** in Chrome or Edge on desktop. Your sheets save as `.excalimathpad` files on your disk. Install it from the address bar to get an app that works offline and opens `.excalimathpad` files from Windows.
 
 <p align="center">
   <img src=".github/assets/screenshot.png" alt="Excalimathpad in the browser: two math elements on an Excalidraw canvas, one computing pump power in kW with a highlighted result, the other plotting a pump curve over a range with the duty point marked, and the Sheet panel listing every variable" width="900">
@@ -52,7 +52,7 @@ Two complete worked examples are the [pump-sizing sheet](docs/acceptance/pump-si
 **In the browser:**
 
 - The web app is static files, served from `excalimathpad.pages.dev`. It has no telemetry and no account. Until you set up the Math assistant, it sends your sheets nowhere. With it, the rules are the same as in Obsidian, from this browser.
-- The web app also loads its own files from its address, Excalidraw's drawing fonts included. Nothing of a sheet goes with those requests.
+- The web app also loads its own files from its address, Excalidraw's drawing fonts included. Nothing of a sheet goes with those requests. To work offline, the browser keeps a copy of those files, and nothing of your sheets.
 - A picture or a PDF you attach to a message is held in this tab's memory until the conversation ends, and sent only with a Send. It is never saved in the browser or in a sheet.
 - Your Math assistant setup, key included, is kept in this browser's local storage, in this profile only. Anyone using this browser profile can send with it; remove it when you leave a shared computer.
 - Your sheets save as files on your own disk. While a sheet has unsaved changes, the browser keeps a recovery copy of it in its own IndexedDB, on your computer. Whether the Sheet panel is open, and its width, are kept in the browser's local storage.
