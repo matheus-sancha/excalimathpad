@@ -894,6 +894,10 @@ The items with a recorded result. Those still open are in
   `dist/` in the cache after the first launch (191, the 3.66 MB entry chunk included, Xiaolai left
   out), then, with the network off, reloads the app and draws the pump sheet's KaTeX and its plot,
   with nothing reaching the server.
+- Installing, the Windows "Open with" association, and saving back to an opened file. **Passed
+  (2026-12-20, [#434](https://github.com/matheus-sancha/excalimathpad/issues/434)):** by hand on Windows,
+  Matheus installed the web app, opened a `.excalimathpad` with Open with, saved it back to the same
+  file, and used the app offline, before publishing `0.13.0`.
 
 **Export** (`0.14.0`, spec section 11a; on the map [#477](https://github.com/matheus-sancha/excalimathpad/issues/477))
 

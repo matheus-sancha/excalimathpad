@@ -7786,10 +7786,6 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
   150 ms (about 55 ms where it was built); not yet timed in a browser, where the browser's own
   encoding of the request's text comes after.
 
-**M6**
-
-- Installing, the Windows "Open with" association, and saving back to an opened file.
-
 **Formula library release** (section 8a)
 
 - A placed figure, a black-stroke SVG image, under Excalidraw's dark theme: whether it is inverted,
