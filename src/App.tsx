@@ -48,7 +48,7 @@ import { OfferCard } from './overlay/OfferCard.tsx'
 import { applyRename } from './math/rename.ts'
 import { words } from './text/words.ts'
 import { createDialogHost, type AppUpdates } from './file/dialogs.ts'
-import type { FileAccess } from './file/fileAccess.ts'
+import type { FileAccess, LaunchedFiles } from './file/fileAccess.ts'
 import { FileChrome } from './file/FileChrome.tsx'
 import type { RecoveryStore } from './file/recovery.ts'
 import { createLineRelay, createSheetSession, displayName, reason as errorReason, type KeptSheet } from './file/sheetSession.ts'
@@ -204,6 +204,11 @@ export interface AppProps {
    * `src/main.tsx`. Unset: nothing asks.
    */
   updates?: AppUpdates
+  /**
+   * The files the system opens the installed web app with (section 12, Opening files): the
+   * browser's `launchQueue`, from `src/main.tsx`. Unset: none.
+   */
+  launches?: LaunchedFiles
   /** Set inside an Obsidian view: the sheet is the vault's file. */
   vault?: VaultHome
   /**
@@ -290,6 +295,7 @@ function Sheet({
   assistant,
   formulas,
   updates,
+  launches,
   vault,
   initialElements,
   box,
@@ -1128,7 +1134,7 @@ function Sheet({
               onRenameOffer={rename}
               onOffers={phone ? setOffers : undefined}
             />
-            {web && <FileChrome session={web.session} dialogs={web.dialogs} canvasRoot={canvas.root} print={print} updates={updates} />}
+            {web && <FileChrome session={web.session} dialogs={web.dialogs} canvasRoot={canvas.root} print={print} updates={updates} launched={launches} />}
           </>
         )
       }
