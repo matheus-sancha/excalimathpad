@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
+import { viteStaticCopy } from 'vite-plugin-static-copy'
 import { defineConfig, type ViteUserConfig } from 'vitest/config'
 import { buildStamp } from './buildStamp.ts'
 import { featureDefines, featuresOn } from './featureSwitches.ts'
@@ -37,7 +38,23 @@ const { version } = JSON.parse(readFileSync(new URL('./package.json', import.met
  */
 export function viteConfig({ command }: { command: 'build' | 'serve' }): ViteUserConfig {
   return {
-    plugins: [mathGuide(command === 'build'), react()],
+    plugins: [
+      mathGuide(command === 'build'),
+      react(),
+      // Excalidraw's drawing fonts, served from the app's own address (section 12, Fonts), so
+      // nothing loads from Excalidraw's CDN; `index.html` points Excalidraw at them. The web
+      // build only: the plugin's fonts are `data:` URLs (`esbuild.plugin.mjs`).
+      viteStaticCopy({
+        targets: [
+          {
+            src: 'node_modules/@excalidraw/excalidraw/dist/prod/fonts',
+            dest: '.',
+            // Without it the copy lands at dist/node_modules/@excalidraw/….
+            rename: { stripBase: 5 },
+          },
+        ],
+      }),
+    ],
     // Relative asset URLs, so `dist/` works from any static host and sub-path
     // (e.g. GitHub Pages at /excalimathpad/) without rebuilding.
     base: './',

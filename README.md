@@ -52,7 +52,7 @@ Two complete worked examples are the [pump-sizing sheet](docs/acceptance/pump-si
 **In the browser:**
 
 - The web app is static files, served from `excalimathpad.pages.dev`. It has no telemetry and no account. Until you set up the Math assistant, it sends your sheets nowhere. With it, the rules are the same as in Obsidian, from this browser.
-- The web app also loads its own files from its address and, until it can be installed, Excalidraw's drawing fonts from esm.sh. Nothing of a sheet goes with those requests.
+- The web app also loads its own files from its address, Excalidraw's drawing fonts included. Nothing of a sheet goes with those requests.
 - A picture or a PDF you attach to a message is held in this tab's memory until the conversation ends, and sent only with a Send. It is never saved in the browser or in a sheet.
 - Your Math assistant setup, key included, is kept in this browser's local storage, in this profile only. Anyone using this browser profile can send with it; remove it when you leave a shared computer.
 - Your sheets save as files on your own disk. While a sheet has unsaved changes, the browser keeps a recovery copy of it in its own IndexedDB, on your computer. Whether the Sheet panel is open, and its width, are kept in the browser's local storage.

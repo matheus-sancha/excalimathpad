@@ -62,8 +62,8 @@
 // while the chat draws), in everything the console said, in the page's text and fields,
 // and in a provider's quoted error (a 401 whose message echoes the key).
 //
-// What may pass: in the web home the page's own origin and a GET of a font file from
-// esm.sh (answered by Playwright from the installed package, counted); in the plugin home
+// What may pass: in the web home the page's own origin only, Excalidraw's drawing fonts
+// included (counted: from 0.13.0 they are served from there, section 12); in the plugin home
 // nothing but the stand-in once the page has loaded. Anything else fails the run. The web
 // app's More tools is also read: no Text to diagram and no Magic frame, Mermaid to
 // Excalidraw still there (`aiEnabled` is false).
@@ -419,10 +419,8 @@ const timings = []
 if (SHOTS) await mkdir(SHOTS, { recursive: true })
 
 const hostOf = (url) => new URL(url).host
-const fontFile = (url) => {
-  const { host, pathname } = new URL(url)
-  return host === 'esm.sh' && /\/dist\/prod\/fonts\/.+\.woff2$/.test(pathname) ? pathname.slice(pathname.indexOf('/fonts/') + 1) : null
-}
+/** A drawing font from the web app's own `fonts/` (section 12, Fonts). */
+const ownFont = (url) => url.startsWith(`${origin}/web/fonts/`) && url.endsWith('.woff2')
 
 /** One pass: a home (`plugin` or `web`) and a target (the built-in or the typed address). */
 async function pass(home, target) {
@@ -456,15 +454,10 @@ async function pass(home, target) {
     const url = request.url()
     if (url.startsWith(`${origin}/`)) {
       // The harness's own files; on the web, the page's own origin, which the app loads from.
+      if (home === 'web' && ownFont(url)) fonts.push(url)
       if (home === 'web' || !loaded) return route.continue()
       log.push({ step: now.step, method: request.method(), url, other: 'the page’s server, after the plugin loaded' })
       return route.abort('blockedbyclient')
-    }
-    const font = home === 'web' && request.method() === 'GET' ? fontFile(url) : null
-    if (font) {
-      fonts.push(url)
-      const body = await readFile(join(root, 'node_modules/@excalidraw/excalidraw/dist/prod', font)).catch(() => null)
-      return body ? route.fulfill({ status: 200, headers: { 'content-type': 'font/woff2', ...CORS }, body }) : route.abort('blockedbyclient')
     }
     const host = hostOf(url)
     if (request.method() === 'OPTIONS') {
@@ -1044,14 +1037,14 @@ async function pass(home, target) {
     // Nothing else: no request to another host, the page's server or a WebSocket.
     const others = log.filter((e) => e.other)
     row(
-      home === 'web' ? 'nothing else: the page’s own origin and esm.sh’s font files only' : 'nothing else: the stand-in only, once the plugin loaded',
-      others.length === 0 && (home === 'plugin' ? fonts.length === 0 : fonts.every((url) => fontFile(url))),
-      [...others.map((e) => `${e.other}: ${e.method} ${e.url}`), home === 'web' ? `${fonts.length} font files from esm.sh` : ''].filter(Boolean).join('; '),
+      home === 'web' ? 'nothing else: the page’s own origin only, Excalidraw’s fonts from there' : 'nothing else: the stand-in only, once the plugin loaded',
+      others.length === 0 && (home === 'plugin' || fonts.length > 0),
+      [...others.map((e) => `${e.other}: ${e.method} ${e.url}`), home === 'web' ? `${fonts.length} font files from the page’s own fonts/` : ''].filter(Boolean).join('; '),
     )
     mark('end')
     if (process.env.ASSISTANT_RUN_STEPS) console.log(`${where}: ${stepTimes.join(', ')}`)
     const total = log.filter((e) => !e.preflight)
-    console.log(`${where}: ${total.length} requests to ${target.host} (${log.length - total.length} preflights)${home === 'web' ? `, ${fonts.length} font files from esm.sh` : ''}`)
+    console.log(`${where}: ${total.length} requests to ${target.host} (${log.length - total.length} preflights)${home === 'web' ? `, ${fonts.length} font files from its own fonts/` : ''}`)
   } catch (error) {
     errors.push(`${where}: the run didn't finish: ${error.message.split('\n')[0]}`)
     for (const e of log.filter((e) => e.other)) errors.push(`${where}: ${e.other}: ${e.method} ${e.url}`)
