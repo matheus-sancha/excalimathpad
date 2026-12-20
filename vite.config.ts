@@ -73,6 +73,16 @@ export function viteConfig({ command }: { command: 'build' | 'serve' }): ViteUse
           background_color: '#ffffff',
           // The 192 and 512 px PNGs Chrome's install needs come with #433.
           icons: [{ src: 'favicon.svg', sizes: 'any', type: 'image/svg+xml' }],
+          // A `.excalimathpad` opened from Windows, installed app only (section 12, Opening files):
+          // `src/main.tsx` hands `launchQueue` to Open's route. A window per file: one sheet each
+          // (`launch_type`, which vite-plugin-pwa's type doesn't list yet).
+          file_handlers: [
+            {
+              action: './',
+              accept: { 'application/vnd.excalimathpad+json': ['.excalimathpad'] },
+              launch_type: 'multiple-clients',
+            } as { action: string; accept: Record<string, string[]> },
+          ],
         },
         workbox: {
           // The app, its fonts, the font-subset worker and its WASM chunk, the lazy KaTeX and

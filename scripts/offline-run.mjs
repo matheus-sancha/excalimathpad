@@ -106,6 +106,9 @@ try {
   row('1 online', `every file the precache should hold is in it (${want.length})`, missing.length === 0, missing.slice(0, 5).join(', '))
   row('1 online', `the entry chunk is precached (${entry})`, cachedFiles.has(entry))
   row('1 online', 'the Xiaolai CJK font is not', ![...cachedFiles].some((file) => file.startsWith('fonts/Xiaolai/')))
+  const manifest = await tab.evaluate(async () => (await fetch(document.querySelector('link[rel="manifest"]').href)).json())
+  const handler = manifest.file_handlers?.[0]
+  row('1 online', 'the manifest opens a .excalimathpad from Windows in a window of its own (#432)', handler?.action === './' && Object.values(handler.accept ?? {}).flat().includes('.excalimathpad') && handler.launch_type === 'multiple-clients')
 
   // 2. Offline: the app and the pump sheet from the cache alone.
   await context.setOffline(true)

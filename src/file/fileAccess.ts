@@ -98,7 +98,37 @@ function fileSystemAccess(picker: PickerWindow): FileAccess {
   }
 }
 
-/** Reads a file from its handle: picked, dropped, or restored from the recovery copy. */
+/**
+ * The files the system opens the installed web app with (docs/spec-v1.md section 12, Opening
+ * files): a `.excalimathpad` double-clicked or opened with "Open with" in Windows reaches the
+ * app's `launchQueue` (Chrome and Edge 102+ on desktop, installed app only). `onLaunch`'s
+ * `open` takes the file's read, which goes through Open's route; the handle is kept, so Save
+ * writes back to that file.
+ */
+export interface LaunchedFiles {
+  onLaunch(open: (pick: () => Promise<PickedFile>) => void): void
+}
+
+interface LaunchWindow {
+  launchQueue?: { setConsumer(consumer: (params: { files?: readonly SheetFileHandle[] }) => void): void }
+}
+
+/** The browser's `launchQueue`, where it has one; none in a tab, Firefox or the plugin. */
+export function browserLaunchedFiles(target: object = window): LaunchedFiles | undefined {
+  const queue = (target as LaunchWindow).launchQueue
+  if (!queue) return undefined
+  return {
+    onLaunch(open) {
+      queue.setConsumer(({ files }) => {
+        // One sheet per window: the manifest opens each file in a window of its own.
+        const handle = files?.[0]
+        if (handle) open(() => readHandle(handle))
+      })
+    },
+  }
+}
+
+/** Reads a file from its handle: picked, dropped, launched, or restored from the recovery copy. */
 export async function readHandle(handle: SheetFileHandle): Promise<PickedFile> {
   const file = await (handle as WritableHandle).getFile()
   return { name: file.name, text: await file.text(), handle }

@@ -1,12 +1,13 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import App from '../App.tsx'
-import { fakeFileAccess, fakeRecovery } from '../test/files.ts'
+import { fakeFileAccess, fakeRecovery, handleFor } from '../test/files.ts'
 import { doubleClickLine } from '../test/gestures.ts'
 import { fireResizeObservers, layOutBodies } from '../test/layout.ts'
 import { sampleSheet } from '../test/sheets.ts'
 import { linesOf } from '../test/sheetView.ts'
 import type { AppUpdates } from './dialogs.ts'
+import type { LaunchedFiles, PickedFile } from './fileAccess.ts'
 import type { RecoveryCopy } from './recovery.ts'
 import { FORMAT, writeSheet } from './sheetFormat.ts'
 import { ptBR } from '../text/ptBR.ts'
@@ -16,12 +17,13 @@ import { showLanguage } from '../text/words.ts'
  * The file chrome in the whole app, on the real Excalidraw: the menu, the keys
  * it takes from Excalidraw, the name and title, and the two questions.
  */
-async function mount(copy: RecoveryCopy | null = null, { portuguese = false, updates = undefined as AppUpdates | undefined } = {}) {
+async function mount(copy: RecoveryCopy | null = null, { portuguese = false, updates = undefined as AppUpdates | undefined, launches = undefined as LaunchedFiles | undefined } = {},
+) {
   const files = fakeFileAccess()
   const recovery = fakeRecovery(copy)
   // Português as a device remembers it (section 8, Language).
   const language = portuguese ? { rememberedLanguage: () => 'pt-BR' as const, rememberLanguage: () => {} } : undefined
-  const view = render(<App files={files} recovery={recovery} initialElements={sampleSheet()} language={language} updates={updates} />)
+  const view = render(<App files={files} recovery={recovery} initialElements={sampleSheet()} language={language} updates={updates} launches={launches} />)
   await screen.findAllByRole('list', { name: 'Lines' })
   const name = await screen.findByTestId('file-name')
   // The session takes the clean mark once Excalidraw has loaded the sheet.
@@ -736,5 +738,60 @@ describe('a new deploy (section 12, Updates)', () => {
     expect(dialog).toHaveTextContent('Uma nova versão do Excalimathpad está pronta. Recarregar para usá-la?')
     expect(within(dialog).getByRole('button', { name: 'Recarregar' })).toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: 'Mais tarde' })).toBeInTheDocument()
+  })
+})
+
+/** Windows opening a file with the installed app (section 12, Opening files): `launch` is its double-click. */
+function fakeLaunches() {
+  let open: ((pick: () => Promise<PickedFile>) => void) | null = null
+  const launches: LaunchedFiles & { launch: (file: PickedFile) => void } = {
+    onLaunch(next) {
+      open = next
+    },
+    launch(file) {
+      act(() => open?.(async () => file))
+    },
+  }
+  return launches
+}
+
+describe('a file opened from Windows (section 12, Opening files)', () => {
+  const launchedFile = () => ({ name: 'pump.excalimathpad', text: sheetText(['x = 7 m']), handle: handleFor('pump.excalimathpad') })
+
+  it('goes through Open: the unsaved-changes question, then the file with its name, and Save writes back to it', async () => {
+    const launches = fakeLaunches()
+    const { files, name } = await mount(null, { launches })
+    commitLine(1, 'R = 3 kohm')
+    launches.launch(launchedFile())
+
+    const dialog = await screen.findByRole('alertdialog')
+    expect(dialog).toHaveTextContent('Save changes to Untitled.excalimathpad?')
+    fireEvent.click(within(dialog).getByRole('button', { name: "Don't save" }))
+
+    await waitFor(() => expect(linesOnScreen()).toEqual(['x = 7 m']))
+    expect(name).toHaveTextContent(/^pump\.excalimathpad$/)
+    expect(document.title).toBe('pump')
+
+    doubleClickLine('m0', 1)
+    const field = screen.getByRole('textbox', { name: 'Line source' })
+    fireEvent.input(field, { target: { value: 'x = 8 m' } })
+    fireEvent.keyDown(field, { key: 'Escape' })
+    fireEvent.keyDown(canvasRoot(), { key: 's', ctrlKey: true })
+    await waitFor(() => expect(files.save).toHaveBeenCalledOnce())
+    expect(files.save.mock.calls[0][0]).toEqual(handleFor('pump.excalimathpad'))
+    expect(files.saveAs).not.toHaveBeenCalled()
+  })
+
+  it('waits until the recovery offer at launch is answered', async () => {
+    const launches = fakeLaunches()
+    await mount({ text: sheetText(['y = 1 m']), name: null, handle: null }, { launches })
+    launches.launch(launchedFile())
+
+    const offer = await screen.findByRole('alertdialog')
+    expect(offer).toHaveTextContent('Restore unsaved changes to an untitled sheet?')
+    fireEvent.click(within(offer).getByRole('button', { name: 'Discard' }))
+
+    await waitFor(() => expect(linesOnScreen()).toEqual(['x = 7 m']))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
   })
 })

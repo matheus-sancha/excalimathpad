@@ -2,7 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
-import { browserFileAccess } from './file/fileAccess.ts'
+import { browserFileAccess, browserLaunchedFiles } from './file/fileAccess.ts'
 import { indexedDbFormulas, indexedDbRecovery } from './file/recovery.ts'
 import { storagePanelMemory } from './panel/panelMemory.ts'
 import { storagePreferencesMemory } from './canvas/preferences.ts'
@@ -14,7 +14,8 @@ import { serviceWorkerUpdates } from './pwa.ts'
  * The web app's entry (docs/spec-v1.md section 12a, One source, two builds):
  * the browser's own file pickers, IndexedDB recovery copy and My formulas beside it
  * (section 8a, My formulas), and per-browser panel, language and preferences memory
- * (section 8, Language, 0.5.0; Preferences), and the service worker's updates (section 12).
+ * (section 8, Language, 0.5.0; Preferences), the service worker's updates and the files Windows opens
+ * the installed app with (section 12).
  * The plugin's entry is `plugin/main.ts`, which gives App a vault.
  *
  * It is the one file of `src/` that names a request API (section 14, 0.7.0):
@@ -50,6 +51,7 @@ createRoot(window.document.getElementById('root')!).render(
       preferences={preferences}
       assistant={assistant}
       updates={serviceWorkerUpdates()}
+      launches={browserLaunchedFiles()}
     />
   </StrictMode>,
 )

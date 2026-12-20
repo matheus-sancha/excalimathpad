@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { useBesideMenu, useFileRoutes, type FileRouteHandlers } from '../canvas/fileRoutes.ts'
 import { ABOVE_DRAWING_BELOW_UI_Z_INDEX } from '../canvas/layers.ts'
 import { dialogTitle, type AppUpdates, type Choice, type DialogHost, type PendingDialog } from './dialogs.ts'
-import type { SheetFileHandle } from './fileAccess.ts'
+import type { LaunchedFiles, SheetFileHandle } from './fileAccess.ts'
 import { displayName, type SheetSession } from './sheetSession.ts'
 import { useWords, type Words } from '../text/words.ts'
 import './FileChrome.css'
@@ -17,6 +17,8 @@ export interface FileChromeProps {
   print: () => void
   /** The installed app's updates (section 12, Updates); unset, nothing asks. */
   updates?: AppUpdates
+  /** The files the system opens the installed app with (section 12, Opening files). */
+  launched?: LaunchedFiles
 }
 
 /**
@@ -25,7 +27,7 @@ export interface FileChromeProps {
  * leave prompt. The keys and drops it answers are taken from Excalidraw by
  * `src/canvas/fileRoutes.ts`.
  */
-export function FileChrome({ session, dialogs, canvasRoot, print, updates }: FileChromeProps) {
+export function FileChrome({ session, dialogs, canvasRoot, print, updates, launched }: FileChromeProps) {
   const { name, dirty } = useSyncExternalStore(session.subscribe, session.getState)
   const pending = useSyncExternalStore(dialogs.subscribe, dialogs.getPending)
   const besideMenu = useBesideMenu(canvasRoot)
@@ -36,6 +38,14 @@ export function FileChrome({ session, dialogs, canvasRoot, print, updates }: Fil
     void session.start()
     return detach
   }, [session])
+
+  // A file opened from Windows goes through Open, after the recovery offer at launch
+  // (section 7, Opening; section 12, Opening files).
+  useEffect(() => {
+    launched?.onLaunch((pick) => {
+      void session.start().then(() => session.open(pick))
+    })
+  }, [launched, session])
 
   // A new version waits until it is asked for, after the recovery offer at launch: Reload
   // takes it, Later keeps this page and its sheet, and the next launch asks again (section 12,

@@ -4851,7 +4851,10 @@ Built in M6, the beta `0.13.0` (changed on 2026-11-15, and on 2026-11-28: it was
   assistant's included, goes to the network as before.
 - **Opening files:** manifest `file_handlers` for `.excalimathpad` plus `launchQueue` (Chrome and Edge
   102+ on desktop, installed app only). The first launch asks to confirm. The app writes files itself,
-  as in [section 7](#7-file-and-save).
+  as in [section 7](#7-file-and-save). The file goes through Open ([Opening](#opening)): after the
+  recovery offer, with the unsaved-changes question, and the window then holds that file, so Save
+  writes back to it. Each file opens in a window of its own (`launch_type: multiple-clients`), since a
+  window holds one sheet.
 - **Icons:** 192 px and 512 px PNGs, which the repo doesn't have yet.
 - **Hosting:** the [hosted build](#hosted-build), which M4b sets up. Fallback: install from
   `npm run preview` on localhost.

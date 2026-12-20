@@ -60,7 +60,9 @@ sheet given `unwrittenAtStart` asks for a save once loaded.
 and asks before leaving while dirty. From M6 (#431) it asks a third, the update question
 (section 12, Updates), when `App`'s `updates` port (`AppUpdates`, `dialogs.ts`; the service
 worker's, `src/pwa.ts`) says a new deploy waits, once `start` has settled the recovery offer;
-the dialog host asks one question at a time, a second waiting for the first's answer; an unsaved sheet's name there, and the
+the dialog host asks one question at a time, a second waiting for the first's answer. A
+file Windows opens the installed app with (`LaunchedFiles`, `fileAccess.ts`'s
+`browserLaunchedFiles` over `launchQueue`, #432) goes to `session.open` once `start` settles; an unsaved sheet's name there, and the
 browser's own Print line (`--math-print-line` on `<html>`, for `src/index.css`),
 are in the language shown, read with `useWords()`, and `displayName` and the
 save picker's file type read `words()` when worded ([text](text.md), 0.6.0). **The words of
