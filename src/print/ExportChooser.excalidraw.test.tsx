@@ -193,7 +193,7 @@ describe('Copy (section 11a, Copy and Save…)', () => {
     const { canUndo } = await mount()
     await fromMenu()
     fireEvent.click(screen.getByTestId('export-copy'))
-    expect(await screen.findByText('Couldn’t copy the picture: Document is not focused'.replace('’', "'"))).toBeInTheDocument()
+    expect(await screen.findByText(en.export.copyFailed('Document is not focused'))).toBeInTheDocument()
     expect(canUndo()).toBe(false)
     expect(document.title).toBe('Untitled')
   })

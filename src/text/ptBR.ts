@@ -1077,6 +1077,7 @@ export const ptBR: Words = {
     copied: 'Imagem copiada.',
     notMade: 'Não foi possível gerar a imagem, então nada foi copiado.',
     copyFailed: (reason) => `Não foi possível copiar a imagem: ${reason}`,
+    noClipboard: 'esta janela não pode gravar uma imagem na área de transferência',
     untitled: 'Sem título.png',
     pickerType: 'Imagem PNG',
   },

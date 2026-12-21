@@ -5896,7 +5896,7 @@ keywords) are written with the set, in both tables.
 | Copy done (toast on the web, notice in a vault) | `Picture copied.` | `Imagem copiada.` | Export release |
 | Save… done, in a vault (notice) | `Saved Attachments/pump-sizing 1.png` | `Salva em Attachments/pump-sizing 1.png` | Export release |
 | The picture couldn't be drawn (toast or notice) | `The picture couldn't be made, so nothing was copied.`; `…, so nothing was saved.` | `Não foi possível gerar a imagem, então nada foi copiado.`; `…, então nada foi salvo.` | Export release |
-| The clipboard refused the picture | `Couldn't copy the picture: <reason>` | `Não foi possível copiar a imagem: <reason>` | Export release |
+| The clipboard refused the picture | `Couldn't copy the picture: <reason>`; where the window has no clipboard to write to, the reason is `this window can't write a picture to the clipboard` | `Não foi possível copiar a imagem: <reason>`; `esta janela não pode gravar uma imagem na área de transferência` | Export release |
 | A picture's write that fails | `Couldn't save pump-sizing.png: <reason>` | `Não foi possível salvar pump-sizing.png: <reason>` | Export release |
 | An untitled sheet's picture | `Untitled.png` | `Sem título.png` | Export release |
 | The web Save picker's file type | `PNG picture` | `Imagem PNG` | Export release |
@@ -5904,8 +5904,10 @@ keywords) are written with the set, in both tables.
 The area lines, `Untitled.png` and the chooser's rows come from the tickets in section 11a's Decided
 in; the notices, the failures and the file type were written for this spec in the shape of the rows
 beside them (`Couldn't save …: <reason>`), and the whole Português column was written for it. All of
-it, and the library's `Save as sheet…`, was agreed by Matheus on 2026-12-06. The paper notice is
-unchanged.
+it, and the library's `Save as sheet…`, was agreed by Matheus on 2026-12-06. The reason for a
+window with no clipboard was written while #489 was built, as section 8's Language keeps only the
+browser's or Obsidian's own reasons as they arrive, for Matheus to agree on its review. The paper
+notice is unchanged.
 
 ## 14. Engineering constraints
 
@@ -7064,8 +7066,8 @@ iPhone and an iPad.
   SVG the picture decodes, which it records on the page; Print…'s routes there are Export… → Export
   pages…, and the touch and pop-out runs check Export… likewise. The network-blocked run gains no
   Copy check here: #489's criteria name the print, touch and pop-out runs. `main.js` with the switch
-  on is 4,924,747 bytes, 5,115 over #488's, past `BUDGET`, so `BUDGET` takes the interim step to
-  4,925,000; with it off, 4,915,915 (2,352 over #488's: the words in both tables and the routes'
+  on is 4,924,878 bytes, 5,242 over #488's, past `BUDGET`, so `BUDGET` takes the interim step to
+  4,925,000; with it off, 4,916,067 (2,504 over #488's: the words in both tables and the routes'
   branches; the chooser, Copy and the picture fold away).
 
 ## 15. Acceptance

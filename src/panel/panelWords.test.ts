@@ -395,6 +395,7 @@ describe('Export’s words (section 13, Export)', () => {
         copied: 'Picture copied.',
         notMade: "The picture couldn't be made, so nothing was copied.",
         copyFailed: "Couldn't copy the picture: <reason>",
+        noClipboard: "this window can't write a picture to the clipboard",
         untitled: 'Untitled.png',
         pickerType: 'PNG picture',
         browserLine: "Use Export… from the app's menu",
@@ -410,6 +411,7 @@ describe('Export’s words (section 13, Export)', () => {
         copied: 'Imagem copiada.',
         notMade: 'Não foi possível gerar a imagem, então nada foi copiado.',
         copyFailed: 'Não foi possível copiar a imagem: <reason>',
+        noClipboard: 'esta janela não pode gravar uma imagem na área de transferência',
         untitled: 'Sem título.png',
         pickerType: 'Imagem PNG',
         browserLine: 'Use Exportar… no menu do app',
@@ -421,7 +423,7 @@ describe('Export’s words (section 13, Export)', () => {
     expect(x.heading).toBe(spec.heading)
     expect([x.picture, x.copy, x.save, x.pages, x.exportPages]).toEqual(spec.rows)
     expect([x.area.selection, x.area.sheet, x.area.empty]).toEqual(spec.area)
-    expect([x.copied, x.notMade, x.copyFailed('<reason>')]).toEqual([spec.copied, spec.notMade, spec.copyFailed])
+    expect([x.copied, x.notMade, x.copyFailed('<reason>'), x.noClipboard]).toEqual([spec.copied, spec.notMade, spec.copyFailed, spec.noClipboard])
     expect([x.untitled, x.pickerType]).toEqual([spec.untitled, spec.pickerType])
     expect(w.print.browserLineExport).toBe(spec.browserLine)
     expect(Object.keys(x).sort()).toEqual(Object.keys(en.export).sort())

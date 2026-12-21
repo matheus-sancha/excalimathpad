@@ -39,10 +39,10 @@ export const PASS_THROUGH_KEYS: readonly KeyChord[] = [
   { ctrl: true, shift: true, key: 'Tab' }, // previous tab
 ]
 
-/** Keys that stop at the view, so Excalidraw never opens what they would. */
 /** Excalidraw's image export: swallowed, and Export…'s key where there is Export… (section 11a). */
 export const EXPORT_KEY: KeyChord = { mod: true, shift: true, key: 'e' }
 
+/** Keys that stop at the view, so Excalidraw never opens what they would. */
 export const SWALLOWED_KEYS: readonly KeyChord[] = [
   EXPORT_KEY, // Excalidraw's image export
   { mod: true, key: '/' }, // Excalidraw's command palette
