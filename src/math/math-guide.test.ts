@@ -51,9 +51,11 @@ import { planEntryInsert } from './formulaInsert.ts'
  * part on proposals (0.9.0), 19 for its part on attachments (0.10.0), 37 for
  * Formulas with symbols (0.11.0, #408): its section's 36 lines and its line in the contents, and 45
  * for the Formulas tab (0.12.0, #391): its section's 43 lines, its line in the contents and the
- * Sheet panel's Formulas row, and 2 for its symbols row and line (#393).
+ * Sheet panel's Formulas row, and 2 for its symbols row and line (#393), 1 on installing the web
+ * app (0.13.0, #434), and 3 for Export (0.14.0, #491): the picture's bullet in the browser, the
+ * chooser's in a vault, and the Ctrl+Shift+E row.
  */
-const GUIDE_LINES = 761
+const GUIDE_LINES = 764
 
 /**
  * The 20 sections, in the order the spec lists them: from 0.7.0 the Math assistant is last,
@@ -116,9 +118,9 @@ describe('the Math guide (docs/math-guide.md)', () => {
   // 600, raised by the 31 lines of the Math assistant's section (0.7.0), the 9 of the
   // Excalidraw upgrade (0.8.0), the 17 of its part on proposals (0.9.0), the 19 of its part
   // on attachments (0.10.0), the 37 of Formulas with symbols (0.11.0) and the 45 of the Formulas
-  // tab (0.12.0) with its 2 symbols lines (#393), and the 1 on installing the web app (0.13.0,
-  // #434), section 8, Math guide.
-  it('is about 400 to 761 lines', () => {
+  // tab (0.12.0) with its 2 symbols lines (#393), the 1 on installing the web app (0.13.0,
+  // #434), and the 3 of Export (0.14.0, #491), section 8, Math guide.
+  it('is about 400 to 764 lines', () => {
     expect(LINES.length).toBeGreaterThanOrEqual(400)
     expect(LINES.length).toBeLessThanOrEqual(GUIDE_LINES)
   })
@@ -222,7 +224,7 @@ describe('the Portuguese Math guide (docs/math-guide.pt-BR.md, 0.6.0)', () => {
     pt.sections().forEach((section, i) => expect(shape(section), section.title).toEqual(shape(english[i])))
   })
 
-  it('is about 400 to 761 lines', () => {
+  it('is about 400 to 764 lines', () => {
     expect(pt.lines.length).toBeGreaterThanOrEqual(400)
     expect(pt.lines.length).toBeLessThanOrEqual(GUIDE_LINES)
   })
@@ -294,6 +296,42 @@ describe('the Formulas tab in the Math guide (0.12.0, #391)', () => {
 
     it(`is in every build, the Sheet panel's Formulas row too (0.12.0, #394), in ${language}`, () => {
       expect(guideAsBuilt(text, { formulaLibrary: false })).toBe(text)
+    })
+  }
+})
+
+/**
+ * Export in the Math guide (section 11a, The Math guide; #491), in each guide: Files and recovery
+ * names Export… and its two rows in each home with the words the app shows, the keys table has
+ * Ctrl+Shift+E, View mode names Export…, and Print… is named nowhere, since 0.14.0 has none.
+ */
+describe('Export in the Math guide (0.14.0, #491)', () => {
+  const guides = [
+    { language: 'English', text: guide, words: en as Words, files: 'Files and recovery', keys: 'Keys and gestures' },
+    { language: 'Português', text: GUIDE_PT_BR, words: ptBR as Words, files: 'Arquivos e recuperação', keys: 'Teclas e gestos' },
+  ]
+
+  for (const { language, text, words, files, keys } of guides) {
+    const found = guideIn(text).sections()
+    const section = (title: string) => found.find((one) => one.title === title)!.lines.join('\n')
+
+    it(`says Export… and its rows in both homes, in ${language}`, () => {
+      const said = section(files)
+      const { export: chooser, menu } = words
+      for (const word of [menu.export, chooser.picture, chooser.copy, chooser.save, chooser.exportPages, 'Ctrl+Shift+E', 'Ctrl+P']) {
+        expect(said, word).toContain(`**${word}**`)
+      }
+      expect(said).toContain(`**${chooser.pages}`)
+      expect(said).toContain('**Esc**')
+      expect(said).toContain('**Default location for new attachments**')
+      expect(said.split(`**${menu.export}**`).length - 1).toBeGreaterThanOrEqual(3)
+    })
+
+    it(`has Ctrl+Shift+E in the keys table and Export… in View mode's line, and no Print…, in ${language}`, () => {
+      const said = section(keys)
+      expect(said).toMatch(/^\| \*\*Ctrl\+Shift\+E\*\* \| /m)
+      expect(said).toContain(`${words.menu.export} `)
+      expect(text).not.toContain(words.menu.print)
     })
   }
 })

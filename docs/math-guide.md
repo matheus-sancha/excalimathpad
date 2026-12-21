@@ -565,7 +565,8 @@ W_r = b_r * h_r^2 / 6 # elastic section modulus, I_r / (h_r / 2)   → 83.33 cm�
 - **The recovery copy:** while there are unsaved changes, the browser keeps a copy of the whole sheet. If the tab closes before you save, the next launch asks "Restore unsaved changes to …?" with Restore and Discard.
 - A file from a newer Excalimathpad is refused rather than overwritten: update the app.
 - A sheet saved by Excalimathpad 0.8.0 or later is refused by an older one, so update every device, browser or vault, before one of them saves.
-- **Ctrl+P**, or **Print…** in the ☰ menu, prints the whole sheet on pages of the size in Settings → Page, with the file name, the date and the page number at the foot of each. The browser's dialog shows the pages; choose Save as PDF there for a PDF. To move a break, close the dialog, move something on the sheet and print again.
+- **Export…** in the ☰ menu, or **Ctrl+Shift+E**, has two rows. **Picture** is one PNG of what is selected, or of the whole sheet when nothing is, as its grey line says. Only what is selected is in it, so nothing is cut at an edge; while a line is open, press **Esc** twice first to picture the whole sheet. **Copy** puts it on the clipboard: on an iPhone it pastes into Notes, not into Photos. **Save…** asks where to save it, as the sheet's name with `.png`, or downloads it where the browser can't ask.
+- **Pages (PDF):** **Export pages…**, or **Ctrl+P**, prints the whole sheet on pages of the size in Settings → Page, with the file name, the date and the page number at the foot of each. The browser's dialog shows the pages; choose Save as PDF there for a PDF. To move a break, close the dialog, move something on the sheet and print again.
 - **Install it** (Chrome or Edge on a computer): the install icon in the address bar makes Excalimathpad an app of its own that opens and works with no network, and opens a `.excalimathpad` you double-click or open with **Open with**. A new version asks "A new version of Excalimathpad is ready. Reload to use it?"; **Later** keeps your sheet as it is.
 
 **In an Obsidian vault,** a sheet is a `.excalimathpad` file in the vault and saves itself, as notes do.
@@ -574,8 +575,9 @@ W_r = b_r * h_r^2 / 6 # elastic section modulus, I_r / (h_r / 2)   → 83.33 cm�
 - Copy, rename and move a sheet with Obsidian's own file tools. Obsidian's File recovery and your sync history keep older versions.
 - If sync or another tab changes a sheet while you have unsaved work in it, your version is saved beside it as `<name> (conflict <date> <time>)`, and a notice says so. Nothing is overwritten.
 - Obsidian Sync carries `.excalimathpad` files only with **Sync all other types** turned on.
-- The commands **Add math**, **Toggle Math settings**, **Open Math guide** and, on a computer, **Print…** act on the active sheet. They have no hotkeys until you set some.
-- **Print is for a computer.** There, the **Print…** command, or **Print…** at the top of the ☰ menu, prints the whole sheet through the system's print dialog, with nothing of Obsidian's on the paper. A notice first names the paper to choose in the dialog, such as "Choose A4, portrait in the print dialog.": the dialog prints on the paper chosen there, not on the sheet's Page. For a PDF, choose the system's PDF printer, such as Microsoft Print to PDF. To move a break, look at the PDF, move something on the sheet and print again. On a phone or tablet there is no Print….
+- The commands **Add math**, **Toggle Math settings**, **Open Math guide** and **Export…** act on the active sheet. They have no hotkeys until you set some.
+- **Export…**, the command, the first item of the ☰ menu or **Ctrl+Shift+E** in the sheet, has the same two rows. **Save…** writes the picture where Obsidian's **Default location for new attachments** says, as the sheet's name with `.png`, with a number if that name is taken, so it never overwrites a file; a notice names it.
+- **Pages (PDF) are for a computer.** There, **Export pages…** prints the whole sheet through the system's print dialog, with nothing of Obsidian's on the paper. A notice first names the paper to choose in the dialog, such as "Choose A4, portrait in the print dialog.": the dialog prints on the paper chosen there, not on the sheet's Page. For a PDF, choose the system's PDF printer, such as Microsoft Print to PDF. To move a break, look at the PDF, move something on the sheet and print again. On a phone or tablet Export… has Picture only.
 
 **Undo** is Excalidraw's own and covers the math: one step per line you edit, one per rename, one per press in the Format tab, and one per change of an element's width. While a line is open, **Ctrl+Z** undoes typing inside that line only.
 
@@ -622,14 +624,15 @@ Excalidraw's own keys for drawing are listed in its **Help** (press `?`, or ☰ 
 | **Ctrl+Z** / **Ctrl+Shift+Z** | Undo / redo, one line at a time |
 | **Ctrl+D** | Duplicates the selected element |
 | **Ctrl+S** / **Ctrl+Shift+S** / **Ctrl+O** | Save / Save as / Open, in the browser |
-| **Ctrl+P** | Print…, in the browser |
+| **Ctrl+Shift+E** | Export…: a picture, or the pages |
+| **Ctrl+P** | Prints the pages, in the browser |
 
 **With Excalidraw's tools** (see its Help for their keys):
 
 - A **sticky note**, a **draw to shape** stroke and the **grid** are drawings: they lie under the math, and math isn't aligned to the grid.
 - **Tab** doesn't switch a math element's shape, and the **bucket** fills nothing inside one: colour math in the Format tab.
 - The **lasso** selects math as the selection tool does: with one element lassoed, **Enter** or a double-click edits it.
-- **View mode** (☰ → Preferences, or **Alt+R**) is read-only for the math too: no line opens, **M** places nothing, renaming and Settings are dimmed. Reading, a jump, pan, zoom and Print… still work, and ☰ → Math settings opens the panel to read it.
+- **View mode** (☰ → Preferences, or **Alt+R**) is read-only for the math too: no line opens, **M** places nothing, renaming and Settings are dimmed. Reading, a jump, pan, zoom and Export… still work, and ☰ → Math settings opens the panel to read it.
 - **☰ → Preferences** are remembered on this device for every sheet, except View mode and Zen mode, which start off, and the grid, which is saved with the sheet.
 
 **By touch,** in Obsidian on a phone or tablet:

@@ -565,7 +565,8 @@ W_r = b_r * h_r^2 / 6 # módulo de resistência elástico, I_r / (h_r / 2)   →
 - **A cópia de recuperação:** enquanto houver alterações não salvas, o navegador guarda uma cópia da folha inteira. Se a aba fechar antes de você salvar, a próxima abertura pergunta "Restaurar as alterações não salvas de …?", com Restaurar e Descartar.
 - Um arquivo de um Excalimathpad mais novo é recusado em vez de sobrescrito: atualize o app.
 - Uma folha salva pelo Excalimathpad 0.8.0 ou mais novo é recusada por um mais antigo, então atualize todos os dispositivos, navegador ou cofre, antes que um deles salve.
-- **Ctrl+P**, ou **Imprimir…** no menu ☰, imprime a folha inteira em páginas do tamanho definido em Configurações → Página, com o nome do arquivo, a data e o número da página no rodapé de cada uma. A caixa de diálogo do navegador mostra as páginas; escolha Salvar como PDF ali para ter um PDF. Para mover uma quebra, feche a caixa de diálogo, mova algo na folha e imprima de novo.
+- **Exportar…** no menu ☰, ou **Ctrl+Shift+E**, tem duas fileiras. **Imagem** é um PNG do que está selecionado, ou da folha inteira quando nada está, como diz a sua linha cinza. Só o que está selecionado entra nela, então nada é cortado numa borda; com uma linha aberta, pressione **Esc** duas vezes antes para ter a folha inteira. **Copiar** a põe na área de transferência: num iPhone ela cola no Notas, não no Fotos. **Salvar…** pergunta onde salvá-la, com o nome da folha e `.png`, ou a baixa onde o navegador não pode perguntar.
+- **Páginas (PDF):** **Exportar páginas…**, ou **Ctrl+P**, imprime a folha inteira em páginas do tamanho definido em Configurações → Página, com o nome do arquivo, a data e o número da página no rodapé de cada uma. A caixa de diálogo do navegador mostra as páginas; escolha Salvar como PDF ali para ter um PDF. Para mover uma quebra, feche a caixa de diálogo, mova algo na folha e imprima de novo.
 - **Instale-o** (Chrome ou Edge num computador): o ícone de instalar na barra de endereço faz do Excalimathpad um app próprio, que abre e funciona sem rede, e abre um `.excalimathpad` em que você clica duas vezes ou que abre com **Abrir com**. Uma nova versão pergunta "Uma nova versão do Excalimathpad está pronta. Recarregar para usá-la?"; **Mais tarde** mantém a sua folha como está.
 
 **Num cofre do Obsidian,** uma folha é um arquivo `.excalimathpad` no cofre e se salva sozinha, como as notas.
@@ -574,8 +575,9 @@ W_r = b_r * h_r^2 / 6 # módulo de resistência elástico, I_r / (h_r / 2)   →
 - Copie, renomeie e mova uma folha com as próprias ferramentas de arquivo do Obsidian. A Recuperação de arquivos do Obsidian e o histórico da sua sincronização guardam versões anteriores.
 - Se a sincronização ou outra aba mudar uma folha enquanto você tem trabalho não salvo nela, a sua versão é salva ao lado como `<nome> (conflito <data> <hora>)`, e um aviso diz isso. Nada é sobrescrito.
 - O Obsidian Sync só leva arquivos `.excalimathpad` com **Sync all other types** ligado.
-- Os comandos **Adicionar cálculo**, **Mostrar ou ocultar Configurações de cálculo**, **Abrir Guia de cálculo** e, num computador, **Imprimir…** agem sobre a folha ativa. Eles não têm atalhos até você definir alguns.
-- **Imprimir é para um computador.** Ali, o comando **Imprimir…**, ou **Imprimir…** no topo do menu ☰, imprime a folha inteira pela caixa de diálogo de impressão do sistema, sem nada do Obsidian no papel. Antes, um aviso diz o papel a escolher na caixa de diálogo, como "Escolha A4, retrato na caixa de diálogo de impressão.": a caixa de diálogo imprime no papel escolhido nela, não na Página da folha. Para ter um PDF, escolha a impressora de PDF do sistema, como Microsoft Print to PDF. Para mover uma quebra, olhe o PDF, mova algo na folha e imprima de novo. Num celular ou tablet não há Imprimir….
+- Os comandos **Adicionar cálculo**, **Mostrar ou ocultar Configurações de cálculo**, **Abrir Guia de cálculo** e **Exportar…** agem sobre a folha ativa. Eles não têm atalhos até você definir alguns.
+- **Exportar…**, o comando, o primeiro item do menu ☰ ou **Ctrl+Shift+E** na folha, tem as mesmas duas fileiras. **Salvar…** grava a imagem onde a configuração **Default location for new attachments** do Obsidian diz, com o nome da folha e `.png`, com um número se esse nome já existe, então nunca sobrescreve um arquivo; um aviso diz o nome.
+- **Páginas (PDF) são para um computador.** Ali, **Exportar páginas…** imprime a folha inteira pela caixa de diálogo de impressão do sistema, sem nada do Obsidian no papel. Antes, um aviso diz o papel a escolher na caixa de diálogo, como "Escolha A4, retrato na caixa de diálogo de impressão.": a caixa de diálogo imprime no papel escolhido nela, não na Página da folha. Para ter um PDF, escolha a impressora de PDF do sistema, como Microsoft Print to PDF. Para mover uma quebra, olhe o PDF, mova algo na folha e imprima de novo. Num celular ou tablet, Exportar… tem só Imagem.
 
 **Desfazer** é o do próprio Excalidraw e cobre o cálculo: um passo por linha que você edita, um por renomeação, um por toque na aba Formato e um por mudança da largura de um bloco. Enquanto uma linha está aberta, **Ctrl+Z** desfaz a digitação só dentro daquela linha.
 
@@ -622,14 +624,15 @@ As teclas do próprio Excalidraw para desenhar estão na sua **Ajuda** (pression
 | **Ctrl+Z** / **Ctrl+Shift+Z** | Desfazer / refazer, uma linha por vez |
 | **Ctrl+D** | Duplica o bloco selecionado |
 | **Ctrl+S** / **Ctrl+Shift+S** / **Ctrl+O** | Salvar / Salvar como / Abrir, no navegador |
-| **Ctrl+P** | Imprimir…, no navegador |
+| **Ctrl+Shift+E** | Exportar…: uma imagem, ou as páginas |
+| **Ctrl+P** | Imprime as páginas, no navegador |
 
 **Com as ferramentas do Excalidraw** (veja as teclas delas na sua Ajuda):
 
 - Uma **nota adesiva** (Sticky note), um traço de **desenhar para forma** (Draw to shape) e a **grade** são desenhos: ficam sob o cálculo, e o cálculo não se alinha à grade.
 - **Tab** não troca a forma de um bloco de cálculo, e o **balde** (Bucket fill) não preenche nada dentro de um: dê cor ao cálculo na aba Formato.
 - A **Seleção de laço** seleciona o cálculo como a ferramenta de seleção: com um bloco no laço, **Enter** ou um clique duplo o edita.
-- O **Modo de visualização** (☰ → Preferências, ou **Alt+R**) é só leitura para o cálculo também: nenhuma linha abre, **M** não coloca nada, renomear e Configurações ficam esmaecidos. Ler, um salto, mover, zoom e Imprimir… ainda funcionam, e ☰ → Configurações de cálculo abre o painel para lê-lo.
+- O **Modo de visualização** (☰ → Preferências, ou **Alt+R**) é só leitura para o cálculo também: nenhuma linha abre, **M** não coloca nada, renomear e Configurações ficam esmaecidos. Ler, um salto, mover, zoom e Exportar… ainda funcionam, e ☰ → Configurações de cálculo abre o painel para lê-lo.
 - **☰ → Preferências** são lembradas neste dispositivo para toda folha, exceto o Modo de visualização e o Modo Zen, que começam desligados, e a grade, que é salva com a folha.
 
 **Por toque,** no Obsidian num celular ou tablet:

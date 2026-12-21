@@ -53,5 +53,6 @@ before reading the code.
 ## Checks
 
 `npm run check` is what CI runs: lint, the tests, both builds, the bundle audit and the eight
-Playwright runs. CI then builds with Export's switch on and runs the print run again in that
-form. `npm test` alone is the quick loop.
+Playwright runs. CI's later step, which builds with `EXCALIMATHPAD_EXPORT=on` and runs the print
+run again, repeats the same build since Export lost its switch (0.14.0). `npm test` alone is the
+quick loop.
