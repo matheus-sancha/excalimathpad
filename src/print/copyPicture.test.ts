@@ -63,7 +63,7 @@ describe('copyPicture', () => {
   it('tells the reason where the window has no clipboard to write a picture to', async () => {
     const told: string[] = []
     await copyPicture({ navigator: {} } as Window, Promise.resolve(png()), (message) => told.push(message))
-    expect(told).toEqual(["Couldn't copy the picture: navigator.clipboard.write is not available"])
+    expect(told).toEqual(["Couldn't copy the picture: this window can't write a picture to the clipboard"])
   })
 
   it('words its notices in the language shown', async () => {
@@ -72,6 +72,12 @@ describe('copyPicture', () => {
     await copyPicture(windowWith(() => Promise.resolve()), Promise.resolve(png()), (message) => told.push(message))
     await copyPicture(windowWith(() => Promise.reject(new Error('Negado.'))), Promise.resolve(png()), (message) => told.push(message))
     await copyPicture(windowWith(() => Promise.reject(new Error('x'))), Promise.reject(new Error('y')), (message) => told.push(message))
-    expect(told).toEqual(['Imagem copiada.', 'Não foi possível copiar a imagem: Negado', 'Não foi possível gerar a imagem, então nada foi copiado.'])
+    await copyPicture({ navigator: {} } as Window, Promise.resolve(png()), (message) => told.push(message))
+    expect(told).toEqual([
+      'Imagem copiada.',
+      'Não foi possível copiar a imagem: Negado',
+      'Não foi possível gerar a imagem, então nada foi copiado.',
+      'Não foi possível copiar a imagem: esta janela não pode gravar uma imagem na área de transferência',
+    ])
   })
 })

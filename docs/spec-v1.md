@@ -5232,7 +5232,10 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   switch keeps it out of every release build, the web app's and the plugin's, so a beta cut from
   `main` shows testers nothing half-built. The switch is on in dev and in the tests, and an
   environment variable turns it on in any build. The Playwright runs check the form the build was
-  made in: in CI that is the release form, so a switch left on fails the run. The switches are
+  made in: CI's `npm run check` builds the release form, so a switch left on fails the run. While
+  Export is behind its switch, CI then builds again with it on and runs the print run in that
+  form, so the picture's rows run on every pull request (Matheus asked for this on 2026-12-21;
+  the build that deploys stays the release form). The switches are
   listed in `featureSwitches.ts`; each later feature joins as its first ticket merges. It holds one:
   Export's, `export` (`EXCALIMATHPAD_EXPORT`, `__EXPORT__`; [section 11a](#11a-export)), from its
   first issue (#488), one switch for the whole swap, so with it off the build is exactly today's Print….
@@ -5893,7 +5896,7 @@ keywords) are written with the set, in both tables.
 | Copy done (toast on the web, notice in a vault) | `Picture copied.` | `Imagem copiada.` | Export release |
 | Save… done, in a vault (notice) | `Saved Attachments/pump-sizing 1.png` | `Salva em Attachments/pump-sizing 1.png` | Export release |
 | The picture couldn't be drawn (toast or notice) | `The picture couldn't be made, so nothing was copied.`; `…, so nothing was saved.` | `Não foi possível gerar a imagem, então nada foi copiado.`; `…, então nada foi salvo.` | Export release |
-| The clipboard refused the picture | `Couldn't copy the picture: <reason>` | `Não foi possível copiar a imagem: <reason>` | Export release |
+| The clipboard refused the picture | `Couldn't copy the picture: <reason>`; where the window has no clipboard to write to, the reason is `this window can't write a picture to the clipboard` | `Não foi possível copiar a imagem: <reason>`; `esta janela não pode gravar uma imagem na área de transferência` | Export release |
 | A picture's write that fails | `Couldn't save pump-sizing.png: <reason>` | `Não foi possível salvar pump-sizing.png: <reason>` | Export release |
 | An untitled sheet's picture | `Untitled.png` | `Sem título.png` | Export release |
 | The web Save picker's file type | `PNG picture` | `Imagem PNG` | Export release |
@@ -5901,8 +5904,10 @@ keywords) are written with the set, in both tables.
 The area lines, `Untitled.png` and the chooser's rows come from the tickets in section 11a's Decided
 in; the notices, the failures and the file type were written for this spec in the shape of the rows
 beside them (`Couldn't save …: <reason>`), and the whole Português column was written for it. All of
-it, and the library's `Save as sheet…`, was agreed by Matheus on 2026-12-06. The paper notice is
-unchanged.
+it, and the library's `Save as sheet…`, was agreed by Matheus on 2026-12-06. The reason for a
+window with no clipboard was written while #489 was built, as section 8's Language keeps only the
+browser's or Obsidian's own reasons as they arrive, for Matheus to agree on its review. The paper
+notice is unchanged.
 
 ## 14. Engineering constraints
 
@@ -7012,7 +7017,8 @@ iPhone and an iPad.
   - The region and the scale, by unit test: every rule of [What a picture holds](#what-a-picture-holds),
     a selection's bound text, frame, group, arrow and locked element, the whole sheet, the empty
     sheet, and the cap at a sheet over 2048 × 2048 units.
-  - **The print run** (`scripts/print-run.mjs`) gains the picture, in both built homes, offline: the
+  - **The print run** (`scripts/print-run.mjs`) gains the picture, in both built homes, offline (CI
+    runs it a second time in a build with Export's switch on, [section 12a](#releases)): the
     probe's test sheet (a fraction, a root, a piecewise line, a 30-row table, a plot with a point and
     a circle, a 50% element, a rotated one, Excalidraw text, a rectangle and an image, in dark mode)
     gives a PNG of the size the scale rule says, with no request and no `<style>` or `<link>` added,
@@ -7039,10 +7045,11 @@ iPhone and an iPad.
   through a port, `ownFile`, from `src/main.tsx`, the one file of `src/` that names `fetch`, and
   only from the app's own address. Until the chooser called `drawPicture`, the print run reached the
   picture on the canvas's box (App's `PICTURE_SEAM`, `inspectPicture`), only in a build with the
-  switch on; #489 removed both. With it off, as CI builds, the run checks that neither home offers it
-  and neither bundle holds it. Its placement measure paints the picture's own copies in Chromium at the
+  switch on; #489 removed both. With it off, as CI's `check` builds, the run checks that neither
+  home offers it and neither bundle holds it, and CI then runs it again in a build with the switch
+  on. Its placement measure paints the picture's own copies in Chromium at the
   picture's scale and judges the blocks that paint inks (`scripts/picture-measure.mjs`). `main.js`
-  with the switch on is 6,120 bytes over `main` (4,919,632), inside `BUDGET`; with it off, 51.
+  with the switch on is 6,124 bytes over `main` (4,919,636), inside `BUDGET`; with it off, 51.
 - **As built (#489), the chooser.** `src/print/ExportChooser.tsx` (the dialog), `chooserBox.ts` (its
   class, which the canvas's gestures ask, and the area's three values) and `copyPicture.ts` (Copy);
   App opens it and the canvas draws it in Excalidraw's box, as the Math guide. The area line is
@@ -7059,8 +7066,8 @@ iPhone and an iPad.
   SVG the picture decodes, which it records on the page; Print…'s routes there are Export… → Export
   pages…, and the touch and pop-out runs check Export… likewise. The network-blocked run gains no
   Copy check here: #489's criteria name the print, touch and pop-out runs. `main.js` with the switch
-  on is 4,924,747 bytes, 5,115 over #488's, past `BUDGET`, so `BUDGET` takes the interim step to
-  4,925,000; with it off, 4,915,915 (2,352 over #488's: the words in both tables and the routes'
+  on is 4,924,878 bytes, 5,242 over #488's, past `BUDGET`, so `BUDGET` takes the interim step to
+  4,925,000; with it off, 4,916,067 (2,504 over #488's: the words in both tables and the routes'
   branches; the chooser, Copy and the picture fold away).
 - **As built (#490), Save….** One port type, `SavePicture(png, name)` (`src/print/savePicture.ts`),
   in each home: on the web `browserPictureSave` (`src/file/fileAccess.ts`), passed by `src/main.tsx`
@@ -7072,9 +7079,9 @@ iPhone and an iPad.
   for the notice; the web's with nothing, so a save or a cancel there tells nothing. The fake
   `obsidian` gains `getAvailablePathForAttachment` (by an `attachmentFolder` setting in Obsidian's
   four forms) and `createBinary`. The network-blocked run, with the switch on, presses Copy and Save…
-  through the command and sees no request. `main.js` with the switch on is 4,925,835 bytes, 1,088
+  through the command and sees no request. `main.js` with the switch on is 4,925,966 bytes, 1,088
   over #489's, past `BUDGET`, so `BUDGET` takes a second interim step to 4,930,000; with it off,
-  4,916,316 (401 over #489's: Save…'s notices in both tables; the ports fold away).
+  4,916,468 (401 over #489's: Save…'s notices in both tables; the ports fold away).
 
 ## 15. Acceptance
 

@@ -26,7 +26,8 @@ export function copyPicture(view: ClipboardWindow, picture: Promise<Blob>, tell:
   try {
     const Item = view.ClipboardItem
     const clipboard = view.navigator.clipboard as Clipboard | undefined
-    if (!Item || typeof clipboard?.write !== 'function') throw new Error('navigator.clipboard.write is not available')
+    // The app's own reason, in the language shown (section 8, Language): no browser gave one.
+    if (!Item || typeof clipboard?.write !== 'function') throw new Error(words().export.noClipboard)
     written = clipboard.write([new Item({ 'image/png': picture })])
   } catch (error) {
     written = Promise.reject(error instanceof Error ? error : new Error(String(error)))

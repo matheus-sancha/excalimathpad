@@ -40,10 +40,10 @@ export const BUDGET = {
   // in each home. The build plus 5% of the growth, rounded up: 4,921,000, which leaves 79,000 bytes
   // under the cap for Export and the phone chat. styles.css is the same in both forms (627,194).
   // An interim step for Export (section 11a, #489, by section 14's rule for 0.14.0): its chooser
-  // and Copy take the build with Export's switch on (EXCALIMATHPAD_EXPORT=on) to 4,924,747 bytes,
-  // over 4,921,000, so the next 5,000 above it; with the switch off it is 4,915,915. A second
+  // and Copy take the build with Export's switch on (EXCALIMATHPAD_EXPORT=on) to 4,924,878 bytes,
+  // over 4,921,000, so the next 5,000 above it; with the switch off it is 4,916,067. A second
   // interim step by the same rule (#490): Save…, with its vault port and its words, takes the build
-  // with the switch on to 4,925,835, so the next 5,000 above it; with the switch off it is 4,916,316.
+  // with the switch on to 4,925,966, so the next 5,000 above it; with the switch off it is 4,916,468.
   // Export's own measured raise, in the issue that turns it on (#491), replaces both steps.
   'main.js': 4_930_000,
   'styles.css': 651_000,

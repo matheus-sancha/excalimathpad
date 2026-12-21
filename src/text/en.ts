@@ -1191,13 +1191,15 @@ export const en = {
     area: { selection: 'Of the selection', sheet: 'Of the whole sheet', empty: 'The sheet is empty' },
     copied: 'Picture copied.',
     notMade: "The picture couldn't be made, so nothing was copied.",
-    /** `reason` as it arrives. */
+    /** `reason` as the browser or Obsidian gives it (section 8, Language), or `noClipboard`. */
     copyFailed: (reason: string) => `Couldn't copy the picture: ${reason}`,
     /** Save… done, in a vault: the new file's path in the vault. */
     saved: (path: string) => `Saved ${path}`,
     notMadeSave: "The picture couldn't be made, so nothing was saved.",
     /** A picture's write that fails: its name, and `reason` as it arrives. */
     saveFailed: (name: string, reason: string) => `Couldn't save ${name}: ${reason}`,
+    /** Copy's own reason, where the window has no clipboard to write a picture to. */
+    noClipboard: "this window can't write a picture to the clipboard",
     /** An untitled sheet's picture's name. */
     untitled: 'Untitled.png',
     /** The web Save picker's file type. */

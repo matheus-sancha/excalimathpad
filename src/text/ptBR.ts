@@ -1080,6 +1080,7 @@ export const ptBR: Words = {
     saved: (path) => `Salva em ${path}`,
     notMadeSave: 'Não foi possível gerar a imagem, então nada foi salvo.',
     saveFailed: (name, reason) => `Não foi possível salvar ${name}: ${reason}`,
+    noClipboard: 'esta janela não pode gravar uma imagem na área de transferência',
     untitled: 'Sem título.png',
     pickerType: 'Imagem PNG',
   },

@@ -398,6 +398,7 @@ describe('Export’s words (section 13, Export)', () => {
         saved: 'Saved Attachments/pump-sizing 1.png',
         notMadeSave: "The picture couldn't be made, so nothing was saved.",
         saveFailed: "Couldn't save pump-sizing.png: <reason>",
+        noClipboard: "this window can't write a picture to the clipboard",
         untitled: 'Untitled.png',
         pickerType: 'PNG picture',
         browserLine: "Use Export… from the app's menu",
@@ -416,6 +417,7 @@ describe('Export’s words (section 13, Export)', () => {
         saved: 'Salva em Attachments/pump-sizing 1.png',
         notMadeSave: 'Não foi possível gerar a imagem, então nada foi salvo.',
         saveFailed: 'Não foi possível salvar pump-sizing.png: <reason>',
+        noClipboard: 'esta janela não pode gravar uma imagem na área de transferência',
         untitled: 'Sem título.png',
         pickerType: 'Imagem PNG',
         browserLine: 'Use Exportar… no menu do app',
@@ -427,7 +429,12 @@ describe('Export’s words (section 13, Export)', () => {
     expect(x.heading).toBe(spec.heading)
     expect([x.picture, x.copy, x.save, x.pages, x.exportPages]).toEqual(spec.rows)
     expect([x.area.selection, x.area.sheet, x.area.empty]).toEqual(spec.area)
-    expect([x.copied, x.notMade, x.copyFailed('<reason>')]).toEqual([spec.copied, spec.notMade, spec.copyFailed])
+    expect([x.copied, x.notMade, x.copyFailed('<reason>'), x.noClipboard]).toEqual([
+      spec.copied,
+      spec.notMade,
+      spec.copyFailed,
+      spec.noClipboard,
+    ])
     expect([x.saved('Attachments/pump-sizing 1.png'), x.notMadeSave, x.saveFailed('pump-sizing.png', '<reason>')]).toEqual([
       spec.saved,
       spec.notMadeSave,
