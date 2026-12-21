@@ -277,9 +277,11 @@ export class Vault extends Events {
   readonly writes: { path: string; data: string }[] = []
   /** Every file the plugin created (`create`), in order. */
   readonly creates: { path: string; data: string }[] = []
+  /** Every binary file the plugin created (`createBinary`), in order. */
+  readonly binaryCreates: { path: string; data: ArrayBuffer }[] = []
   /** Every read of a binary file (`readBinary`). */
   readonly binaryReads: string[] = []
-  /** Set by a test: the next `modify` or `create` fails with it. */
+  /** Set by a test: the next `modify`, `create` or `createBinary` fails with it. */
   failNext: Error | null = null
   private readonly app: App
   constructor(app: App) {
@@ -352,6 +354,28 @@ export class Vault extends Events {
     this.trigger('create', file)
     return file
   }
+  /**
+   * Obsidian's `createBinary(path, data)`: refuses a path that exists, as `create` does, and a
+   * missing folder (Obsidian's adapter writes into folders that exist).
+   */
+  async createBinary(path: string, data: ArrayBuffer) {
+    const at = normalizePath(path)
+    const error = this.failure()
+    if (error) throw error
+    if (this.getAbstractFileByPath(at)) throw new Error('File already exists.')
+    const folder = new TFile(at).parent
+    if (folder && !this.folders.has(folder.path)) throw new Error(`No folder ${folder.path}`)
+    this.binaryCreates.push({ path: at, data })
+    const file = this.add(at, data)
+    this.trigger('create', file)
+    return file
+  }
+  /** Obsidian's `createFolder`: refuses one that exists. */
+  async createFolder(path: string) {
+    const at = normalizePath(path)
+    if (this.getAbstractFileByPath(at)) throw new Error('Folder already exists.')
+    return this.addFolder(at)
+  }
   process(file: TFile, fn: (data: string) => string) {
     return this.read(file).then(async (text) => {
       const data = fn(text)
@@ -385,12 +409,53 @@ export class Vault extends Events {
   }
 }
 
-/** Obsidian's file manager: where a new note goes ("Default location for new notes"). */
+/**
+ * Obsidian's file manager: where a new note goes ("Default location for new notes"), and where a
+ * new attachment goes ("Default location for new attachments").
+ */
 export class FileManager {
   /** The setting, as a folder path: the root (`/`) unless a test sets it. */
   newFileFolder = '/'
+  /**
+   * "Default location for new attachments", as Obsidian keeps it (`attachmentFolderPath`): `/` the
+   * vault's root (the default), `./` the note's own folder, `./Attachments` a folder under the
+   * note's, or a folder path from the root (`Attachments`).
+   */
+  attachmentFolder = '/'
+  /** Every folder `getAvailablePathForAttachment` made, in order. */
+  readonly madeFolders: string[] = []
+  private readonly app: App
+  constructor(app: App) {
+    this.app = app
+  }
   getNewFileParent(_sourcePath: string, _newFilePath?: string) {
     return new TFolder(this.newFileFolder)
+  }
+  /**
+   * Obsidian's `getAvailablePathForAttachment(filename, sourcePath)` (1.5.7): the setting's folder
+   * for the note at `sourcePath` (the active file's when unset), made if it is missing, and the
+   * first of `name.ext`, `name 1.ext`, `name 2.ext`… there that no file or folder takes.
+   */
+  async getAvailablePathForAttachment(filename: string, sourcePath?: string) {
+    const vault = this.app.vault
+    const source = sourcePath ?? this.app.workspace.getActiveFile()?.path ?? ''
+    const noteFolder = new TFile(source).parent?.path ?? '/'
+    const setting = this.attachmentFolder
+    const folder =
+      setting === '/' ? '/'
+      : setting === '.' || setting === './' ? noteFolder
+      : setting.startsWith('./') ? normalizePath(`${noteFolder === '/' ? '' : `${noteFolder}/`}${setting.slice(2)}`)
+      : normalizePath(setting)
+    if (!vault.getAbstractFileByPath(folder)) {
+      await vault.createFolder(folder)
+      this.madeFolders.push(folder)
+    }
+    const dot = filename.lastIndexOf('.')
+    const [base, extension] = dot < 0 ? [filename, ''] : [filename.slice(0, dot), filename.slice(dot)]
+    const at = (name: string) => (folder === '/' ? name : `${folder}/${name}`)
+    let path = at(filename)
+    for (let n = 1; vault.getAbstractFileByPath(path); n++) path = at(`${base} ${n}${extension}`)
+    return path
   }
 }
 
@@ -577,7 +642,7 @@ export class App {
   readonly secretStorage = new SecretStorage()
   readonly vault: Vault
   readonly workspace: Workspace
-  readonly fileManager = new FileManager()
+  readonly fileManager: FileManager = new FileManager(this)
   readonly views = new Map<string, ViewCreator>()
   readonly extensions = new Map<string, string>()
   constructor() {

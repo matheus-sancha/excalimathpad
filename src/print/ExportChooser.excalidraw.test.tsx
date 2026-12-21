@@ -9,6 +9,8 @@ import { layOutBodies } from '../test/layout.ts'
 import { sampleSheet } from '../test/sheets.ts'
 import { exportSwitchOff } from '../test/switches.ts'
 import { en } from '../text/en.ts'
+import { showLanguage } from '../text/words.ts'
+import type { SavePicture } from './savePicture.ts'
 
 /**
  * Export… on the web (docs/spec-v1.md section 11a, The chooser; section 13, Export), in the whole
@@ -24,9 +26,9 @@ vi.mock('./picture.ts', async (actual) => ({
   drawPicture: vi.fn(() => Promise.resolve(new Blob(['png'], { type: 'image/png' }))),
 }))
 
-async function mount(elements = sampleSheet()) {
+async function mount(elements = sampleSheet(), savePicture?: SavePicture) {
   const files = fakeFileAccess()
-  render(<App files={files} recovery={fakeRecovery()} initialElements={elements} />)
+  render(<App files={files} recovery={fakeRecovery()} initialElements={elements} savePicture={savePicture} />)
   await screen.findByTestId('file-name')
   if (elements.length) await screen.findAllByRole('list', { name: 'Lines' })
   await waitFor(() => expect(document.title).toBe('Untitled'))
@@ -218,6 +220,88 @@ describe('Copy (section 11a, Copy and Save…)', () => {
     fireEvent.click(screen.getByTestId('export-copy'))
     expect(write).toHaveBeenCalledOnce()
     expect(await screen.findByText(en.export.copied)).toBeInTheDocument()
+  })
+})
+
+/**
+ * Save… on the web (section 11a, Copy and Save…): the picture goes to the web's port (the Save
+ * picker or a download, `src/file/fileAccess.test.ts`) as the sheet's name with `.png`; the picker
+ * is the feedback, so a save or a cancel tells nothing, and only a failure has a notice.
+ */
+describe('Save… (section 11a, Copy and Save…)', () => {
+  const port = (answer: () => Promise<null> = async () => null) => vi.fn<SavePicture>(answer)
+
+  it('hands the drawn PNG to the web’s port as Untitled.png, closes at once, and tells nothing', async () => {
+    const save = port()
+    const { canUndo } = await mount(sampleSheet(), save)
+    await fromMenu()
+
+    fireEvent.click(screen.getByTestId('export-save'))
+
+    expect(chooser()).toBeNull()
+    await waitFor(() => expect(save).toHaveBeenCalledOnce())
+    const [png, name] = save.mock.calls[0]
+    expect(png.type).toBe('image/png')
+    expect(name).toBe('Untitled.png')
+    await settle()
+    expect(document.querySelector('.Toast')).toBeNull()
+    // Nothing changes in the sheet, as print.
+    expect(canUndo()).toBe(false)
+    expect(screen.getByTestId('file-name')).toHaveTextContent(/^Untitled$/)
+  })
+
+  it('names the picture in the language shown at export: Sem título.png', async () => {
+    const save = port()
+    await mount(sampleSheet(), save)
+    act(() => showLanguage('pt-BR'))
+    onTestFinished(() => showLanguage('en'))
+    fireEvent.click(screen.getByTestId('main-menu-trigger'))
+    fireEvent.click(await screen.findByTestId('export-item'))
+    await waitFor(() => expect(chooser()).not.toBeNull())
+
+    fireEvent.click(screen.getByTestId('export-save'))
+
+    await waitFor(() => expect(save).toHaveBeenCalledOnce())
+    expect(save.mock.calls[0][1]).toBe('Sem título.png')
+  })
+
+  it('names it from the sheet’s file, a plain drawing’s too: plan.png from plan.excalidraw', async () => {
+    const save = port()
+    const { files } = await mount(sampleSheet(), save)
+    const drawing = { type: 'excalidraw', version: 2, elements: [{ id: 'box', type: 'rectangle', x: 0, y: 0, width: 80, height: 40 }], appState: {}, files: {} }
+    files.open.mockResolvedValue({ name: 'plan.excalidraw', text: JSON.stringify(drawing), handle: null })
+    fireEvent.keyDown(container(), { key: 'o', ctrlKey: true })
+    await waitFor(() => expect(screen.getByTestId('file-name')).toHaveTextContent(/^plan/))
+    await fromMenu()
+
+    fireEvent.click(screen.getByTestId('export-save'))
+
+    await waitFor(() => expect(save).toHaveBeenCalledOnce())
+    expect(save.mock.calls[0][1]).toBe('plan.png')
+  })
+
+  it('shows a failed write with the picture’s name and its reason, and leaves the sheet as it was', async () => {
+    const save = port(() => Promise.reject(new DOMException('The request is not allowed.', 'NotAllowedError')))
+    const { canUndo } = await mount(sampleSheet(), save)
+    await fromMenu()
+
+    fireEvent.click(screen.getByTestId('export-save'))
+
+    expect(await screen.findByText("Couldn't save Untitled.png: The request is not allowed")).toBeInTheDocument()
+    expect(canUndo()).toBe(false)
+    expect(document.title).toBe('Untitled')
+  })
+
+  it('says nothing was saved when the picture couldn’t be made, and opens no picker', async () => {
+    vi.mocked(drawPicture).mockImplementationOnce(() => Promise.reject(new Error('No canvas')))
+    const save = port()
+    await mount(sampleSheet(), save)
+    await fromMenu()
+
+    fireEvent.click(screen.getByTestId('export-save'))
+
+    expect(await screen.findByText(en.export.notMadeSave)).toBeInTheDocument()
+    expect(save).not.toHaveBeenCalled()
   })
 })
 

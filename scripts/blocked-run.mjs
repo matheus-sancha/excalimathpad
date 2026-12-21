@@ -30,6 +30,13 @@
 // of "not set up, no request" (section 12a, Checked on every pull request).
 // The secret storage is read and never written.
 //
+// In a build with Export's switch on (`EXCALIMATHPAD_EXPORT=on` for the build
+// and the run; section 11a, 0.14.0), it also runs the "Export…" command and
+// presses Copy, then again and presses Save…, and still sees no request: one
+// image/png item on the clipboard and Picture copied., then one PNG written by
+// `vault.createBinary` at the path the fake's attachment setting gives, and
+// its notice (section 12a, Reach: the one new write, nothing listed).
+//
 // The page also carries a stand-in for Obsidian's global rules for buttons,
 // inputs and selects (plugin/test/obsidian-globals.css), on a dark-theme body:
 // the run fails if a Sheet panel row takes any of them (the view's guard in
@@ -38,6 +45,10 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { chromium, dist, REQUIRE_SHIM, root, serve } from './plugin-page.mjs'
+import { featuresOn } from '../featureSwitches.ts'
+
+/** Export's switch, as the build was made (section 12a, Releases): the run checks that form. */
+const EXPORT = featuresOn(process.env, true).export
 
 const args = process.argv.slice(2)
 const probe = args.includes('--probe-request')
@@ -104,6 +115,7 @@ try {
     return route.abort('blockedbyclient')
   })
   context.on('websocket', (socket) => blocked.push(socket.url()))
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin })
   const tab = await context.newPage()
   tab.on('pageerror', (error) => failures.push(`page error: ${error.message}`))
   tab.on('console', (message) => {
@@ -201,6 +213,7 @@ try {
   await tab.keyboard.press('Escape')
   if (await tab.$('.math-guide')) failures.push("Esc didn't close the Math guide")
   await notSetUp(tab)
+  if (EXPORT) await exportOffline(tab)
   await portuguese(tab, manifest)
   // Let late work (fonts, the plot's chunk, image decoding) try anything it would.
   await tab.waitForTimeout(1500)
@@ -219,6 +232,62 @@ try {
 } finally {
   await browser.close()
   server.close()
+}
+
+/**
+ * Export…'s Copy and Save… with the network blocked (section 11a, Copy and Save…; section 12a,
+ * Reach), in a build with Export's switch on: each through the "Export…" command, each ending in its
+ * notice. Copy puts one image/png item on the clipboard; Save… writes one PNG, through
+ * `createBinary`, at the path the attachment setting gives (the folder made), and writes nothing
+ * else. Any request is in the run's own log.
+ */
+async function exportOffline(tab) {
+  const press = async (button) => {
+    await tab.evaluate(() => {
+      FakeObsidian.notices.length = 0
+      const command = window.__plugin.commands.find(({ id }) => id === 'export')
+      if (!FakeObsidian.runCommand(command)) throw new Error('Export… isn’t offered')
+    })
+    await tab.waitForSelector('.export-chooser [role="dialog"]', { timeout: 10_000 })
+    await tab.click(`[data-testid="${button}"]`)
+    await tab.waitForFunction(() => FakeObsidian.notices.length > 0, null, { timeout: 30_000 })
+    return tab.evaluate(() => [...FakeObsidian.notices])
+  }
+
+  const copied = await press('export-copy')
+  const clipboard = await tab.evaluate(async () => (await navigator.clipboard.read()).map((item) => [...item.types]))
+  if (copied.join() !== 'Picture copied.' || clipboard.length !== 1 || clipboard[0].join() !== 'image/png') {
+    failures.push(`Export…'s Copy, offline: notices ${JSON.stringify(copied)}, clipboard ${JSON.stringify(clipboard)}`)
+  }
+
+  const before = await tab.evaluate(() => {
+    window.__app.fileManager.attachmentFolder = 'Attachments'
+    const vault = window.__app.vault
+    return { writes: vault.writes.length, creates: vault.creates.length }
+  })
+  const saved = await press('export-save')
+  const after = await tab.evaluate(() => {
+    const vault = window.__app.vault
+    return {
+      writes: vault.writes.length,
+      creates: vault.creates.length,
+      binaries: vault.binaryCreates.map(({ path, data }) => ({ path, png: [...new Uint8Array(data, 0, 4)].join() })),
+      folders: window.__app.fileManager.madeFolders,
+    }
+  })
+  const path = 'Attachments/pump-sizing.png'
+  if (
+    saved.join() !== `Saved ${path}` ||
+    after.binaries.length !== 1 ||
+    after.binaries[0].path !== path ||
+    // A PNG's signature: 0x89 'P' 'N' 'G'.
+    after.binaries[0].png !== '137,80,78,71' ||
+    after.folders.join() !== 'Attachments' ||
+    after.writes !== before.writes ||
+    after.creates !== before.creates
+  ) {
+    failures.push(`Export…'s Save…, offline: notices ${JSON.stringify(saved)}, the vault after ${JSON.stringify(after)}`)
+  }
 }
 
 /**
@@ -371,5 +440,5 @@ if (failures.length) {
   process.exit(1)
 }
 console.log(
-  `Network-blocked run passed: math, a table, a plot, an image, CJK text, the Math guide, the Math assistant's setup card typed in and nothing saved, and Português, and no request.`,
+  `Network-blocked run passed: math, a table, a plot, an image, CJK text, the Math guide, the Math assistant's setup card typed in and nothing saved, ${EXPORT ? "Export…'s Copy and Save…, " : ''}and Português, and no request.`,
 )

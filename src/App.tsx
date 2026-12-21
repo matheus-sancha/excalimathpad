@@ -75,6 +75,7 @@ import type { PageSetting } from './print/pages.ts'
 import { drawPicture, type SheetToPicture } from './print/picture.ts'
 import type { PictureArea } from './print/chooserBox.ts'
 import { copyPicture } from './print/copyPicture.ts'
+import { pictureName, savePictureWith, type SavePicture } from './print/savePicture.ts'
 import { ExportChooser } from './print/ExportChooser.tsx'
 import { printSheet, type SheetToPrint } from './print/printSheet.ts'
 import { AssistantTab } from './assistant/AssistantTab.tsx'
@@ -160,6 +161,14 @@ export interface VaultHome {
    */
   notice?: (message: string) => void
   /**
+   * Export…'s Save… in a vault (section 11a, Copy and Save…; 0.14.0), behind Export's switch: the
+   * view's port, which writes the picture where Obsidian's "Default location for new attachments"
+   * says for the open sheet, never over a file, and resolves with the path. Unset, Save… does nothing.
+   */
+  savePicture?: SavePicture
+  /** The tab's file name as it is now (`pump-sizing.excalimathpad`), which names a saved picture. */
+  fileName?: () => string | null
+  /**
    * Print… in a vault (docs/spec-v1.md section 11, Changed on 2026-11-15):
    * the view's route, a hidden frame and the system's dialog, given the sheet
    * as drawn and its Page. Unset on a phone or tablet, where there is no
@@ -231,6 +240,12 @@ export interface AppProps {
    * already `data:` URLs.
    */
   ownFile?: (address: string) => Promise<Blob>
+  /**
+   * Export…'s Save… on the web (section 11a, Copy and Save…; section 14, 0.14.0: Export): the Save
+   * picker or a download, from `src/file/fileAccess.ts` through `src/main.tsx` while Export's switch
+   * is on, never imported here. A vault's is `vault.savePicture`.
+   */
+  savePicture?: SavePicture
   /** Set inside an Obsidian view: the sheet is the vault's file. */
   vault?: VaultHome
   /**
@@ -319,6 +334,7 @@ function Sheet({
   updates,
   launches,
   ownFile,
+  savePicture,
   vault,
   initialElements,
   box,
@@ -1042,8 +1058,25 @@ function Sheet({
     },
     [canvas, ownFile, exportNotice],
   )
+  // Save…, through the home's port: the Save picker or a download on the web, the attachment folder
+  // in a vault. The name is the sheet's as it is now, in the language shown.
+  const homeSave = web ? savePicture : vault?.savePicture
+  const vaultFileName = vault?.fileName
+  const save = useCallback(() => {
+    if (__EXPORT__ && canvas && homeSave) {
+      const doc = canvas.root.ownerDocument
+      const name = pictureName(web ? web.session.getState().name : (vaultFileName?.() ?? null))
+      void savePictureWith(homeSave, drawPicture({ doc, sheet: () => sheetToPicture(canvas), ownFile }), name, exportNotice)
+    }
+  }, [canvas, homeSave, web, vaultFileName, ownFile, exportNotice])
   const exportDialog = __EXPORT__ && exporting && (
-    <ExportChooser area={exporting} onCopy={copy} onPages={web ? print : vaultPrintItem} onClose={closeExport} />
+    <ExportChooser
+      area={exporting}
+      onCopy={copy}
+      onSave={homeSave && save}
+      onPages={web ? print : vaultPrintItem}
+      onClose={closeExport}
+    />
   )
 
   const fileMenu = useMemo(

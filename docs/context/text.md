@@ -79,8 +79,9 @@ and resets nothing by hand.
 **Export's words** (spec section 13, Export, 0.14.0, #489): `menu.export` and `vault.export`
 (☰'s item and the command), `print.browserLineExport` (the browser's own Print line, which
 `FileChrome` sets while it has Export…), and the `export` group: the chooser's heading, ✕, rows,
-area line (`area`) and Copy's notices (`ExportChooser.tsx`, `copyPicture.ts`), with `untitled` and
-`pickerType` for Save… (#490), whose own notices come with it. `panelWords.test.ts` holds both tables
+area line (`area`), Copy's notices (`ExportChooser.tsx`, `copyPicture.ts`), and Save…'s (#490,
+`savePicture.ts`): `saved(path)`, `notMadeSave` and `saveFailed(name, reason)`, with `untitled` (the
+untitled sheet's picture's name) and `pickerType` (the web Save picker's type, `fileAccess.ts`). `panelWords.test.ts` holds both tables
 to the spec's wording.
 
 **What reads it so far** (0.6.0, issue 1): ☰'s items, the Language row's label and the

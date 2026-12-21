@@ -89,9 +89,16 @@ and the canvas draws it in Excalidraw's box, as the Math guide is. `chooserBox.t
 and `isInExportChooser`, which the canvas's gestures ask (canvas's `canvasEvents.ts`).
 `copyPicture(view, picture, tell)` (`copyPicture.ts`) writes one `ClipboardItem` of `image/png`,
 with the PNG still a promise, on `view`'s own clipboard inside the press's handler, then tells one
-notice: `Picture copied.`, nothing copied when the picture failed, or the clipboard's reason. Save…
-is drawn and enabled by the area's rule, wired to nothing until #490. `copyPicture.test.ts` and
-`ExportChooser.excalidraw.test.tsx` hold it in jsdom, the vault's form `plugin/test/export.test.ts`.
+notice: `Picture copied.`, nothing copied when the picture failed, or the clipboard's reason.
+**Save…** (#490) is `savePictureWith(save, picture, name, tell)` (`savePicture.ts`): once the
+picture is made it hands the PNG to the home's `SavePicture(png, name)` port (the web's
+`browserPictureSave`, [file](file.md); the vault's `vaultPictureSave`, [plugin](plugin.md)), then
+tells one notice at most: the path a vault wrote, nothing saved when the picture failed (the port
+never asked, so no picker opens and no file is made), or the write's failure with the name and its
+reason; a save or a cancel on the web tells nothing. `pictureName(fileName)` is the sheet's file
+name with `.png`, or `Untitled.png` in the language shown. `copyPicture.test.ts`,
+`savePicture.test.ts` and `ExportChooser.excalidraw.test.tsx` hold it in jsdom, the vault's form
+`plugin/test/export.test.ts`.
 
 **The plugin's route** (spec section 11, Changed on 2026-11-16 and As built (#81, the plugin's route))
 is `plugin/print.ts` ([plugin](plugin.md)): `printInFrame` makes a hidden `srcdoc` frame in the view's

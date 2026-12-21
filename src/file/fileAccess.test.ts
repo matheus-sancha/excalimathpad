@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { browserFileAccess, browserLaunchedFiles } from './fileAccess.ts'
+import { browserFileAccess, browserLaunchedFiles, browserPictureSave } from './fileAccess.ts'
+import { showLanguage } from '../text/words.ts'
 
 /** The browser's file access where there is no Save picker (docs/spec-v1.md section 7): a download. */
 
 afterEach(() => {
   vi.restoreAllMocks()
+  showLanguage('en')
 })
 
 describe('with no Save picker', () => {
@@ -41,5 +43,87 @@ describe('the files Windows opens the installed app with (section 12, Opening fi
     consumer!({ files: [first, handle('other.excalimathpad', '{}')] })
     expect(opened).toHaveLength(1)
     await expect(opened[0]()).resolves.toEqual({ name: 'pump.excalimathpad', text: '{"a":1}', handle: first })
+  })
+})
+
+/**
+ * The web's Save… for a picture (section 11a, Copy and Save…; section 14, 0.14.0: Export): Chrome's
+ * and Edge's Save picker, faked, with its own `id` and the PNG type, or a download where there is none.
+ */
+describe('a picture’s Save…', () => {
+  /** A window with the File System Access API: its pickers, and the file a Save picker gives. */
+  function withPicker(answer: 'file' | 'cancel' | { refusal: unknown } = 'file') {
+    const written: unknown[] = []
+    const showSaveFilePicker = vi.fn(async (_options: object) => {
+      if (answer === 'cancel') throw new DOMException('The user aborted a request.', 'AbortError')
+      if (typeof answer === 'object') throw answer.refusal
+      return {
+        kind: 'file',
+        name: 'chosen.png',
+        createWritable: async () => ({
+          write: async (data: unknown) => void written.push(data),
+          close: async () => void written.push('closed'),
+        }),
+      }
+    })
+    const target = { document, showOpenFilePicker: vi.fn(), showSaveFilePicker } as unknown as Window
+    return { target, showSaveFilePicker, written }
+  }
+  const png = () => new Blob(['png'], { type: 'image/png' })
+
+  it('opens the Save picker with the suggested name, its own id and the PNG type, and writes the PNG', async () => {
+    const { target, showSaveFilePicker, written } = withPicker()
+    const picture = png()
+
+    await expect(browserPictureSave(target)(picture, 'pump-sizing.png')).resolves.toBeNull()
+
+    expect(showSaveFilePicker).toHaveBeenCalledExactlyOnceWith({
+      types: [{ description: 'PNG picture', accept: { 'image/png': ['.png'] } }],
+      suggestedName: 'pump-sizing.png',
+      id: 'picture',
+    })
+    expect(written).toEqual([picture, 'closed'])
+  })
+
+  it('names the type and suggests the name in the language shown when it opens', async () => {
+    const { target, showSaveFilePicker } = withPicker()
+    const save = browserPictureSave(target)
+    showLanguage('pt-BR')
+
+    await save(png(), 'Sem título.png')
+
+    expect(showSaveFilePicker.mock.calls[0][0]).toMatchObject({
+      types: [{ description: 'Imagem PNG' }],
+      suggestedName: 'Sem título.png',
+      id: 'picture',
+    })
+  })
+
+  it('takes a cancelled picker as no failure: nothing is written and nothing thrown', async () => {
+    const { target, written } = withPicker('cancel')
+    await expect(browserPictureSave(target)(png(), 'pump-sizing.png')).resolves.toBeNull()
+    expect(written).toEqual([])
+  })
+
+  it('throws any other failure, with the browser’s reason', async () => {
+    const { target } = withPicker({ refusal: new DOMException('Must be handling a user gesture', 'SecurityError') })
+    await expect(browserPictureSave(target)(png(), 'pump-sizing.png')).rejects.toThrow('Must be handling a user gesture')
+  })
+
+  it('is a download under the same name where there is no picker', async () => {
+    const clicked: { download: string; href: string }[] = []
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      clicked.push({ download: this.download, href: this.href })
+    })
+    const made: Blob[] = []
+    URL.createObjectURL = vi.fn((blob: Blob) => (made.push(blob), 'blob:picture'))
+    URL.revokeObjectURL = vi.fn()
+    const picture = png()
+
+    // jsdom has no File System Access API, as Firefox, Safari and a phone's browser don't.
+    await expect(browserPictureSave(window)(picture, 'plan.png')).resolves.toBeNull()
+
+    expect(clicked).toEqual([{ download: 'plan.png', href: 'blob:picture' }])
+    expect(made).toEqual([picture])
   })
 })

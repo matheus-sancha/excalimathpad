@@ -1176,7 +1176,7 @@ export const en = {
   },
   /**
    * Export… (section 11a, 0.14.0; section 13, Export), behind Export's switch: the chooser, its
-   * area line and Copy's notices. Save…'s notices come with Save… (#490).
+   * area line, and Copy's and Save…'s notices.
    */
   export: {
     heading: 'Export',
@@ -1193,6 +1193,11 @@ export const en = {
     notMade: "The picture couldn't be made, so nothing was copied.",
     /** `reason` as it arrives. */
     copyFailed: (reason: string) => `Couldn't copy the picture: ${reason}`,
+    /** Save… done, in a vault: the new file's path in the vault. */
+    saved: (path: string) => `Saved ${path}`,
+    notMadeSave: "The picture couldn't be made, so nothing was saved.",
+    /** A picture's write that fails: its name, and `reason` as it arrives. */
+    saveFailed: (name: string, reason: string) => `Couldn't save ${name}: ${reason}`,
     /** An untitled sheet's picture's name. */
     untitled: 'Untitled.png',
     /** The web Save picker's file type. */

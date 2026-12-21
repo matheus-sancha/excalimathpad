@@ -7062,6 +7062,19 @@ iPhone and an iPad.
   on is 4,924,747 bytes, 5,115 over #488's, past `BUDGET`, so `BUDGET` takes the interim step to
   4,925,000; with it off, 4,915,915 (2,352 over #488's: the words in both tables and the routes'
   branches; the chooser, Copy and the picture fold away).
+- **As built (#490), Save….** One port type, `SavePicture(png, name)` (`src/print/savePicture.ts`),
+  in each home: on the web `browserPictureSave` (`src/file/fileAccess.ts`), passed by `src/main.tsx`
+  as `AppProps.savePicture`, and in a vault `vaultPictureSave` (`plugin/picture.ts`) as
+  `VaultHome.savePicture`, with `VaultHome.fileName` for the name. App's `savePictureWith` draws the
+  picture first and hands it to the port only once it is made, so a picture that fails opens no
+  picker and makes no file or folder. The name is read when Save… is pressed: the web session's
+  file name or the tab's, its extension replaced by `.png`. The vault's port resolves with the path
+  for the notice; the web's with nothing, so a save or a cancel there tells nothing. The fake
+  `obsidian` gains `getAvailablePathForAttachment` (by an `attachmentFolder` setting in Obsidian's
+  four forms) and `createBinary`. The network-blocked run, with the switch on, presses Copy and Save…
+  through the command and sees no request. `main.js` with the switch on is 4,925,835 bytes, 1,088
+  over #489's, past `BUDGET`, so `BUDGET` takes a second interim step to 4,930,000; with it off,
+  4,916,316 (401 over #489's: Save…'s notices in both tables; the ports fold away).
 
 ## 15. Acceptance
 
