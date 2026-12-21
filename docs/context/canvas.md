@@ -307,7 +307,8 @@ its scene top-left. It writes nothing.
 [print](print.md)): `picturedElements(scene, selectedElementIds)` is Excalidraw's own rule for
 exporting a selection (`prepareElementsForExport`, not public, so taken step by step from
 `@excalidraw/element`'s `getSelectedElements` and `getElementsOverlappingFrame`, the pinned
-package's own element module at its version): the drawings, the math anchors' ids and a single
+package's own element module at its version; `pictureScene.test.ts` holds the pinned function's
+text, so an upgrade that changes the rule fails there): the drawings, the math anchors' ids and a single
 selected frame, which clips; everything with nothing selected. `boundsOf` is `getCommonBounds`,
 and `drawingsCanvas` the drawings on a canvas of the region at the scale, from `exportScene`.
 It writes nothing. The only module that imports

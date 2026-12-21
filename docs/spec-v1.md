@@ -7034,14 +7034,15 @@ iPhone and an iPad.
   Excalidraw's own rule, `prepareElementsForExport`, isn't public, so its steps are taken from the
   public helpers it is made of in `@excalidraw/element`, the pinned package's own element module,
   now named in `package.json` at the same version (a test holds the two equal, so the bundle keeps
-  one copy). A single selected frame also clips the math in it. On the web KaTeX's faces are read
+  one copy), and a test holds the pinned function's own text, so an Excalidraw upgrade that changes
+  the rule fails it. A single selected frame also clips the math in it. On the web KaTeX's faces are read
   through a port, `ownFile`, from `src/main.tsx`, the one file of `src/` that names `fetch`, and
   only from the app's own address. Until the chooser calls `drawPicture`, the print run reaches the
   picture on the canvas's box (App's `PICTURE_SEAM`, `inspectPicture`), and does only in a build
-  with the switch on; with it off, as CI builds, it checks that neither home offers it and neither
+  with the switch on (#489 removes both); with it off, as CI builds, it checks that neither home offers it and neither
   bundle holds it. Its placement measure paints the picture's own copies in Chromium at the
   picture's scale and judges the blocks that paint inks (`scripts/picture-measure.mjs`). `main.js`
-  with the switch on is 6,289 bytes over `main` (4,919,801), inside `BUDGET`; with it off, 51.
+  with the switch on is 6,120 bytes over `main` (4,919,632), inside `BUDGET`; with it off, 51.
 
 ## 15. Acceptance
 

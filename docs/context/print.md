@@ -74,8 +74,9 @@ vault the ones holding its cascade layer, on the web all the page's) with only K
 `ownFile` and inlined as `data:` URLs), decodes it from a `data:` URL, draws it over the drawings
 at the scale on a white canvas of the view's own document, and resolves with
 `toBlob('image/png')`, letting the canvas go. It adds no element to any document and touches no
-scene. `inspectPicture` is the print run's way in (#488): the same picture with its region, scale
-and SVG. `pictureRegion.test.ts`, `picture.test.ts` and canvas's `pictureScene.test.ts` hold the
+scene. `inspectPicture` is the print run's way in (#488): the same picture with the region, scale and
+SVG it was drawn from, which `drawPicture` hands its route's `drawn`; #489 removes it with App's
+`PICTURE_SEAM`. `pictureRegion.test.ts`, `picture.test.ts` and canvas's `pictureScene.test.ts` hold the
 rules in jsdom; the print run draws it in both built homes with the switch on, and measures the
 math's placement against Chromium's own paint of the same copies (`scripts/picture-measure.mjs`).
 

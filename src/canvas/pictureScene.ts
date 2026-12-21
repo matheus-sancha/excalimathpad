@@ -23,7 +23,8 @@ import { isMathAnchor } from './mathAnchor.ts'
  * package's own element module (the same module in the bundle, at the same version): a
  * container brings its bound text; a single selected frame brings every element overlapping it,
  * clipped to it; several selected elements bring a selected frame's children. An arrow or a
- * locked element comes only when it is selected itself. `pictureScene.test.ts` holds each rule.
+ * locked element comes only when it is selected itself. `pictureScene.test.ts` holds each rule, and
+ * holds the pinned function's own text, so an Excalidraw upgrade that changes the rule fails there.
  */
 export type PictureSceneApi = Pick<ExcalidrawImperativeAPI, 'getSceneElements' | 'getFiles' | 'getAppState'>
 

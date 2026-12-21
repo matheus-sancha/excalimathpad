@@ -55,6 +55,43 @@ describe('the rule’s package: the pinned Excalidraw’s own element module', (
   })
 })
 
+/**
+ * Excalidraw's rule for exporting a selection, `prepareElementsForExport`, as the pinned package
+ * holds it (`dist/dev/index.js`, the readable build of the same code): its steps with their
+ * helpers' bundle suffixes (`getSelectedElements2`) and the spacing taken out. `pictureScene.ts`
+ * takes these steps from the public helpers, since the function isn't exported, so an Excalidraw
+ * upgrade that changes the rule must change this copy too, and `picturedElements` with it.
+ */
+const PINNED_RULE =
+  'var prepareElementsForExport = (allElements, { selectedElementIds }, exportSelectionOnly) => { ' +
+  'const elements = getNonDeletedElements(allElements); const elementsMap = arrayToMap(elements); ' +
+  'const isExportingSelection = exportSelectionOnly && isSomeElementSelected(elements, { selectedElementIds }); ' +
+  'let exportingFrame = null; ' +
+  'let exportedElements = isExportingSelection ? getSelectedElements( elements, { selectedElementIds }, { includeBoundTextElement: true } ) : elements; ' +
+  'if (isExportingSelection) { const firstElement = exportedElements[0]; ' +
+  'if (exportedElements.length === 1 && isFrameLikeElement(firstElement)) { exportingFrame = firstElement; ' +
+  'exportedElements = getElementsOverlappingFrame( elements, firstElement, elementsMap ); ' +
+  '} else if (exportedElements.length > 1) { ' +
+  'exportedElements = getSelectedElements( elements, { selectedElementIds }, { includeBoundTextElement: true, includeElementsInFrames: true } ); ' +
+  '} } return { exportingFrame, exportedElements: cloneJSON(exportedElements) }; };'
+
+describe('the rule itself: the pinned Excalidraw’s `prepareElementsForExport`', () => {
+  it('is the rule `picturedElements` takes step by step, so an upgrade that changes it fails here', () => {
+    // Named apart from `new URL`: Vite would take a literal `.js` there for a module of its own.
+    const pinned = '../../node_modules/@excalidraw/excalidraw/dist/dev/index.js'
+    const bundle = readFileSync(new URL(pinned, import.meta.url), 'utf8')
+    const start = bundle.indexOf('var prepareElementsForExport = ')
+    expect(start).toBeGreaterThan(-1)
+    const end = bundle.indexOf('\n};\n', start) + 3
+    const rule = bundle
+      .slice(start, end)
+      .replace(/\b([A-Za-z]+)\d+\b/g, '$1')
+      .replace(/\s+/g, ' ')
+      .trim()
+    expect(rule).toBe(PINNED_RULE)
+  })
+})
+
 describe('what a picture holds: Excalidraw’s rule for exporting a selection (section 11a)', () => {
   it('builds the scene it is tested on: the box’s bound text, the frame’s child, the locked element', () => {
     expect(label).toBeDefined()
@@ -81,8 +118,10 @@ describe('what a picture holds: Excalidraw’s rule for exporting a selection (s
     expect(ids(picturedElements(scene, selected('box')).drawings)).toEqual(ids([byId('box'), label]))
   })
 
-  it('takes a group whole, as a click on one member selects them all', () => {
+  it('adds nothing for a group: Excalidraw’s click selects the whole group, and a member selected alone comes alone', () => {
+    // The rule has no group step (`prepareElementsForExport` has none): the selection is what it takes.
     expect(ids(picturedElements(scene, selected('g1', 'g2')).drawings)).toEqual(['g1', 'g2'])
+    expect(ids(picturedElements(scene, selected('g1')).drawings)).toEqual(['g1'])
   })
 
   it('brings an arrow only when it is selected itself, not because both its ends are', () => {
@@ -134,9 +173,10 @@ describe('what a picture holds: Excalidraw’s rule for exporting a selection (s
   it('bounds a rotated drawing as Excalidraw does, rotation included', () => {
     const tilt = byId('tilt')
     const box = boundsOf([tilt])!
-    // Wider and taller than its own 200 × 40.
-    expect(box.width).toBeGreaterThan(200 * Math.cos(0.35))
-    expect(box.height).toBeGreaterThan(200 * Math.sin(0.35))
+    // Its four corners turned by 0.35 rad: 200·cos + 40·sin wide and 200·sin + 40·cos tall, worked
+    // by hand, where unturned it would be 200 × 40.
+    expect(box.width).toBeCloseTo(201.59, 1)
+    expect(box.height).toBeCloseTo(106.15, 1)
     expect(pictureRegion({ drawings: box, math: [] })).toEqual({ x: box.x - 16, y: box.y - 16, width: box.width + 32, height: box.height + 32 })
   })
 })
