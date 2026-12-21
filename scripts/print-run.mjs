@@ -543,7 +543,8 @@ async function framePdf(tab) {
  */
 const fromCommand = (tab) => async () => {
   await tab.evaluate((exportOn) => {
-    const command = window.__plugin.commands.find(({ id }) => id === (exportOn ? 'export' : 'print'))
+    // Export… keeps Print…'s id (section 14, As built #489), so one id finds either.
+    const command = window.__plugin.commands.find(({ id }) => id === 'print')
     if (!FakeObsidian.runCommand(command)) throw new Error(`${exportOn ? 'Export…' : 'Print…'} isn’t offered`)
   }, EXPORT)
   if (!EXPORT) return

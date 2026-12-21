@@ -58,23 +58,23 @@ function onMobile() {
 }
 
 describe('the "Export…" command (section 11a, In a vault)', () => {
-  it('takes "Print…"’s place, with no hotkey, and is offered only with a sheet tab active', async () => {
+  it('takes "Print…"’s place and its id, so a hotkey given Print… carries over, with no hotkey of its own, and is offered only with a sheet tab active', async () => {
     const vault = await vaultWith({ [A]: sheet })
     expect(vault.recorded.commands.map((c) => [c.id, c.name])).toEqual([
       ['new-sheet', 'New sheet'],
       ['add-math', 'Add math'],
       ['toggle-math-settings', 'Toggle Math settings'],
       ['open-math-guide', 'Open Math guide'],
-      ['export', 'Export…'],
+      ['print', 'Export…'],
     ])
-    expect(EXPORT_COMMANDS.map((c) => c.id)).toEqual(['add-math', 'toggle-math-settings', 'open-math-guide', 'export'])
+    expect(EXPORT_COMMANDS.map((c) => c.id)).toEqual(['add-math', 'toggle-math-settings', 'open-math-guide', 'print'])
     expect(vault.recorded.commands.every((c) => c.hotkeys === undefined)).toBe(true)
-    expect(isOffered(command(vault, 'export'))).toBe(false)
+    expect(isOffered(command(vault, 'print'))).toBe(false)
     const leaf = await openTab(vault)
-    expect(isOffered(command(vault, 'export'))).toBe(true)
+    expect(isOffered(command(vault, 'print'))).toBe(true)
 
     act(() => {
-      command(vault, 'export').checkCallback!(false)
+      command(vault, 'print').checkCallback!(false)
     })
 
     await waitFor(() => expect(chooserIn(leaf)).not.toBeNull())
@@ -88,8 +88,8 @@ describe('the "Export…" command (section 11a, In a vault)', () => {
   it('is registered on a phone or a tablet too, where "Print…" never was, and ☰ has it', async () => {
     onMobile()
     const vault = await vaultWith({ [A]: sheet })
-    expect(vault.recorded.commands.map((c) => c.id)).toContain('export')
-    expect(vault.recorded.commands.map((c) => c.id)).not.toContain('print')
+    expect(vault.recorded.commands.map((c) => [c.id, c.name])).toContainEqual(['print', 'Export…'])
+    expect(vault.recorded.commands.map((c) => c.name)).not.toContain('Print…')
     const leaf = await openTab(vault)
     fireEvent.click(leaf.containerEl.querySelector<HTMLElement>('[data-testid="main-menu-trigger"]')!)
     await waitFor(() => expect(leaf.containerEl.querySelector('[data-testid="export-item"]')).not.toBeNull())
@@ -126,7 +126,7 @@ describe('the chooser in a vault (section 11a, The chooser)', () => {
     const leaf = await openTab(vault)
 
     act(() => {
-      command(vault, 'export').checkCallback!(false)
+      command(vault, 'print').checkCallback!(false)
     })
 
     await waitFor(() => expect(chooserIn(leaf)).not.toBeNull())
@@ -172,7 +172,7 @@ describe('the chooser in a vault (section 11a, The chooser)', () => {
     const vault = await vaultWith({ [A]: sheet })
     const leaf = await openTab(vault)
     act(() => {
-      command(vault, 'export').checkCallback!(false)
+      command(vault, 'print').checkCallback!(false)
     })
     await waitFor(() => expect(chooserIn(leaf)).not.toBeNull())
     notices.length = 0
