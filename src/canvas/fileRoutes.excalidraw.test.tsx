@@ -31,7 +31,7 @@ async function mount({ takeOver, exportOn = false }: { takeOver: boolean; export
     saveAs: vi.fn(),
     open: vi.fn(),
     print: vi.fn(),
-    // App hands it over only while Export's switch is on (section 11a, 0.14.0).
+    // App hands it over once its canvas is there (section 11a, 0.14.0).
     ...(exportOn && { exportChooser: vi.fn() }),
     openDropped: vi.fn<FileRouteHandlers['openDropped']>(),
   }
@@ -132,7 +132,7 @@ describe('useFileRoutes on the real Excalidraw', () => {
   })
 
   // Section 11a, The chooser (0.14.0): Ctrl+Shift+E opens Export…'s chooser, where there is one.
-  it('Ctrl+Shift+E opens the chooser with Export’s switch on, and Excalidraw’s image export never opens', async () => {
+  it('Ctrl+Shift+E opens the chooser, and Excalidraw’s image export never opens', async () => {
     const { api, handlers, press } = await mount({ takeOver: true, exportOn: true })
 
     expect(press('E', true).defaultPrevented).toBe(true)
@@ -142,7 +142,7 @@ describe('useFileRoutes on the real Excalidraw', () => {
     expect(exportDialogOpen(api)).toBe(false)
   })
 
-  it('Ctrl+Shift+E opens nothing with the switch off: it is swallowed, as before', async () => {
+  it('Ctrl+Shift+E opens nothing where no chooser is handed over: it is swallowed', async () => {
     const { api, handlers, press } = await mount({ takeOver: true })
 
     expect(press('E', true).defaultPrevented).toBe(true)
@@ -151,7 +151,7 @@ describe('useFileRoutes on the real Excalidraw', () => {
     expect(exportDialogOpen(api)).toBe(false)
   })
 
-  it('Ctrl+P still prints with the switch on: it goes straight to the pages, not the chooser', async () => {
+  it('Ctrl+P still prints: it goes straight to the pages, not the chooser', async () => {
     const { handlers, press } = await mount({ takeOver: true, exportOn: true })
 
     expect(press('p').defaultPrevented).toBe(true)

@@ -11,8 +11,8 @@
  * - **Swallowed:** Ctrl+Shift+E (Excalidraw's image export, which drops the
  *   sheet's block, ADR 0004) and the keys of Excalidraw's command palette,
  *   which the plugin hides. They stop at the view, whatever Obsidian did. From
- *   0.14.0, behind Export's switch, Ctrl+Shift+E opens Export…'s chooser as it
- *   stops (section 11a, In a vault).
+ *   0.14.0 Ctrl+Shift+E opens Export…'s chooser as it stops (section 11a, In a
+ *   vault).
  *
  * `Mod` is Ctrl, or Cmd on macOS, as in Obsidian; Ctrl+Tab is Ctrl everywhere.
  */

@@ -7,14 +7,13 @@ import { doubleClickLine } from '../test/gestures.ts'
 import { undoControls } from '../test/excalidraw.ts'
 import { layOutBodies } from '../test/layout.ts'
 import { sampleSheet } from '../test/sheets.ts'
-import { exportSwitchOff } from '../test/switches.ts'
 import { en } from '../text/en.ts'
 import { showLanguage } from '../text/words.ts'
 import type { SavePicture } from './savePicture.ts'
 
 /**
  * Export… on the web (docs/spec-v1.md section 11a, The chooser; section 13, Export), in the whole
- * app on the real Excalidraw, with Export's switch on as the tests' build has it: ☰'s item in
+ * app on the real Excalidraw, in every build since 0.14.0 (#491): ☰'s item in
  * Print…'s place, the chooser's rows and area line, Esc, ✕ and a click outside, the open line
  * ended first, Copy's one `image/png` item and its notices, Export pages…, nothing changed in the
  * sheet, and View mode. jsdom draws nothing, so the picture is a PNG at once here; the print run
@@ -354,21 +353,10 @@ describe('Export pages… (section 11a: section 11’s Print… exactly)', () =>
   })
 })
 
-describe('with Export’s switch off: today’s Print… exactly', () => {
-  it('☰ has Print… with Ctrl+P and no Export…, Ctrl+Shift+E opens nothing, and the browser’s line names Print…', async () => {
-    exportSwitchOff()
+describe('in every build since 0.14.0 (#491: Export’s switch removed)', () => {
+  it('the browser’s own Print line names Export…, and the canvas’s box hides Excalidraw’s PNG copy', async () => {
     await mount()
-    fireEvent.click(screen.getByTestId('main-menu-trigger'))
-    expect(screen.getByTestId('print-item')).toHaveTextContent('Print…')
-    expect(screen.queryByTestId('export-item')).toBeNull()
-    fireEvent.click(screen.getByTestId('main-menu-trigger'))
-
-    fireEvent.keyDown(container(), { key: 'E', ctrlKey: true, shiftKey: true })
-    await settle()
-
-    expect(chooser()).toBeNull()
-    expect(document.querySelector('.ImageExportModal')).toBeNull()
-    expect(document.documentElement.style.getPropertyValue('--math-print-line')).toBe(JSON.stringify(en.print.browserLine))
-    expect(container().closest('.sheet-canvas--export')).toBeNull()
+    expect(document.documentElement.style.getPropertyValue('--math-print-line')).toBe(JSON.stringify(en.print.browserLineExport))
+    expect(container().closest('.sheet-canvas--export')).not.toBeNull()
   })
 })

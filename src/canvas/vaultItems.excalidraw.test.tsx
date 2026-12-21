@@ -1,11 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { SheetCanvas } from './SheetCanvas.tsx'
 import { EXPORT_CLASS, EXPORT_HIDDEN, VAULT_CLASS, VAULT_HIDDEN } from './vaultItems.ts'
 import { confineKeys } from './vaultKeys.ts'
 import { mountCanvas } from '../test/mount.tsx'
-import { exportSwitchOff } from '../test/switches.ts'
 
 /**
  * Contract tests on the real Excalidraw 0.18.1 (ADR 0001; docs/spec-v1.md
@@ -28,6 +27,14 @@ const clipboardWrite = vi.hoisted(() => {
   })
   Object.assign(window, { ClipboardItem: class {} })
   return write
+})
+
+// The control below mounts the canvas without the app's swallow of Excalidraw's Copy as PNG key,
+// to show the key does copy in this setup, so "its key copies nothing" isn't vacuous.
+const swallow = vi.hoisted(() => ({ off: false }))
+vi.mock('./vaultItems.ts', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./vaultItems.ts')>()
+  return { ...actual, swallowCopyAsPngKey: (root: HTMLElement) => (swallow.off ? () => {} : actual.swallowCopyAsPngKey(root)) }
 })
 
 const stops: (() => void)[] = []
@@ -173,12 +180,12 @@ describe('Excalidraw’s items hidden in the plugin (section 8, Inside an Obsidi
 })
 
 /**
- * Section 11a, The chooser, and section 14, 0.14.0: Export. While Export's switch is on, Excalidraw's
- * Copy to clipboard as PNG is hidden in both homes by the rule that hides Copy as SVG, under
- * `EXPORT_CLASS`, and its key (Shift+Alt+C in the pinned package) copies nothing; Export…'s Copy is
- * the only PNG route. The control is Excalidraw doing both without the app: the switch off.
+ * Section 11a, The chooser, and section 14, 0.14.0: Export. Excalidraw's Copy to clipboard as PNG
+ * is hidden in both homes by the rule that hides Copy as SVG, under `EXPORT_CLASS`, and its key
+ * (Shift+Alt+C in the pinned package) copies nothing; Export…'s Copy is the only PNG route. The
+ * control is Excalidraw's key copying without the app's swallow.
  */
-describe('Excalidraw’s Copy to clipboard as PNG, with Export’s switch on (section 11a)', () => {
+describe('Excalidraw’s Copy to clipboard as PNG (section 11a)', () => {
   const contextMenu = async () => {
     const canvas = document.querySelector<HTMLCanvasElement>('canvas.interactive')!
     fireEvent.contextMenu(canvas, { clientX: 600, clientY: 500 })
@@ -205,20 +212,17 @@ describe('Excalidraw’s Copy to clipboard as PNG, with Export’s switch on (se
     expect(Array.from(document.querySelectorAll(EXPORT_HIDDEN.copyAsPng), labelOf)).toEqual(['Copy to clipboard as PNGShift+Alt+C'])
   })
 
-  it('no mark with the switch off (the control: the item shows)', async () => {
-    exportSwitchOff()
-    const { box } = await mount(false)
-    expect(box).not.toHaveClass(EXPORT_CLASS)
-  })
-
   it.each([true, false])('its key copies nothing (in a vault: %s)', async (vault) => {
     const { api } = await mount(vault)
     await copyKey(api)
     expect(clipboardWrite).not.toHaveBeenCalled()
   })
 
-  it('without the app, its key copies (the control: the switch off)', async () => {
-    exportSwitchOff()
+  it('without the app’s swallow, its key copies (the control)', async () => {
+    swallow.off = true
+    onTestFinished(() => {
+      swallow.off = false
+    })
     const { api } = await mount(false)
     await copyKey(api)
     await waitFor(() => expect(clipboardWrite).toHaveBeenCalled())

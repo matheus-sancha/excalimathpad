@@ -16,7 +16,7 @@ export interface FileChromeProps {
   /** Print… (section 11, Print flow): Ctrl+P, taken from the browser. */
   print: () => void
   /**
-   * Export… (section 11a, 0.14.0), behind Export's switch: Ctrl+Shift+E opens the chooser, and the
+   * Export… (section 11a, 0.14.0): Ctrl+Shift+E opens the chooser, and the
    * browser's own Print line names Export…. Unset, the key is swallowed and the line names Print….
    */
   exportChooser?: () => void

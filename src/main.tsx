@@ -12,8 +12,7 @@ import { serviceWorkerUpdates } from './pwa.ts'
 
 /**
  * The web app's entry (docs/spec-v1.md section 12a, One source, two builds):
- * the browser's own file pickers (and, while Export's switch is on, a picture's Save picker,
- * section 11a), IndexedDB recovery copy and My formulas beside it
+ * the browser's own file pickers (and a picture's Save picker, section 11a), IndexedDB recovery copy and My formulas beside it
  * (section 8a, My formulas), and per-browser panel, language and preferences memory
  * (section 8, Language, 0.5.0; Preferences), the service worker's updates and the files Windows opens
  * the installed app with (section 12).
@@ -21,7 +20,7 @@ import { serviceWorkerUpdates } from './pwa.ts'
  *
  * It is the one file of `src/` that names a request API (section 14, 0.7.0):
  * the Math assistant's `request` port is the browser's `fetch`, and a picture's
- * `ownFile` reads the app's own files with it while Export's switch is on. The
+ * `ownFile` reads the app's own files with it (0.14.0). The
  * setup's store is one entry of the browser's storage beside the panel memory
  * (section 8, The setup card): it is
  * asked for on each call and not caught here, so a blocked or full storage
@@ -66,8 +65,8 @@ createRoot(window.document.getElementById('root')!).render(
       assistant={assistant}
       updates={serviceWorkerUpdates()}
       launches={browserLaunchedFiles()}
-      ownFile={__EXPORT__ ? ownFile : undefined}
-      savePicture={__EXPORT__ ? browserPictureSave() : undefined}
+      ownFile={ownFile}
+      savePicture={browserPictureSave()}
     />
   </StrictMode>,
 )

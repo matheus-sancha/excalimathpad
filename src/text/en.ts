@@ -21,7 +21,7 @@ export const en = {
     save: 'Save',
     saveAs: 'Save as…',
     print: 'Print…',
-    /** In Print…'s place from 0.14.0, behind Export's switch (section 11a, The chooser). */
+    /** In Print…'s place from 0.14.0 (section 11a, The chooser). */
     export: 'Export…',
     mathGuide: 'Math guide',
     /** ☰ → Language's row (section 13, Rename and Language). */
@@ -64,7 +64,7 @@ export const en = {
   /** The browser's own Print, on the web (section 13, App), set in CSS `content`. */
   print: {
     browserLine: "Use Print… from the app's menu",
-    /** The same line from 0.14.0, behind Export's switch (section 11). */
+    /** The same line from 0.14.0 (section 11). */
     browserLineExport: "Use Export… from the app's menu",
   },
   /** The engine's messages, by code (section 13; ADR 0007): read through `wordMessage` (`engine.ts`). */
@@ -1175,7 +1175,7 @@ export const en = {
     failed: "The pages couldn't be built, so nothing was printed.",
   },
   /**
-   * Export… (section 11a, 0.14.0; section 13, Export), behind Export's switch: the chooser, its
+   * Export… (section 11a, 0.14.0; section 13, Export): the chooser, its
    * area line, and Copy's and Save…'s notices.
    */
   export: {
@@ -1500,7 +1500,7 @@ export const en = {
     toggleMathSettings: 'Toggle Math settings',
     openMathGuide: 'Open Math guide',
     print: 'Print…',
-    /** Print…'s command from 0.14.0, behind Export's switch, on every device (section 11a). */
+    /** Print…'s command from 0.14.0, on every device (section 11a). */
     export: 'Export…',
     /** A new sheet's name, before its number and extension: `Untitled`, `Untitled 1`… */
     untitled: 'Untitled',

@@ -94,11 +94,9 @@ export interface SheetCommands {
   toggleMathSettings: () => void
   /** ☰ → Math guide (M4d). */
   openMathGuide: () => void
-  /** Print… (M5, section 11), on a computer only: unset where the view has no print route. */
-  print?: () => void
   /**
-   * Export… (section 11a, 0.14.0), behind Export's switch, on every device: opens the chooser.
-   * Set, the plugin's "Export…" command takes "Print…"'s place.
+   * Export… (section 11a, 0.14.0), on every device: opens the chooser, whose Pages row is
+   * Print… where the view has a print route (a computer).
    */
   exportChooser?: () => void
 }
@@ -161,7 +159,7 @@ export interface VaultHome {
    */
   notice?: (message: string) => void
   /**
-   * Export…'s Save… in a vault (section 11a, Copy and Save…; 0.14.0), behind Export's switch: the
+   * Export…'s Save… in a vault (section 11a, Copy and Save…; 0.14.0): the
    * view's port, which writes the picture where Obsidian's "Default location for new attachments"
    * says for the open sheet, never over a file, and resolves with the path. Unset, Save… does nothing.
    */
@@ -236,14 +234,14 @@ export interface AppProps {
   /**
    * Reads one of the web app's own files from its address (section 12a: the web app loads its own
    * files), for a picture: KaTeX's faces, inlined into the math's image (section 14, 0.14.0:
-   * Export). From `src/main.tsx` while Export's switch is on; unset in a vault, whose faces are
+   * Export). From `src/main.tsx`; unset in a vault, whose faces are
    * already `data:` URLs.
    */
   ownFile?: (address: string) => Promise<Blob>
   /**
    * Export…'s Save… on the web (section 11a, Copy and Save…; section 14, 0.14.0: Export): the Save
-   * picker or a download, from `src/file/fileAccess.ts` through `src/main.tsx` while Export's switch
-   * is on, never imported here. A vault's is `vault.savePicture`.
+   * picker or a download, from `src/file/fileAccess.ts` through `src/main.tsx`, never
+   * imported here. A vault's is `vault.savePicture`.
    */
   savePicture?: SavePicture
   /** Set inside an Obsidian view: the sheet is the vault's file. */
@@ -399,22 +397,19 @@ function Sheet({
     }
   }, [vault, vaultSheet])
 
-  // Export… (section 11a, 0.14.0), behind Export's switch, in Print…'s place: ☰, the plugin's
-  // command and Ctrl+Shift+E end an open line as Esc does, then open the chooser, its area line
-  // read from the selection as it opens. Its Pages row is Print…, where Print… is: not on
-  // Obsidian's mobile app. The switch is read as the sheet draws, so the tests turn it off with a
-  // stubbed global; and each use names `__EXPORT__` itself, so a build with it off folds the
-  // chooser, Copy and the picture away.
+  // Export… (section 11a, 0.14.0), in Print…'s place: ☰, the plugin's command and Ctrl+Shift+E
+  // end an open line as Esc does, then open the chooser, its area line read from the selection as
+  // it opens. Its Pages row is Print…, where Print… is: not on Obsidian's mobile app.
   const [exporting, setExporting] = useState<PictureArea | null>(null)
   const openExport = useCallback(() => {
-    if (__EXPORT__ && canvas) {
+    if (canvas) {
       void leaveLine(canvas, line).then(() => {
         const { api } = canvas
         setExporting(pictureArea(api.getSceneElements(), api.getAppState().selectedElementIds))
       })
     }
   }, [canvas, line])
-  const exportChooser = __EXPORT__ && canvas ? openExport : undefined
+  const exportChooser = canvas ? openExport : undefined
   // In a vault the tab's file is the sheet: a dropped sheet file is ignored.
   // Obsidian's core keys reach Obsidian, and Excalidraw's export and palette
   // keys stop at the view (section 8, Inside an Obsidian tab).
@@ -1004,10 +999,9 @@ function Sheet({
   )
 
   const web = file?.web
-  // Print… (section 11, Print flow): on the web Ctrl+P and the ☰ item, through
-  // the browser's dialog on the page itself (section 14, Print); in a vault on
-  // a computer the "Print…" command and the ☰ item, through the view's route.
-  // One at a time.
+  // Print… (section 11, Print flow), from 0.14.0 Export…'s Export pages…: on the web
+  // also Ctrl+P, through the browser's dialog on the page itself (section 14, Print); in
+  // a vault on a computer, through the view's route. One at a time.
   const printing = useRef(false)
   const page = settings.page
   const vaultPrint = vault?.print
@@ -1025,7 +1019,7 @@ function Sheet({
   // In a vault, only where the view has a print route: a computer.
   const vaultPrintItem = vaultPrint ? print : undefined
 
-  // Obsidian's Add math, Toggle Math settings, Open Math guide and Print… commands act on this tab.
+  // Obsidian's Add math, Toggle Math settings, Open Math guide and Export… commands act on this tab.
   const handCommands = vault?.commands
   useEffect(() => {
     if (!handCommands || !canvas) return
@@ -1033,11 +1027,10 @@ function Sheet({
       addMath: canvas.addMath,
       toggleMathSettings: canvas.toggleSheetPanel,
       openMathGuide: canvas.openMathGuide,
-      ...(vaultPrintItem && { print: vaultPrintItem }),
       ...(exportChooser && { exportChooser }),
     })
     return () => handCommands(null)
-  }, [handCommands, canvas, vaultPrintItem, exportChooser])
+  }, [handCommands, canvas, exportChooser])
   const closeExport = useCallback(() => {
     setExporting(null)
     canvas?.focusCanvas()
@@ -1051,7 +1044,7 @@ function Sheet({
   // Copy, inside the press's own handler: the picture still a promise, on the press's window's clipboard.
   const copy = useCallback(
     (view: Window) => {
-      if (__EXPORT__ && canvas) {
+      if (canvas) {
         const doc = canvas.root.ownerDocument
         void copyPicture(view, drawPicture({ doc, sheet: () => sheetToPicture(canvas), ownFile }), exportNotice)
       }
@@ -1063,13 +1056,13 @@ function Sheet({
   const homeSave = web ? savePicture : vault?.savePicture
   const vaultFileName = vault?.fileName
   const save = useCallback(() => {
-    if (__EXPORT__ && canvas && homeSave) {
+    if (canvas && homeSave) {
       const doc = canvas.root.ownerDocument
       const name = pictureName(web ? web.session.getState().name : (vaultFileName?.() ?? null))
       void savePictureWith(homeSave, drawPicture({ doc, sheet: () => sheetToPicture(canvas), ownFile }), name, exportNotice)
     }
   }, [canvas, homeSave, web, vaultFileName, ownFile, exportNotice])
-  const exportDialog = __EXPORT__ && exporting && (
+  const exportDialog = exporting && (
     <ExportChooser
       area={exporting}
       onCopy={copy}

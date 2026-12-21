@@ -1,4 +1,4 @@
-import { Notice, Platform, Plugin, TFolder, type TAbstractFile } from 'obsidian'
+import { Notice, Plugin, TFolder, type TAbstractFile } from 'obsidian'
 import { emptyScene } from '../src/canvas/sceneFile.ts'
 import { DEFAULT_SETTINGS, writeSheet } from '../src/file/sheetFormat.ts'
 import { isSheetTheme, type SheetTheme } from '../src/canvas/theme.ts'
@@ -36,38 +36,24 @@ export const NEW_SHEET_ICON = 'calculator'
 interface SheetCommand {
   id: string
   /** The key of its words in the table's `vault` group. */
-  name: 'addMath' | 'toggleMathSettings' | 'openMathGuide' | 'print' | 'export'
+  name: 'addMath' | 'toggleMathSettings' | 'openMathGuide' | 'export'
   run: keyof SheetCommands
-  /** Registered on a computer only. */
-  computer?: true
 }
 
 /**
  * The commands that act on the active sheet tab, and are offered only while
  * one is active (docs/spec-v1.md section 8, Inside an Obsidian tab). None has
- * a default hotkey. Print… (M5, section 11) is registered on a computer only:
- * on a phone or tablet there is no such command. `name` is the key of its
- * words in the table's `vault` group, worded at `onload` (section 8, Language).
- * This is the form with Export's switch off.
+ * a default hotkey. `name` is the key of its words in the table's `vault`
+ * group, worded at `onload` (section 8, Language). From 0.14.0 "Export…"
+ * (section 11a) is in "Print…"'s place, on every device, opening the chooser;
+ * its id, `export`, is new, so a hotkey someone gave "Print…" doesn't carry over.
  */
 export const SHEET_COMMANDS: readonly SheetCommand[] = [
   { id: 'add-math', name: 'addMath', run: 'addMath' },
   { id: 'toggle-math-settings', name: 'toggleMathSettings', run: 'toggleMathSettings' },
   { id: 'open-math-guide', name: 'openMathGuide', run: 'openMathGuide' },
-  { id: 'print', name: 'print', run: 'print', computer: true },
-]
-
-/**
- * The same with Export's switch on (section 11a, 0.14.0): "Export…" in "Print…"'s place, on
- * every device, opening the chooser.
- */
-export const EXPORT_COMMANDS: readonly SheetCommand[] = [
-  ...SHEET_COMMANDS.filter(({ id }) => id !== 'print'),
   { id: 'export', name: 'export', run: 'exportChooser' },
 ]
-
-/** This build's commands, by Export's switch, read as the plugin loads. */
-export const sheetCommands = (): readonly SheetCommand[] => (__EXPORT__ ? EXPORT_COMMANDS : SHEET_COMMANDS)
 
 /**
  * The Obsidian plugin (docs/spec-v1.md section 12a, ADR 0006): one view type
@@ -118,8 +104,7 @@ export default class ExcalimathpadPlugin extends Plugin {
     // the ribbon and the folder item change after a restart (section 8, Language).
     const { vault: text } = this.words()
     this.addCommand({ id: 'new-sheet', name: text.newSheet, callback: () => void this.newSheet() })
-    for (const command of sheetCommands()) {
-      if (command.computer && Platform.isMobile) continue
+    for (const command of SHEET_COMMANDS) {
       this.addCommand({
         id: command.id,
         name: text[command.name],

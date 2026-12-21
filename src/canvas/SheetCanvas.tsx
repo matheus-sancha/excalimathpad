@@ -81,7 +81,7 @@ export interface FileMenu {
   /** Print… (M5, section 11): the pages, through the browser's dialog. */
   print: () => void
   /**
-   * Export… (section 11a, 0.14.0), behind Export's switch: set, it is the item in Print…'s place,
+   * Export… (section 11a, 0.14.0): set, it is the item in Print…'s place,
    * with Ctrl+Shift+E, and Ctrl+P still prints.
    */
   exportChooser?: () => void
@@ -155,7 +155,7 @@ export interface SheetCanvasProps {
    */
   print?: () => void
   /**
-   * Export… in a vault (section 11a, 0.14.0), behind Export's switch, on every device: the first
+   * Export… in a vault (section 11a, 0.14.0), on every device: the first
    * ☰ item, with no key, in Print…'s place. Set, it is shown in place of `print`.
    */
   exportChooser?: () => void
@@ -422,10 +422,10 @@ export function SheetCanvas({
     api.refresh()
   }, [api, panelWidth, root])
 
-  // Excalidraw's Copy to clipboard as PNG is hidden while Export's switch is on (section 11a),
-  // and its key copies nothing: Export…'s Copy is the only PNG route.
+  // Excalidraw's Copy to clipboard as PNG is hidden (section 11a, 0.14.0), and its key copies
+  // nothing: Export…'s Copy is the only PNG route.
   useEffect(() => {
-    if (__EXPORT__ && root) return swallowCopyAsPngKey(root)
+    if (root) return swallowCopyAsPngKey(root)
   }, [root])
 
   // A change of light or dark (☰ Dark mode, Alt+Shift+D) is remembered.
@@ -540,8 +540,7 @@ export function SheetCanvas({
         containerRef.current = node
         setRoot(node)
       }}
-      // Export's switch is read as the canvas draws: the tests turn it off with a stubbed global.
-      className={[vault && VAULT_CLASS, __EXPORT__ && EXPORT_CLASS].filter(Boolean).join(' ') || undefined}
+      className={[vault && VAULT_CLASS, EXPORT_CLASS].filter(Boolean).join(' ')}
       style={{ width: '100%', height: '100%', ['--sheet-panel-width' as string]: `${panelWidth}px` }}
     >
       <Excalidraw
@@ -857,7 +856,7 @@ function SheetWelcome({ fileMenu, touch }: { fileMenu?: FileMenu; touch: boolean
  * to… and Export image… are left out. Print… (M5, #81) is the web's file
  * item with Ctrl+P; in a vault on a computer it is the first item, with no
  * key (Ctrl+P is Obsidian's), and on a phone or tablet there is none. From
- * 0.14.0, behind Export's switch, Export… takes Print…'s place in both homes
+ * 0.14.0 Export… takes Print…'s place in both homes
  * (section 11a): with Ctrl+Shift+E on the web, and on every device in a vault.
  */
 function SheetMenu({

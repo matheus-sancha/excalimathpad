@@ -12,8 +12,8 @@ import { useEffect, useState } from 'react'
  * - Ctrl+Shift+E opens the image export dialog outside the action manager.
  * - A dropped scene file replaces the scene, as an undo step.
  * Ctrl+P is taken from the browser for the app's Print… (docs/spec-v1.md
- * section 11, Print flow), which prints the pages, not the screen. From 0.14.0,
- * behind Export's switch, Ctrl+Shift+E opens Export…'s chooser (section 11a).
+ * section 11, Print flow), which prints the pages, not the screen. From 0.14.0
+ * Ctrl+Shift+E opens Export…'s chooser (section 11a).
  * Listeners on the window in the capture phase run before Excalidraw's
  * container hears a key or a drop, and before the line field does.
  */
@@ -23,7 +23,7 @@ export interface FileRouteHandlers {
   open: () => void
   /** Print… (M5): the browser's own Ctrl+P would print the screen. */
   print: () => void
-  /** Export… (section 11a, 0.14.0), on Ctrl+Shift+E. Unset (Export's switch off), the key is swallowed. */
+  /** Export… (section 11a, 0.14.0), on Ctrl+Shift+E. Unset, the key is swallowed. */
   exportChooser?: () => void
   /** A dropped file Excalidraw would load as its scene. `handle` may be null. */
   openDropped: (file: File, handle: Promise<unknown>) => void

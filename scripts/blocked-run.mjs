@@ -30,8 +30,7 @@
 // of "not set up, no request" (section 12a, Checked on every pull request).
 // The secret storage is read and never written.
 //
-// In a build with Export's switch on (`EXCALIMATHPAD_EXPORT=on` for the build
-// and the run; section 11a, 0.14.0), it also runs the "Export…" command and
+// From 0.14.0 (section 11a) it also runs the "Export…" command and
 // presses Copy, then again and presses Save…, and still sees no request: one
 // image/png item on the clipboard and Picture copied., then one PNG written by
 // `vault.createBinary` at the path the fake's attachment setting gives, and
@@ -45,10 +44,6 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { chromium, dist, REQUIRE_SHIM, root, serve } from './plugin-page.mjs'
-import { featuresOn } from '../featureSwitches.ts'
-
-/** Export's switch, as the build was made (section 12a, Releases): the run checks that form. */
-const EXPORT = featuresOn(process.env, true).export
 
 const args = process.argv.slice(2)
 const probe = args.includes('--probe-request')
@@ -213,7 +208,7 @@ try {
   await tab.keyboard.press('Escape')
   if (await tab.$('.math-guide')) failures.push("Esc didn't close the Math guide")
   await notSetUp(tab)
-  if (EXPORT) await exportOffline(tab)
+  await exportOffline(tab)
   await portuguese(tab, manifest)
   // Let late work (fonts, the plot's chunk, image decoding) try anything it would.
   await tab.waitForTimeout(1500)
@@ -440,5 +435,5 @@ if (failures.length) {
   process.exit(1)
 }
 console.log(
-  `Network-blocked run passed: math, a table, a plot, an image, CJK text, the Math guide, the Math assistant's setup card typed in and nothing saved, ${EXPORT ? "Export…'s Copy and Save…, " : ''}and Português, and no request.`,
+  `Network-blocked run passed: math, a table, a plot, an image, CJK text, the Math guide, the Math assistant's setup card typed in and nothing saved, Export…'s Copy and Save…, and Português, and no request.`,
 )

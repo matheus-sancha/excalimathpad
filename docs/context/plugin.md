@@ -18,9 +18,8 @@ one `formulas` store (`listedFormulaStore`, [file](file.md)), which `SheetMemory
 tab's App, writes through `keep`, which waits for `saveData` and changes nothing if it throws, so a
 save that fails shows its reason; the other keys go through `remember`, which doesn't wait. On a phone
 the app's toasts are Obsidian's notice (`phoneNotice`, `SheetView.ts`), and one with a `ToastAction`
-(a remove's Undo) has its button after the words, which runs it and hides the notice. The view hands App the language memory as `language`, beside `panelMemory`. New sheet is `createSheet(name, text, folder?)` (free name by `freeSheetPath`, *Default location for new notes*, a new tab, a notice on failure), which the view also hands App as `newSheet` through `SheetMemory` for My formulas' Save as sheet… (#389). It registers New sheet and `sheetCommands()`: with Export's switch off `SHEET_COMMANDS` (Add math,
-Toggle Math settings, Open Math guide, and Print…, marked `computer` and skipped where
-`Platform.isMobile`), with it on `EXPORT_COMMANDS` (spec section 11a, #489: "Export…", id
+(a remove's Undo) has its button after the words, which runs it and hides the notice. The view hands App the language memory as `language`, beside `panelMemory`. New sheet is `createSheet(name, text, folder?)` (free name by `freeSheetPath`, *Default location for new notes*, a new tab, a notice on failure), which the view also hands App as `newSheet` through `SheetMemory` for My formulas' Save as sheet… (#389). It registers New sheet and `SHEET_COMMANDS` (Add math,
+Toggle Math settings, Open Math guide, and from 0.14.0 "Export…", spec section 11a, #489 and #491: id
 `export`, in Print…'s place on every device, running `SheetCommands.exportChooser`), whose
 `checkCallback` offers each only while `getActiveViewOfType(SheetView)` has that command in
 `commands`; none has a hotkey.
@@ -43,7 +42,7 @@ unreadable file shows section 13's message in the view and nothing mounts;
 otherwise it mounts `<App vault=…>` on `contentEl` with React's `createRoot`
 and unmounts on close, with `phone: Platform.isPhone` (the bottom sheet), `notify` on a phone only (an Obsidian
 `Notice` of 6 s, where the canary draws no toast, #273), `notice` on every device (Export…'s
-notices, an Obsidian `Notice` of 6 s, spec section 11a), with Export's switch on `savePicture`
+notices, an Obsidian `Notice` of 6 s, spec section 11a), `savePicture`
 (`vaultPictureSave`, `picture.ts`, #490: Save…'s port, below) and `fileName` (the tab's file's
 name now, which names the picture), and
 `device` (desktop, phone or tablet, for Copy details). `vault.sheet` is a
@@ -164,8 +163,7 @@ its body, a paste in its field), is held in memory by the conversation, and is w
 `test/assistant.test.ts` attaches one each way and reads the sheet, the vault's files and writes,
 the secret storage and `data.json` after the tab closes.
 
-**Reach, from `0.14.0`** (section 12a, Reach; section 11a, Copy and Save…; #490, behind Export's
-switch): the one new write is a picture the user saves with Export…'s Save…. `vaultPictureSave(app,
+**Reach, from `0.14.0`** (section 12a, Reach; section 11a, Copy and Save…; #490): the one new write is a picture the user saves with Export…'s Save…. `vaultPictureSave(app,
 sheetPath)` (`picture.ts`) asks `app.fileManager.getAvailablePathForAttachment(name, sheetPath)` for
 the path ("Default location for new attachments" for the open sheet: the folder made if missing, a
 taken name numbered, only its own candidates checked) and writes there with `vault.createBinary`,
@@ -173,4 +171,4 @@ which refuses an existing path, so nothing is overwritten; it resolves with the 
 notice (`Saved Attachments/pump-sizing 1.png`). Nothing is read or listed, nothing opens, and the
 same runs on a phone and a tablet. `test/export.test.ts` holds the setting's four forms (the root default included), the
 numbering, the folder, the notice, the sheet left in front, and a failed write that leaves no file;
-the network-blocked run, with the switch on, saves one in the built plugin with no request.
+the network-blocked run saves one in the built plugin with no request.

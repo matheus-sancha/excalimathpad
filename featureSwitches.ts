@@ -8,13 +8,10 @@
  * so they check the form the build was made in. It is a constant of the build: no address,
  * setting or file changes it in a built home.
  *
- * Export (section 11a, 0.14.0), from its first ticket (#488) to the ticket that ships it: one
- * switch for the whole swap, so with it off a build is exactly Print…. The formula library left
- * with its switch in 0.12.0 (#394).
+ * None now: the formula library left with its switch in 0.12.0 (#394), Export with its in 0.14.0
+ * (#491). A later feature's switch joins here with its first ticket.
  */
-export const FEATURES: Readonly<Record<string, { variable: string; define: string }>> = {
-  export: { variable: 'EXCALIMATHPAD_EXPORT', define: '__EXPORT__' },
-}
+export const FEATURES: Readonly<Record<string, { variable: string; define: string }>> = {}
 
 export type Feature = keyof typeof FEATURES
 

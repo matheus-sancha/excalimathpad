@@ -18,11 +18,11 @@ bottom sheet is, and gives the canvas the keyboard back when it closes. With `va
 in `vaultItems.ts`), under which `SheetCanvas.css` hides the items
 `VAULT_HIDDEN` names (Web Embed and Mermaid, one test id; the Generate
 heading; Browse libraries; Copy to clipboard as SVG), and turns off
-Excalidraw's AI items. While Export's switch is on (spec section 11a, 0.14.0, #489) it marks its
+Excalidraw's AI items. From 0.14.0 (spec section 11a, #489) it marks its
 box `sheet-canvas--export` too, in both homes (`EXPORT_CLASS`), under which the same rule hides
 `EXPORT_HIDDEN` (Copy to clipboard as PNG), and `swallowCopyAsPngKey` stops that item's key
 (`isCopyAsPngKey`: the C key's code with Shift and Alt, the pinned package's `keyTest`) on its box
-in capture; `vaultItems.excalidraw.test.tsx` holds both, with Excalidraw copying as the control. Excalidraw (0.18.1 and the canary) doesn't render its command palette
+in capture; `vaultItems.excalidraw.test.tsx` holds both, with Excalidraw copying as the control (the swallow mocked away, #491). Excalidraw (0.18.1 and the canary) doesn't render its command palette
 unless the host does, so Ctrl+/ and Ctrl+Shift+P open nothing even before a
 vault view swallows them; its own Ctrl+P only shows a toast naming the palette,
 and on the web the app takes Ctrl+P first (Print…). After an Open, Excalidraw's
@@ -146,7 +146,7 @@ the ☰ menu with the app's file items and, as its last line, the build stamp
 (`__BUILD_STAMP__`, plain text); its handle carries `root`, the box it
 shares with the overlay; its ☰ file items end with Print… (Ctrl+P) on the
 web (M5, #81), and in a vault its `print` prop is the first ☰ item, Print… with
-no key, then a separator. From 0.14.0, behind Export's switch (spec section 11a,
+no key, then a separator. From 0.14.0 (spec section 11a,
 #489), `FileMenu.exportChooser` and, in a vault, the `exportChooser` prop put
 Export… in Print…'s place (Ctrl+Shift+E on the web, no key in a vault), and
 `exportDialog`, the chooser App hands it, is portalled into `.excalidraw` as the
