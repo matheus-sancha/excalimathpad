@@ -69,8 +69,10 @@ import { FailureContext, type FailureReport } from './failure/context.ts'
 import { createFailureBox, type FailureBox } from './failure/failureBox.ts'
 import { FailureScreen } from './failure/FailureScreen.tsx'
 import { anchorPlaces, drawingBoxes, drawingsSvg } from './canvas/printScene.ts'
+import { boundsOf, drawingsCanvas, pictureSelection } from './canvas/pictureScene.ts'
 import { printRowNodes, printViews } from './overlay/printRows.ts'
 import type { PageSetting } from './print/pages.ts'
+import { inspectPicture, type InspectedPicture, type SheetToPicture } from './print/picture.ts'
 import { printSheet, type SheetToPrint } from './print/printSheet.ts'
 import { AssistantTab } from './assistant/AssistantTab.tsx'
 import { applyChanges } from './assistant/check.ts'
@@ -209,6 +211,13 @@ export interface AppProps {
    * browser's `launchQueue`, from `src/main.tsx`. Unset: none.
    */
   launches?: LaunchedFiles
+  /**
+   * Reads one of the web app's own files from its address (section 12a: the web app loads its own
+   * files), for a picture: KaTeX's faces, inlined into the math's image (section 14, 0.14.0:
+   * Export). From `src/main.tsx` while Export's switch is on; unset in a vault, whose faces are
+   * already `data:` URLs.
+   */
+  ownFile?: (address: string) => Promise<Blob>
   /** Set inside an Obsidian view: the sheet is the vault's file. */
   vault?: VaultHome
   /**
@@ -296,6 +305,7 @@ function Sheet({
   formulas,
   updates,
   launches,
+  ownFile,
   vault,
   initialElements,
   box,
@@ -982,6 +992,17 @@ function Sheet({
     })
     return () => handCommands(null)
   }, [handCommands, canvas, vaultPrintItem])
+  // A picture (section 11a, 0.14.0: Export), behind Export's switch. Nothing in the UI draws one
+  // yet: until the chooser's Copy and Save… call `drawPicture` (#489, #490), the print run reaches
+  // it through the canvas's box (`PICTURE_SEAM`), only in a build with the switch on.
+  // The whole effect is inside the switch's branch, so a build with it off leaves the picture out.
+  useEffect(() => {
+    if (__EXPORT__ && canvas) {
+      const doc = canvas.root.ownerDocument
+      return offerPicture(canvas.root, () => inspectPicture({ doc, sheet: () => sheetToPicture(canvas), ownFile }))
+    }
+  }, [canvas, ownFile])
+
   const fileMenu = useMemo(
     () =>
       web && {
@@ -1179,6 +1200,41 @@ function sheetToPrint(canvas: SheetCanvasHandle, page: PageSetting, inlineFonts 
     colors,
     drawingsOn: (top, bottom) => drawingsSvg(canvas.api, top, bottom, { inlineFonts }),
     rowNodes: printRowNodes,
+  }
+}
+
+/** Where the print run finds the picture on the canvas's box, while nothing in the UI calls it (#488). */
+const PICTURE_SEAM = 'excalimathpadPicture'
+
+/** Puts `picture` on the canvas's box for the print run; returns the way to take it off. */
+function offerPicture(box: HTMLElement, picture: () => Promise<InspectedPicture>): () => void {
+  const seam = box as HTMLElement & { [PICTURE_SEAM]?: () => Promise<InspectedPicture> }
+  seam[PICTURE_SEAM] = picture
+  return () => {
+    delete seam[PICTURE_SEAM]
+  }
+}
+
+/**
+ * The sheet as it is drawn, for a picture (section 11a, What a picture holds): only what the
+ * selection pictures by Excalidraw's rule, or the whole sheet with nothing selected; each pictured
+ * math element at its anchor's place with its laid-out body; and the drawings by Excalidraw.
+ */
+function sheetToPicture(canvas: SheetCanvasHandle): SheetToPicture {
+  const stage = canvas.root.closest('.app-shell__stage') ?? canvas.root
+  const { views, colors } = printViews(stage)
+  const pictured = pictureSelection(canvas.api)
+  const elements = anchorPlaces(canvas.api).flatMap((anchor) => {
+    const view = pictured.math.has(anchor.id) ? views.get(anchor.id) : undefined
+    return view ? [{ ...anchor, width: view.width, height: view.height, rows: view.rows, view: view.view }] : []
+  })
+  return {
+    drawings: boundsOf(pictured.drawings),
+    clip: pictured.frame && boundsOf([pictured.frame]),
+    elements,
+    colors,
+    rowNodes: printRowNodes,
+    drawingsOn: (region, scale) => drawingsCanvas(canvas.api, pictured, region, scale),
   }
 }
 

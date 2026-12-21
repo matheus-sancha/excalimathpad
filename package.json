@@ -32,6 +32,7 @@
     "version": "node scripts/version.mjs"
   },
   "dependencies": {
+    "@excalidraw/element": "0.18.0-9fbeaed",
     "@excalidraw/excalidraw": "0.18.0-9fbeaed",
     "@observablehq/plot": "0.6.17",
     "katex": "^0.16.47",

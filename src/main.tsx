@@ -19,9 +19,10 @@ import { serviceWorkerUpdates } from './pwa.ts'
  * The plugin's entry is `plugin/main.ts`, which gives App a vault.
  *
  * It is the one file of `src/` that names a request API (section 14, 0.7.0):
- * the Math assistant's `request` port is the browser's `fetch`, passed only
- * when the build-time switch is on. The setup's store is one entry of the
- * browser's storage beside the panel memory (section 8, The setup card): it is
+ * the Math assistant's `request` port is the browser's `fetch`, and a picture's
+ * `ownFile` reads the app's own files with it while Export's switch is on. The
+ * setup's store is one entry of the browser's storage beside the panel memory
+ * (section 8, The setup card): it is
  * asked for on each call and not caught here, so a blocked or full storage
  * reaches the card as the store's error.
  */
@@ -39,6 +40,18 @@ const assistant: AssistantPorts = {
   request: (address, init) => window.fetch(address, init),
   store: storageSetupStore(() => window.localStorage),
 }
+/**
+ * One of the app's own files, read from its own address and nowhere else (section 12a, Data
+ * protection: the web app loads its own files): KaTeX's faces for a picture (section 14, 0.14.0:
+ * Export). Offline, the service worker answers it from the precache.
+ */
+const ownFile = async (address: string): Promise<Blob> => {
+  const url = new URL(address, window.location.href)
+  if (url.origin !== window.location.origin) throw new Error(`Not one of the app's own files: ${url.origin}`)
+  const answer = await window.fetch(url)
+  if (!answer.ok) throw new Error(`The app's file answered ${answer.status}`)
+  return answer.blob()
+}
 
 createRoot(window.document.getElementById('root')!).render(
   <StrictMode>
@@ -52,6 +65,7 @@ createRoot(window.document.getElementById('root')!).render(
       assistant={assistant}
       updates={serviceWorkerUpdates()}
       launches={browserLaunchedFiles()}
+      ownFile={__EXPORT__ ? ownFile : undefined}
     />
   </StrictMode>,
 )
