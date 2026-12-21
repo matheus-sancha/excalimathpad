@@ -10,13 +10,12 @@
 // In each tab it drags the math element, places math with M and a click and pastes
 // several lines into its first line (0.7.0),
 // opens and closes Excalidraw's Help and the Math guide, pastes text and
-// copies the element, and prints from the "Print…" command (M5, #81): the
-// hidden frame is made in that tab's window and prints its sheet there, the
-// system's dialog stood in for by the frame's own `print()`. In a build with
-// Export's switch on (`EXCALIMATHPAD_EXPORT=on` for the build and the run),
-// the "Export…" command opens the chooser in that tab's window: its Copy writes
-// one `image/png` item through that window's own clipboard, and its Export
-// pages… prints as Print… did (section 11a, #489). The
+// copies the element, and prints (M5, #81): the "Export…" command opens the
+// chooser in that tab's window (section 11a, 0.14.0), its Copy writes one
+// `image/png` item through that window's own clipboard, and its Export pages…
+// prints as Print… did: the hidden frame is made in that tab's window and
+// prints its sheet there, the system's dialog stood in for by the frame's own
+// `print()`. The
 // main window's tab is the control; the pop-out's work only through the
 // bridge (`src/canvas/popoutBridge.ts`). It fails on any check that doesn't
 // hold, and on any page error.
@@ -27,10 +26,6 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { chromium, dist, REQUIRE_SHIM, serve } from './plugin-page.mjs'
-import { featuresOn } from '../featureSwitches.ts'
-
-/** Export's switch, as the build was made (section 12a, Releases): the run checks that form. */
-const EXPORT = featuresOn(process.env, true).export
 
 const MAIN = 'Calcs/main.excalimathpad'
 const POPOUT = 'Calcs/popout.excalimathpad'
@@ -306,54 +301,47 @@ try {
       const inMain = which === 'main' ? 0 : await mainPage.locator('.export-chooser').count()
       return offered && inMain === 0
     }
-    if (EXPORT) {
-      // Copy writes through this window's own clipboard (section 14, 0.14.0: Export): each window's
-      // `write` is counted, and what lands on the clipboard is read back here.
-      const countWrites = (page) =>
-        page.evaluate(() => {
-          if (!window.__clipboardWrites) {
-            window.__clipboardWrites = 0
-            const write = navigator.clipboard.write.bind(navigator.clipboard)
-            navigator.clipboard.write = (items) => {
-              window.__clipboardWrites += 1
-              return write(items)
-            }
+    // Copy writes through this window's own clipboard (section 14, 0.14.0: Export): each window's
+    // `write` is counted, and what lands on the clipboard is read back here.
+    const countWrites = (page) =>
+      page.evaluate(() => {
+        if (!window.__clipboardWrites) {
+          window.__clipboardWrites = 0
+          const write = navigator.clipboard.write.bind(navigator.clipboard)
+          navigator.clipboard.write = (items) => {
+            window.__clipboardWrites += 1
+            return write(items)
           }
-          return window.__clipboardWrites
-        })
-      const [here, inMain] = [await countWrites(tab), which === 'main' ? 0 : await countWrites(mainPage)]
-      const opened = await exportCommand()
-      row('the "Export…" command opens the chooser in this window', opened)
-      await mainPage.evaluate(() => (FakeObsidian.notices.length = 0))
-      await tab.click('[data-testid="export-copy"]')
-      await mainPage.waitForFunction(() => FakeObsidian.notices.length > 0, null, { timeout: 30_000 })
-      const notice = await mainPage.evaluate(() => FakeObsidian.notices.at(-1))
-      const copied = await tab.evaluate(async () => {
-        const items = await navigator.clipboard.read()
-        return items.map((item) => [...item.types])
+        }
+        return window.__clipboardWrites
       })
-      const writes = [(await countWrites(tab)) - here, which === 'main' ? 0 : (await countWrites(mainPage)) - inMain]
-      row(
-        'Copy writes one image/png item through this window’s clipboard, then Picture copied.',
-        writes[0] === 1 && writes[1] === 0 && copied.length === 1 && copied[0].join() === 'image/png' && notice === 'Picture copied.',
-        `writes here ${writes[0]}, in the main window ${writes[1]}; clipboard ${JSON.stringify(copied)}; "${notice}"`,
-      )
-    }
+    const [here, inMain] = [await countWrites(tab), which === 'main' ? 0 : await countWrites(mainPage)]
+    const opened = await exportCommand()
+    row('the "Export…" command opens the chooser in this window', opened)
+    await mainPage.evaluate(() => (FakeObsidian.notices.length = 0))
+    await tab.click('[data-testid="export-copy"]')
+    await mainPage.waitForFunction(() => FakeObsidian.notices.length > 0, null, { timeout: 30_000 })
+    const notice = await mainPage.evaluate(() => FakeObsidian.notices.at(-1))
+    const copied = await tab.evaluate(async () => {
+      const items = await navigator.clipboard.read()
+      return items.map((item) => [...item.types])
+    })
+    const writes = [(await countWrites(tab)) - here, which === 'main' ? 0 : (await countWrites(mainPage)) - inMain]
+    row(
+      'Copy writes one image/png item through this window’s clipboard, then Picture copied.',
+      writes[0] === 1 && writes[1] === 0 && copied.length === 1 && copied[0].join() === 'image/png' && notice === 'Picture copied.',
+      `writes here ${writes[0]}, in the main window ${writes[1]}; clipboard ${JSON.stringify(copied)}; "${notice}"`,
+    )
 
-    // Print… (section 11, M5): the frame is made in this tab's own window and prints this tab's sheet.
-    // With Export on, it is the "Export…" command's Export pages… (section 11a).
+    // Print… (section 11, M5), the "Export…" command's Export pages… (section 11a): the frame is made
+    // in this tab's own window and prints this tab's sheet.
     const FRAME = 'iframe.excalimathpad-print-frame'
     const titleBefore = await tab.evaluate(() => document.title)
     const printsBefore = await tab.evaluate(() => window.__framePrints?.length ?? 0)
-    const offered = EXPORT
-      ? await exportCommand().then(async (opened) => {
-          await tab.click('[data-testid="export-pages"]')
-          return opened
-        })
-      : await mainPage.evaluate((w) => {
-          window.__app.workspace.setActiveLeaf(window.__leaves[w])
-          return FakeObsidian.runCommand(window.__plugin.commands.find((command) => command.id === 'print'))
-        }, which)
+    const offered = await exportCommand().then(async (opened) => {
+      await tab.click('[data-testid="export-pages"]')
+      return opened
+    })
     await tab.waitForFunction((n) => (window.__framePrints?.length ?? 0) > n, printsBefore, { timeout: 30_000 })
     const printing = await tab.evaluate((selector) => {
       const doc = document.querySelector(selector)?.contentDocument
@@ -395,4 +383,4 @@ if (failed.length || errors.length || results.length === 0) {
   for (const error of errors) console.error(`  - ${error}`)
   process.exit(1)
 }
-console.log(`Pop-out run passed: a sheet tab in a pop-out window drags, places, opens Help and the Math guide, pastes, copies${EXPORT ? ', copies a picture through its own clipboard' : ''} and prints its own sheet.`)
+console.log(`Pop-out run passed: a sheet tab in a pop-out window drags, places, opens Help and the Math guide, pastes, copies, copies a picture through its own clipboard and prints its own sheet.`)

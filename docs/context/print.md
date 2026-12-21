@@ -59,7 +59,7 @@ The parts it is given come from the modules that know them: the drawings from `s
 `printOnTheWeb`: the page's own document, `window.print()`, `document.title` and Excalidraw's toast.
 
 **A picture** (spec section 11a, What a picture holds, and section 14, 0.14.0: Export; #488),
-behind Export's switch, drawn by the chooser's Copy (#489). `pictureRegion.ts` (pure):
+drawn by the chooser's Copy (#489) and Save… (#490). `pictureRegion.ts` (pure):
 `pictureRegion({ drawings, math, clip })`, the drawings' bounds with each math element's laid-out
 box rotated as its anchor (`rotatedBox`), inside a single frame's `clip` when there is one, plus
 `PICTURE_MARGIN` (16 units) round, or null for an empty sheet; `pictureScale(w, h)`, `min(2,
@@ -75,13 +75,13 @@ vault the ones holding its cascade layer, on the web all the page's) with only K
 at the scale on a white canvas of the view's own document, and resolves with
 `toBlob('image/png')`, letting the canvas go. It adds no element to any document and touches no
 scene. `pictureRegion.test.ts`, `picture.test.ts` and canvas's `pictureScene.test.ts` hold the
-rules in jsdom; the print run draws it in both built homes with the switch on, through ☰ → Export…
+rules in jsdom; the print run draws it in both built homes, through ☰ → Export…
 → Copy, reads the PNG back from the clipboard, and measures the math's placement against
 Chromium's own paint of the same copies (`scripts/picture-measure.mjs`), the copies and the region
 read from the SVG the app decodes, which the run records on the page.
 
 **Export…'s chooser** (spec section 11a, The chooser and Copy and Save…; section 13, Export; #489),
-behind the same switch. `ExportChooser.tsx` is the dialog: **Picture**, its grey area line
+in every build since #491. `ExportChooser.tsx` is the dialog: **Picture**, its grey area line
 (`PictureArea`: `selection`, `sheet` or `empty`, which dims Copy and Save…) and Copy and Save…, and
 **Pages (PDF)** with Export pages…, a row only when it is given `onPages`. It closes on Esc, ✕, a
 click whose press began outside it, and at once after an action, and stops its keys; App opens it

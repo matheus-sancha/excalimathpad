@@ -4512,8 +4512,8 @@ Built in M5. Print fits the sheet to the page width and flows down onto as many 
 agreed, 2026-12-06). Every rule of this section stands for the pages. Where it names Print… as an
 item or a command, that is now ☰ → Export… → Export pages…, and the plugin's "Print…" command is
 "Export…", on every device. Ctrl+P on the web still goes straight to the print dialog. The browser's
-own Print line reads `Use Export… from the app's menu`. Until that release, and in any build with
-Export's switch off, this section is as written.
+own Print line reads `Use Export… from the app's menu`. Before that release, this section was as
+written.
 
 - **What prints:** the whole sheet. The content's bounds (every drawing and math element) map to
   the printable width. Pan and zoom don't affect it.
@@ -4808,7 +4808,7 @@ deliverable: page breaks, a repeated table header, a footer.
 
 ### The Math guide
 
-The guide's Files and recovery section (15) says it in both languages, from the issue that turns
+The guide's Files and recovery section (17) says it in both languages, from the issue that turns
 Export on: Export… in ☰ (and, in a vault, the command) with its two rows; a picture holds only what
 is selected, and Esc twice pictures the whole sheet; where a saved picture goes in each home, and
 that Copy pastes into Notes on an iPhone, not into Photos; Ctrl+P prints the pages on the web, and
@@ -5234,12 +5234,12 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   `main` shows testers nothing half-built. The switch is on in dev and in the tests, and an
   environment variable turns it on in any build. The Playwright runs check the form the build was
   made in: CI's `npm run check` builds the release form, so a switch left on fails the run. While
-  Export is behind its switch, CI then builds again with it on and runs the print run in that
-  form, so the picture's rows run on every pull request (Matheus asked for this on 2026-12-21;
-  the build that deploys stays the release form). The switches are
-  listed in `featureSwitches.ts`; each later feature joins as its first ticket merges. It holds one:
-  Export's, `export` (`EXCALIMATHPAD_EXPORT`, `__EXPORT__`; [section 11a](#11a-export)), from its
-  first issue (#488), one switch for the whole swap, so with it off the build is exactly today's Print….
+  Export was behind its switch, CI then built again with it on and ran the print run in that
+  form, so the picture's rows ran on every pull request (Matheus asked for this on 2026-12-21;
+  the build that deploys stays the release form). Since #491 that step builds the release form
+  again, so it repeats `check`'s print run until it is dropped. The switches are
+  listed in `featureSwitches.ts`; each later feature joins as its first ticket merges. It holds
+  none.
   A switch also leaves its feature's Math guide section out of the build
   ([Math guide](#math-guide)), as any guide section written before its feature ships is: the
   section is named in `SWITCHED_SECTIONS` (`src/guide/markdown.ts`), by the feature's name, and a
@@ -5248,8 +5248,10 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   removes that line with the switch. The Math assistant had one from #420 until #314 shipped it in
   `0.7.0`, its proposals two, one per part, from #317 until #321, its attachments one, from #326
   until #329, formulas with symbols one, with its guide section, from #399 until #409 shipped
-  it in `0.11.0`, and the formula library one, with its guide section, from #413 until #394 shipped
-  it in `0.12.0`.
+  it in `0.11.0`, the formula library one, with its guide section, from #413 until #394 shipped
+  it in `0.12.0`, and Export one, `export` (`EXCALIMATHPAD_EXPORT`, `__EXPORT__`;
+  [section 11a](#11a-export)), for the whole swap and with no guide section, from #488 until #491
+  shipped it in `0.14.0`.
 - **Before Publish,** Matheus ticks the draft's checklist, kept also in `CONTRIBUTING.md`: install
   the three files in a test vault (by hand or with BRAT), open a sheet, type a line and see its
   result, close and reopen, repeat on one phone or tablet, and (M4e) run the odd-values probe
@@ -7005,8 +7007,8 @@ iPhone and an iPad.
   hides Copy as SVG in the plugin (`SheetCanvas.css`), its selector pinned in
   `vaultItems.excalidraw.test.tsx`, and its key (Shift+Alt+C in the pinned package, read from it)
   is swallowed, with the control that it copies without the app.
-- **Ctrl+Shift+E** is already taken in `src/canvas/fileRoutes.ts`; with the switch on it opens the
-  chooser. Ctrl+P keeps going to `printSheet`.
+- **Ctrl+Shift+E** is already taken in `src/canvas/fileRoutes.ts`; it opens the chooser. Ctrl+P
+  keeps going to `printSheet`.
 - **Size.** The picture path is inferred under 10 KB of `main.js` (the probe build was 6,606 bytes
   over its commit, with a panel and three variants), out of the ~0.2 MB Export shares with the
   phone chat. The issue that turns Export on measures the growth and raises `BUDGET` by the
@@ -7018,8 +7020,8 @@ iPhone and an iPad.
   - The region and the scale, by unit test: every rule of [What a picture holds](#what-a-picture-holds),
     a selection's bound text, frame, group, arrow and locked element, the whole sheet, the empty
     sheet, and the cap at a sheet over 2048 × 2048 units.
-  - **The print run** (`scripts/print-run.mjs`) gains the picture, in both built homes, offline (CI
-    runs it a second time in a build with Export's switch on, [section 12a](#releases)): the
+  - **The print run** (`scripts/print-run.mjs`) gains the picture, in both built homes, offline (in
+    CI's `check`, the release build, [section 12a](#releases)): the
     probe's test sheet (a fraction, a root, a piecewise line, a 30-row table, a plot with a point and
     a circle, a 50% element, a rotated one, Excalidraw text, a rectangle and an image, in dark mode)
     gives a PNG of the size the scale rule says, with no request and no `<style>` or `<link>` added,
@@ -7087,6 +7089,33 @@ iPhone and an iPad.
   4,925,962 bytes, 1,085 over #489's, past `BUDGET`, so `BUDGET` takes a second interim step to
   4,930,000; with it off, 4,916,467 (401 over #489's: Save…'s notices in both tables; the ports
   fold away).
+- **As built (#491), the release.** The switch is gone: `featureSwitches.ts` holds none,
+  `__EXPORT__` is no longer defined, and the code, the tests and the Playwright runs keep only the
+  Export form (`src/test/switches.ts`, the switch-off tests and the runs' off branches went with it).
+  The plugin's commands are one list, `SHEET_COMMANDS`, with Export… in Print…'s place under
+  Print…'s id, `print`, so a hotkey given Print… carries over (As built #489), and
+  `SheetCommands.print` is gone; Export pages… is the vault's only print route. The Print… form
+  for a home with no chooser went too: App hands `exportChooser` over from its first render (it
+  opens nothing until the canvas is there), so it is required on `SheetCommands`, `FileMenu`,
+  `FileChromeProps` and `FileRouteHandlers`; ☰ has no Print… item in either home, Ctrl+Shift+E
+  always opens the chooser, and the browser's own Print line always names Export…. The words
+  nothing reads any more (`menu.print`, `vault.print` and the line naming Print…) left both
+  tables, and `print.browserLine` is the Export… line. The control that
+  Excalidraw's Copy as PNG key copies without the app mocks the swallow away
+  (`vaultItems.excalidraw.test.tsx`). The Math guide's Files and recovery (its section 17) and
+  Keys and gestures say Export in both languages, held by `math-guide.test.ts`, which allows 3 more
+  lines. CI's step that builds with `EXCALIMATHPAD_EXPORT=on` and runs the print run again is left
+  in place, for Matheus to drop. **The picture's fonts:** the network-blocked run's CJK text showed
+  that Excalidraw's own font loading for an export asks the plugin's `local:` Xiaolai faces too,
+  which have no source, so it fails and logs an error. The drawings' `exportScene` now takes
+  `environment.loadFonts`, `loadPictureFonts` (`src/canvas/pictureScene.ts`): each text's own
+  family, and Xiaolai where it has a source (the web), for the text's characters, never a face
+  with no source; and `createCanvas` in the view's document, whose fonts it loads (a pop-out's
+  too). **Size:** the release build's `main.js` is 4,929,503 bytes, 15,991 over `main` before #488
+  (4,913,512): the picture 6,124, the chooser and Copy 5,241, Save… 1,085, the guide's lines in both
+  languages 3,466 and the font loading 577, less 502 for the Print… fallbacks and their words. By the earlier features' rule (the build plus 5% of
+  the growth, rounded up to the next 1,000) `BUDGET` is 4,931,000, replacing both interim steps;
+  69,000 bytes stay under the cap for the phone chat. `styles.css` is 629,131, inside its 651,000.
 
 ## 15. Acceptance
 

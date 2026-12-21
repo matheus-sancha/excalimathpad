@@ -12,7 +12,6 @@ import type { RecoveryCopy } from './recovery.ts'
 import { FORMAT, writeSheet } from './sheetFormat.ts'
 import { ptBR } from '../text/ptBR.ts'
 import { showLanguage } from '../text/words.ts'
-import { exportSwitchOff } from '../test/switches.ts'
 
 /**
  * The file chrome in the whole app, on the real Excalidraw: the menu, the keys
@@ -97,15 +96,15 @@ function standInForPrint() {
 }
 
 describe('Print…', () => {
-  it('prints the pages from ☰, the title the plain name while the dialog is open, then puts it back (Export’s switch off)', async () => {
-    exportSwitchOff()
+  it('prints the pages from ☰ → Export… → Export pages…, the title the plain name while the dialog is open, then puts it back', async () => {
     const { print, seen } = standInForPrint()
     await mount()
     commitLine(1, 'x = 5')
     await waitFor(() => expect(document.title).toBe('● Untitled'))
 
     fireEvent.click(screen.getByTestId('main-menu-trigger'))
-    fireEvent.click(screen.getByText('Print…'))
+    fireEvent.click(screen.getByText('Export…'))
+    fireEvent.click(await screen.findByText('Export pages…'))
 
     await waitFor(() => expect(print).toHaveBeenCalledOnce())
     expect(seen[0]).toMatchObject({ title: 'Untitled', pages: 1, field: false })
@@ -143,8 +142,7 @@ describe('Print…', () => {
 })
 
 describe('the ☰ menu', () => {
-  it("has Open…, Save, Save as… and Print… first, and none of Excalidraw's own file items (Export’s switch off)", async () => {
-    exportSwitchOff()
+  it("has Open…, Save, Save as… and Export… first, no Print…, and none of Excalidraw's own file items", async () => {
     await mount()
 
     fireEvent.click(screen.getByTestId('main-menu-trigger'))
@@ -153,7 +151,8 @@ describe('the ☰ menu', () => {
       document.querySelectorAll('.dropdown-menu .dropdown-menu-item__text'),
       (item) => item.textContent?.trim(),
     )
-    expect(items.slice(0, 4)).toEqual(['Open…', 'Save', 'Save as…', 'Print…'])
+    expect(items.slice(0, 4)).toEqual(['Open…', 'Save', 'Save as…', 'Export…'])
+    expect(items).not.toContain('Print…')
     expect(items).toEqual(expect.arrayContaining(['Find on canvas', 'Help', 'Reset the canvas']))
     expect(items).not.toContain('Open')
     expect(items.some((item) => /Save to|Export image/.test(item ?? ''))).toBe(false)
@@ -220,12 +219,11 @@ describe('keys', () => {
     expect(document.querySelector('.ImageExportModal')).toBeNull()
   })
 
-  it('takes Ctrl+Shift+S and Ctrl+Shift+E in the line field too (Export’s switch off)', async () => {
-    exportSwitchOff()
+  // Ctrl+Shift+E in the line field opens Export…'s chooser: `ExportChooser.excalidraw.test.tsx`.
+  it('takes Ctrl+Shift+S in the line field too', async () => {
     const { files } = await mount()
     const field = typeLine(2, 'I = 7 mA')
 
-    fireEvent.keyDown(field, { key: 'E', ctrlKey: true, shiftKey: true })
     fireEvent.keyDown(field, { key: 'S', ctrlKey: true, shiftKey: true })
 
     await waitFor(() => expect(files.saveAs).toHaveBeenCalledOnce())

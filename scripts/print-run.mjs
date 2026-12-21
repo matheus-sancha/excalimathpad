@@ -22,17 +22,17 @@
 // - The window's title is the plain name while the dialog is open and comes
 //   back with its `●` after; the scene (its recovery copy), the `●` and the undo history are as
 //   they were, and the print view is gone.
-// - The browser's own Print (no Print…) prints the one line "Use Print… from
+// - The browser's own Print (no Print…) prints the one line "Use Export… from
 //   the app's menu", on one page; under ☰ → Language → Português, "Use
-//   Imprimir… no menu do app" (0.6.0).
+//   Exportar… no menu do app" (0.6.0; Export's words from 0.14.0).
 // - Section 17's web items for M5: a drawing taller than a page, an image in
 //   a drawing and dark mode, in one PDF; KaTeX 0.16.47's fonts; and a
 //   hand-set Scale (`page.pdf`'s `scale`, the dialog's own setting).
 // - A sheet whose pages can't be built: no dialog, the notice, the sheet as it was.
 // - The plugin's Print… (section 11, Changed on 2026-11-15 and 2026-11-16): the
 //   built `dist-plugin/main.js` against the fake `obsidian`, with every request
-//   blocked and logged, prints the pump sheet from the "Print…" command and the
-//   true-position sheet from ☰ → Print…. The pages are built in the hidden
+//   blocked and logged, prints the pump sheet from the "Export…" command and the
+//   true-position sheet from ☰ → Export…, each through Export pages…. The pages are built in the hidden
 //   frame, whose `print()` is stood in for the same way; Chromium can't print a
 //   frame by itself (`page.pdf` prints a page), so the run prints the frame's
 //   document as it is at that moment, its HTML and its constructed style
@@ -45,17 +45,15 @@
 //
 // - The formula library (section 8a, #378), in a build with it on: a placed block with its
 //   figure grouped beside it, on paper as it is.
-// - A picture (section 11a; section 14, 0.14.0: Export; #488), in a build with Export's switch on
-//   (`EXCALIMATHPAD_EXPORT=on` for the build and the run): the probe's test sheet in dark mode,
+// - A picture (section 11a; section 14, 0.14.0: Export; #488), in every build since 0.14.0
+//   (#491): the probe's test sheet in dark mode,
 //   the whole sheet and a selection, in both built homes with every request off this machine
 //   blocked, each through ☰ → Export… and the chooser's Copy (#489): one `image/png` item on the
 //   clipboard and nothing else, read back from it, and `Picture copied.` Each PNG is the size the
 //   scale rule says, no `<style>` or `<link>` is added, nothing is requested (on the web, KaTeX's
 //   faces from the app's own address, once), and its math is placed as the engine paints the same
 //   copies (`scripts/picture-measure.mjs`), the copies read from the SVG the app decodes. Print…'s
-//   routes above are Export… → Export pages… then, and Ctrl+P still prints. With the switch off (a
-//   release build, as CI's `check` makes), neither home has Export… and neither bundle holds the
-//   picture; CI then builds with the switch on and runs this again (section 12a, Releases).
+//   routes above are Export… → Export pages…, and Ctrl+P still prints.
 //
 // Run: `node scripts/print-run.mjs` (`npm run test:print`), after `npm run
 // build`. PRINT_RUN_PDFS=<folder> keeps each PDF.
@@ -65,15 +63,12 @@ import { join } from 'node:path'
 import { readPdf } from './pdf-read.mjs'
 import { measurePlacement, pngSize, ruleScale } from './picture-measure.mjs'
 import { chromium, dist, REQUIRE_SHIM, root, serve, web } from './plugin-page.mjs'
-import { featuresOn } from '../featureSwitches.ts'
 
 
 const fonts = join(root, 'node_modules/@excalidraw/excalidraw/dist/prod/fonts')
-/** Export's switch, as the build was made (section 12a, Releases): the run checks that form. */
-const EXPORT = featuresOn(process.env, true).export
 /** The probe's test sheet (docs/research/export-png-probe.md): math, tables, plots, 50%, rotated, text, an image. */
 const PROBE_SHEET = await readFile(join(root, 'docs/research/export-png-probe/Export probe test.excalimathpad.txt'), 'utf8')
-/** A line of the picture's own code, which a build with Export off doesn't hold. */
+/** A line of the picture's own code, which each built home holds. */
 const PICTURE_CODE = 'there is nothing to picture'
 /** The most blocks the engine's paint inks that the picture may draw otherwise: the route measured 0 of 5,219. */
 const PLACEMENT_SHARE = 0.005
@@ -320,15 +315,10 @@ async function recoveryCopy(tab) {
   )
 }
 
-/** ☰ → Print…, or with Export on ☰ → Export… → Export pages… (section 11a: section 11's Print… exactly). */
+/** ☰ → Export… → Export pages… (section 11a: section 11's Print… exactly). */
 const fromMenu = (tab) => async () => {
-  if (EXPORT) {
-    await openChooser(tab)
-    await tab.click('[data-testid="export-pages"]')
-    return
-  }
-  if (!(await tab.isVisible('[data-testid="print-item"]'))) await tab.click('.main-menu-trigger')
-  await tab.click('[data-testid="print-item"]')
+  await openChooser(tab)
+  await tab.click('[data-testid="export-pages"]')
 }
 const fromKeys = (tab) => () => tab.keyboard.press('Control+P')
 /** ☰ → Language → Português (section 8, Language), waiting for Excalidraw to show it, ☰ closed again. */
@@ -538,16 +528,15 @@ async function framePdf(tab) {
 }
 
 /**
- * The plugin's "Print…" command, or with Export on its "Export…" command, then the chooser's Export
- * pages… (section 11a: section 11's Print… exactly, with its paper notice).
+ * The plugin's "Export…" command, then the chooser's Export pages… (section 11a: section 11's
+ * Print… exactly, with its paper notice).
  */
 const fromCommand = (tab) => async () => {
-  await tab.evaluate((exportOn) => {
-    // Export… keeps Print…'s id (section 14, As built #489), so one id finds either.
+  await tab.evaluate(() => {
+    // Export… keeps Print…'s id (section 14, As built #489).
     const command = window.__plugin.commands.find(({ id }) => id === 'print')
-    if (!FakeObsidian.runCommand(command)) throw new Error(`${exportOn ? 'Export…' : 'Print…'} isn’t offered`)
-  }, EXPORT)
-  if (!EXPORT) return
+    if (!FakeObsidian.runCommand(command)) throw new Error('Export… isn’t offered')
+  })
   await tab.waitForSelector('.export-chooser [role="dialog"]', { timeout: 10_000 })
   await tab.click('[data-testid="export-pages"]')
 }
@@ -793,30 +782,26 @@ async function pictureChecks() {
     const { context, tab } = await open(where, { name: 'Export probe test.excalimathpad', text: PROBE_SHEET, width: 1600, height: 1000 })
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin })
     const offered = await offersExport(tab)
-    if (!EXPORT) {
-      row(where, 'with Export off: no Export… in ☰, and no picture in the build', !offered && !holds.web, `offered ${offered}, in the build ${holds.web}`)
-    } else {
-      row(where, 'with Export on: ☰ offers Export…', offered && holds.web)
-      await darkMode(tab)
-      const whole = await takePicture(tab, { vault: false })
-      row(where, 'the chooser says Of the whole sheet with nothing selected', whole.area === 'Of the whole sheet', whole.area)
-      row(where, 'dark mode is on while it is drawn', whole.dark)
-      await checkPicture(where, 'the whole sheet', whole, { region: WHOLE, scale: true })
-      // AC 2 and section 14 (0.14.0: Export): no request, but that on the web KaTeX's woff2 faces
-      // are read once from the app's own address. Any other request fails the row, the app's own
-      // files included: Excalidraw's `exportScene` loads a font only when the scene's text isn't
-      // loaded yet, and the sheet's text is drawn on screen before the picture.
-      const faces = whole.requests.filter(katexFace)
-      const others = whole.requests.filter((url) => !katexFace(url))
-      row(where, 'the whole sheet: its only requests are KaTeX’s woff2 faces, from the app’s own address, each once', faces.length > 0 && others.length === 0 && new Set(faces).size === faces.length, `${whole.requests.length} requests, ${faces.length} KaTeX faces (${new Set(faces).size} different)${others.length ? `; others: ${others.slice(0, 3).join(' | ')}` : ''}`)
-      const again = await takePicture(tab, { vault: false })
-      row(where, 'a second picture requests nothing: the faces were read once', again.requests.length === 0 && again.size?.width === whole.size?.width, again.requests.slice(0, 3).join(' | '))
-      await selectPumpAndHeading(tab)
-      const selection = await takePicture(tab, { vault: false })
-      row(where, 'the chooser says Of the selection', selection.area === 'Of the selection', selection.area)
-      await checkPicture(where, 'the pump and its heading', selection, { region: SELECTION, scale: false })
-      row(where, 'the selection requests nothing', selection.requests.length === 0, selection.requests.slice(0, 3).join(' | '))
-    }
+    row(where, '☰ offers Export…, and the build holds the picture', offered && holds.web, `offered ${offered}, in the build ${holds.web}`)
+    await darkMode(tab)
+    const whole = await takePicture(tab, { vault: false })
+    row(where, 'the chooser says Of the whole sheet with nothing selected', whole.area === 'Of the whole sheet', whole.area)
+    row(where, 'dark mode is on while it is drawn', whole.dark)
+    await checkPicture(where, 'the whole sheet', whole, { region: WHOLE, scale: true })
+    // AC 2 and section 14 (0.14.0: Export): no request, but that on the web KaTeX's woff2 faces
+    // are read once from the app's own address. Any other request fails the row, the app's own
+    // files included: Excalidraw's `exportScene` loads a font only when the scene's text isn't
+    // loaded yet, and the sheet's text is drawn on screen before the picture.
+    const faces = whole.requests.filter(katexFace)
+    const others = whole.requests.filter((url) => !katexFace(url))
+    row(where, 'the whole sheet: its only requests are KaTeX’s woff2 faces, from the app’s own address, each once', faces.length > 0 && others.length === 0 && new Set(faces).size === faces.length, `${whole.requests.length} requests, ${faces.length} KaTeX faces (${new Set(faces).size} different)${others.length ? `; others: ${others.slice(0, 3).join(' | ')}` : ''}`)
+    const again = await takePicture(tab, { vault: false })
+    row(where, 'a second picture requests nothing: the faces were read once', again.requests.length === 0 && again.size?.width === whole.size?.width, again.requests.slice(0, 3).join(' | '))
+    await selectPumpAndHeading(tab)
+    const selection = await takePicture(tab, { vault: false })
+    row(where, 'the chooser says Of the selection', selection.area === 'Of the selection', selection.area)
+    await checkPicture(where, 'the pump and its heading', selection, { region: SELECTION, scale: false })
+    row(where, 'the selection requests nothing', selection.requests.length === 0, selection.requests.slice(0, 3).join(' | '))
     await context.close()
   }
 
@@ -827,30 +812,26 @@ async function pictureChecks() {
     const { context, tab, blocked } = opened
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin })
     const offered = await offersExport(tab)
-    if (!EXPORT) {
-      row(where, 'with Export off: no Export… in ☰, and no picture in main.js', !offered && !holds.plugin, `offered ${offered}, in main.js ${holds.plugin}`)
-    } else {
-      row(where, 'with Export on: ☰ offers Export…', offered && holds.plugin)
-      await darkMode(tab)
-      const whole = await takePicture(tab, { vault: true })
-      row(where, 'dark mode is on while it is drawn', whole.dark)
-      await checkPicture(where, 'the whole sheet', whole, { region: WHOLE, scale: true })
-      await selectPumpAndHeading(tab)
-      const selection = await takePicture(tab, { vault: true })
-      await checkPicture(where, 'the pump and its heading', selection, { region: SELECTION, scale: false })
-      // While drawing, not while clicking: the selection's own clicks aren't the picture's.
-      const drawing = [...whole.requests, ...selection.requests]
-      row(where, 'no request: none blocked, and none made at all while drawing', blocked.length === 0 && drawing.length === 0, [...blocked, ...drawing].slice(0, 3).join(' | '))
-    }
+    row(where, '☰ offers Export…, and main.js holds the picture', offered && holds.plugin, `offered ${offered}, in main.js ${holds.plugin}`)
+    await darkMode(tab)
+    const whole = await takePicture(tab, { vault: true })
+    row(where, 'dark mode is on while it is drawn', whole.dark)
+    await checkPicture(where, 'the whole sheet', whole, { region: WHOLE, scale: true })
+    await selectPumpAndHeading(tab)
+    const selection = await takePicture(tab, { vault: true })
+    await checkPicture(where, 'the pump and its heading', selection, { region: SELECTION, scale: false })
+    // While drawing, not while clicking: the selection's own clicks aren't the picture's.
+    const drawing = [...whole.requests, ...selection.requests]
+    row(where, 'no request: none blocked, and none made at all while drawing', blocked.length === 0 && drawing.length === 0, [...blocked, ...drawing].slice(0, 3).join(' | '))
     await context.close()
   }
 }
 
 try {
-  // A picture (section 11a; #488): in both homes, as the build was made.
+  // A picture (section 11a; #488): in both homes.
   await pictureChecks()
 
-  // The pump sheet (section 15), from ☰ → Print…: its heading is Excalidraw text in Nunito.
+  // The pump sheet (section 15), from ☰ → Export… → Export pages…: its heading is Excalidraw text in Nunito.
   {
     const where = 'pump'
     const { context, tab } = await open(where, {
@@ -989,14 +970,14 @@ try {
       text: sheetFile([math('calc', 40, 40, 'a = 2 m')]),
     })
     const read = readPdf(await tab.pdf({ preferCSSPageSize: true }))
-    row(where, 'the browser’s own Print prints the one line', read.pages.length === 1 && norm(read.pages[0].text) === norm(EXPORT ? "Use Export… from the app's menu" : "Use Print… from the app's menu"), `${read.pages.length} page, "${read.pages[0]?.text.replace(/\s+/g, '')}"`)
+    row(where, 'the browser’s own Print prints the one line', read.pages.length === 1 && norm(read.pages[0].text) === norm("Use Export… from the app's menu"), `${read.pages.length} page, "${read.pages[0]?.text.replace(/\s+/g, '')}"`)
     // In Português (section 13, App, 0.6.0): the line is CSS `content`, set from the text table.
     await tab.click('[data-testid="main-menu-trigger"]')
     await tab.selectOption('[data-testid="language-select"]', 'pt-BR')
     await tab.waitForFunction(() => document.querySelector('[data-testid="toolbar-rectangle"]')?.title.startsWith('Retângulo'), null, { timeout: 10_000 }).catch(() => null)
     await tab.keyboard.press('Escape')
     const portuguese = readPdf(await tab.pdf({ preferCSSPageSize: true }))
-    row(where, 'and in Português, the line in Português', portuguese.pages.length === 1 && norm(portuguese.pages[0].text) === norm(EXPORT ? 'Use Exportar… no menu do app' : 'Use Imprimir… no menu do app'), `${portuguese.pages.length} page, "${portuguese.pages[0]?.text.replace(/\s+/g, '')}"`)
+    row(where, 'and in Português, the line in Português', portuguese.pages.length === 1 && norm(portuguese.pages[0].text) === norm('Use Exportar… no menu do app'), `${portuguese.pages.length} page, "${portuguese.pages[0]?.text.replace(/\s+/g, '')}"`)
     await context.close()
   }
 
@@ -1095,7 +1076,7 @@ try {
     await context.close()
   }
 
-  // The plugin's Print… (section 11, Changed on 2026-11-15): the pump sheet from the "Print…" command.
+  // The plugin's Print… (section 11, Changed on 2026-11-15): the pump sheet from the "Export…" command's Export pages….
   {
     const where = 'plugin pump'
     const opened = await openPlugin(where, {
@@ -1114,7 +1095,7 @@ try {
     await context.close()
   }
 
-  // The plugin's ☰ → Print…, its first item: the true-position sheet on Letter landscape.
+  // The plugin's ☰ → Export… (its first item) → Export pages…: the true-position sheet on Letter landscape.
   {
     const where = 'plugin ☰'
     const opened = await openPlugin(where, {
@@ -1126,10 +1107,8 @@ try {
     const before = await pluginState(tab)
     await tab.click('[data-testid="main-menu-trigger"]')
     const first = await tab.evaluate(() => document.querySelector('.dropdown-menu-item')?.textContent?.trim())
-    const item = EXPORT ? 'export-item' : 'print-item'
-    const name = EXPORT ? 'Export…' : 'Print…'
-    row(where, `${name} is the first ☰ item, with no key`, first === name && (await tab.locator(`[data-testid="${item}"] .dropdown-menu-item__shortcut`).count()) === 0, first)
-    const printed = await printPluginWith(tab, EXPORT ? fromMenu(tab) : () => tab.click('[data-testid="print-item"]'))
+    row(where, 'Export… is the first ☰ item, with no key', first === 'Export…' && (await tab.locator('[data-testid="export-item"] .dropdown-menu-item__shortcut').count()) === 0, first)
+    const printed = await printPluginWith(tab, fromMenu(tab))
     await keep('plugin-true-position', printed.pdf)
     const after = await pluginState(tab)
     checkSheet(where, 'pump-sizing.excalimathpad', rows, printed, { size: 'Letter', orientation: 'landscape' })
@@ -1137,7 +1116,7 @@ try {
     await context.close()
   }
 
-  // The plugin's own-row formula (section 9a; #404): the same sheet, from the "Print…" command.
+  // The plugin's own-row formula (section 9a; #404): the same sheet, from the "Export…" command.
   {
     const where = 'plugin formulas'
     const opened = await openPlugin(where, { path: 'Calcs/formulas.excalimathpad', text: sheetFile([math('calc', 40, 40, FORMULAS.join('\n'))]) })
@@ -1164,4 +1143,4 @@ if (failed.length || errors.length || results.length === 0) {
   for (const error of errors) console.error(`  - ${error}`)
   process.exit(1)
 }
-console.log(`Print run passed: the pump and true-position sheets through Print…, the footer, the title, the sheet left alone, the one line, section 17’s web items, a formula on its own row, the plugin’s Print… in its frame, and ${EXPORT ? 'Export… in both homes: Copy’s picture, and Export pages… for Print…' : 'no Export… in either home (Export off)'}.`)
+console.log(`Print run passed: the pump and true-position sheets through Print…, the footer, the title, the sheet left alone, the one line, section 17’s web items, a formula on its own row, the plugin’s Print… in its frame, and Export… in both homes: Copy’s picture, and Export pages… for Print….`)

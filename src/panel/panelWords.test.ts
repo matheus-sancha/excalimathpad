@@ -441,7 +441,7 @@ describe('Export’s words (section 13, Export)', () => {
       spec.saveFailed,
     ])
     expect([x.untitled, x.pickerType]).toEqual([spec.untitled, spec.pickerType])
-    expect(w.print.browserLineExport).toBe(spec.browserLine)
+    expect(w.print.browserLine).toBe(spec.browserLine)
     expect(Object.keys(x).sort()).toEqual(Object.keys(en.export).sort())
   })
 })

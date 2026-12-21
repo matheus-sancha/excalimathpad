@@ -47,7 +47,7 @@ Two complete worked examples are the [pump-sizing sheet](docs/acceptance/pump-si
 - **Your key stays on this device,** in Obsidian's keychain. It is never in your vault, `data.json`, a sheet or a synced file, and a new device asks for it again. Anyone using this Obsidian, and other plugins in it, can read it; remove it when you leave a shared computer. The Math assistant needs Obsidian 1.11.4 or later.
 - **No telemetry and no account.** Excalimathpad has no server; nothing goes to us.
 - **Nothing outside your vault.** Your sheets are files in the vault. The plugin's own memory (whether the panel is open, its width, and light or dark) is in its `data.json`, through Obsidian.
-- **It reads only what you open.** The plugin reads only the sheet open in its tab, an image you pick to place on it and a file you attach to a message, which it reads only to send it. It writes only that sheet, its `data.json`, the new sheets you create and a conflict copy when sync changes a sheet you are editing. It never lists, renames or deletes another note.
+- **It reads only what you open.** The plugin reads only the sheet open in its tab, an image you pick to place on it and a file you attach to a message, which it reads only to send it. It writes only that sheet, its `data.json`, the new sheets you create, a conflict copy when sync changes a sheet you are editing and a picture you save with Export. It never lists, renames or deletes another note.
 
 **In the browser:**
 

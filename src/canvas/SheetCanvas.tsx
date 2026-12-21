@@ -78,13 +78,11 @@ export interface FileMenu {
   open: () => void
   save: () => void
   saveAs: () => void
-  /** Print… (M5, section 11): the pages, through the browser's dialog. */
-  print: () => void
   /**
-   * Export… (section 11a, 0.14.0), behind Export's switch: set, it is the item in Print…'s place,
-   * with Ctrl+Shift+E, and Ctrl+P still prints.
+   * Export… (section 11a, 0.14.0): the item in Print…'s place, with Ctrl+Shift+E.
+   * Ctrl+P still prints, through the file chrome's keys.
    */
-  exportChooser?: () => void
+  exportChooser: () => void
 }
 
 export { SHEET_SIDEBAR_CLASS } from './panelPresses.ts'
@@ -150,13 +148,8 @@ export interface SheetCanvasProps {
   /** The app's file items, at the top of the ☰ menu. */
   fileMenu?: FileMenu
   /**
-   * Print… in a vault on a computer (M5, section 8, Inside an Obsidian tab):
-   * the first ☰ item, with no key. Unset, there is none.
-   */
-  print?: () => void
-  /**
-   * Export… in a vault (section 11a, 0.14.0), behind Export's switch, on every device: the first
-   * ☰ item, with no key, in Print…'s place. Set, it is shown in place of `print`.
+   * Export… in a vault (section 11a, 0.14.0), on every device: the first
+   * ☰ item, with no key, in Print…'s place. The web's is `fileMenu`'s.
    */
   exportChooser?: () => void
   /**
@@ -247,7 +240,6 @@ export function SheetCanvas({
   onReady,
   initialElements,
   fileMenu,
-  print,
   exportChooser,
   exportDialog,
   sheetPanel,
@@ -422,10 +414,10 @@ export function SheetCanvas({
     api.refresh()
   }, [api, panelWidth, root])
 
-  // Excalidraw's Copy to clipboard as PNG is hidden while Export's switch is on (section 11a),
-  // and its key copies nothing: Export…'s Copy is the only PNG route.
+  // Excalidraw's Copy to clipboard as PNG is hidden (section 11a, 0.14.0), and its key copies
+  // nothing: Export…'s Copy is the only PNG route.
   useEffect(() => {
-    if (__EXPORT__ && root) return swallowCopyAsPngKey(root)
+    if (root) return swallowCopyAsPngKey(root)
   }, [root])
 
   // A change of light or dark (☰ Dark mode, Alt+Shift+D) is remembered.
@@ -540,8 +532,7 @@ export function SheetCanvas({
         containerRef.current = node
         setRoot(node)
       }}
-      // Export's switch is read as the canvas draws: the tests turn it off with a stubbed global.
-      className={[vault && VAULT_CLASS, __EXPORT__ && EXPORT_CLASS].filter(Boolean).join(' ') || undefined}
+      className={[vault && VAULT_CLASS, EXPORT_CLASS].filter(Boolean).join(' ')}
       style={{ width: '100%', height: '100%', ['--sheet-panel-width' as string]: `${panelWidth}px` }}
     >
       <Excalidraw
@@ -628,7 +619,6 @@ export function SheetCanvas({
       >
         <SheetMenu
           fileMenu={fileMenu}
-          print={print}
           exportChooser={exportChooser}
           onMathGuide={openMathGuide}
           onMathSettings={viewMode && sheetPanel ? openSheetPanelNow : undefined}
@@ -854,15 +844,12 @@ function SheetWelcome({ fileMenu, touch }: { fileMenu?: FileMenu; touch: boolean
 /**
  * The ☰ menu: the app's file items first, then the Excalidraw items v1 keeps,
  * with Math guide just above Excalidraw's Help (M4d). Excalidraw's Open, Save
- * to… and Export image… are left out. Print… (M5, #81) is the web's file
- * item with Ctrl+P; in a vault on a computer it is the first item, with no
- * key (Ctrl+P is Obsidian's), and on a phone or tablet there is none. From
- * 0.14.0, behind Export's switch, Export… takes Print…'s place in both homes
- * (section 11a): with Ctrl+Shift+E on the web, and on every device in a vault.
+ * to… and Export image… are left out. Export… (section 11a, 0.14.0) is in
+ * Print…'s place in both homes: the web's last file item, with Ctrl+Shift+E,
+ * and in a vault the first item, with no key, on every device.
  */
 function SheetMenu({
   fileMenu,
-  print,
   exportChooser,
   onMathGuide,
   onMathSettings,
@@ -870,7 +857,6 @@ function SheetMenu({
   onLanguage,
 }: {
   fileMenu?: FileMenu
-  print?: () => void
   exportChooser?: () => void
   onMathGuide: () => void
   /** Set while View mode is on: More tools is gone, so ☰ opens the Sheet panel. */
@@ -881,17 +867,11 @@ function SheetMenu({
   const { menu, tools } = useWords()
   return (
     <MainMenu>
-      {!fileMenu && (exportChooser || print) && (
+      {!fileMenu && exportChooser && (
         <>
-          {exportChooser ? (
-            <MainMenu.Item onSelect={exportChooser} data-testid="export-item">
-              {menu.export}
-            </MainMenu.Item>
-          ) : (
-            <MainMenu.Item onSelect={print} data-testid="print-item">
-              {menu.print}
-            </MainMenu.Item>
-          )}
+          <MainMenu.Item onSelect={exportChooser} data-testid="export-item">
+            {menu.export}
+          </MainMenu.Item>
           <MainMenu.Separator />
         </>
       )}
@@ -906,15 +886,9 @@ function SheetMenu({
           <MainMenu.Item onSelect={fileMenu.saveAs} shortcut="Ctrl+Shift+S">
             {menu.saveAs}
           </MainMenu.Item>
-          {fileMenu.exportChooser ? (
-            <MainMenu.Item onSelect={fileMenu.exportChooser} shortcut="Ctrl+Shift+E" data-testid="export-item">
-              {menu.export}
-            </MainMenu.Item>
-          ) : (
-            <MainMenu.Item onSelect={fileMenu.print} shortcut="Ctrl+P" data-testid="print-item">
-              {menu.print}
-            </MainMenu.Item>
-          )}
+          <MainMenu.Item onSelect={fileMenu.exportChooser} shortcut="Ctrl+Shift+E" data-testid="export-item">
+            {menu.export}
+          </MainMenu.Item>
           <MainMenu.Separator />
         </>
       )}

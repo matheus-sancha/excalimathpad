@@ -346,7 +346,7 @@
    test id), More tools' Generate heading over them, Browse libraries and Copy
    to clipboard as SVG. The selectors are `VAULT_HIDDEN` in vaultItems.ts;
    `vaultItems.excalidraw.test.tsx` checks both against the installed package.
-   In both homes while Export's switch is on (section 11a, 0.14.0), Copy to
+   In both homes from 0.14.0 (section 11a), Copy to
    clipboard as PNG too, under `EXPORT_CLASS` (`EXPORT_HIDDEN`). */
 .sheet-canvas--vault .App-toolbar__extra-tools-dropdown [data-testid="toolbar-embeddable"],
 .sheet-canvas--vault .App-toolbar__extra-tools-dropdown .dropdown-menu-container > div:not([class]),

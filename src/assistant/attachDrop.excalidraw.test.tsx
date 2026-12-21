@@ -65,7 +65,7 @@ async function mount({ attachments, saved = true, routes = false }: { attachment
           assistant: <AssistantTab ports={{ request, store }} conversation={conversation} sheet={sheet} attachments={attachments} />,
         }}
       />
-      {routes && <Routes handlers={{ save: vi.fn(), saveAs: vi.fn(), open: vi.fn(), print: vi.fn(), openDropped }} />}
+      {routes && <Routes handlers={{ save: vi.fn(), saveAs: vi.fn(), open: vi.fn(), print: vi.fn(), exportChooser: vi.fn(), openDropped }} />}
     </>,
   )
   await waitFor(() => expect(handle).not.toBeNull())

@@ -322,12 +322,10 @@ export class SheetView extends TextFileView {
           notify: Platform.isPhone ? (message, action) => phoneNotice(content.ownerDocument, message, action) : undefined,
           // Export…'s notices are Obsidian's on every device (section 11a, After an action).
           notice: (message) => void new Notice(message, 6000),
-          // Export…'s Save… (section 11a), behind Export's switch: into the attachment folder for
-          // the sheet this tab has now, named by its file's name now, on every device.
-          ...(__EXPORT__ && {
-            savePicture: vaultPictureSave(this.app, () => this.file?.path),
-            fileName: () => this.file?.name ?? null,
-          }),
+          // Export…'s Save… (section 11a): into the attachment folder for the sheet this tab has
+          // now, named by its file's name now, on every device.
+          savePicture: vaultPictureSave(this.app, () => this.file?.path),
+          fileName: () => this.file?.name ?? null,
           // Print… on a computer only (section 11, Changed on 2026-11-15), in
           // the window the view is in now: a pop-out prints its own sheet.
           print: Platform.isMobile

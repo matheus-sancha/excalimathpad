@@ -3,17 +3,17 @@ import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { isOffered, notices, Platform, type Command, type WorkspaceLeaf } from './obsidian.ts'
 import { DEFAULT_SETTINGS, writeSheet } from '../../src/file/sheetFormat.ts'
 import { doubleClickLine } from '../../src/test/gestures.ts'
-import { EXPORT_COMMANDS } from '../main.ts'
+import { SHEET_COMMANDS } from '../main.ts'
 import { drawPicture } from '../../src/print/picture.ts'
 import { vaultWith, type Vault } from './harness.ts'
 
 /**
  * Export… in a vault (docs/spec-v1.md section 11a, The chooser: In a vault, On a phone or a tablet;
- * section 8, Inside an Obsidian tab), with Export's switch on, as the tests' build has it: the
+ * section 8, Inside an Obsidian tab), in every build since 0.14.0 (#491): the
  * "Export…" command on every device in "Print…"'s place, the first ☰ item, Ctrl+Shift+E in a focused
  * sheet tab, the chooser with no Pages row on Obsidian's mobile app, Copy's notice as Obsidian's, and
  * Save… into the attachment folder (`plugin/picture.ts`).
- * The switch-off form (Print…) is in `tab.test.ts`. Against the fake `obsidian` and the real Excalidraw.
+ * Against the fake `obsidian` and the real Excalidraw.
  */
 
 // The picture itself is drawn in Chromium by the print run; here it is a PNG at once.
@@ -69,7 +69,7 @@ describe('the "Export…" command (section 11a, In a vault)', () => {
       ['open-math-guide', 'Open Math guide'],
       ['print', 'Export…'],
     ])
-    expect(EXPORT_COMMANDS.map((c) => c.id)).toEqual(['add-math', 'toggle-math-settings', 'open-math-guide', 'print'])
+    expect(SHEET_COMMANDS.map((c) => c.id)).toEqual(['add-math', 'toggle-math-settings', 'open-math-guide', 'print'])
     expect(vault.recorded.commands.every((c) => c.hotkeys === undefined)).toBe(true)
     expect(isOffered(command(vault, 'print'))).toBe(false)
     const leaf = await openTab(vault)

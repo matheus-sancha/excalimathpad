@@ -23,7 +23,7 @@ body {
   }
 
   body::before {
-    content: var(--math-print-line, "Use Print… from the app's menu");
+    content: var(--math-print-line, "Use Export… from the app's menu");
     display: block;
     padding: 20mm;
     font: 14px/1.4 system-ui, 'Segoe UI', sans-serif;

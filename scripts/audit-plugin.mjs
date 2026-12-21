@@ -33,19 +33,17 @@ export const MAX_BYTES = 5_000_000
  * Raise one only on purpose, in a commit that says what was added.
  */
 export const BUDGET = {
-  // The formula library's one measured raise (0.12.0, #394), replacing every interim step of #379
-  // to #389: the library build (EXCALIMATHPAD_FORMULA_LIBRARY=on, what the release builds once its
-  // switch goes) takes main.js from 4,729,215 (0.11.0) to 4,911,374, 182,159 more: the 42 entries,
-  // their words in both tables, the 42 figures (64,390 bytes of SVG) and My formulas with its store
-  // in each home. The build plus 5% of the growth, rounded up: 4,921,000, which leaves 79,000 bytes
-  // under the cap for Export and the phone chat. styles.css is the same in both forms (627,194).
-  // An interim step for Export (section 11a, #489, by section 14's rule for 0.14.0): its chooser
-  // and Copy take the build with Export's switch on (EXCALIMATHPAD_EXPORT=on) to 4,924,877 bytes,
-  // over 4,921,000, so the next 5,000 above it; with the switch off it is 4,916,066. A second
-  // interim step by the same rule (#490): Save…, with its vault port and its words, takes the build
-  // with the switch on to 4,925,962, so the next 5,000 above it; with the switch off it is 4,916,467.
-  // Export's own measured raise, in the issue that turns it on (#491), replaces both steps.
-  'main.js': 4_930_000,
+  // Export's one measured raise (0.14.0, #491), replacing both interim steps (#489's 4,925,000 and
+  // #490's 4,930,000): with its switch gone, the release build takes main.js from 4,913,512 (main
+  // before #488, 0.13.0) to 4,929,503, 15,991 more: the picture (#488, 6,124), the chooser and Copy
+  // (#489, 5,241), Save… with its vault port and words (#490, 1,085), and the Math guide's Export
+  // lines in both languages, carried twice, and the picture's font loading (#491, 3,466 and 577),
+  // less the Print… fallbacks and their words that went (#491, 502).
+  // The build plus 5% of the growth, rounded
+  // up: 4,931,000, which leaves 69,000 bytes under the cap for the phone chat. styles.css is 629,131.
+  // Before it, the formula library's measured raise (0.12.0, #394) set 4,921,000 from its build,
+  // 4,911,374.
+  'main.js': 4_931_000,
   'styles.css': 651_000,
 }
 

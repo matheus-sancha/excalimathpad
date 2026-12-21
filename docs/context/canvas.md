@@ -18,11 +18,11 @@ bottom sheet is, and gives the canvas the keyboard back when it closes. With `va
 in `vaultItems.ts`), under which `SheetCanvas.css` hides the items
 `VAULT_HIDDEN` names (Web Embed and Mermaid, one test id; the Generate
 heading; Browse libraries; Copy to clipboard as SVG), and turns off
-Excalidraw's AI items. While Export's switch is on (spec section 11a, 0.14.0, #489) it marks its
+Excalidraw's AI items. From 0.14.0 (spec section 11a, #489) it marks its
 box `sheet-canvas--export` too, in both homes (`EXPORT_CLASS`), under which the same rule hides
 `EXPORT_HIDDEN` (Copy to clipboard as PNG), and `swallowCopyAsPngKey` stops that item's key
 (`isCopyAsPngKey`: the C key's code with Shift and Alt, the pinned package's `keyTest`) on its box
-in capture; `vaultItems.excalidraw.test.tsx` holds both, with Excalidraw copying as the control. Excalidraw (0.18.1 and the canary) doesn't render its command palette
+in capture; `vaultItems.excalidraw.test.tsx` holds both, with Excalidraw copying as the control (the swallow mocked away, #491). Excalidraw (0.18.1 and the canary) doesn't render its command palette
 unless the host does, so Ctrl+/ and Ctrl+Shift+P open nothing even before a
 vault view swallows them; its own Ctrl+P only shows a toast naming the palette,
 and on the web the app takes Ctrl+P first (Print…). After an Open, Excalidraw's
@@ -144,15 +144,14 @@ so no embed loads an iframe (the plugin's no-network rule).
 `SheetCanvas` also turns off Excalidraw's own open, save and export and draws
 the ☰ menu with the app's file items and, as its last line, the build stamp
 (`__BUILD_STAMP__`, plain text); its handle carries `root`, the box it
-shares with the overlay; its ☰ file items end with Print… (Ctrl+P) on the
-web (M5, #81), and in a vault its `print` prop is the first ☰ item, Print… with
-no key, then a separator. From 0.14.0, behind Export's switch (spec section 11a,
-#489), `FileMenu.exportChooser` and, in a vault, the `exportChooser` prop put
-Export… in Print…'s place (Ctrl+Shift+E on the web, no key in a vault), and
+shares with the overlay. From 0.14.0 (spec section 11a, #489, #491) Export… is
+in Print…'s place: `FileMenu.exportChooser` ends the web's ☰ file items
+(Ctrl+Shift+E), and in a vault the `exportChooser` prop is the first ☰ item,
+with no key, then a separator. There is no Print… item in either home, and
 `exportDialog`, the chooser App hands it, is portalled into `.excalidraw` as the
 Math guide is; a press, key or pointer move inside it isn't the canvas's
 (`isInExportChooser`, `canvasEvents.ts`). `fileRoutes.ts` takes the file keys, Ctrl+P (Print…),
-Ctrl+Shift+E (`exportChooser`, or swallowed with none) and scene-file
+Ctrl+Shift+E (`exportChooser`, in place of Excalidraw's image export) and scene-file
 drops from Excalidraw (in a vault, `ignoreSceneDrops` only stops the drops),
 and measures the space beside the ☰ button (`useBesideMenu`). `imageTool.ts`
 takes over Excalidraw's image tool in a vault (`takeOverImageTool`: the
@@ -322,7 +321,9 @@ exporting a selection (`prepareElementsForExport`, not public, so taken step by 
 package's own element module at its version; `pictureScene.test.ts` holds the pinned function's
 text, so an upgrade that changes the rule fails there): the drawings, the math anchors' ids and a single
 selected frame, which clips; everything with nothing selected. `boundsOf` is `getCommonBounds`,
-and `drawingsCanvas` the drawings on a canvas of the region at the scale, from `exportScene`.
+and `drawingsCanvas` the drawings on a canvas of the region at the scale, from `exportScene`,
+the canvas made in the view's document and its text's fonts loaded there by `loadPictureFonts`
+(Excalidraw's own loading less the faces with no source: the plugin's `local:` Xiaolai, #491).
 It writes nothing. The only module that imports
 Excalidraw at runtime; tests may too, and other modules may import its
 types. This is ADR 0001's engineering rule as amended in ADR 0002. Depends

@@ -25,13 +25,13 @@ export const VAULT_HIDDEN = {
 } as const
 
 /**
- * The class on the canvas's box, in both homes, while Export's switch is on (section 11a, 0.14.0).
+ * The class on the canvas's box, in both homes, from 0.14.0 (section 11a).
  * `SheetCanvas.css` hides, under it, what `EXPORT_HIDDEN` names: Excalidraw's Copy to clipboard as
  * PNG draws a math element as its empty dashed box, and Export…'s Copy is the only PNG route.
  */
 export const EXPORT_CLASS = 'sheet-canvas--export'
 
-/** Excalidraw's items hidden in both homes while Export's switch is on, by the selectors `SheetCanvas.css` hides. */
+/** Excalidraw's items hidden in both homes from 0.14.0, by the selectors `SheetCanvas.css` hides. */
 export const EXPORT_HIDDEN = {
   /** Copy to clipboard as PNG, in the context menu. */
   copyAsPng: '.context-menu [data-testid="copyAsPng"]',

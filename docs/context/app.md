@@ -39,7 +39,7 @@ view's container, and turns Excalidraw's embeds off. It also confines the
 keys to the view (`confineKeys`), bridges the view when it is in a pop-out
 window (`bridgeWindow`, again after `vault.onWindowMigrated`), hands the
 view its `SheetCommands` (Add math, Toggle Math settings, Open Math guide, and
-Print… where `vault.print` is set) through `vault.commands`, and passes the canvas `vault` and `vault.theme` (where
+Export…) through `vault.commands`, and passes the canvas `vault` and `vault.theme` (where
 light or dark is remembered) and `preferences` (nine of ☰ → Preferences: `vault.preferences`, the
 plugin's `data.json`, or the web's `preferences` prop, browser storage, #272). App watches View mode
 (`watchViewMode`): the Settings tab is `readOnly` and takes no change, and the slot's `viewMode`
@@ -121,32 +121,30 @@ resizes. When the panel the edit itself opened is drawn, App also has the
 overlay measure the line's wrap width again (`rewrap`). Only while
 the open field has the keyboard. The launch and a jump open and close the panel through the
 handle, so they work on the bottom sheet too.
-**Print…** (spec section 11, M5, #81; [print](print.md)): on the web, the ☰
-item (`FileMenu.print`) and Ctrl+P (`FileChrome`'s `print`) run `printOnTheWeb`:
+**Print…** (spec section 11, M5, #81; [print](print.md)): on the web, Export…'s
+Export pages… and Ctrl+P (`FileChrome`'s `print`) run `printOnTheWeb`:
 the open line leaves, a frame passes, and `printSheet` builds the pages on the
 page itself from `sheetToPrint` (the scene's drawings and anchors, the overlay's
 views), with the window's title, `window.print()` and Excalidraw's toast for the
 notice; one print at a time. In a vault `vault.print` is the view's route, set
-on a computer only: the command and the canvas's `print` (the first ☰ item) run
-`printInVault`, which leaves the line the same way and hands the route
-`sheetToPrint` with `inlineFonts` and the Page. Unset (a phone or tablet), there
-is neither.
-**Export…** (spec section 11a, 0.14.0, #488 and #489; [print](print.md)), only while Export's
-switch (`__EXPORT__`, read as the sheet draws, so a test turns it off with a stubbed global) is
-on: `openExport` leaves the open line as Print… does, then reads the chooser's area line
+on a computer only: Export…'s Export pages… runs `printInVault`, which leaves the line the same way and hands the
+route `sheetToPrint` with `inlineFonts` and the Page. Unset (a phone or tablet), there is no
+Pages row. From 0.14.0 ☰'s item and the command are Export…'s in both homes, with no Print… item.
+**Export…** (spec section 11a, 0.14.0, #488 to #491; [print](print.md)), in every build since
+its switch went (#491): `openExport` leaves the open line as Print… does, then reads the chooser's area line
 (`pictureArea`, canvas) and opens `ExportChooser`, which the canvas draws in Excalidraw's box
 (`exportDialog`). It is `FileMenu.exportChooser` and `FileChrome`'s Ctrl+Shift+E on the web, and in
 a vault the canvas's `exportChooser` (the first ☰ item), `SheetCommands.exportChooser` (the
-command, on every device) and `confineKeys`' Ctrl+Shift+E. Its Pages row is `print` where Print…
+command, on every device) and `confineKeys`' Ctrl+Shift+E. App always hands it over (before the
+canvas is there it opens nothing), so no item, key or command falls back to Print…. Its Pages row is `print` where Print…
 is (the web, a computer in a vault); Copy is `copyPicture` on the press's window with
 `drawPicture` from `sheetToPicture` (what the selection pictures, `pictureSelection`; the
 overlay's views of those math elements; the drawings' canvas), its notice Excalidraw's toast on
 the web and `VaultHome.notice` (Obsidian's `Notice`) in a vault; Save… is `savePictureWith` with
 the same picture, named `pictureName` of the session's name or `VaultHome.fileName()` when pressed,
-through the home's port: `AppProps.savePicture` on the web (the Save picker, from `src/main.tsx`
-while the switch is on), `VaultHome.savePicture` in a vault; with neither, Save… saves nothing
+through the home's port: `AppProps.savePicture` on the web (the Save picker, from `src/main.tsx`), `VaultHome.savePicture` in a vault; with neither, Save… saves nothing
 and closes the chooser (#490). `AppProps.ownFile` is the web's port for the app's own files
-(KaTeX's faces), passed by `src/main.tsx` while the switch is on; a vault passes none.
+(KaTeX's faces), passed by `src/main.tsx`; a vault passes none.
 App imports none of the browser ports at run time, so
 the plugin's bundle holds none. `initialElements` gives tests a sheet.
 Depends on: shell, canvas, overlay, file.

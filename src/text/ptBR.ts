@@ -14,7 +14,6 @@ export const ptBR: Words = {
     open: 'Abrir…',
     save: 'Salvar',
     saveAs: 'Salvar como…',
-    print: 'Imprimir…',
     export: 'Exportar…',
     mathGuide: 'Guia de cálculo',
     language: 'Idioma',
@@ -43,8 +42,7 @@ export const ptBR: Words = {
     pickerType: 'Folha do Excalimathpad',
   },
   print: {
-    browserLine: 'Use Imprimir… no menu do app',
-    browserLineExport: 'Use Exportar… no menu do app',
+    browserLine: 'Use Exportar… no menu do app',
   },
   engine: enginePtBR,
   guide: {
@@ -1306,7 +1304,6 @@ export const ptBR: Words = {
     addMath: 'Adicionar cálculo',
     toggleMathSettings: 'Mostrar ou ocultar Configurações de cálculo',
     openMathGuide: 'Abrir Guia de cálculo',
-    print: 'Imprimir…',
     export: 'Exportar…',
     untitled: 'Sem título',
     conflictCopy: (name, stamp) => `${name} (conflito ${stamp})`,
