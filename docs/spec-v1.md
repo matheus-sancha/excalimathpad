@@ -7047,7 +7047,7 @@ iPhone and an iPad.
   neither home offers it and neither bundle holds it, and CI then runs it again in a build with
   the switch on. Its placement measure paints the picture's own copies in Chromium at the
   picture's scale and judges the blocks that paint inks (`scripts/picture-measure.mjs`). `main.js`
-  with the switch on is 6,120 bytes over `main` (4,919,632), inside `BUDGET`; with it off, 51.
+  with the switch on is 6,124 bytes over `main` (4,919,636), inside `BUDGET`; with it off, 51.
 
 ## 15. Acceptance
 
