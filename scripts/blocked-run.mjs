@@ -231,7 +231,7 @@ try {
 
 /**
  * Export…'s Copy and Save… with the network blocked (section 11a, Copy and Save…; section 12a,
- * Reach), in a build with Export's switch on: each through the "Export…" command, each ending in its
+ * Reach), in the release build: each through the "Export…" command, each ending in its
  * notice. Copy puts one image/png item on the clipboard; Save… writes one PNG, through
  * `createBinary`, at the path the attachment setting gives (the folder made), and writes nothing
  * else. Any request is in the run's own log.

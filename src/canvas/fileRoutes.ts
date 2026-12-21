@@ -23,8 +23,8 @@ export interface FileRouteHandlers {
   open: () => void
   /** Print… (M5): the browser's own Ctrl+P would print the screen. */
   print: () => void
-  /** Export… (section 11a, 0.14.0), on Ctrl+Shift+E. Unset, the key is swallowed. */
-  exportChooser?: () => void
+  /** Export… (section 11a, 0.14.0), on Ctrl+Shift+E, in place of Excalidraw's image export. */
+  exportChooser: () => void
   /** A dropped file Excalidraw would load as its scene. `handle` may be null. */
   openDropped: (file: File, handle: Promise<unknown>) => void
 }
@@ -48,7 +48,7 @@ export function fileKeyRoute(event: KeyboardEvent): KeyRoute | null {
       // Ctrl+Shift+P is Excalidraw's command palette, which it doesn't draw (CONTEXT.md, Incidental).
       return event.shiftKey ? null : 'print'
     case 'e':
-      // Excalidraw's image export, which drops the sheet's block: the app's Export… when there is one.
+      // Excalidraw's image export, which drops the sheet's block: the app's Export… instead.
       return event.shiftKey ? 'exportChooser' : null
     default:
       return null
@@ -62,7 +62,7 @@ export function useFileRoutes(handlers: FileRouteHandlers) {
       if (!route) return
       event.preventDefault()
       event.stopPropagation()
-      if (!event.repeat) handlers[route]?.()
+      if (!event.repeat) handlers[route]()
     }
     const onDrop = (event: DragEvent) => {
       const transfer = event.dataTransfer

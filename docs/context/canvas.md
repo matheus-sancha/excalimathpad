@@ -144,15 +144,14 @@ so no embed loads an iframe (the plugin's no-network rule).
 `SheetCanvas` also turns off Excalidraw's own open, save and export and draws
 the ☰ menu with the app's file items and, as its last line, the build stamp
 (`__BUILD_STAMP__`, plain text); its handle carries `root`, the box it
-shares with the overlay; its ☰ file items end with Print… (Ctrl+P) on the
-web (M5, #81), and in a vault its `print` prop is the first ☰ item, Print… with
-no key, then a separator. From 0.14.0 (spec section 11a,
-#489), `FileMenu.exportChooser` and, in a vault, the `exportChooser` prop put
-Export… in Print…'s place (Ctrl+Shift+E on the web, no key in a vault), and
+shares with the overlay. From 0.14.0 (spec section 11a, #489, #491) Export… is
+in Print…'s place: `FileMenu.exportChooser` ends the web's ☰ file items
+(Ctrl+Shift+E), and in a vault the `exportChooser` prop is the first ☰ item,
+with no key, then a separator. There is no Print… item in either home, and
 `exportDialog`, the chooser App hands it, is portalled into `.excalidraw` as the
 Math guide is; a press, key or pointer move inside it isn't the canvas's
 (`isInExportChooser`, `canvasEvents.ts`). `fileRoutes.ts` takes the file keys, Ctrl+P (Print…),
-Ctrl+Shift+E (`exportChooser`, or swallowed with none) and scene-file
+Ctrl+Shift+E (`exportChooser`, in place of Excalidraw's image export) and scene-file
 drops from Excalidraw (in a vault, `ignoreSceneDrops` only stops the drops),
 and measures the space beside the ☰ button (`useBesideMenu`). `imageTool.ts`
 takes over Excalidraw's image tool in a vault (`takeOverImageTool`: the

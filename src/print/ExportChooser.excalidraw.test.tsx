@@ -356,7 +356,7 @@ describe('Export pages… (section 11a: section 11’s Print… exactly)', () =>
 describe('in every build since 0.14.0 (#491: Export’s switch removed)', () => {
   it('the browser’s own Print line names Export…, and the canvas’s box hides Excalidraw’s PNG copy', async () => {
     await mount()
-    expect(document.documentElement.style.getPropertyValue('--math-print-line')).toBe(JSON.stringify(en.print.browserLineExport))
+    expect(document.documentElement.style.getPropertyValue('--math-print-line')).toBe(JSON.stringify(en.print.browserLine))
     expect(container().closest('.sheet-canvas--export')).not.toBeNull()
   })
 })

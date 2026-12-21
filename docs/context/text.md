@@ -77,8 +77,8 @@ Portuguese chooses it through ☰ (or its memory), as `language.excalidraw.test.
 and resets nothing by hand.
 
 **Export's words** (spec section 13, Export, 0.14.0, #489): `menu.export` and `vault.export`
-(☰'s item and the command), `print.browserLineExport` (the browser's own Print line, which
-`FileChrome` sets while it has Export…), and the `export` group: the chooser's heading, ✕, rows,
+(☰'s item and the command), `print.browserLine` (the browser's own Print line, naming Export…,
+which `FileChrome` sets), and the `export` group: the chooser's heading, ✕, rows,
 area line (`area`), Copy's notices (`ExportChooser.tsx`, `copyPicture.ts`), and Save…'s (#490,
 `savePicture.ts`): `saved(path)`, `notMadeSave` and `saveFailed(name, reason)`, with `untitled` (the
 untitled sheet's picture's name) and `pickerType` (the web Save picker's type, `fileAccess.ts`).

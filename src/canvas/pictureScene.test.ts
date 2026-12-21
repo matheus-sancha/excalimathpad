@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { convertToExcalidrawElements, Fonts, getCommonBounds } from '@excalidraw/excalidraw'
-import { CJK_HAND_DRAWN_FALLBACK_FONT } from '@excalidraw/common'
+// Through the declared package's own types: `@excalidraw/common` is only its dependency.
+import type { CJK_HAND_DRAWN_FALLBACK_FONT } from '@excalidraw/excalidraw/common/constants'
 import type { NonDeletedExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import { pictureRegion } from '../print/pictureRegion.ts'
 import { createMathAnchorElements } from './mathAnchor.ts'
@@ -238,7 +239,9 @@ describe('the fonts a picture’s text draws in', () => {
   }
 
   it('names the pinned package’s CJK fallback', () => {
-    expect(CJK_FALLBACK).toBe(CJK_HAND_DRAWN_FALLBACK_FONT)
+    // Held by the type check (`tsc -b`, in `npm run build`): the pinned constant's type is its value.
+    const pinned: typeof CJK_HAND_DRAWN_FALLBACK_FONT = CJK_FALLBACK
+    expect(pinned).toBe('Xiaolai')
   })
 
   it('loads each text’s own family and Xiaolai for the text’s characters, where they have a source (the web)', async () => {

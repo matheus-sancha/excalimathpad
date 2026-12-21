@@ -35,9 +35,10 @@ export const MAX_BYTES = 5_000_000
 export const BUDGET = {
   // Export's one measured raise (0.14.0, #491), replacing both interim steps (#489's 4,925,000 and
   // #490's 4,930,000): with its switch gone, the release build takes main.js from 4,913,512 (main
-  // before #488, 0.13.0) to 4,930,005, 16,493 more: the picture (#488, 6,124), the chooser and Copy
+  // before #488, 0.13.0) to 4,929,503, 15,991 more: the picture (#488, 6,124), the chooser and Copy
   // (#489, 5,241), Save… with its vault port and words (#490, 1,085), and the Math guide's Export
-  // lines in both languages, carried twice, and the picture's font loading (#491, 3,466 and 577).
+  // lines in both languages, carried twice, and the picture's font loading (#491, 3,466 and 577),
+  // less the Print… fallbacks and their words that went (#491, 502).
   // The build plus 5% of the growth, rounded
   // up: 4,931,000, which leaves 69,000 bytes under the cap for the phone chat. styles.css is 629,131.
   // Before it, the formula library's measured raise (0.12.0, #394) set 4,921,000 from its build,

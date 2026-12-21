@@ -121,22 +121,22 @@ resizes. When the panel the edit itself opened is drawn, App also has the
 overlay measure the line's wrap width again (`rewrap`). Only while
 the open field has the keyboard. The launch and a jump open and close the panel through the
 handle, so they work on the bottom sheet too.
-**Print…** (spec section 11, M5, #81; [print](print.md)): on the web, the ☰
-item (`FileMenu.print`) and Ctrl+P (`FileChrome`'s `print`) run `printOnTheWeb`:
+**Print…** (spec section 11, M5, #81; [print](print.md)): on the web, Export…'s
+Export pages… and Ctrl+P (`FileChrome`'s `print`) run `printOnTheWeb`:
 the open line leaves, a frame passes, and `printSheet` builds the pages on the
 page itself from `sheetToPrint` (the scene's drawings and anchors, the overlay's
 views), with the window's title, `window.print()` and Excalidraw's toast for the
 notice; one print at a time. In a vault `vault.print` is the view's route, set
-on a computer only: Export…'s Export pages… (and the canvas's `print`, its ☰ item where no
-chooser is handed over) runs `printInVault`, which leaves the line the same way and hands the
+on a computer only: Export…'s Export pages… runs `printInVault`, which leaves the line the same way and hands the
 route `sheetToPrint` with `inlineFonts` and the Page. Unset (a phone or tablet), there is no
-Pages row. From 0.14.0 ☰'s item on the web and the command in a vault are Export…'s.
+Pages row. From 0.14.0 ☰'s item and the command are Export…'s in both homes, with no Print… item.
 **Export…** (spec section 11a, 0.14.0, #488 to #491; [print](print.md)), in every build since
 its switch went (#491): `openExport` leaves the open line as Print… does, then reads the chooser's area line
 (`pictureArea`, canvas) and opens `ExportChooser`, which the canvas draws in Excalidraw's box
 (`exportDialog`). It is `FileMenu.exportChooser` and `FileChrome`'s Ctrl+Shift+E on the web, and in
 a vault the canvas's `exportChooser` (the first ☰ item), `SheetCommands.exportChooser` (the
-command, on every device) and `confineKeys`' Ctrl+Shift+E. Its Pages row is `print` where Print…
+command, on every device) and `confineKeys`' Ctrl+Shift+E. App always hands it over (before the
+canvas is there it opens nothing), so no item, key or command falls back to Print…. Its Pages row is `print` where Print…
 is (the web, a computer in a vault); Copy is `copyPicture` on the press's window with
 `drawPicture` from `sheetToPicture` (what the selection pictures, `pictureSelection`; the
 overlay's views of those math elements; the drawings' canvas), its notice Excalidraw's toast on

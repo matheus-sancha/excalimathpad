@@ -20,7 +20,6 @@ export const en = {
     open: 'Open…',
     save: 'Save',
     saveAs: 'Save as…',
-    print: 'Print…',
     /** In Print…'s place from 0.14.0 (section 11a, The chooser). */
     export: 'Export…',
     mathGuide: 'Math guide',
@@ -63,9 +62,7 @@ export const en = {
   },
   /** The browser's own Print, on the web (section 13, App), set in CSS `content`. */
   print: {
-    browserLine: "Use Print… from the app's menu",
-    /** The same line from 0.14.0 (section 11). */
-    browserLineExport: "Use Export… from the app's menu",
+    browserLine: "Use Export… from the app's menu",
   },
   /** The engine's messages, by code (section 13; ADR 0007): read through `wordMessage` (`engine.ts`). */
   engine: engineEn,
@@ -1499,8 +1496,7 @@ export const en = {
     addMath: 'Add math',
     toggleMathSettings: 'Toggle Math settings',
     openMathGuide: 'Open Math guide',
-    print: 'Print…',
-    /** Print…'s command from 0.14.0, on every device (section 11a). */
+    /** In Print…'s place from 0.14.0, on every device (section 11a). */
     export: 'Export…',
     /** A new sheet's name, before its number and extension: `Untitled`, `Untitled 1`… */
     untitled: 'Untitled',

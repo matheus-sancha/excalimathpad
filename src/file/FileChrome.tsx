@@ -15,11 +15,8 @@ export interface FileChromeProps {
   canvasRoot: HTMLElement | null
   /** Print… (section 11, Print flow): Ctrl+P, taken from the browser. */
   print: () => void
-  /**
-   * Export… (section 11a, 0.14.0): Ctrl+Shift+E opens the chooser, and the
-   * browser's own Print line names Export…. Unset, the key is swallowed and the line names Print….
-   */
-  exportChooser?: () => void
+  /** Export… (section 11a, 0.14.0): Ctrl+Shift+E opens the chooser. */
+  exportChooser: () => void
   /** The installed app's updates (section 12, Updates); unset, nothing asks. */
   updates?: AppUpdates
   /** The files the system opens the installed app with (section 12, Opening files). */
@@ -73,7 +70,7 @@ export function FileChrome({ session, dialogs, canvasRoot, print, exportChooser,
   useEffect(() => {
     document.title = `${dirty ? '● ' : ''}${displayName(name)}`
   }, [name, dirty, words])
-  const printLine = exportChooser ? words.print.browserLineExport : words.print.browserLine
+  const printLine = words.print.browserLine
   useEffect(() => {
     document.documentElement.style.setProperty('--math-print-line', JSON.stringify(printLine))
   }, [printLine])

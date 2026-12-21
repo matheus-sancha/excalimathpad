@@ -307,11 +307,11 @@ describe('the Formulas tab in the Math guide (0.12.0, #391)', () => {
  */
 describe('Export in the Math guide (0.14.0, #491)', () => {
   const guides = [
-    { language: 'English', text: guide, words: en as Words, files: 'Files and recovery', keys: 'Keys and gestures' },
-    { language: 'Português', text: GUIDE_PT_BR, words: ptBR as Words, files: 'Arquivos e recuperação', keys: 'Teclas e gestos' },
+    { language: 'English', text: guide, words: en as Words, files: 'Files and recovery', keys: 'Keys and gestures', print: 'Print…' },
+    { language: 'Português', text: GUIDE_PT_BR, words: ptBR as Words, files: 'Arquivos e recuperação', keys: 'Teclas e gestos', print: 'Imprimir…' },
   ]
 
-  for (const { language, text, words, files, keys } of guides) {
+  for (const { language, text, words, files, keys, print } of guides) {
     const found = guideIn(text).sections()
     const section = (title: string) => found.find((one) => one.title === title)!.lines.join('\n')
 
@@ -331,7 +331,7 @@ describe('Export in the Math guide (0.14.0, #491)', () => {
       const said = section(keys)
       expect(said).toMatch(/^\| \*\*Ctrl\+Shift\+E\*\* \| /m)
       expect(said).toContain(`${words.menu.export} `)
-      expect(text).not.toContain(words.menu.print)
+      expect(text).not.toContain(print)
     })
   }
 })

@@ -98,7 +98,7 @@ export interface SheetCommands {
    * Export… (section 11a, 0.14.0), on every device: opens the chooser, whose Pages row is
    * Print… where the view has a print route (a computer).
    */
-  exportChooser?: () => void
+  exportChooser: () => void
 }
 
 /**
@@ -409,7 +409,9 @@ function Sheet({
       })
     }
   }, [canvas, line])
-  const exportChooser = canvas ? openExport : undefined
+  // Always handed over, so no ☰ item, key or command falls back to Print…; before the canvas
+  // is there it opens nothing.
+  const exportChooser = openExport
   // In a vault the tab's file is the sheet: a dropped sheet file is ignored.
   // Obsidian's core keys reach Obsidian, and Excalidraw's export and palette
   // keys stop at the view (section 8, Inside an Obsidian tab).
@@ -1027,7 +1029,7 @@ function Sheet({
       addMath: canvas.addMath,
       toggleMathSettings: canvas.toggleSheetPanel,
       openMathGuide: canvas.openMathGuide,
-      ...(exportChooser && { exportChooser }),
+      exportChooser,
     })
     return () => handCommands(null)
   }, [handCommands, canvas, exportChooser])
@@ -1078,10 +1080,9 @@ function Sheet({
         open: () => void web.session.open(),
         save: () => void web.session.save(),
         saveAs: () => void web.session.saveAs(),
-        print,
-        ...(exportChooser && { exportChooser }),
+        exportChooser,
       },
-    [web, print, exportChooser],
+    [web, exportChooser],
   )
 
   return (
@@ -1099,7 +1100,6 @@ function Sheet({
           touch={touch}
           imageTool={imageTool ?? undefined}
           fileMenu={fileMenu ?? undefined}
-          print={vaultPrintItem}
           exportChooser={vault ? exportChooser : undefined}
           exportDialog={exportDialog || undefined}
           sheetPanel={{
