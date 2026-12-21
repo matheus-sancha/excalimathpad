@@ -20,8 +20,9 @@ save that fails shows its reason; the other keys go through `remember`, which do
 the app's toasts are Obsidian's notice (`phoneNotice`, `SheetView.ts`), and one with a `ToastAction`
 (a remove's Undo) has its button after the words, which runs it and hides the notice. The view hands App the language memory as `language`, beside `panelMemory`. New sheet is `createSheet(name, text, folder?)` (free name by `freeSheetPath`, *Default location for new notes*, a new tab, a notice on failure), which the view also hands App as `newSheet` through `SheetMemory` for My formulas' Save as sheet… (#389). It registers New sheet and `sheetCommands()`: with Export's switch off `SHEET_COMMANDS` (Add math,
 Toggle Math settings, Open Math guide, and Print…, marked `computer` and skipped where
-`Platform.isMobile`), with it on `EXPORT_COMMANDS` (spec section 11a, #489: "Export…", id
-`export`, in Print…'s place on every device, running `SheetCommands.exportChooser`), whose
+`Platform.isMobile`), with it on `EXPORT_COMMANDS` (spec section 11a, #489: "Export…", keeping
+Print…'s id `print` so its hotkey carries over (spec section 14, As built #489), in Print…'s place on
+every device, running `SheetCommands.exportChooser`), whose
 `checkCallback` offers each only while `getActiveViewOfType(SheetView)` has that command in
 `commands`; none has a hotkey.
 **The plugin's own words** (0.6.0, spec section 8, Language: In Obsidian; section 13, In a

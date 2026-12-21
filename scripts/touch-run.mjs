@@ -100,6 +100,7 @@ const page = `<!doctype html>
     await leaf.openFile(new FakeObsidian.TFile(${JSON.stringify(FILE)}))
     window.__leaf = leaf
     window.__commands = plugin.commands.map((command) => command.id)
+    window.__commandNames = plugin.commands.map((command) => command.name)
   }
   // Whether Excalidraw's text editor has opened since the last reset: in
   // Chromium's touch, as Android, it closes again by itself (the browser's
@@ -192,10 +193,12 @@ try {
       const exportItems = await tab.locator('[data-testid="export-item"]').count()
       if (EXPORT) {
         // Export… is on every device (section 11a, On a phone or a tablet): Picture, and no Pages row.
+        // It keeps Print…'s id, `print` (section 14, As built #489), so its name tells the two apart.
+        const names = await tab.evaluate(() => window.__commandNames)
         row(
           'the "Export…" command and ☰ item, and no Print…',
-          commands.includes('export') && !commands.includes('print') && exportItems === 1 && printItems === 0,
-          `commands: ${commands.join(', ')}; ☰ export items: ${exportItems}, print items: ${printItems}`,
+          commands.includes('print') && names.includes('Export…') && !names.includes('Print…') && exportItems === 1 && printItems === 0,
+          `commands: ${names.join(', ')}; ☰ export items: ${exportItems}, print items: ${printItems}`,
         )
         await tab.locator('[data-testid="export-item"]').tap()
         await tab.waitForSelector('.export-chooser [role="dialog"]', { timeout: 10_000 })

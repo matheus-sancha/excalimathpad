@@ -59,11 +59,12 @@ export const SHEET_COMMANDS: readonly SheetCommand[] = [
 
 /**
  * The same with Export's switch on (section 11a, 0.14.0): "Export…" in "Print…"'s place, on
- * every device, opening the chooser.
+ * every device, opening the chooser. It keeps Print…'s id, `print`, so a hotkey someone gave
+ * Print… carries over to Export… (Matheus's choice, 2026-12-21, section 14 As built #489).
  */
 export const EXPORT_COMMANDS: readonly SheetCommand[] = [
   ...SHEET_COMMANDS.filter(({ id }) => id !== 'print'),
-  { id: 'export', name: 'export', run: 'exportChooser' },
+  { id: 'print', name: 'export', run: 'exportChooser' },
 ]
 
 /** This build's commands, by Export's switch, read as the plugin loads. */
