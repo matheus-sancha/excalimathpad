@@ -5232,7 +5232,10 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   switch keeps it out of every release build, the web app's and the plugin's, so a beta cut from
   `main` shows testers nothing half-built. The switch is on in dev and in the tests, and an
   environment variable turns it on in any build. The Playwright runs check the form the build was
-  made in: in CI that is the release form, so a switch left on fails the run. The switches are
+  made in: CI's `npm run check` builds the release form, so a switch left on fails the run. While
+  Export is behind its switch, CI then builds again with it on and runs the print run in that
+  form, so the picture's rows run on every pull request (Matheus asked for this on 2026-12-21;
+  the build that deploys stays the release form). The switches are
   listed in `featureSwitches.ts`; each later feature joins as its first ticket merges. It holds one:
   Export's, `export` (`EXCALIMATHPAD_EXPORT`, `__EXPORT__`; [section 11a](#11a-export)), from its
   first issue (#488), one switch for the whole swap, so with it off the build is exactly today's Print….
@@ -7012,7 +7015,8 @@ iPhone and an iPad.
   - The region and the scale, by unit test: every rule of [What a picture holds](#what-a-picture-holds),
     a selection's bound text, frame, group, arrow and locked element, the whole sheet, the empty
     sheet, and the cap at a sheet over 2048 × 2048 units.
-  - **The print run** (`scripts/print-run.mjs`) gains the picture, in both built homes, offline: the
+  - **The print run** (`scripts/print-run.mjs`) gains the picture, in both built homes, offline (CI
+    runs it a second time in a build with Export's switch on, [section 12a](#releases)): the
     probe's test sheet (a fraction, a root, a piecewise line, a 30-row table, a plot with a point and
     a circle, a 50% element, a rotated one, Excalidraw text, a rectangle and an image, in dark mode)
     gives a PNG of the size the scale rule says, with no request and no `<style>` or `<link>` added,
@@ -7039,10 +7043,11 @@ iPhone and an iPad.
   through a port, `ownFile`, from `src/main.tsx`, the one file of `src/` that names `fetch`, and
   only from the app's own address. Until the chooser called `drawPicture`, the print run reached the
   picture on the canvas's box (App's `PICTURE_SEAM`, `inspectPicture`), only in a build with the
-  switch on; #489 removed both. With it off, as CI builds, the run checks that neither home offers it
-  and neither bundle holds it. Its placement measure paints the picture's own copies in Chromium at the
+  switch on; #489 removed both. With it off, as CI's `check` builds, the run checks that neither
+  home offers it and neither bundle holds it, and CI then runs it again in a build with the switch
+  on. Its placement measure paints the picture's own copies in Chromium at the
   picture's scale and judges the blocks that paint inks (`scripts/picture-measure.mjs`). `main.js`
-  with the switch on is 6,120 bytes over `main` (4,919,632), inside `BUDGET`; with it off, 51.
+  with the switch on is 6,124 bytes over `main` (4,919,636), inside `BUDGET`; with it off, 51.
 - **As built (#489), the chooser.** `src/print/ExportChooser.tsx` (the dialog), `chooserBox.ts` (its
   class, which the canvas's gestures ask, and the area's three values) and `copyPicture.ts` (Copy);
   App opens it and the canvas draws it in Excalidraw's box, as the Math guide. The area line is

@@ -53,4 +53,5 @@ before reading the code.
 ## Checks
 
 `npm run check` is what CI runs: lint, the tests, both builds, the bundle audit and the eight
-Playwright runs. `npm test` alone is the quick loop.
+Playwright runs. CI then builds with Export's switch on and runs the print run again in that
+form. `npm test` alone is the quick loop.

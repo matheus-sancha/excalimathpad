@@ -73,7 +73,7 @@ and then `git reset --hard` (this discards uncommitted changes).
 | `npm test` | Run the tests once with Vitest (jsdom) |
 | `npm run test:watch` | Run the tests in watch mode |
 | `npm run typecheck` | Run the TypeScript project build, with no output files |
-| `npm run check` | Run lint, the tests, both builds, the plugin audit, the blocked run, the pop-out run, the touch run, the follow run, the panel run and the print run. **This is what CI runs, so run it before you push** |
+| `npm run check` | Run lint, the tests, both builds, the plugin audit, the blocked run, the pop-out run, the touch run, the follow run, the panel run and the print run. **This is what CI runs, so run it before you push.** CI then builds again with Export's switch on and runs the print run in that form (`EXCALIMATHPAD_EXPORT=on npm run build`, then `EXCALIMATHPAD_EXPORT=on npm run test:print`), so the picture's rows run on every pull request |
 
 ### Typical workflow
 
@@ -214,7 +214,7 @@ A new pull request starts from [the template](.github/pull_request_template.md):
 1. **Keep it focused.** One issue, feature or fix per pull request.
 2. **Describe it.** Say what changed and why, and link the issue.
 3. **Keep the docs in step.** Update the spec, `CONTEXT.md` and the ADRs as described [above](#spec-contextmd-and-adrs).
-4. **Pass CI.** `npm run check` must pass on Node 22.22.2.
+4. **Pass CI.** `npm run check` must pass on Node 22.22.2, and so must the print run in a build with Export's switch on.
 5. **Add tests** for new behaviour, and for each bug you fix.
 6. **Show UI changes.** Include a screenshot or a short recording.
 
@@ -226,7 +226,7 @@ A merge to `main` deploys to <https://excalimathpad.pages.dev>. Pull requests ne
 
 ### The hosted build
 
-A push to `main` that passes `npm run check` publishes that run's `dist/` to Cloudflare Pages, through the `deploy` job in [`.github/workflows/ci.yml`](.github/workflows/ci.yml). Pull requests deploy nothing. The job is skipped until the repository has:
+A push to `main` that passes CI's `check` job publishes the `dist/` that `npm run check` built, the release form, to Cloudflare Pages, through the `deploy` job in [`.github/workflows/ci.yml`](.github/workflows/ci.yml). Pull requests deploy nothing. The job is skipped until the repository has:
 
 - the Actions **variable** `CLOUDFLARE_PAGES_PROJECT`, the name of the Pages project. It must be a direct-upload project, created in Cloudflare first;
 - the Actions **secrets** `CLOUDFLARE_API_TOKEN` (with permission to edit Pages) and `CLOUDFLARE_ACCOUNT_ID`.

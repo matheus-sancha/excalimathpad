@@ -54,7 +54,8 @@
 //   faces from the app's own address, once), and its math is placed as the engine paints the same
 //   copies (`scripts/picture-measure.mjs`), the copies read from the SVG the app decodes. Print…'s
 //   routes above are Export… → Export pages… then, and Ctrl+P still prints. With the switch off (a
-//   release build, as CI makes), neither home has Export… and neither bundle holds the picture.
+//   release build, as CI's `check` makes), neither home has Export… and neither bundle holds the
+//   picture; CI then builds with the switch on and runs this again (section 12a, Releases).
 //
 // Run: `node scripts/print-run.mjs` (`npm run test:print`), after `npm run
 // build`. PRINT_RUN_PDFS=<folder> keeps each PDF.
