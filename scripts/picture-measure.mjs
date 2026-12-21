@@ -108,6 +108,8 @@ export async function measurePlacement(browser, { png, svg, region, scale }) {
       copy.style.left = '0'
       copy.style.top = '0'
       document.body.append(copy)
+      // Laid out now, so the faces it uses start loading before `fonts.ready` is read.
+      void copy.offsetHeight
     }, svg)
     await page.evaluate(() => document.fonts.ready)
     await page.waitForTimeout(300)

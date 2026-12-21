@@ -642,16 +642,21 @@ async function checkPicture(where, what, picture, { region: expected, scale: bel
 }
 
 /**
- * Selects the pump element and the heading, as a click and a Shift+click do: the heading's place
- * on screen is the pump anchor's moved by their places in the scene (the canvas at 100%).
+ * Selects the pump element and the heading, as a click and a Shift+click do (follow-run's way):
+ * a click on the pump's first line, then the heading's middle, scene (150, 57), found from the
+ * pump's body, whose top-left is its anchor's, scene (40, 100), at the canvas's zoom.
  */
 async function selectPumpAndHeading(tab) {
-  const pump = await tab.locator('[data-anchor-id="pump"]').boundingBox()
-  await tab.mouse.click(pump.x + 30, pump.y + 12)
-  await tab.waitForTimeout(200)
-  // The heading's middle: scene (150, 57), the pump anchor's top-left at scene (40, 100).
+  // A menu left open by Dark mode would take the first click.
+  await tab.keyboard.press('Escape')
+  const body = tab.locator('[data-anchor-id="pump"] .math-element__body')
+  const box = await body.boundingBox()
+  const zoom = box.width / (await body.evaluate((element) => element.offsetWidth))
+  const line = await tab.locator('[data-anchor-id="pump"] [data-line="1"]').boundingBox()
+  await tab.mouse.click(line.x + Math.min(60, line.width / 2), line.y + line.height / 2)
+  await tab.waitForTimeout(250)
   await tab.keyboard.down('Shift')
-  await tab.mouse.click(pump.x + 110, pump.y - 43)
+  await tab.mouse.click(box.x + (150 - 40) * zoom, box.y + (57 - 100) * zoom)
   await tab.keyboard.up('Shift')
   await tab.waitForTimeout(300)
 }
@@ -673,6 +678,9 @@ const WHOLE = { x: 24, y: 24, width: 2792, height: 2717, text: '2,792 × 2,717 u
 /** The pump element and its heading: from the heading's top-left with 16 units round, under 2048² units, so at 2×. */
 const SELECTION = { x: 24, y: 24, text: 'from (24, 24): the heading and the pump element' }
 
+/** Whether `url` is one of KaTeX's woff2 faces at the app's own address: a picture's only request (#488). */
+const katexFace = (url) => url.startsWith(`${origin}/`) && /\/KaTeX_[^/]*\.woff2$/.test(new URL(url).pathname)
+
 /** The pictures' part of the run, in both homes, for the form the build was made in. */
 async function pictureChecks() {
   const bundle = await readFile(join(dist, 'main.js'), 'utf8')
@@ -692,10 +700,13 @@ async function pictureChecks() {
       const whole = await takePicture(tab)
       row(where, 'dark mode is on while it is drawn', whole.dark)
       await checkPicture(where, 'the whole sheet', whole, { region: WHOLE, scale: true })
-      // Section 12a: the web app loads its own files from its address, and nothing from any other.
-      const faces = whole.requests.filter((url) => /\/KaTeX_[^/]*\.woff2$/.test(new URL(url).pathname))
-      const elsewhere = whole.requests.filter((url) => !url.startsWith(`${origin}/`))
-      row(where, 'the whole sheet: every request is to the app’s own address, KaTeX’s faces among them, each once', faces.length > 0 && elsewhere.length === 0 && new Set(faces).size === faces.length, `${whole.requests.length} requests, ${faces.length} KaTeX faces${elsewhere.length ? `; elsewhere: ${elsewhere.slice(0, 3).join(' | ')}` : ''}`)
+      // AC 2 and section 14 (0.14.0: Export): no request, but that on the web KaTeX's woff2 faces
+      // are read once from the app's own address. Any other request fails the row, the app's own
+      // files included: Excalidraw's `exportScene` loads a font only when the scene's text isn't
+      // loaded yet, and the sheet's text is drawn on screen before the picture.
+      const faces = whole.requests.filter(katexFace)
+      const others = whole.requests.filter((url) => !katexFace(url))
+      row(where, 'the whole sheet: its only requests are KaTeX’s woff2 faces, from the app’s own address, each once', faces.length > 0 && others.length === 0 && new Set(faces).size === faces.length, `${whole.requests.length} requests, ${faces.length} KaTeX faces (${new Set(faces).size} different)${others.length ? `; others: ${others.slice(0, 3).join(' | ')}` : ''}`)
       const again = await takePicture(tab)
       row(where, 'a second picture requests nothing: the faces were read once', again.requests.length === 0 && again.size?.width === whole.size?.width, again.requests.slice(0, 3).join(' | '))
       await selectPumpAndHeading(tab)
@@ -710,21 +721,22 @@ async function pictureChecks() {
   {
     const where = 'picture plugin'
     const opened = await openPlugin(where, { path: 'Calcs/Export probe test.excalimathpad', text: PROBE_SHEET, width: 1600, height: 1000 })
-    const { context, tab, blocked, late } = opened
+    const { context, tab, blocked } = opened
     const offered = await hasPicture(tab)
     if (!EXPORT) {
       row(where, 'with Export off: no picture on the canvas’s box, and none in main.js', !offered && !holds.plugin, `offered ${offered}, in main.js ${holds.plugin}`)
     } else {
       row(where, 'with Export on: the picture is offered on the canvas’s box', offered && holds.plugin)
       await darkMode(tab)
-      const before = late.length
       const whole = await takePicture(tab)
       row(where, 'dark mode is on while it is drawn', whole.dark)
       await checkPicture(where, 'the whole sheet', whole, { region: WHOLE, scale: true })
       await selectPumpAndHeading(tab)
       const selection = await takePicture(tab)
       await checkPicture(where, 'the pump and its heading', selection, { region: SELECTION, scale: false })
-      row(where, 'no request: none blocked, and none made at all while drawing', blocked.length === 0 && late.length === before, [...blocked, ...late.slice(before)].slice(0, 3).join(' | '))
+      // While drawing, not while clicking: the selection's own clicks aren't the picture's.
+      const drawing = [...whole.requests, ...selection.requests]
+      row(where, 'no request: none blocked, and none made at all while drawing', blocked.length === 0 && drawing.length === 0, [...blocked, ...drawing].slice(0, 3).join(' | '))
     }
     await context.close()
   }
