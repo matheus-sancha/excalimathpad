@@ -4807,7 +4807,7 @@ deliverable: page breaks, a repeated table header, a footer.
 
 ### The Math guide
 
-The guide's Files and recovery section (15) says it in both languages, from the issue that turns
+The guide's Files and recovery section (17) says it in both languages, from the issue that turns
 Export on: Export… in ☰ (and, in a vault, the command) with its two rows; a picture holds only what
 is selected, and Esc twice pictures the whole sheet; where a saved picture goes in each home, and
 that Copy pastes into Notes on an iPhone, not into Photos; Ctrl+P prints the pages on the web, and
@@ -5233,12 +5233,12 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   `main` shows testers nothing half-built. The switch is on in dev and in the tests, and an
   environment variable turns it on in any build. The Playwright runs check the form the build was
   made in: CI's `npm run check` builds the release form, so a switch left on fails the run. While
-  Export is behind its switch, CI then builds again with it on and runs the print run in that
-  form, so the picture's rows run on every pull request (Matheus asked for this on 2026-12-21;
-  the build that deploys stays the release form). The switches are
-  listed in `featureSwitches.ts`; each later feature joins as its first ticket merges. It holds one:
-  Export's, `export` (`EXCALIMATHPAD_EXPORT`, `__EXPORT__`; [section 11a](#11a-export)), from its
-  first issue (#488), one switch for the whole swap, so with it off the build is exactly today's Print….
+  Export was behind its switch, CI then built again with it on and ran the print run in that
+  form, so the picture's rows ran on every pull request (Matheus asked for this on 2026-12-21;
+  the build that deploys stays the release form). Since #491 that step builds the release form
+  again, so it repeats `check`'s print run until it is dropped. The switches are
+  listed in `featureSwitches.ts`; each later feature joins as its first ticket merges. It holds
+  none.
   A switch also leaves its feature's Math guide section out of the build
   ([Math guide](#math-guide)), as any guide section written before its feature ships is: the
   section is named in `SWITCHED_SECTIONS` (`src/guide/markdown.ts`), by the feature's name, and a
@@ -5247,8 +5247,10 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   removes that line with the switch. The Math assistant had one from #420 until #314 shipped it in
   `0.7.0`, its proposals two, one per part, from #317 until #321, its attachments one, from #326
   until #329, formulas with symbols one, with its guide section, from #399 until #409 shipped
-  it in `0.11.0`, and the formula library one, with its guide section, from #413 until #394 shipped
-  it in `0.12.0`.
+  it in `0.11.0`, the formula library one, with its guide section, from #413 until #394 shipped
+  it in `0.12.0`, and Export one, `export` (`EXCALIMATHPAD_EXPORT`, `__EXPORT__`;
+  [section 11a](#11a-export)), for the whole swap and with no guide section, from #488 until #491
+  shipped it in `0.14.0`.
 - **Before Publish,** Matheus ticks the draft's checklist, kept also in `CONTRIBUTING.md`: install
   the three files in a test vault (by hand or with BRAT), open a sheet, type a line and see its
   result, close and reopen, repeat on one phone or tablet, and (M4e) run the odd-values probe
@@ -7085,6 +7087,20 @@ iPhone and an iPad.
   4,925,963 bytes, 1,085 over #489's, past `BUDGET`, so `BUDGET` takes a second interim step to
   4,930,000; with it off, 4,916,468 (401 over #489's: Save…'s notices in both tables; the ports
   fold away).
+- **As built (#491), the release.** The switch is gone: `featureSwitches.ts` holds none,
+  `__EXPORT__` is no longer defined, and the code, the tests and the Playwright runs keep only the
+  Export form (`src/test/switches.ts`, the switch-off tests and the runs' off branches went with it).
+  The plugin's commands are one list, `SHEET_COMMANDS`, with `export` in `print`'s place, and
+  `SheetCommands.print` is gone; Export pages… is the vault's only print route. The control that
+  Excalidraw's Copy as PNG key copies without the app mocks the swallow away
+  (`vaultItems.excalidraw.test.tsx`). The Math guide's Files and recovery (its section 17) and
+  Keys and gestures say Export in both languages, held by `math-guide.test.ts`, which allows 3 more
+  lines. CI's step that builds with `EXCALIMATHPAD_EXPORT=on` and runs the print run again is left
+  in place, for Matheus to drop. **Size:** the release build's `main.js` is 4,929,429 bytes, 15,917
+  over `main` before #488 (4,913,512): the picture 6,124, the chooser and Copy 5,242, Save… 1,085,
+  and the guide's lines in both languages 3,466. By the earlier features' rule (the build plus 5% of
+  the growth, rounded up to the next 1,000) `BUDGET` is 4,931,000, replacing both interim steps;
+  69,000 bytes stay under the cap for the phone chat. `styles.css` is 629,131, inside its 651,000.
 
 ## 15. Acceptance
 
