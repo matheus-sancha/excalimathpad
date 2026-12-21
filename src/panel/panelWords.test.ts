@@ -380,3 +380,52 @@ describe('the panel’s words in Português (0.6.0)', () => {
     expect([en.panel.rules.count(4, 30, 'points'), en.panel.rules.count(1, 1, 'rows')]).toEqual(['4 of 30 points', '1 of 1 row'])
   })
 })
+
+// Section 13, Export (0.14.0; #489): every row but Save…'s notices, which come with Save… (#490),
+// in both tables, as the spec words them.
+describe('Export’s words (section 13, Export)', () => {
+  it.each([
+    [
+      en,
+      {
+        menu: 'Export…',
+        heading: 'Export',
+        rows: ['Picture', 'Copy', 'Save…', 'Pages (PDF)', 'Export pages…'],
+        area: ['Of the selection', 'Of the whole sheet', 'The sheet is empty'],
+        copied: 'Picture copied.',
+        notMade: "The picture couldn't be made, so nothing was copied.",
+        copyFailed: "Couldn't copy the picture: <reason>",
+        noClipboard: "this window can't write a picture to the clipboard",
+        untitled: 'Untitled.png',
+        pickerType: 'PNG picture',
+        browserLine: "Use Export… from the app's menu",
+      },
+    ],
+    [
+      ptBR,
+      {
+        menu: 'Exportar…',
+        heading: 'Exportar',
+        rows: ['Imagem', 'Copiar', 'Salvar…', 'Páginas (PDF)', 'Exportar páginas…'],
+        area: ['Da seleção', 'Da folha inteira', 'A folha está vazia'],
+        copied: 'Imagem copiada.',
+        notMade: 'Não foi possível gerar a imagem, então nada foi copiado.',
+        copyFailed: 'Não foi possível copiar a imagem: <reason>',
+        noClipboard: 'esta janela não pode gravar uma imagem na área de transferência',
+        untitled: 'Sem título.png',
+        pickerType: 'Imagem PNG',
+        browserLine: 'Use Exportar… no menu do app',
+      },
+    ],
+  ])('%#: the chooser, its area line, Copy’s notices, the item and the command', (w, spec) => {
+    const x = w.export
+    expect([w.menu.export, w.vault.export]).toEqual([spec.menu, spec.menu])
+    expect(x.heading).toBe(spec.heading)
+    expect([x.picture, x.copy, x.save, x.pages, x.exportPages]).toEqual(spec.rows)
+    expect([x.area.selection, x.area.sheet, x.area.empty]).toEqual(spec.area)
+    expect([x.copied, x.notMade, x.copyFailed('<reason>'), x.noClipboard]).toEqual([spec.copied, spec.notMade, spec.copyFailed, spec.noClipboard])
+    expect([x.untitled, x.pickerType]).toEqual([spec.untitled, spec.pickerType])
+    expect(w.print.browserLineExport).toBe(spec.browserLine)
+    expect(Object.keys(x).sort()).toEqual(Object.keys(en.export).sort())
+  })
+})

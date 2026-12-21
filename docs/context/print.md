@@ -59,7 +59,7 @@ The parts it is given come from the modules that know them: the drawings from `s
 `printOnTheWeb`: the page's own document, `window.print()`, `document.title` and Excalidraw's toast.
 
 **A picture** (spec section 11a, What a picture holds, and section 14, 0.14.0: Export; #488),
-behind Export's switch, with nothing in the UI calling it yet. `pictureRegion.ts` (pure):
+behind Export's switch, drawn by the chooser's Copy (#489). `pictureRegion.ts` (pure):
 `pictureRegion({ drawings, math, clip })`, the drawings' bounds with each math element's laid-out
 box rotated as its anchor (`rotatedBox`), inside a single frame's `clip` when there is one, plus
 `PICTURE_MARGIN` (16 units) round, or null for an empty sheet; `pictureScale(w, h)`, `min(2,
@@ -74,11 +74,24 @@ vault the ones holding its cascade layer, on the web all the page's) with only K
 `ownFile` and inlined as `data:` URLs), decodes it from a `data:` URL, draws it over the drawings
 at the scale on a white canvas of the view's own document, and resolves with
 `toBlob('image/png')`, letting the canvas go. It adds no element to any document and touches no
-scene. `inspectPicture` is the print run's way in (#488): the same picture with the region, scale and
-SVG it was drawn from, which `drawPicture` hands its route's `drawn`; #489 removes it with App's
-`PICTURE_SEAM`. `pictureRegion.test.ts`, `picture.test.ts` and canvas's `pictureScene.test.ts` hold the
-rules in jsdom; the print run draws it in both built homes with the switch on, and measures the
-math's placement against Chromium's own paint of the same copies (`scripts/picture-measure.mjs`).
+scene. `pictureRegion.test.ts`, `picture.test.ts` and canvas's `pictureScene.test.ts` hold the
+rules in jsdom; the print run draws it in both built homes with the switch on, through ☰ → Export…
+→ Copy, reads the PNG back from the clipboard, and measures the math's placement against
+Chromium's own paint of the same copies (`scripts/picture-measure.mjs`), the copies and the region
+read from the SVG the app decodes, which the run records on the page.
+
+**Export…'s chooser** (spec section 11a, The chooser and Copy and Save…; section 13, Export; #489),
+behind the same switch. `ExportChooser.tsx` is the dialog: **Picture**, its grey area line
+(`PictureArea`: `selection`, `sheet` or `empty`, which dims Copy and Save…) and Copy and Save…, and
+**Pages (PDF)** with Export pages…, a row only when it is given `onPages`. It closes on Esc, ✕, a
+click whose press began outside it, and at once after an action, and stops its keys; App opens it
+and the canvas draws it in Excalidraw's box, as the Math guide is. `chooserBox.ts` holds its class
+and `isInExportChooser`, which the canvas's gestures ask (canvas's `canvasEvents.ts`).
+`copyPicture(view, picture, tell)` (`copyPicture.ts`) writes one `ClipboardItem` of `image/png`,
+with the PNG still a promise, on `view`'s own clipboard inside the press's handler, then tells one
+notice: `Picture copied.`, nothing copied when the picture failed, or the clipboard's reason. Save…
+is drawn and enabled by the area's rule, wired to nothing until #490. `copyPicture.test.ts` and
+`ExportChooser.excalidraw.test.tsx` hold it in jsdom, the vault's form `plugin/test/export.test.ts`.
 
 **The plugin's route** (spec section 11, Changed on 2026-11-16 and As built (#81, the plugin's route))
 is `plugin/print.ts` ([plugin](plugin.md)): `printInFrame` makes a hidden `srcdoc` frame in the view's

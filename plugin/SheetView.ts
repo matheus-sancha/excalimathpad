@@ -319,6 +319,8 @@ export class SheetView extends TextFileView {
           // notice (section 8, On a phone), for as long as Excalidraw's would.
           ...(this.memory.newSheet ? { newSheet: this.memory.newSheet } : {}),
           notify: Platform.isPhone ? (message, action) => phoneNotice(content.ownerDocument, message, action) : undefined,
+          // Export…'s notices are Obsidian's on every device (section 11a, After an action).
+          notice: (message) => void new Notice(message, 6000),
           // Print… on a computer only (section 11, Changed on 2026-11-15), in
           // the window the view is in now: a pop-out prints its own sheet.
           print: Platform.isMobile

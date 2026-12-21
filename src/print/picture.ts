@@ -42,18 +42,6 @@ export interface PictureRoute {
    * by URL. Unset in a vault, whose `styles.css` already holds them as `data:` URLs.
    */
   ownFile?: (address: string) => Promise<Blob>
-  /**
-   * Told what the picture was drawn from, once its PNG is made: the print run's way to read it
-   * (`inspectPicture`, #488). The chooser's Copy and Save… (#489, #490) pass none.
-   */
-  drawn?: (drawn: DrawnFrom) => void
-}
-
-/** What a picture was drawn from: its region, its scale and the math's SVG as drawn (null with no math). */
-export interface DrawnFrom {
-  region: Box
-  scale: number
-  svg: string | null
 }
 
 /** One of the app's style sheets, as text, and the address its relative `url()`s resolve against. */
@@ -230,15 +218,10 @@ export async function drawPicture(route: PictureRoute): Promise<Blob> {
   if (!region) throw new Error('The sheet is empty: there is nothing to picture')
   const scale = pictureScale(region.width, region.height)
   const size = pictureSize(region, scale)
-  let svg: string | null = null
   const [under, over] = await Promise.all([
     sheet.drawingsOn(region, scale),
     sheet.elements.length
-      ? pictureStyles(appSheets(doc), route.ownFile).then((css) => {
-          // Kept for `drawn`, which reports the SVG that was decoded.
-          svg = mathSvg(doc, sheet, region, css, sheet.clip)
-          return decoded(doc, svg)
-        })
+      ? pictureStyles(appSheets(doc), route.ownFile).then((css) => decoded(doc, mathSvg(doc, sheet, region, css, sheet.clip)))
       : null,
   ])
   const canvas = doc.createElement('canvas')
@@ -252,9 +235,7 @@ export async function drawPicture(route: PictureRoute): Promise<Blob> {
     if (under) context.drawImage(under, 0, 0, size.width, size.height)
     // The math over the drawings, as the overlay sits over the canvas on screen: once, at 1×, scaled.
     if (over) context.drawImage(over, 0, 0, size.width, size.height)
-    const made = await png(canvas)
-    route.drawn?.({ region, scale, svg })
-    return made
+    return await png(canvas)
   } finally {
     // Let go of the pixels at once: a picture can be 16 Mpx.
     canvas.width = 0
@@ -265,21 +246,4 @@ export async function drawPicture(route: PictureRoute): Promise<Blob> {
     }
     over?.removeAttribute('src')
   }
-}
-
-/** What the print run reads of one picture: the PNG, and the region, scale and math's SVG it was drawn from. */
-export interface InspectedPicture extends DrawnFrom {
-  png: Blob
-}
-
-/**
- * The print run's way to a picture while nothing in the UI draws one (#488; the chooser's Copy
- * and Save… call `drawPicture` from #489, which removes this with App's `PICTURE_SEAM`): the
- * picture as `drawPicture` draws it, with the region, the scale and the math's SVG it drew it from.
- */
-export async function inspectPicture(route: PictureRoute): Promise<InspectedPicture> {
-  let from: DrawnFrom | null = null
-  const png = await drawPicture({ ...route, drawn: (drawn) => (from = drawn) })
-  if (!from) throw new Error('The picture was drawn without saying what from')
-  return { png, ...(from as DrawnFrom) }
 }

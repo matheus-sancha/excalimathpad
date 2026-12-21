@@ -69,10 +69,13 @@ import { FailureContext, type FailureReport } from './failure/context.ts'
 import { createFailureBox, type FailureBox } from './failure/failureBox.ts'
 import { FailureScreen } from './failure/FailureScreen.tsx'
 import { anchorPlaces, drawingBoxes, drawingsSvg } from './canvas/printScene.ts'
-import { boundsOf, drawingsCanvas, pictureSelection } from './canvas/pictureScene.ts'
+import { boundsOf, drawingsCanvas, pictureArea, pictureSelection } from './canvas/pictureScene.ts'
 import { printRowNodes, printViews } from './overlay/printRows.ts'
 import type { PageSetting } from './print/pages.ts'
-import { inspectPicture, type InspectedPicture, type SheetToPicture } from './print/picture.ts'
+import { drawPicture, type SheetToPicture } from './print/picture.ts'
+import type { PictureArea } from './print/chooserBox.ts'
+import { copyPicture } from './print/copyPicture.ts'
+import { ExportChooser } from './print/ExportChooser.tsx'
 import { printSheet, type SheetToPrint } from './print/printSheet.ts'
 import { AssistantTab } from './assistant/AssistantTab.tsx'
 import { applyChanges } from './assistant/check.ts'
@@ -92,6 +95,11 @@ export interface SheetCommands {
   openMathGuide: () => void
   /** Print… (M5, section 11), on a computer only: unset where the view has no print route. */
   print?: () => void
+  /**
+   * Export… (section 11a, 0.14.0), behind Export's switch, on every device: opens the chooser.
+   * Set, the plugin's "Export…" command takes "Print…"'s place.
+   */
+  exportChooser?: () => void
 }
 
 /**
@@ -146,6 +154,11 @@ export interface VaultHome {
    * section 8a, My formulas) passes it as `action`, a button in the notice.
    */
   notify?: (message: string, action?: ToastAction) => void
+  /**
+   * Obsidian's `Notice`, on every device: Export…'s notices in a vault (section 11a, After an
+   * action). Unset, they are Excalidraw's toast.
+   */
+  notice?: (message: string) => void
   /**
    * Print… in a vault (docs/spec-v1.md section 11, Changed on 2026-11-15):
    * the view's route, a hidden frame and the system's dialog, given the sheet
@@ -370,6 +383,22 @@ function Sheet({
     }
   }, [vault, vaultSheet])
 
+  // Export… (section 11a, 0.14.0), behind Export's switch, in Print…'s place: ☰, the plugin's
+  // command and Ctrl+Shift+E end an open line as Esc does, then open the chooser, its area line
+  // read from the selection as it opens. Its Pages row is Print…, where Print… is: not on
+  // Obsidian's mobile app. The switch is read as the sheet draws, so the tests turn it off with a
+  // stubbed global; and each use names `__EXPORT__` itself, so a build with it off folds the
+  // chooser, Copy and the picture away.
+  const [exporting, setExporting] = useState<PictureArea | null>(null)
+  const openExport = useCallback(() => {
+    if (__EXPORT__ && canvas) {
+      void leaveLine(canvas, line).then(() => {
+        const { api } = canvas
+        setExporting(pictureArea(api.getSceneElements(), api.getAppState().selectedElementIds))
+      })
+    }
+  }, [canvas, line])
+  const exportChooser = __EXPORT__ && canvas ? openExport : undefined
   // In a vault the tab's file is the sheet: a dropped sheet file is ignored.
   // Obsidian's core keys reach Obsidian, and Excalidraw's export and palette
   // keys stop at the view (section 8, Inside an Obsidian tab).
@@ -377,12 +406,12 @@ function Sheet({
   useEffect(() => {
     if (!vaultContainer) return
     const stopDrops = ignoreSceneDrops(vaultContainer)
-    const stopKeys = confineKeys(vaultContainer)
+    const stopKeys = confineKeys(vaultContainer, exportChooser)
     return () => {
       stopDrops()
       stopKeys()
     }
-  }, [vaultContainer])
+  }, [vaultContainer, exportChooser])
 
   // In a pop-out window, Excalidraw's own listeners are the main window's: the
   // bridge carries the pop-out's events and dialogs across (section 8).
@@ -989,19 +1018,33 @@ function Sheet({
       toggleMathSettings: canvas.toggleSheetPanel,
       openMathGuide: canvas.openMathGuide,
       ...(vaultPrintItem && { print: vaultPrintItem }),
+      ...(exportChooser && { exportChooser }),
     })
     return () => handCommands(null)
-  }, [handCommands, canvas, vaultPrintItem])
-  // A picture (section 11a, 0.14.0: Export), behind Export's switch. Nothing in the UI draws one
-  // yet: until the chooser's Copy and Save… call `drawPicture` (#489, #490), the print run reaches
-  // it through the canvas's box (`PICTURE_SEAM`), only in a build with the switch on.
-  // The whole effect is inside the switch's branch, so a build with it off leaves the picture out.
-  useEffect(() => {
-    if (__EXPORT__ && canvas) {
-      const doc = canvas.root.ownerDocument
-      return offerPicture(canvas.root, () => inspectPicture({ doc, sheet: () => sheetToPicture(canvas), ownFile }))
-    }
-  }, [canvas, ownFile])
+  }, [handCommands, canvas, vaultPrintItem, exportChooser])
+  const closeExport = useCallback(() => {
+    setExporting(null)
+    canvas?.focusCanvas()
+  }, [canvas])
+  // Export…'s notices: Excalidraw's toast on the web, Obsidian's `Notice` in a vault.
+  const vaultNotice = vault?.notice
+  const exportNotice = useCallback(
+    (message: string) => (vaultNotice ? vaultNotice(message) : canvas?.api.setToast({ message, closable: true, duration: 6000 })),
+    [vaultNotice, canvas],
+  )
+  // Copy, inside the press's own handler: the picture still a promise, on the press's window's clipboard.
+  const copy = useCallback(
+    (view: Window) => {
+      if (__EXPORT__ && canvas) {
+        const doc = canvas.root.ownerDocument
+        void copyPicture(view, drawPicture({ doc, sheet: () => sheetToPicture(canvas), ownFile }), exportNotice)
+      }
+    },
+    [canvas, ownFile, exportNotice],
+  )
+  const exportDialog = __EXPORT__ && exporting && (
+    <ExportChooser area={exporting} onCopy={copy} onPages={web ? print : vaultPrintItem} onClose={closeExport} />
+  )
 
   const fileMenu = useMemo(
     () =>
@@ -1010,8 +1053,9 @@ function Sheet({
         save: () => void web.session.save(),
         saveAs: () => void web.session.saveAs(),
         print,
+        ...(exportChooser && { exportChooser }),
       },
-    [web, print],
+    [web, print, exportChooser],
   )
 
   return (
@@ -1030,6 +1074,8 @@ function Sheet({
           imageTool={imageTool ?? undefined}
           fileMenu={fileMenu ?? undefined}
           print={vaultPrintItem}
+          exportChooser={vault ? exportChooser : undefined}
+          exportDialog={exportDialog || undefined}
           sheetPanel={{
             errors,
             format: tab(
@@ -1155,7 +1201,7 @@ function Sheet({
               onRenameOffer={rename}
               onOffers={phone ? setOffers : undefined}
             />
-            {web && <FileChrome session={web.session} dialogs={web.dialogs} canvasRoot={canvas.root} print={print} updates={updates} launched={launches} />}
+            {web && <FileChrome session={web.session} dialogs={web.dialogs} canvasRoot={canvas.root} print={print} exportChooser={exportChooser} updates={updates} launched={launches} />}
           </>
         )
       }
@@ -1200,18 +1246,6 @@ function sheetToPrint(canvas: SheetCanvasHandle, page: PageSetting, inlineFonts 
     colors,
     drawingsOn: (top, bottom) => drawingsSvg(canvas.api, top, bottom, { inlineFonts }),
     rowNodes: printRowNodes,
-  }
-}
-
-/** Where the print run finds the picture on the canvas's box, while nothing in the UI calls it (#488). */
-const PICTURE_SEAM = 'excalimathpadPicture'
-
-/** Puts `picture` on the canvas's box for the print run; returns the way to take it off. */
-function offerPicture(box: HTMLElement, picture: () => Promise<InspectedPicture>): () => void {
-  const seam = box as HTMLElement & { [PICTURE_SEAM]?: () => Promise<InspectedPicture> }
-  seam[PICTURE_SEAM] = picture
-  return () => {
-    delete seam[PICTURE_SEAM]
   }
 }
 

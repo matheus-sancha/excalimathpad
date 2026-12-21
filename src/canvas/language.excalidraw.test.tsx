@@ -100,12 +100,12 @@ describe('☰ → Language (section 8, Language)', () => {
     expect(languageSelect().value).toBe('en')
   })
 
-  it('translates Excalidraw’s own text and the app’s chrome with it, at once, with ☰ still open (0.6.0)', async () => {
+  it('translates Excalidraw’s own text and the app’s chrome with it, at once, with ☰ still open (0.6.0), Export… in Print…’s place (0.14.0)', async () => {
     const memory = fakeLanguageMemory()
     await renderApp({ language: memory })
     const printLine = () => document.documentElement.style.getPropertyValue('--math-print-line')
     expect(screen.getByText(en.welcome.hint)).toBeInTheDocument()
-    expect(printLine()).toBe(JSON.stringify("Use Print… from the app's menu"))
+    expect(printLine()).toBe(JSON.stringify("Use Export… from the app's menu"))
     openMenu()
     await choose('pt-BR')
     await shownIn('pt-BR')
@@ -114,7 +114,7 @@ describe('☰ → Language (section 8, Language)', () => {
     // Excalidraw's own ☰ items and the app's, and the row's label, all in Portuguese, the menu still open.
     const entries = menuEntries()
     expect(entries).toContain('Modo escuro')
-    expect(entries).toEqual(expect.arrayContaining(['Abrir…', 'Salvar', 'Salvar como…', 'Imprimir…', 'Guia de cálculo', 'Idioma']))
+    expect(entries).toEqual(expect.arrayContaining(['Abrir…', 'Salvar', 'Salvar como…', 'Exportar…', 'Guia de cálculo', 'Idioma']))
     expect(entries).not.toEqual(expect.arrayContaining(['Open…']))
     expect(languageSelect().value).toBe('pt-BR')
     expect(screen.getByTestId('build-stamp').title).toBe('Esta versão')
@@ -122,7 +122,7 @@ describe('☰ → Language (section 8, Language)', () => {
     expect(screen.getByText(ptBR.welcome.hint)).toBeInTheDocument()
     expect(document.title).toBe('Sem título')
     expect(screen.getByTestId('file-name').textContent).toBe('Sem título')
-    expect(printLine()).toBe(JSON.stringify('Use Imprimir… no menu do app'))
+    expect(printLine()).toBe(JSON.stringify('Use Exportar… no menu do app'))
     // More tools: the Cálculo heading and its two items.
     openMenu()
     await waitFor(() => expect(document.querySelector('[data-testid="language-select"]')).toBeNull())
@@ -137,9 +137,9 @@ describe('☰ → Language (section 8, Language)', () => {
     openMenu()
     await choose('en')
     await shownIn('en')
-    expect(menuEntries()).toEqual(expect.arrayContaining(['Open…', 'Save', 'Save as…', 'Print…', 'Math guide', 'Language']))
+    expect(menuEntries()).toEqual(expect.arrayContaining(['Open…', 'Save', 'Save as…', 'Export…', 'Math guide', 'Language']))
     expect(document.title).toBe('Untitled')
-    expect(printLine()).toBe(JSON.stringify("Use Print… from the app's menu"))
+    expect(printLine()).toBe(JSON.stringify("Use Export… from the app's menu"))
   })
 
   it('words the canvas hint in the language shown, by mouse and by touch', async () => {

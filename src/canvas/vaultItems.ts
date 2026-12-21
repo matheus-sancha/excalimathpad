@@ -23,3 +23,38 @@ export const VAULT_HIDDEN = {
   /** Copy to clipboard as SVG, in the context menu. */
   copyAsSvg: '.context-menu [data-testid="copyAsSvg"]',
 } as const
+
+/**
+ * The class on the canvas's box, in both homes, while Export's switch is on (section 11a, 0.14.0).
+ * `SheetCanvas.css` hides, under it, what `EXPORT_HIDDEN` names: Excalidraw's Copy to clipboard as
+ * PNG draws a math element as its empty dashed box, and Export…'s Copy is the only PNG route.
+ */
+export const EXPORT_CLASS = 'sheet-canvas--export'
+
+/** Excalidraw's items hidden in both homes while Export's switch is on, by the selectors `SheetCanvas.css` hides. */
+export const EXPORT_HIDDEN = {
+  /** Copy to clipboard as PNG, in the context menu. */
+  copyAsPng: '.context-menu [data-testid="copyAsPng"]',
+} as const
+
+/**
+ * Copy to clipboard as PNG's key in the pinned package (its `keyTest`: the C key's code with
+ * Shift and Alt, whatever else is held; Shift+Alt+C in its shortcut list).
+ */
+export function isCopyAsPngKey(event: KeyboardEvent): boolean {
+  return event.code === 'KeyC' && event.altKey && event.shiftKey
+}
+
+/**
+ * Swallows Copy to clipboard as PNG's key on the canvas's box, in the capture phase, before
+ * Excalidraw's React handler hears it (section 11a, 0.14.0). Returns the function that stops.
+ */
+export function swallowCopyAsPngKey(root: HTMLElement): () => void {
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (!isCopyAsPngKey(event)) return
+    event.preventDefault()
+    event.stopPropagation()
+  }
+  root.addEventListener('keydown', onKeyDown, true)
+  return () => root.removeEventListener('keydown', onKeyDown, true)
+}

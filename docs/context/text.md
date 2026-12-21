@@ -76,6 +76,13 @@ things by English text keep working, since English is the default; a test that r
 Portuguese chooses it through ☰ (or its memory), as `language.excalidraw.test.tsx` does,
 and resets nothing by hand.
 
+**Export's words** (spec section 13, Export, 0.14.0, #489): `menu.export` and `vault.export`
+(☰'s item and the command), `print.browserLineExport` (the browser's own Print line, which
+`FileChrome` sets while it has Export…), and the `export` group: the chooser's heading, ✕, rows,
+area line (`area`) and Copy's notices (`ExportChooser.tsx`, `copyPicture.ts`), with `untitled` and
+`pickerType` for Save… (#490), whose own notices come with it. `panelWords.test.ts` holds both tables
+to the spec's wording.
+
 **What reads it so far** (0.6.0, issue 1): ☰'s items, the Language row's label and the
 build stamp's tooltip, More tools' heading, items and badge (`SheetCanvas.tsx`); the
 welcome hint, with its touch wording after a touch press; the canvas hint

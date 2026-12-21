@@ -21,6 +21,8 @@ export const en = {
     save: 'Save',
     saveAs: 'Save as…',
     print: 'Print…',
+    /** In Print…'s place from 0.14.0, behind Export's switch (section 11a, The chooser). */
+    export: 'Export…',
     mathGuide: 'Math guide',
     /** ☰ → Language's row (section 13, Rename and Language). */
     language: 'Language',
@@ -62,6 +64,8 @@ export const en = {
   /** The browser's own Print, on the web (section 13, App), set in CSS `content`. */
   print: {
     browserLine: "Use Print… from the app's menu",
+    /** The same line from 0.14.0, behind Export's switch (section 11). */
+    browserLineExport: "Use Export… from the app's menu",
   },
   /** The engine's messages, by code (section 13; ADR 0007): read through `wordMessage` (`engine.ts`). */
   engine: engineEn,
@@ -1171,6 +1175,32 @@ export const en = {
     failed: "The pages couldn't be built, so nothing was printed.",
   },
   /**
+   * Export… (section 11a, 0.14.0; section 13, Export), behind Export's switch: the chooser, its
+   * area line and Copy's notices. Save…'s notices come with Save… (#490).
+   */
+  export: {
+    heading: 'Export',
+    close: 'Close',
+    closeTitle: 'Close (Esc)',
+    picture: 'Picture',
+    copy: 'Copy',
+    save: 'Save…',
+    pages: 'Pages (PDF)',
+    exportPages: 'Export pages…',
+    /** The grey line under Picture: what the picture holds, read as the chooser opens. */
+    area: { selection: 'Of the selection', sheet: 'Of the whole sheet', empty: 'The sheet is empty' },
+    copied: 'Picture copied.',
+    notMade: "The picture couldn't be made, so nothing was copied.",
+    /** `reason` as the browser or Obsidian gives it (section 8, Language), or `noClipboard`. */
+    copyFailed: (reason: string) => `Couldn't copy the picture: ${reason}`,
+    /** Copy's own reason, where the window has no clipboard to write a picture to. */
+    noClipboard: "this window can't write a picture to the clipboard",
+    /** An untitled sheet's picture's name. */
+    untitled: 'Untitled.png',
+    /** The web Save picker's file type. */
+    pickerType: 'PNG picture',
+  },
+  /**
    * Unexpected failures (section 4; section 13, Unexpected failures). The text
    * Copy details copies is not here: it stays English in both (`details.ts`).
    */
@@ -1465,6 +1495,8 @@ export const en = {
     toggleMathSettings: 'Toggle Math settings',
     openMathGuide: 'Open Math guide',
     print: 'Print…',
+    /** Print…'s command from 0.14.0, behind Export's switch, on every device (section 11a). */
+    export: 'Export…',
     /** A new sheet's name, before its number and extension: `Untitled`, `Untitled 1`… */
     untitled: 'Untitled',
     /** A busy tab's own version after an outside change, without extension; `stamp` is `YYYY-MM-DD HHmm`. */

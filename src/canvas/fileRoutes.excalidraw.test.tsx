@@ -25,12 +25,14 @@ function Routes({ handlers }: { handlers: FileRouteHandlers }) {
   return null
 }
 
-async function mount({ takeOver }: { takeOver: boolean }) {
+async function mount({ takeOver, exportOn = false }: { takeOver: boolean; exportOn?: boolean }) {
   const handlers = {
     save: vi.fn(),
     saveAs: vi.fn(),
     open: vi.fn(),
     print: vi.fn(),
+    // App hands it over only while Export's switch is on (section 11a, 0.14.0).
+    ...(exportOn && { exportChooser: vi.fn() }),
     openDropped: vi.fn<FileRouteHandlers['openDropped']>(),
   }
   const { handle } = await mountCanvas((onReady) => (
@@ -129,6 +131,35 @@ describe('useFileRoutes on the real Excalidraw', () => {
     expect(heard).not.toHaveBeenCalled()
   })
 
+  // Section 11a, The chooser (0.14.0): Ctrl+Shift+E opens Export…'s chooser, where there is one.
+  it('Ctrl+Shift+E opens the chooser with Export’s switch on, and Excalidraw’s image export never opens', async () => {
+    const { api, handlers, press } = await mount({ takeOver: true, exportOn: true })
+
+    expect(press('E', true).defaultPrevented).toBe(true)
+
+    expect(handlers.exportChooser).toHaveBeenCalledOnce()
+    expect(handlers.print).not.toHaveBeenCalled()
+    expect(exportDialogOpen(api)).toBe(false)
+  })
+
+  it('Ctrl+Shift+E opens nothing with the switch off: it is swallowed, as before', async () => {
+    const { api, handlers, press } = await mount({ takeOver: true })
+
+    expect(press('E', true).defaultPrevented).toBe(true)
+
+    expect(Object.values(handlers).some((handler) => handler.mock.calls.length > 0)).toBe(false)
+    expect(exportDialogOpen(api)).toBe(false)
+  })
+
+  it('Ctrl+P still prints with the switch on: it goes straight to the pages, not the chooser', async () => {
+    const { handlers, press } = await mount({ takeOver: true, exportOn: true })
+
+    expect(press('p').defaultPrevented).toBe(true)
+
+    expect(handlers.print).toHaveBeenCalledOnce()
+    expect(handlers.exportChooser).not.toHaveBeenCalled()
+  })
+
   it('without the takeover, Excalidraw takes Ctrl+P itself for its palette hint (the control)', async () => {
     const { api, press } = await mount({ takeOver: false })
 
@@ -183,7 +214,7 @@ describe('fileKeyRoute', () => {
     ['s', {}, 'save'],
     ['S', { shiftKey: true }, 'saveAs'],
     ['o', {}, 'open'],
-    ['E', { shiftKey: true }, 'swallow'],
+    ['E', { shiftKey: true }, 'exportChooser'],
     ['p', {}, 'print'],
     ['s', { metaKey: true, ctrlKey: false }, 'save'],
   ] as const)('%s %o is %s', (k, mods, route) => {

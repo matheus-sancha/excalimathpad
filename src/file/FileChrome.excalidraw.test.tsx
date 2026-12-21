@@ -12,6 +12,7 @@ import type { RecoveryCopy } from './recovery.ts'
 import { FORMAT, writeSheet } from './sheetFormat.ts'
 import { ptBR } from '../text/ptBR.ts'
 import { showLanguage } from '../text/words.ts'
+import { exportSwitchOff } from '../test/switches.ts'
 
 /**
  * The file chrome in the whole app, on the real Excalidraw: the menu, the keys
@@ -96,7 +97,8 @@ function standInForPrint() {
 }
 
 describe('Print…', () => {
-  it('prints the pages from ☰, the title the plain name while the dialog is open, then puts it back', async () => {
+  it('prints the pages from ☰, the title the plain name while the dialog is open, then puts it back (Export’s switch off)', async () => {
+    exportSwitchOff()
     const { print, seen } = standInForPrint()
     await mount()
     commitLine(1, 'x = 5')
@@ -141,7 +143,8 @@ describe('Print…', () => {
 })
 
 describe('the ☰ menu', () => {
-  it("has Open…, Save, Save as… and Print… first, and none of Excalidraw's own file items", async () => {
+  it("has Open…, Save, Save as… and Print… first, and none of Excalidraw's own file items (Export’s switch off)", async () => {
+    exportSwitchOff()
     await mount()
 
     fireEvent.click(screen.getByTestId('main-menu-trigger'))
@@ -217,7 +220,8 @@ describe('keys', () => {
     expect(document.querySelector('.ImageExportModal')).toBeNull()
   })
 
-  it('takes Ctrl+Shift+S and Ctrl+Shift+E in the line field too', async () => {
+  it('takes Ctrl+Shift+S and Ctrl+Shift+E in the line field too (Export’s switch off)', async () => {
+    exportSwitchOff()
     const { files } = await mount()
     const field = typeLine(2, 'I = 7 mA')
 

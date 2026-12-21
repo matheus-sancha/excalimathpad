@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { appSheets, drawPicture, mathSvg, pictureLayout, pictureStyles, type DrawnFrom, type SheetToPicture } from './picture.ts'
+import { appSheets, drawPicture, mathSvg, pictureLayout, pictureStyles, type SheetToPicture } from './picture.ts'
 import type { PrintElementView } from './printView.ts'
 
 /**
@@ -157,10 +157,8 @@ describe('drawing the picture (section 14, Compose)', () => {
     const added: string[] = []
     const watch = new MutationObserver((records) => records.forEach((record) => record.addedNodes.forEach((node) => added.push(node.nodeName))))
     watch.observe(document, { childList: true, subtree: true })
-    const told: DrawnFrom[] = []
     const blob = await drawPicture({
       doc: document,
-      drawn: (from) => told.push(from),
       sheet: () => ({
         ...sheetOf([element('calc', 40, 40)], { x: 0, y: 0, width: 400, height: 100 }),
         drawingsOn: async (region, scale) => {
@@ -184,8 +182,5 @@ describe('drawing the picture (section 14, Compose)', () => {
     expect(drawn[0].image).toBe(under)
     expect(drawn[1].image).toBeInstanceOf(HTMLImageElement)
     expect(added).toEqual([])
-    // It tells what it drew from: the same region and scale, and the very SVG it decoded.
-    expect(told).toEqual([{ region: { x: -16, y: -16, width: 432, height: 132 }, scale: 2, svg: expect.any(String) }])
-    expect(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(told[0].svg!)}`).toBe(sources[0])
   })
 })

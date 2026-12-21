@@ -18,10 +18,13 @@ one `formulas` store (`listedFormulaStore`, [file](file.md)), which `SheetMemory
 tab's App, writes through `keep`, which waits for `saveData` and changes nothing if it throws, so a
 save that fails shows its reason; the other keys go through `remember`, which doesn't wait. On a phone
 the app's toasts are Obsidian's notice (`phoneNotice`, `SheetView.ts`), and one with a `ToastAction`
-(a remove's Undo) has its button after the words, which runs it and hides the notice. The view hands App the language memory as `language`, beside `panelMemory`. New sheet is `createSheet(name, text, folder?)` (free name by `freeSheetPath`, *Default location for new notes*, a new tab, a notice on failure), which the view also hands App as `newSheet` through `SheetMemory` for My formulas' Save as sheet… (#389). It registers New sheet and `SHEET_COMMANDS` (Add math,
+(a remove's Undo) has its button after the words, which runs it and hides the notice. The view hands App the language memory as `language`, beside `panelMemory`. New sheet is `createSheet(name, text, folder?)` (free name by `freeSheetPath`, *Default location for new notes*, a new tab, a notice on failure), which the view also hands App as `newSheet` through `SheetMemory` for My formulas' Save as sheet… (#389). It registers New sheet and `sheetCommands()`: with Export's switch off `SHEET_COMMANDS` (Add math,
 Toggle Math settings, Open Math guide, and Print…, marked `computer` and skipped where
-`Platform.isMobile`), whose `checkCallback` offers each only while
-`getActiveViewOfType(SheetView)` has that command in `commands`; none has a hotkey.
+`Platform.isMobile`), with it on `EXPORT_COMMANDS` (spec section 11a, #489: "Export…", keeping
+Print…'s id `print` so its hotkey carries over (spec section 14, As built #489), in Print…'s place on
+every device, running `SheetCommands.exportChooser`), whose
+`checkCallback` offers each only while `getActiveViewOfType(SheetView)` has that command in
+`commands`; none has a hotkey.
 **The plugin's own words** (0.6.0, spec section 8, Language: In Obsidian; section 13, In a
 vault) are the `vault` group of the text tables ([text](text.md)), read through
 `wordsFor` in the language `data.json` holds: `main.ts`'s `words()` and the view's
@@ -40,7 +43,8 @@ The view's newer and unreadable messages are still `MESSAGES` (`src/file/sheetSe
 unreadable file shows section 13's message in the view and nothing mounts;
 otherwise it mounts `<App vault=…>` on `contentEl` with React's `createRoot`
 and unmounts on close, with `phone: Platform.isPhone` (the bottom sheet), `notify` on a phone only (an Obsidian
-`Notice` of 6 s, where the canary draws no toast, #273) and
+`Notice` of 6 s, where the canary draws no toast, #273), `notice` on every device (Export…'s
+notices, an Obsidian `Notice` of 6 s, spec section 11a) and
 `device` (desktop, phone or tablet, for Copy details). `vault.sheet` is a
 getter that reads the view's `data` at each mount, so a sheet reloaded after
 a failure that kept nothing opens the file as last written, not as first

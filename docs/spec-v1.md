@@ -3247,7 +3247,8 @@ From M4d, in the plugin. The web app's chrome above is unchanged.
   what their More tools items do, in the active tab, and Open Math guide what ☰ → Math guide does.
   From M5 **Print…** joins them on a computer only, and does what ☰ → Print… does; on a phone
   or tablet it isn't registered ([section 11](#11-print)). From `0.14.0` it is **Export…**, on every
-  device, and does what ☰ → Export… does ([section 11a](#11a-export)).
+  device, and does what ☰ → Export… does ([section 11a](#11a-export)); it keeps Print…'s command
+  id, so a hotkey given Print… carries over.
 - **Side by side and in a pop-out window** each sheet tab keeps its own keys, panel and
   dialogs. In a pop-out (desktop) the tab works as in the main window: drag, place, draw,
   Help and the other dialogs, copy and paste. Excalidraw listens on the main window there, so
@@ -5896,7 +5897,7 @@ keywords) are written with the set, in both tables.
 | Copy done (toast on the web, notice in a vault) | `Picture copied.` | `Imagem copiada.` | Export release |
 | Save… done, in a vault (notice) | `Saved Attachments/pump-sizing 1.png` | `Salva em Attachments/pump-sizing 1.png` | Export release |
 | The picture couldn't be drawn (toast or notice) | `The picture couldn't be made, so nothing was copied.`; `…, so nothing was saved.` | `Não foi possível gerar a imagem, então nada foi copiado.`; `…, então nada foi salvo.` | Export release |
-| The clipboard refused the picture | `Couldn't copy the picture: <reason>` | `Não foi possível copiar a imagem: <reason>` | Export release |
+| The clipboard refused the picture | `Couldn't copy the picture: <reason>`; where the window has no clipboard to write to, the reason is `this window can't write a picture to the clipboard` | `Não foi possível copiar a imagem: <reason>`; `esta janela não pode gravar uma imagem na área de transferência` | Export release |
 | A picture's write that fails | `Couldn't save pump-sizing.png: <reason>` | `Não foi possível salvar pump-sizing.png: <reason>` | Export release |
 | An untitled sheet's picture | `Untitled.png` | `Sem título.png` | Export release |
 | The web Save picker's file type | `PNG picture` | `Imagem PNG` | Export release |
@@ -5904,8 +5905,10 @@ keywords) are written with the set, in both tables.
 The area lines, `Untitled.png` and the chooser's rows come from the tickets in section 11a's Decided
 in; the notices, the failures and the file type were written for this spec in the shape of the rows
 beside them (`Couldn't save …: <reason>`), and the whole Português column was written for it. All of
-it, and the library's `Save as sheet…`, was agreed by Matheus on 2026-12-06. The paper notice is
-unchanged.
+it, and the library's `Save as sheet…`, was agreed by Matheus on 2026-12-06. The reason for a
+window with no clipboard was written while #489 was built, as section 8's Language keeps only the
+browser's or Obsidian's own reasons as they arrive, for Matheus to agree on its review. The paper
+notice is unchanged.
 
 ## 14. Engineering constraints
 
@@ -7041,13 +7044,33 @@ iPhone and an iPad.
   one copy), and a test holds the pinned function's own text, so an Excalidraw upgrade that changes
   the rule fails it. A single selected frame also clips the math in it. On the web KaTeX's faces are read
   through a port, `ownFile`, from `src/main.tsx`, the one file of `src/` that names `fetch`, and
-  only from the app's own address. Until the chooser calls `drawPicture`, the print run reaches the
-  picture on the canvas's box (App's `PICTURE_SEAM`, `inspectPicture`), and does only in a build
-  with the switch on (#489 removes both); with it off, as CI's `check` builds, it checks that
-  neither home offers it and neither bundle holds it, and CI then runs it again in a build with
-  the switch on. Its placement measure paints the picture's own copies in Chromium at the
+  only from the app's own address. Until the chooser called `drawPicture`, the print run reached the
+  picture on the canvas's box (App's `PICTURE_SEAM`, `inspectPicture`), only in a build with the
+  switch on; #489 removed both. With it off, as CI's `check` builds, the run checks that neither
+  home offers it and neither bundle holds it, and CI then runs it again in a build with the switch
+  on. Its placement measure paints the picture's own copies in Chromium at the
   picture's scale and judges the blocks that paint inks (`scripts/picture-measure.mjs`). `main.js`
   with the switch on is 6,124 bytes over `main` (4,919,636), inside `BUDGET`; with it off, 51.
+- **As built (#489), the chooser.** `src/print/ExportChooser.tsx` (the dialog), `chooserBox.ts` (its
+  class, which the canvas's gestures ask, and the area's three values) and `copyPicture.ts` (Copy);
+  App opens it and the canvas draws it in Excalidraw's box, as the Math guide. The area line is
+  read by `pictureArea` (`src/canvas/pictureScene.ts`) from the scene and the selection after the
+  open line has ended. The switch is read as the code runs, not at import, so the jsdom tests check
+  the switch-off form with a stubbed global (`src/test/switches.ts`). The plugin's command is
+  `EXPORT_COMMANDS`' Export…, which keeps Print…'s id, `print`: Matheus chose on 2026-12-21 to keep
+  the old id so a hotkey someone gave "Print…" carries over to Export…. Copy's
+  notice in a vault is Obsidian's `Notice` on every device, through a new `VaultHome.notice`; on the
+  web it is Excalidraw's toast. Save… is drawn and enabled by the area's rule and does nothing until
+  #490; its words for the PNG's name and the picker's type are in both tables already, its notices
+  not. Excalidraw's Copy to clipboard as PNG is hidden under `EXPORT_CLASS`, in both homes, and its
+  key is stopped on the canvas's box in capture. The print run, with the switch on, picks Export… from
+  ☰ and presses Copy, reads the clipboard back, and reads the region and the math's copies from the
+  SVG the picture decodes, which it records on the page; Print…'s routes there are Export… → Export
+  pages…, and the touch and pop-out runs check Export… likewise. The network-blocked run gains no
+  Copy check here: #489's criteria name the print, touch and pop-out runs. `main.js` with the switch
+  on is 4,924,877 bytes, 5,241 over #488's, past `BUDGET`, so `BUDGET` takes the interim step to
+  4,925,000; with it off, 4,916,066 (2,503 over #488's: the words in both tables and the routes'
+  branches; the chooser, Copy and the picture fold away).
 
 ## 15. Acceptance
 

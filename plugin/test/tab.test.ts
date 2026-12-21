@@ -6,6 +6,7 @@ import { doubleClickLine } from '../../src/test/gestures.ts'
 import { SHEET_COMMANDS } from '../main.ts'
 import { VAULT_CLASS } from '../../src/canvas/vaultItems.ts'
 import { vaultWith, type Vault } from './harness.ts'
+import { exportSwitchOff } from '../../src/test/switches.ts'
 
 /**
  * Inside an Obsidian tab (docs/spec-v1.md section 8): the theme and, from
@@ -343,7 +344,8 @@ describe('the plugin’s own words in Obsidian (section 8, Language: In Obsidian
   }
   const names = (vault: Vault) => vault.recorded.commands.map((c) => c.name)
 
-  it('registers the commands in the language data.json holds at load', async () => {
+  it('registers the commands in the language data.json holds at load (Export’s switch off)', async () => {
+    exportSwitchOff()
     const vault = await setUp({ language: 'pt-BR' })
     expect(names(vault)).toEqual([
       'Nova folha',
@@ -386,7 +388,8 @@ describe('the plugin’s own words in Obsidian (section 8, Language: In Obsidian
 })
 
 describe('Obsidian’s commands (section 8: only while a sheet tab is active, no default hotkeys)', () => {
-  it('registers New sheet, Add math, Toggle Math settings, Open Math guide and, on a computer, Print…, none with a hotkey', async () => {
+  it('registers New sheet, Add math, Toggle Math settings, Open Math guide and, on a computer, Print…, none with a hotkey (Export’s switch off)', async () => {
+    exportSwitchOff()
     const vault = await setUp()
     expect(vault.recorded.commands.map((c) => [c.id, c.name])).toEqual([
       ['new-sheet', 'New sheet'],
@@ -399,7 +402,8 @@ describe('Obsidian’s commands (section 8: only while a sheet tab is active, no
     expect(vault.recorded.commands.every((c) => c.hotkeys === undefined)).toBe(true)
   })
 
-  it('Print… is offered only with a sheet tab active, and is the first ☰ item (section 8, M5)', async () => {
+  it('Print… is offered only with a sheet tab active, and is the first ☰ item (section 8, M5; Export’s switch off)', async () => {
+    exportSwitchOff()
     const vault = await setUp()
     expect(isOffered(command(vault, 'print'))).toBe(false)
     const leaf = await openTab(vault, A)
@@ -413,7 +417,8 @@ describe('Obsidian’s commands (section 8: only while a sheet tab is active, no
     expect(items[0]).toBe('Print…')
   })
 
-  it('on a phone or tablet there is no Print… command and no ☰ item (section 11, Changed on 2026-11-15)', async () => {
+  it('on a phone or tablet there is no Print… command and no ☰ item (section 11, Changed on 2026-11-15; Export’s switch off)', async () => {
+    exportSwitchOff()
     Platform.isMobile = true
     onTestFinished(() => {
       Platform.isMobile = false

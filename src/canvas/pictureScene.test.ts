@@ -4,7 +4,7 @@ import { convertToExcalidrawElements, getCommonBounds } from '@excalidraw/excali
 import type { NonDeletedExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import { pictureRegion } from '../print/pictureRegion.ts'
 import { createMathAnchorElements } from './mathAnchor.ts'
-import { boundsOf, picturedElements } from './pictureScene.ts'
+import { boundsOf, pictureArea, picturedElements } from './pictureScene.ts'
 
 /**
  * What a picture holds (docs/spec-v1.md section 11a, What a picture holds; section 14, 0.14.0:
@@ -178,5 +178,22 @@ describe('what a picture holds: Excalidraw’s rule for exporting a selection (s
     expect(box.width).toBeCloseTo(201.59, 1)
     expect(box.height).toBeCloseTo(106.15, 1)
     expect(pictureRegion({ drawings: box, math: [] })).toEqual({ x: box.x - 16, y: box.y - 16, width: box.width + 32, height: box.height + 32 })
+  })
+})
+
+describe('the chooser’s area line (section 11a, The chooser)', () => {
+  it('is the selection when an element that isn’t deleted is selected, the whole sheet otherwise', () => {
+    expect(pictureArea(scene, selected('calc'))).toBe('selection')
+    expect(pictureArea(scene, selected('locked', 'box'))).toBe('selection')
+    expect(pictureArea(scene, {})).toBe('sheet')
+    // A selected id whose element was deleted selects nothing, as for the picture itself.
+    const deleted = scene.map((element) => (element.id === 'calc' ? { ...element, isDeleted: true } : element))
+    expect(pictureArea(deleted, selected('calc'))).toBe('sheet')
+    expect(picturedElements(deleted, selected('calc')).math.has('framed')).toBe(true)
+  })
+
+  it('is empty on a sheet with no element, or only deleted ones', () => {
+    expect(pictureArea([], {})).toBe('empty')
+    expect(pictureArea([{ ...byId('box'), isDeleted: true }], selected('box'))).toBe('empty')
   })
 })
