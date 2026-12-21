@@ -52,7 +52,8 @@
 //   is requested (on the web, KaTeX's faces from the app's own address, once), and its math is
 //   placed as the engine paints the same copies (`scripts/picture-measure.mjs`). Nothing in the UI
 //   draws a picture yet, so the run reaches it on the canvas's box (App's `PICTURE_SEAM`). With
-//   the switch off (a release build, as CI makes), neither home has it and neither bundle holds it.
+//   the switch off (a release build, as CI's `check` makes), neither home has it and neither bundle
+//   holds it; CI then builds with the switch on and runs this again (section 12a, Releases).
 //
 // Run: `node scripts/print-run.mjs` (`npm run test:print`), after `npm run
 // build`. PRINT_RUN_PDFS=<folder> keeps each PDF.

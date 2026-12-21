@@ -136,10 +136,10 @@ is neither.
 canvas), the overlay's views of those math elements and the drawings' canvas, for
 `drawPicture`. Nothing in the UI calls it yet: an effect puts `inspectPicture` on the canvas's
 box under `PICTURE_SEAM` for the print run, only while the switch is on; #489, whose chooser
-calls `drawPicture`, removes `PICTURE_SEAM`, `offerPicture` and `inspectPicture` together. `AppProps.ownFile` is the web's port for the app's
-own files (KaTeX's faces), passed by `src/main.tsx` while the switch is on; a vault passes none.
-App imports none of the browser ports at run time, so
-the plugin's bundle holds none. `initialElements` gives tests a sheet.
+calls `drawPicture`, removes `PICTURE_SEAM`, `offerPicture` and `inspectPicture` together.
+`AppProps.ownFile` is the web's port for the app's own files (KaTeX's faces), passed by
+`src/main.tsx` while the switch is on; a vault passes none. App imports none of the browser
+ports at run time, so the plugin's bundle holds none. `initialElements` gives tests a sheet.
 Depends on: shell, canvas, overlay, file.
 
 **The Math assistant** (spec section 8, Math assistant, Its place; section 14, 0.7.0;

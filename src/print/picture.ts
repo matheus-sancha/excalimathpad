@@ -234,7 +234,11 @@ export async function drawPicture(route: PictureRoute): Promise<Blob> {
   const [under, over] = await Promise.all([
     sheet.drawingsOn(region, scale),
     sheet.elements.length
-      ? pictureStyles(appSheets(doc), route.ownFile).then((css) => decoded(doc, (svg = mathSvg(doc, sheet, region, css, sheet.clip))))
+      ? pictureStyles(appSheets(doc), route.ownFile).then((css) => {
+          // Kept for `drawn`, which reports the SVG that was decoded.
+          svg = mathSvg(doc, sheet, region, css, sheet.clip)
+          return decoded(doc, svg)
+        })
       : null,
   ])
   const canvas = doc.createElement('canvas')
