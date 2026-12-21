@@ -7096,9 +7096,15 @@ iPhone and an iPad.
   (`vaultItems.excalidraw.test.tsx`). The Math guide's Files and recovery (its section 17) and
   Keys and gestures say Export in both languages, held by `math-guide.test.ts`, which allows 3 more
   lines. CI's step that builds with `EXCALIMATHPAD_EXPORT=on` and runs the print run again is left
-  in place, for Matheus to drop. **Size:** the release build's `main.js` is 4,929,429 bytes, 15,917
-  over `main` before #488 (4,913,512): the picture 6,124, the chooser and Copy 5,242, Save… 1,085,
-  and the guide's lines in both languages 3,466. By the earlier features' rule (the build plus 5% of
+  in place, for Matheus to drop. **The picture's fonts:** the network-blocked run's CJK text showed
+  that Excalidraw's own font loading for an export asks the plugin's `local:` Xiaolai faces too,
+  which have no source, so it fails and logs an error. The drawings' `exportScene` now takes
+  `environment.loadFonts`, `loadPictureFonts` (`src/canvas/pictureScene.ts`): each text's own
+  family, and Xiaolai where it has a source (the web), for the text's characters, never a face
+  with no source; and `createCanvas` in the view's document, whose fonts it loads (a pop-out's
+  too). **Size:** the release build's `main.js` is 4,930,006 bytes, 16,494 over `main` before #488
+  (4,913,512): the picture 6,124, the chooser and Copy 5,242, Save… 1,085, the guide's lines in both
+  languages 3,466 and the font loading 577. By the earlier features' rule (the build plus 5% of
   the growth, rounded up to the next 1,000) `BUDGET` is 4,931,000, replacing both interim steps;
   69,000 bytes stay under the cap for the phone chat. `styles.css` is 629,131, inside its 651,000.
 

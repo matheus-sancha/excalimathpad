@@ -1,4 +1,4 @@
-import { exportScene, getCommonBounds } from '@excalidraw/excalidraw'
+import { exportScene, Fonts, getCommonBounds } from '@excalidraw/excalidraw'
 import { getElementsOverlappingFrame, getSelectedElements, isFrameLikeElement } from '@excalidraw/element'
 import type {
   ElementsMap,
@@ -6,6 +6,7 @@ import type {
   ExcalidrawFrameLikeElement,
   NonDeleted,
   NonDeletedExcalidrawElement,
+  ExcalidrawTextElement,
 } from '@excalidraw/excalidraw/element/types'
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 import type { PictureArea } from '../print/chooserBox.ts'
@@ -96,19 +97,23 @@ export function boundsOf(elements: readonly NonDeletedExcalidrawElement[]): Box 
 /**
  * The pictured drawings on a canvas exactly the region at the scale, by Excalidraw's renderer
  * (its shapes, images and fonts), on white in light colours whatever the dark mode, clipped to
- * the frame if one frame is pictured. Null when there is no drawing.
+ * the frame if one frame is pictured, made in `doc`, the view's document, whose fonts it loads
+ * (`loadPictureFonts`). Null when there is no drawing.
  */
 export async function drawingsCanvas(
   api: Pick<PictureSceneApi, 'getFiles'>,
   { drawings, frame }: PicturedElements,
   region: Box,
   scale: number,
+  doc: Document,
 ): Promise<HTMLCanvasElement | null> {
   if (drawings.length === 0) return null
   return exportScene({
     type: 'canvas',
     data: { elements: drawings, files: api.getFiles() },
     config: {
+      // The canvas, and the fonts its text draws in, in the view's own document (a pop-out's too).
+      environment: { createCanvas: () => doc.createElement('canvas'), loadFonts: () => loadPictureFonts(drawings, doc.fonts) },
       x: region.x,
       y: region.y,
       width: region.width,
@@ -122,3 +127,35 @@ export async function drawingsCanvas(
     },
   })
 }
+
+/**
+ * The fonts the pictured text draws in, loaded before Excalidraw draws it: Excalidraw's own loading
+ * for an export (`Fonts.loadElementsFonts`), less the faces it holds with no source. In the plugin
+ * Xiaolai's are `local:` (`esbuild.plugin.mjs`), so CJK text draws in a system font, as on screen;
+ * Excalidraw's own loading would ask those faces too, fail, and log an error (#491, found by the
+ * network-blocked run's CJK text). Each text element's own family is loaded for the text's
+ * characters, and so is Xiaolai, Excalidraw's fallback for CJK, where it has a source (the web).
+ * A face that fails to load leaves its text in a fallback font, as Excalidraw's own loading does.
+ */
+export async function loadPictureFonts(
+  elements: readonly ExcalidrawElement[],
+  fonts: FontFaceSet | null | undefined,
+): Promise<void> {
+  const texts = elements.filter((element): element is ExcalidrawTextElement => element.type === 'text')
+  if (!fonts || texts.length === 0) return
+  const families = new Set<number>(texts.map((text) => text.fontFamily))
+  const characters = texts.map((text) => text.originalText).join('')
+  const loads: Promise<unknown>[] = []
+  for (const [family, { fontFaces }] of Fonts.registered) {
+    const sourced = fontFaces.filter((face) => face.urls.length > 0)
+    if (sourced.length === 0) continue
+    const name = sourced[0].fontFace.family.replaceAll('"', '')
+    if (!families.has(family) && name !== CJK_FALLBACK) continue
+    for (const { fontFace } of sourced) if (!fonts.has(fontFace)) fonts.add(fontFace)
+    loads.push(fonts.load(`16px "${name}"`, characters).catch(() => []))
+  }
+  await Promise.all(loads)
+}
+
+/** Excalidraw's fallback family for CJK text (`CJK_HAND_DRAWN_FALLBACK_FONT` in the pinned package). */
+export const CJK_FALLBACK = 'Xiaolai'

@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
-import { convertToExcalidrawElements, getCommonBounds } from '@excalidraw/excalidraw'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { convertToExcalidrawElements, Fonts, getCommonBounds } from '@excalidraw/excalidraw'
+import { CJK_HAND_DRAWN_FALLBACK_FONT } from '@excalidraw/common'
 import type { NonDeletedExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import { pictureRegion } from '../print/pictureRegion.ts'
 import { createMathAnchorElements } from './mathAnchor.ts'
-import { boundsOf, pictureArea, picturedElements } from './pictureScene.ts'
+import { boundsOf, CJK_FALLBACK, loadPictureFonts, pictureArea, picturedElements } from './pictureScene.ts'
 
 /**
  * What a picture holds (docs/spec-v1.md section 11a, What a picture holds; section 14, 0.14.0:
@@ -195,5 +196,80 @@ describe('the chooser’s area line (section 11a, The chooser)', () => {
   it('is empty on a sheet with no element, or only deleted ones', () => {
     expect(pictureArea([], {})).toBe('empty')
     expect(pictureArea([{ ...byId('box'), isDeleted: true }], selected('box'))).toBe('empty')
+  })
+})
+
+/**
+ * The picture's fonts (section 14, 0.14.0: Export; #491): Excalidraw's own loading for an export,
+ * less the faces it holds with no source, the plugin's `local:` Xiaolai, which would fail and log.
+ */
+describe('the fonts a picture’s text draws in', () => {
+  const texts = convertToExcalidrawElements(
+    [
+      { type: 'text', x: 0, y: 0, text: 'Pump 泵', fontFamily: 5 },
+      { type: 'text', x: 0, y: 40, text: 'Note', fontFamily: 6 },
+    ],
+    { regenerateIds: false },
+  )
+  const face = (family: string, urls: string[]) => ({ urls, fontFace: { family } as FontFace })
+  /** A registry of Excalidraw's shape: Excalifont (5) and Nunito (6) sourced, Xiaolai as given. */
+  const registry = (xiaolai: string[]) => {
+    const registered = new Map([
+      [5, { fontFaces: [face('Excalifont', ['data:font/woff2;base64,AA'])] }],
+      [6, { fontFaces: [face('Nunito', ['data:font/woff2;base64,AA'])] }],
+      [8, { fontFaces: [face('Cascadia', ['data:font/woff2;base64,AA'])] }],
+      [1000, { fontFaces: [face('Xiaolai', xiaolai), face('Xiaolai', xiaolai)] }],
+    ])
+    const spy = vi.spyOn(Fonts, 'registered', 'get').mockReturnValue(registered as never)
+    onTestFinished(() => spy.mockRestore())
+  }
+  const fontSet = (fail = false) => {
+    const added: string[] = []
+    const loads: [string, string][] = []
+    const set = {
+      has: () => false,
+      add: (fontFace: FontFace) => void added.push(fontFace.family),
+      load: (font: string, text: string) => {
+        loads.push([font, text])
+        return fail ? Promise.reject(new SyntaxError('no source')) : Promise.resolve([])
+      },
+    }
+    return { set: set as unknown as FontFaceSet, added, loads }
+  }
+
+  it('names the pinned package’s CJK fallback', () => {
+    expect(CJK_FALLBACK).toBe(CJK_HAND_DRAWN_FALLBACK_FONT)
+  })
+
+  it('loads each text’s own family and Xiaolai for the text’s characters, where they have a source (the web)', async () => {
+    registry(['https://example.invalid/xiaolai.woff2'])
+    const { set, added, loads } = fontSet()
+    await loadPictureFonts(texts, set)
+    expect(loads).toEqual([
+      ['16px "Excalifont"', 'Pump 泵Note'],
+      ['16px "Nunito"', 'Pump 泵Note'],
+      ['16px "Xiaolai"', 'Pump 泵Note'],
+    ])
+    expect(added).toEqual(['Excalifont', 'Nunito', 'Xiaolai', 'Xiaolai'])
+  })
+
+  it('asks nothing of a family with no source, the plugin’s local: Xiaolai, so nothing fails or logs', async () => {
+    registry([])
+    const { set, added, loads } = fontSet()
+    const error = vi.spyOn(console, 'error')
+    onTestFinished(() => error.mockRestore())
+    await loadPictureFonts(texts, set)
+    expect(loads.map(([font]) => font)).toEqual(['16px "Excalifont"', '16px "Nunito"'])
+    expect(added).not.toContain('Xiaolai')
+    expect(error).not.toHaveBeenCalled()
+  })
+
+  it('leaves a face that fails in a fallback font, as Excalidraw does, and loads nothing with no text or no font set', async () => {
+    registry(['https://example.invalid/xiaolai.woff2'])
+    await expect(loadPictureFonts(texts, fontSet(true).set)).resolves.toBeUndefined()
+    const { set, loads } = fontSet()
+    await loadPictureFonts(scene.filter((element) => element.type !== 'text'), set)
+    await loadPictureFonts(texts, null)
+    expect(loads).toEqual([])
   })
 })

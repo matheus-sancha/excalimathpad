@@ -356,7 +356,7 @@ async function portuguese(tab, manifest) {
   }))
   // Excalidraw's own ☰ items in Portuguese, and the app's with them (0.6.0), from the bundle.
   if (!menu.entries.includes('Modo escuro')) failures.push(`☰ isn't in Portuguese under Português: ${JSON.stringify(menu.entries)}`)
-  if (!menu.entries.includes('Guia de cálculo') || !menu.entries.includes('Imprimir…') || menu.label !== 'Idioma' || menu.stamp !== manifest.version) {
+  if (!menu.entries.includes('Guia de cálculo') || !menu.entries.includes('Exportar…') || menu.label !== 'Idioma' || menu.stamp !== manifest.version) {
     failures.push(`the app's own ☰ text isn't in Portuguese under Português: ${JSON.stringify(menu)}`)
   }
   const data = await tab.evaluate(() => window.__plugin.dataJson)

@@ -322,7 +322,9 @@ exporting a selection (`prepareElementsForExport`, not public, so taken step by 
 package's own element module at its version; `pictureScene.test.ts` holds the pinned function's
 text, so an upgrade that changes the rule fails there): the drawings, the math anchors' ids and a single
 selected frame, which clips; everything with nothing selected. `boundsOf` is `getCommonBounds`,
-and `drawingsCanvas` the drawings on a canvas of the region at the scale, from `exportScene`.
+and `drawingsCanvas` the drawings on a canvas of the region at the scale, from `exportScene`,
+the canvas made in the view's document and its text's fonts loaded there by `loadPictureFonts`
+(Excalidraw's own loading less the faces with no source: the plugin's `local:` Xiaolai, #491).
 It writes nothing. The only module that imports
 Excalidraw at runtime; tests may too, and other modules may import its
 types. This is ADR 0001's engineering rule as amended in ADR 0002. Depends

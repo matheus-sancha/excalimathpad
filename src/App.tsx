@@ -1294,7 +1294,7 @@ function sheetToPicture(canvas: SheetCanvasHandle): SheetToPicture {
     elements,
     colors,
     rowNodes: printRowNodes,
-    drawingsOn: (region, scale) => drawingsCanvas(canvas.api, pictured, region, scale),
+    drawingsOn: (region, scale) => drawingsCanvas(canvas.api, pictured, region, scale, canvas.root.ownerDocument),
   }
 }
 
