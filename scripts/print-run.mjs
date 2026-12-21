@@ -631,13 +631,24 @@ const recordSvgs = (tab) =>
     })
   })
 
-/** The region a picture's math was laid out on, from its SVG: its size, and the slice's origin. */
-function regionOf(svg) {
-  const size = /<svg[^>]*\bwidth="([\d.]+)px" height="([\d.]+)px"/.exec(svg)
-  // The page's slice, after the SVG's own `<style>`, whose CSS may hold a translate of its own.
-  const origin = /class="print-view__slice"[^>]*?translate\((-?[\d.]+)px, (-?[\d.]+)px\)/.exec(svg.slice(svg.lastIndexOf('</style>')))
-  if (!size || !origin) return null
-  return { x: -Number(origin[1]), y: -Number(origin[2]), width: Number(size[1]), height: Number(size[2]) }
+/**
+ * The region a picture's math was laid out on, from its SVG, parsed in the page: its size, and the
+ * slice's origin (`scale(…) translate(-x px, -y px)`, printView's `slice`). Null with the reason
+ * when it can't be read, so a failing row says why.
+ */
+function regionIn(svg) {
+  if (!svg) return { region: null, why: `${window.__svgs.length} SVGs recorded` }
+  const parsed = new DOMParser().parseFromString(svg, 'image/svg+xml')
+  const root = parsed.documentElement
+  const slice = parsed.querySelector('[class~="print-view__slice"]')
+  const style = slice?.getAttribute('style') ?? ''
+  const origin = /translate\(\s*(-?[\d.]+(?:e[-+]?\d+)?)px\s*,\s*(-?[\d.]+(?:e[-+]?\d+)?)px\s*\)/.exec(style)
+  const width = parseFloat(root.getAttribute('width') ?? '')
+  const height = parseFloat(root.getAttribute('height') ?? '')
+  if (root.localName !== 'svg' || !origin || !(width > 0) || !(height > 0)) {
+    return { region: null, why: `root <${root.localName}> ${root.getAttribute('width')} × ${root.getAttribute('height')}; slice ${slice ? `style "${style.slice(0, 120)}"` : 'not found'}` }
+  }
+  return { region: { x: -Number(origin[1]), y: -Number(origin[2]), width, height }, why: '' }
 }
 
 /**
@@ -689,9 +700,9 @@ async function takePicture(tab, { vault }) {
   })
   tab.off('request', listen)
   const png = Buffer.from(taken.base64, 'base64')
-  const region = taken.svg ? regionOf(taken.svg) : null
+  const { region, why } = await tab.evaluate(regionIn, taken.svg)
   const scale = region ? ruleScale(region.width, region.height) : NaN
-  return { ...taken, area, closed, notice, png, size: pngSize(png), region, scale, requests }
+  return { ...taken, area, closed, notice, png, size: pngSize(png), region, why, scale, requests }
 }
 
 /** The clipboard's part of a picture (section 11a, Copy and Save…): one image/png item and nothing else, and the notice. */
@@ -705,7 +716,7 @@ function checkCopy(where, what, picture) {
 async function checkPicture(where, what, picture, { region: expected, scale: below2 }) {
   checkCopy(where, what, picture)
   const { region, size, png } = picture
-  if (!region) return row(where, `${what}: the math's SVG was decoded, so its region can be read`, false)
+  if (!region) return row(where, `${what}: the math's SVG was decoded, so its region can be read`, false, picture.why)
   const rule = ruleScale(region.width, region.height)
   const wanted = { width: Math.round(region.width * rule), height: Math.round(region.height * rule) }
   row(
