@@ -18,7 +18,11 @@ bottom sheet is, and gives the canvas the keyboard back when it closes. With `va
 in `vaultItems.ts`), under which `SheetCanvas.css` hides the items
 `VAULT_HIDDEN` names (Web Embed and Mermaid, one test id; the Generate
 heading; Browse libraries; Copy to clipboard as SVG), and turns off
-Excalidraw's AI items. Excalidraw (0.18.1 and the canary) doesn't render its command palette
+Excalidraw's AI items. While Export's switch is on (spec section 11a, 0.14.0, #489) it marks its
+box `sheet-canvas--export` too, in both homes (`EXPORT_CLASS`), under which the same rule hides
+`EXPORT_HIDDEN` (Copy to clipboard as PNG), and `swallowCopyAsPngKey` stops that item's key
+(`isCopyAsPngKey`: the C key's code with Shift and Alt, the pinned package's `keyTest`) on its box
+in capture; `vaultItems.excalidraw.test.tsx` holds both, with Excalidraw copying as the control. Excalidraw (0.18.1 and the canary) doesn't render its command palette
 unless the host does, so Ctrl+/ and Ctrl+Shift+P open nothing even before a
 vault view swallows them; its own Ctrl+P only shows a toast naming the palette,
 and on the web the app takes Ctrl+P first (Print…). After an Open, Excalidraw's
@@ -68,7 +72,9 @@ defaults only, never the previous sheet's, so the grid is the file's alone.
 `vaultKeys.ts` is the keys of a vault tab:
 `PASS_THROUGH_KEYS` and `SWALLOWED_KEYS` (tested constants), `vaultKeyRoute`,
 and `confineKeys`, a capture listener on the view's container that stops a
-core key Obsidian took (`defaultPrevented`) and every swallowed key.
+core key Obsidian took (`defaultPrevented`) and every swallowed key; given
+Export…'s opener (spec section 11a, #489), Ctrl+Shift+E (`EXPORT_KEY`) opens
+the chooser as it stops.
 `popoutBridge.ts` is the **pop-out bridge** (`bridgeWindow`, see
 Load-bearing). `mathAnchor.ts` defines a math element's anchor (a rectangle
 with `customData.kind === "math"` and `customData.source`, ADR 0002; a solid
@@ -140,7 +146,13 @@ the ☰ menu with the app's file items and, as its last line, the build stamp
 (`__BUILD_STAMP__`, plain text); its handle carries `root`, the box it
 shares with the overlay; its ☰ file items end with Print… (Ctrl+P) on the
 web (M5, #81), and in a vault its `print` prop is the first ☰ item, Print… with
-no key, then a separator. `fileRoutes.ts` takes the file keys, Ctrl+P (Print…) and scene-file
+no key, then a separator. From 0.14.0, behind Export's switch (spec section 11a,
+#489), `FileMenu.exportChooser` and, in a vault, the `exportChooser` prop put
+Export… in Print…'s place (Ctrl+Shift+E on the web, no key in a vault), and
+`exportDialog`, the chooser App hands it, is portalled into `.excalidraw` as the
+Math guide is; a press, key or pointer move inside it isn't the canvas's
+(`isInExportChooser`, `canvasEvents.ts`). `fileRoutes.ts` takes the file keys, Ctrl+P (Print…),
+Ctrl+Shift+E (`exportChooser`, or swallowed with none) and scene-file
 drops from Excalidraw (in a vault, `ignoreSceneDrops` only stops the drops),
 and measures the space beside the ☰ button (`useBesideMenu`). `imageTool.ts`
 takes over Excalidraw's image tool in a vault (`takeOverImageTool`: the
@@ -314,7 +326,8 @@ and `drawingsCanvas` the drawings on a canvas of the region at the scale, from `
 It writes nothing. The only module that imports
 Excalidraw at runtime; tests may too, and other modules may import its
 types. This is ADR 0001's engineering rule as amended in ADR 0002. Depends
-on: `@excalidraw/excalidraw` (and its `@excalidraw/element`), guide (the Math guide's dialog), text (its words).
+on: `@excalidraw/excalidraw` (and its `@excalidraw/element`), guide (the Math guide's dialog), print
+(the chooser's box and area, `chooserBox.ts`; the page's box), text (its words).
 
 **The scene's texts** (`sceneTexts.ts`, spec section 8, Math assistant, The listing, 0.7.0,
 #308): `sceneTexts(elements)` is the one reader of Excalidraw's text elements for the

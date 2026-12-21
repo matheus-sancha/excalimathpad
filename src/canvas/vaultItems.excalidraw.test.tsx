@@ -2,9 +2,10 @@ import { readFileSync } from 'node:fs'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SheetCanvas } from './SheetCanvas.tsx'
-import { VAULT_CLASS, VAULT_HIDDEN } from './vaultItems.ts'
+import { EXPORT_CLASS, EXPORT_HIDDEN, VAULT_CLASS, VAULT_HIDDEN } from './vaultItems.ts'
 import { confineKeys } from './vaultKeys.ts'
 import { mountCanvas } from '../test/mount.tsx'
+import { exportSwitchOff } from '../test/switches.ts'
 
 /**
  * Contract tests on the real Excalidraw 0.18.1 (ADR 0001; docs/spec-v1.md
@@ -18,12 +19,15 @@ import { mountCanvas } from '../test/mount.tsx'
 
 // Excalidraw offers Copy as PNG and SVG only where the clipboard can take
 // them, and decides as it loads; jsdom has no clipboard, so one is stubbed first.
-vi.hoisted(() => {
+// `write` is a spy, so a test can see whether Copy to clipboard as PNG reached the clipboard.
+const clipboardWrite = vi.hoisted(() => {
+  const write = vi.fn(() => Promise.resolve())
   Object.defineProperty(navigator, 'clipboard', {
     configurable: true,
-    value: { writeText: () => Promise.resolve(), write: () => Promise.resolve() },
+    value: { writeText: () => Promise.resolve(), write },
   })
   Object.assign(window, { ClipboardItem: class {} })
+  return write
 })
 
 const stops: (() => void)[] = []
@@ -71,7 +75,7 @@ async function mount(vault = true) {
 
 // Read from disk: the tests' CSS handling hands an import nothing.
 const css = readFileSync('src/canvas/SheetCanvas.css', 'utf8').replace(/\s+/g, ' ')
-const hiddenByCss = (selector: string) => css.includes(`.${VAULT_CLASS} ${selector}`)
+const hiddenByCss = (selector: string, under = VAULT_CLASS) => css.includes(`.${under} ${selector}`)
 const labelOf = (item: Element) => item.textContent?.trim()
 
 describe('Excalidraw’s items hidden in the plugin (section 8, Inside an Obsidian tab)', () => {
@@ -158,14 +162,66 @@ describe('Excalidraw’s items hidden in the plugin (section 8, Inside an Obsidi
     expect(Array.from(document.querySelectorAll(VAULT_HIDDEN.browseLibraries), labelOf)).toEqual(['Browse libraries'])
   })
 
-  it('Copy to clipboard as SVG, in the context menu (Copy to clipboard as PNG stays)', async () => {
+  it('Copy to clipboard as SVG, in the context menu (Copy to clipboard as PNG is Export’s, below)', async () => {
     await mount()
     // On the empty canvas: the menu that offers both copies with nothing selected.
     const canvas = document.querySelector<HTMLCanvasElement>('canvas.interactive')!
     fireEvent.contextMenu(canvas, { clientX: 600, clientY: 500 })
     await waitFor(() => expect(document.querySelector('.context-menu')).not.toBeNull())
     expect(Array.from(document.querySelectorAll(VAULT_HIDDEN.copyAsSvg), labelOf)).toEqual(['Copy to clipboard as SVG'])
-    expect(document.querySelector('.context-menu [data-testid="copyAsPng"]')).not.toBeNull()
+  })
+})
+
+/**
+ * Section 11a, The chooser, and section 14, 0.14.0: Export. While Export's switch is on, Excalidraw's
+ * Copy to clipboard as PNG is hidden in both homes by the rule that hides Copy as SVG, under
+ * `EXPORT_CLASS`, and its key (Shift+Alt+C in the pinned package) copies nothing; Export…'s Copy is
+ * the only PNG route. The control is Excalidraw doing both without the app: the switch off.
+ */
+describe('Excalidraw’s Copy to clipboard as PNG, with Export’s switch on (section 11a)', () => {
+  const contextMenu = async () => {
+    const canvas = document.querySelector<HTMLCanvasElement>('canvas.interactive')!
+    fireEvent.contextMenu(canvas, { clientX: 600, clientY: 500 })
+    await waitFor(() => expect(document.querySelector('.context-menu')).not.toBeNull())
+  }
+  /** Shift+Alt+C as Excalidraw's `keyTest` reads it: the C key's code, with the box selected. */
+  const copyKey = async (api: Awaited<ReturnType<typeof mount>>['api']) => {
+    act(() => api.updateScene({ appState: { selectedElementIds: { box: true } } }))
+    await waitFor(() => expect(api.getAppState().selectedElementIds).toEqual({ box: true }))
+    clipboardWrite.mockClear()
+    act(() => {
+      fireEvent.keyDown(document.querySelector('.excalidraw')!, { key: 'Ç', code: 'KeyC', altKey: true, shiftKey: true })
+    })
+    // Excalidraw draws the PNG before it writes: give it the moment it takes.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 300)))
+  }
+
+  it.each([true, false])('marks the canvas’s box in both homes, the CSS hiding the item under it (in a vault: %s)', async (vault) => {
+    const { box } = await mount(vault)
+    expect(box).toHaveClass(EXPORT_CLASS)
+    for (const selector of Object.values(EXPORT_HIDDEN)) expect(hiddenByCss(selector, EXPORT_CLASS)).toBe(true)
+    await contextMenu()
+    // Its label, then its key as the pinned package shows it: the key `copyKey` presses.
+    expect(Array.from(document.querySelectorAll(EXPORT_HIDDEN.copyAsPng), labelOf)).toEqual(['Copy to clipboard as PNGShift+Alt+C'])
+  })
+
+  it('no mark with the switch off (the control: the item shows)', async () => {
+    exportSwitchOff()
+    const { box } = await mount(false)
+    expect(box).not.toHaveClass(EXPORT_CLASS)
+  })
+
+  it.each([true, false])('its key copies nothing (in a vault: %s)', async (vault) => {
+    const { api } = await mount(vault)
+    await copyKey(api)
+    expect(clipboardWrite).not.toHaveBeenCalled()
+  })
+
+  it('without the app, its key copies (the control: the switch off)', async () => {
+    exportSwitchOff()
+    const { api } = await mount(false)
+    await copyKey(api)
+    await waitFor(() => expect(clipboardWrite).toHaveBeenCalled())
   })
 })
 

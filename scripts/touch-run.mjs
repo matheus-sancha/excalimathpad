@@ -15,7 +15,10 @@
 // Rules list with the line still open (M4e, #197), and the Format tab's sample
 // (M4e, #199: on the phone's bottom sheet 72 px at most, scrolling inside, and
 // never a chart or a table); on the tablet, a mouse keeps hover. On both
-// there is no Print…: no command and no ☰ item (section 11, M5, #81). A
+// there is no Print…: no command and no ☰ item (section 11, M5, #81); in a
+// build with Export's switch on (`EXCALIMATHPAD_EXPORT=on` for the build and
+// the run), the "Export…" command and ☰ item are there, and the chooser has
+// Picture and no Pages (section 11a, On a phone or a tablet, #489). A
 // rename from a Variables row (0.5.0, #261): the ✎ and the form's buttons are
 // 40 px or more, the form fits the panel (the bottom sheet on the phone), and
 // its toast names Undo. The offer on a committed line (0.5.0, #262): on the
@@ -55,6 +58,10 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { chromium, dist, REQUIRE_SHIM, serve } from './plugin-page.mjs'
+import { featuresOn } from '../featureSwitches.ts'
+
+/** Export's switch, as the build was made (section 12a, Releases): the run checks that form. */
+const EXPORT = featuresOn(process.env, true).export
 
 /** On a phone or a tablet the bottom sheet has seven tabs: no Math assistant, the Formulas tab (section 8a). */
 const TAB_COUNT = 7
@@ -182,13 +189,33 @@ try {
       await tab.locator('[data-testid="main-menu-trigger"]').first().tap()
       await tab.waitForSelector('[data-testid="math-guide-item"]', { timeout: 10_000 })
       const printItems = await tab.locator('[data-testid="print-item"]').count()
-      await tab.locator('[data-testid="main-menu-trigger"]').first().tap()
-      await pause()
-      row(
-        'no Print… command and no ☰ item',
-        commands.includes('add-math') && !commands.includes('print') && printItems === 0 && (await tab.locator('[data-testid="math-guide-item"]').count()) === 0,
-        `commands: ${commands.join(', ')}; ☰ print items: ${printItems}`,
-      )
+      const exportItems = await tab.locator('[data-testid="export-item"]').count()
+      if (EXPORT) {
+        // Export… is on every device (section 11a, On a phone or a tablet): Picture, and no Pages row.
+        row(
+          'the "Export…" command and ☰ item, and no Print…',
+          commands.includes('export') && !commands.includes('print') && exportItems === 1 && printItems === 0,
+          `commands: ${commands.join(', ')}; ☰ export items: ${exportItems}, print items: ${printItems}`,
+        )
+        await tab.locator('[data-testid="export-item"]').tap()
+        await tab.waitForSelector('.export-chooser [role="dialog"]', { timeout: 10_000 })
+        const chooser = await tab.evaluate(() => ({
+          picture: !!document.querySelector('[data-testid="export-picture"] [data-testid="export-copy"]'),
+          pages: document.querySelectorAll('[data-testid="export-pages-row"], [data-testid="export-pages"]').length,
+        }))
+        row('the chooser has Picture and no Pages row', chooser.picture && chooser.pages === 0, JSON.stringify(chooser))
+        await tab.locator('.export-chooser__close').tap()
+        await pause()
+        row('✕ closes it', (await tab.locator('.export-chooser').count()) === 0)
+      } else {
+        await tab.locator('[data-testid="main-menu-trigger"]').first().tap()
+        await pause()
+        row(
+          'no Print… command and no ☰ item',
+          commands.includes('add-math') && !commands.includes('print') && !commands.includes('export') && printItems === 0 && exportItems === 0 && (await tab.locator('[data-testid="math-guide-item"]').count()) === 0,
+          `commands: ${commands.join(', ')}; ☰ print items: ${printItems}`,
+        )
+      }
       // One tap. The next comes after Excalidraw's 300 ms, which counts any two
       // touches as a double tap, wherever they land.
       const tap = async (point) => {

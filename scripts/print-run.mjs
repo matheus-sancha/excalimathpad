@@ -48,11 +48,13 @@
 // - A picture (section 11a; section 14, 0.14.0: Export; #488), in a build with Export's switch on
 //   (`EXCALIMATHPAD_EXPORT=on` for the build and the run): the probe's test sheet in dark mode,
 //   the whole sheet and a selection, in both built homes with every request off this machine
-//   blocked. Each PNG is the size the scale rule says, no `<style>` or `<link>` is added, nothing
-//   is requested (on the web, KaTeX's faces from the app's own address, once), and its math is
-//   placed as the engine paints the same copies (`scripts/picture-measure.mjs`). Nothing in the UI
-//   draws a picture yet, so the run reaches it on the canvas's box (App's `PICTURE_SEAM`). With
-//   the switch off (a release build, as CI makes), neither home has it and neither bundle holds it.
+//   blocked, each through ☰ → Export… and the chooser's Copy (#489): one `image/png` item on the
+//   clipboard and nothing else, read back from it, and `Picture copied.` Each PNG is the size the
+//   scale rule says, no `<style>` or `<link>` is added, nothing is requested (on the web, KaTeX's
+//   faces from the app's own address, once), and its math is placed as the engine paints the same
+//   copies (`scripts/picture-measure.mjs`), the copies read from the SVG the app decodes. Print…'s
+//   routes above are Export… → Export pages… then, and Ctrl+P still prints. With the switch off (a
+//   release build, as CI makes), neither home has Export… and neither bundle holds the picture.
 //
 // Run: `node scripts/print-run.mjs` (`npm run test:print`), after `npm run
 // build`. PRINT_RUN_PDFS=<folder> keeps each PDF.
@@ -70,8 +72,6 @@ const fonts = join(root, 'node_modules/@excalidraw/excalidraw/dist/prod/fonts')
 const EXPORT = featuresOn(process.env, true).export
 /** The probe's test sheet (docs/research/export-png-probe.md): math, tables, plots, 50%, rotated, text, an image. */
 const PROBE_SHEET = await readFile(join(root, 'docs/research/export-png-probe/Export probe test.excalimathpad.txt'), 'utf8')
-/** Where App hands the run a picture (#488), on the canvas's box. */
-const PICTURE_SEAM = 'excalimathpadPicture'
 /** A line of the picture's own code, which a build with Export off doesn't hold. */
 const PICTURE_CODE = 'there is nothing to picture'
 /** The most blocks the engine's paint inks that the picture may draw otherwise: the route measured 0 of 5,219. */
@@ -319,7 +319,13 @@ async function recoveryCopy(tab) {
   )
 }
 
+/** ☰ → Print…, or with Export on ☰ → Export… → Export pages… (section 11a: section 11's Print… exactly). */
 const fromMenu = (tab) => async () => {
+  if (EXPORT) {
+    await openChooser(tab)
+    await tab.click('[data-testid="export-pages"]')
+    return
+  }
   if (!(await tab.isVisible('[data-testid="print-item"]'))) await tab.click('.main-menu-trigger')
   await tab.click('[data-testid="print-item"]')
 }
@@ -530,6 +536,20 @@ async function framePdf(tab) {
   }
 }
 
+/**
+ * The plugin's "Print…" command, or with Export on its "Export…" command, then the chooser's Export
+ * pages… (section 11a: section 11's Print… exactly, with its paper notice).
+ */
+const fromCommand = (tab) => async () => {
+  await tab.evaluate((exportOn) => {
+    const command = window.__plugin.commands.find(({ id }) => id === (exportOn ? 'export' : 'print'))
+    if (!FakeObsidian.runCommand(command)) throw new Error(`${exportOn ? 'Export…' : 'Print…'} isn’t offered`)
+  }, EXPORT)
+  if (!EXPORT) return
+  await tab.waitForSelector('.export-chooser [role="dialog"]', { timeout: 10_000 })
+  await tab.click('[data-testid="export-pages"]')
+}
+
 /** Starts the plugin's Print… with `how`, waits for the frame's dialog, prints the frame meanwhile. */
 async function printPluginWith(tab, how) {
   const before = await tab.evaluate(() => window.__framePrints?.length ?? 0)
@@ -574,56 +594,123 @@ function checkPlugin(where, notice, before, after, printed, { blocked, late }) {
   row(where, 'no request: none blocked, and none made at all while printing', blocked.length === 0 && late.length === 0, [...blocked, ...late].slice(0, 3).join(' | '))
 }
 
-/** Whether the canvas's box offers the run a picture (App's `PICTURE_SEAM`). */
-const hasPicture = (tab) =>
-  tab.evaluate((seam) => {
-    for (let at = document.querySelector('.excalidraw'); at; at = at.parentElement) if (seam in at) return true
-    return false
-  }, PICTURE_SEAM)
+/** Whether ☰ offers Export… (section 11a), ☰ closed again after. */
+async function offersExport(tab) {
+  await tab.click('[data-testid="main-menu-trigger"]')
+  const offered = (await tab.locator('[data-testid="export-item"]').count()) > 0
+  await tab.keyboard.press('Escape')
+  return offered
+}
+
+/** ☰ → Export…, waiting for the chooser; returns its area line. */
+async function openChooser(tab) {
+  if (!(await tab.isVisible('[data-testid="export-item"]'))) await tab.click('[data-testid="main-menu-trigger"]')
+  await tab.click('[data-testid="export-item"]')
+  await tab.waitForSelector('.export-chooser [role="dialog"]', { timeout: 10_000 })
+  return tab.textContent('[data-testid="export-area"]')
+}
 
 /**
- * One picture of the sheet as it is selected now, through App's seam: the PNG, the region and the
- * scale it was drawn at, the math's SVG, the `<style>` and `<link>` elements added to any document
- * meanwhile, and the requests made meanwhile.
+ * Keeps the math's SVG each picture decodes (section 14, Compose: always from a `data:` URL): the
+ * run's own record of what the picture was drawn from, so the math's placement can be measured
+ * against the engine's paint of the same copies. It changes nothing the page does.
  */
-async function takePicture(tab) {
+const recordSvgs = (tab) =>
+  tab.evaluate(() => {
+    if (window.__svgs) return
+    window.__svgs = []
+    const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')
+    const prefix = 'data:image/svg+xml;charset=utf-8,'
+    Object.defineProperty(HTMLImageElement.prototype, 'src', {
+      ...src,
+      set(value) {
+        if (typeof value === 'string' && value.startsWith(prefix)) window.__svgs.push(decodeURIComponent(value.slice(prefix.length)))
+        src.set.call(this, value)
+      },
+    })
+  })
+
+/** The region a picture's math was laid out on, from its SVG: its size, and the slice's origin. */
+function regionOf(svg) {
+  const size = /<svg[^>]*\bwidth="([\d.]+)px" height="([\d.]+)px"/.exec(svg)
+  // The page's slice, after the SVG's own `<style>`, whose CSS may hold a translate of its own.
+  const origin = /class="print-view__slice"[^>]*?translate\((-?[\d.]+)px, (-?[\d.]+)px\)/.exec(svg.slice(svg.lastIndexOf('</style>')))
+  if (!size || !origin) return null
+  return { x: -Number(origin[1]), y: -Number(origin[2]), width: Number(size[1]), height: Number(size[2]) }
+}
+
+/**
+ * One picture of the sheet as it is selected now, through ☰ → Export… → Copy (section 11a): the
+ * chooser's area line, the notice, what the clipboard holds afterwards and its PNG, the region and
+ * the scale it was drawn at (from the math's SVG, by the rule), the `<style>` and `<link>` elements
+ * added to any document meanwhile, and the requests made meanwhile.
+ */
+async function takePicture(tab, { vault }) {
+  await recordSvgs(tab)
+  // The last picture's toast, closed, so the notice read below is this picture's.
+  if (!vault && (await tab.locator('.Toast .close').count())) {
+    await tab.click('.Toast .close')
+    await tab.waitForSelector('.Toast', { state: 'detached', timeout: 10_000 })
+  }
+  const area = await openChooser(tab)
   const requests = []
   // A data: URL is no request: the picture's own image and fonts are data: URLs.
   const listen = (request) => request.url().startsWith('data:') || requests.push(request.url())
   tab.on('request', listen)
-  const taken = await tab.evaluate(async (seam) => {
-    let box = document.querySelector('.excalidraw')
-    while (box && !(seam in box)) box = box.parentElement
-    if (!box) throw new Error('No picture on the canvas’s box')
-    const added = []
-    const watch = new MutationObserver((records) => {
-      for (const record of records) for (const node of record.addedNodes) if (node.nodeName === 'STYLE' || node.nodeName === 'LINK') added.push(node.nodeName)
+  await tab.evaluate(() => {
+    window.__svgs.length = 0
+    window.__added = []
+    window.__watch = new MutationObserver((records) => {
+      for (const record of records) for (const node of record.addedNodes) if (node.nodeName === 'STYLE' || node.nodeName === 'LINK') window.__added.push(node.nodeName)
     })
-    watch.observe(document, { childList: true, subtree: true })
-    const started = performance.now()
-    const { png, region, scale, svg } = await box[seam]()
-    const ms = Math.round(performance.now() - started)
+    window.__watch.observe(document, { childList: true, subtree: true })
+    if (window.FakeObsidian) FakeObsidian.notices.length = 0
+    window.__copyStarted = performance.now()
+  })
+  await tab.click('[data-testid="export-copy"]')
+  const closed = (await tab.locator('.export-chooser').count()) === 0
+  const notice = await tab.waitForFunction(
+    (vault) => (vault ? FakeObsidian.notices.at(-1) : document.querySelector('.Toast__message')?.textContent) ?? null,
+    vault,
+    { timeout: 30_000 },
+  ).then((handle) => handle.jsonValue())
+  const taken = await tab.evaluate(async () => {
+    const ms = Math.round(performance.now() - window.__copyStarted)
     await new Promise((resolve) => setTimeout(resolve, 50))
-    watch.disconnect()
-    const bytes = new Uint8Array(await png.arrayBuffer())
+    window.__watch.disconnect()
+    const items = await navigator.clipboard.read()
+    const types = items.map((item) => [...item.types])
+    const png = items.length === 1 && items[0].types.includes('image/png') ? await items[0].getType('image/png') : null
+    const bytes = png ? new Uint8Array(await png.arrayBuffer()) : new Uint8Array()
     let text = ''
     for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
-    return { base64: btoa(text), type: png.type, region, scale, svg, added, ms, dark: !!document.querySelector('.excalidraw.theme--dark') }
-  }, PICTURE_SEAM)
+    return { base64: btoa(text), type: png?.type ?? null, types, svg: window.__svgs.at(-1) ?? null, added: window.__added, ms, dark: !!document.querySelector('.excalidraw.theme--dark') }
+  })
   tab.off('request', listen)
   const png = Buffer.from(taken.base64, 'base64')
-  return { ...taken, png, size: pngSize(png), requests }
+  const region = taken.svg ? regionOf(taken.svg) : null
+  const scale = region ? ruleScale(region.width, region.height) : NaN
+  return { ...taken, area, closed, notice, png, size: pngSize(png), region, scale, requests }
+}
+
+/** The clipboard's part of a picture (section 11a, Copy and Save…): one image/png item and nothing else, and the notice. */
+function checkCopy(where, what, picture) {
+  row(where, `${what}: the chooser closes at once on Copy`, picture.closed)
+  row(where, `${what}: one image/png item on the clipboard and nothing else`, picture.types.length === 1 && picture.types[0].length === 1 && picture.types[0][0] === 'image/png' && picture.type === 'image/png', JSON.stringify(picture.types))
+  row(where, `${what}: then the notice Picture copied.`, picture.notice === 'Picture copied.', picture.notice)
 }
 
 /** The checks one picture answers (section 11a; section 14, 0.14.0: Export, Tests). */
 async function checkPicture(where, what, picture, { region: expected, scale: below2 }) {
-  const { region, scale, size, png } = picture
+  checkCopy(where, what, picture)
+  const { region, size, png } = picture
+  if (!region) return row(where, `${what}: the math's SVG was decoded, so its region can be read`, false)
   const rule = ruleScale(region.width, region.height)
   const wanted = { width: Math.round(region.width * rule), height: Math.round(region.height * rule) }
   row(
     where,
     `${what}: one PNG of the size the scale rule says, ${wanted.width} × ${wanted.height} px at ${rule.toFixed(3)}`,
-    picture.type === 'image/png' && size && size.width === wanted.width && size.height === wanted.height && Math.abs(scale - rule) < 1e-9 && (below2 ? rule < 2 : rule === 2),
+    picture.type === 'image/png' && size && size.width === wanted.width && size.height === wanted.height && (below2 ? rule < 2 : rule === 2),
     `region ${region.width.toFixed(1)} × ${region.height.toFixed(1)} at (${region.x.toFixed(1)}, ${region.y.toFixed(1)}), ${size?.width} × ${size?.height} px, ${(png.length / 1e6).toFixed(2)} MB, ${picture.ms} ms`,
   )
   if (expected) {
@@ -691,13 +778,15 @@ async function pictureChecks() {
   {
     const where = 'picture web'
     const { context, tab } = await open(where, { name: 'Export probe test.excalimathpad', text: PROBE_SHEET, width: 1600, height: 1000 })
-    const offered = await hasPicture(tab)
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin })
+    const offered = await offersExport(tab)
     if (!EXPORT) {
-      row(where, 'with Export off: no picture on the canvas’s box, and none in the build', !offered && !holds.web, `offered ${offered}, in the build ${holds.web}`)
+      row(where, 'with Export off: no Export… in ☰, and no picture in the build', !offered && !holds.web, `offered ${offered}, in the build ${holds.web}`)
     } else {
-      row(where, 'with Export on: the picture is offered on the canvas’s box', offered && holds.web)
+      row(where, 'with Export on: ☰ offers Export…', offered && holds.web)
       await darkMode(tab)
-      const whole = await takePicture(tab)
+      const whole = await takePicture(tab, { vault: false })
+      row(where, 'the chooser says Of the whole sheet with nothing selected', whole.area === 'Of the whole sheet', whole.area)
       row(where, 'dark mode is on while it is drawn', whole.dark)
       await checkPicture(where, 'the whole sheet', whole, { region: WHOLE, scale: true })
       // AC 2 and section 14 (0.14.0: Export): no request, but that on the web KaTeX's woff2 faces
@@ -707,10 +796,11 @@ async function pictureChecks() {
       const faces = whole.requests.filter(katexFace)
       const others = whole.requests.filter((url) => !katexFace(url))
       row(where, 'the whole sheet: its only requests are KaTeX’s woff2 faces, from the app’s own address, each once', faces.length > 0 && others.length === 0 && new Set(faces).size === faces.length, `${whole.requests.length} requests, ${faces.length} KaTeX faces (${new Set(faces).size} different)${others.length ? `; others: ${others.slice(0, 3).join(' | ')}` : ''}`)
-      const again = await takePicture(tab)
+      const again = await takePicture(tab, { vault: false })
       row(where, 'a second picture requests nothing: the faces were read once', again.requests.length === 0 && again.size?.width === whole.size?.width, again.requests.slice(0, 3).join(' | '))
       await selectPumpAndHeading(tab)
-      const selection = await takePicture(tab)
+      const selection = await takePicture(tab, { vault: false })
+      row(where, 'the chooser says Of the selection', selection.area === 'Of the selection', selection.area)
       await checkPicture(where, 'the pump and its heading', selection, { region: SELECTION, scale: false })
       row(where, 'the selection requests nothing', selection.requests.length === 0, selection.requests.slice(0, 3).join(' | '))
     }
@@ -722,17 +812,18 @@ async function pictureChecks() {
     const where = 'picture plugin'
     const opened = await openPlugin(where, { path: 'Calcs/Export probe test.excalimathpad', text: PROBE_SHEET, width: 1600, height: 1000 })
     const { context, tab, blocked } = opened
-    const offered = await hasPicture(tab)
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin })
+    const offered = await offersExport(tab)
     if (!EXPORT) {
-      row(where, 'with Export off: no picture on the canvas’s box, and none in main.js', !offered && !holds.plugin, `offered ${offered}, in main.js ${holds.plugin}`)
+      row(where, 'with Export off: no Export… in ☰, and no picture in main.js', !offered && !holds.plugin, `offered ${offered}, in main.js ${holds.plugin}`)
     } else {
-      row(where, 'with Export on: the picture is offered on the canvas’s box', offered && holds.plugin)
+      row(where, 'with Export on: ☰ offers Export…', offered && holds.plugin)
       await darkMode(tab)
-      const whole = await takePicture(tab)
+      const whole = await takePicture(tab, { vault: true })
       row(where, 'dark mode is on while it is drawn', whole.dark)
       await checkPicture(where, 'the whole sheet', whole, { region: WHOLE, scale: true })
       await selectPumpAndHeading(tab)
-      const selection = await takePicture(tab)
+      const selection = await takePicture(tab, { vault: true })
       await checkPicture(where, 'the pump and its heading', selection, { region: SELECTION, scale: false })
       // While drawing, not while clicking: the selection's own clicks aren't the picture's.
       const drawing = [...whole.requests, ...selection.requests]
@@ -885,14 +976,14 @@ try {
       text: sheetFile([math('calc', 40, 40, 'a = 2 m')]),
     })
     const read = readPdf(await tab.pdf({ preferCSSPageSize: true }))
-    row(where, 'the browser’s own Print prints the one line', read.pages.length === 1 && norm(read.pages[0].text) === norm("Use Print… from the app's menu"), `${read.pages.length} page, "${read.pages[0]?.text.replace(/\s+/g, '')}"`)
+    row(where, 'the browser’s own Print prints the one line', read.pages.length === 1 && norm(read.pages[0].text) === norm(EXPORT ? "Use Export… from the app's menu" : "Use Print… from the app's menu"), `${read.pages.length} page, "${read.pages[0]?.text.replace(/\s+/g, '')}"`)
     // In Português (section 13, App, 0.6.0): the line is CSS `content`, set from the text table.
     await tab.click('[data-testid="main-menu-trigger"]')
     await tab.selectOption('[data-testid="language-select"]', 'pt-BR')
     await tab.waitForFunction(() => document.querySelector('[data-testid="toolbar-rectangle"]')?.title.startsWith('Retângulo'), null, { timeout: 10_000 }).catch(() => null)
     await tab.keyboard.press('Escape')
     const portuguese = readPdf(await tab.pdf({ preferCSSPageSize: true }))
-    row(where, 'and in Português, the line in Português', portuguese.pages.length === 1 && norm(portuguese.pages[0].text) === norm('Use Imprimir… no menu do app'), `${portuguese.pages.length} page, "${portuguese.pages[0]?.text.replace(/\s+/g, '')}"`)
+    row(where, 'and in Português, the line in Português', portuguese.pages.length === 1 && norm(portuguese.pages[0].text) === norm(EXPORT ? 'Use Exportar… no menu do app' : 'Use Imprimir… no menu do app'), `${portuguese.pages.length} page, "${portuguese.pages[0]?.text.replace(/\s+/g, '')}"`)
     await context.close()
   }
 
@@ -1001,12 +1092,7 @@ try {
     const { context, tab } = opened
     const rows = await shown(tab)
     const before = await pluginState(tab)
-    const command = () =>
-      tab.evaluate(() => {
-        const print = window.__plugin.commands.find((command) => command.id === 'print')
-        if (!FakeObsidian.runCommand(print)) throw new Error('Print… isn’t offered')
-      })
-    const printed = await printPluginWith(tab, command)
+    const printed = await printPluginWith(tab, fromCommand(tab))
     await keep('plugin-pump', printed.pdf)
     const after = await pluginState(tab)
     checkSheet(where, 'pump-sizing.excalimathpad', rows, printed)
@@ -1027,8 +1113,10 @@ try {
     const before = await pluginState(tab)
     await tab.click('[data-testid="main-menu-trigger"]')
     const first = await tab.evaluate(() => document.querySelector('.dropdown-menu-item')?.textContent?.trim())
-    row(where, 'Print… is the first ☰ item, with no key', first === 'Print…' && (await tab.locator('[data-testid="print-item"] .dropdown-menu-item__shortcut').count()) === 0, first)
-    const printed = await printPluginWith(tab, () => tab.click('[data-testid="print-item"]'))
+    const item = EXPORT ? 'export-item' : 'print-item'
+    const name = EXPORT ? 'Export…' : 'Print…'
+    row(where, `${name} is the first ☰ item, with no key`, first === name && (await tab.locator(`[data-testid="${item}"] .dropdown-menu-item__shortcut`).count()) === 0, first)
+    const printed = await printPluginWith(tab, EXPORT ? fromMenu(tab) : () => tab.click('[data-testid="print-item"]'))
     await keep('plugin-true-position', printed.pdf)
     const after = await pluginState(tab)
     checkSheet(where, 'pump-sizing.excalimathpad', rows, printed, { size: 'Letter', orientation: 'landscape' })
@@ -1042,12 +1130,7 @@ try {
     const opened = await openPlugin(where, { path: 'Calcs/formulas.excalimathpad', text: sheetFile([math('calc', 40, 40, FORMULAS.join('\n'))]) })
     const { context, tab } = opened
     const rows = await formulaRows(tab)
-    const printed = await printPluginWith(tab, () =>
-      tab.evaluate(() => {
-        const print = window.__plugin.commands.find((command) => command.id === 'print')
-        if (!FakeObsidian.runCommand(print)) throw new Error('Print… isn’t offered')
-      }),
-    )
+    const printed = await printPluginWith(tab, fromCommand(tab))
     await keep('plugin-formulas', printed.pdf)
     checkFormulas(where, rows, printed)
     row(where, 'no request: none blocked, and none made at all while printing', opened.blocked.length === 0 && opened.late.length === 0, [...opened.blocked, ...opened.late].slice(0, 3).join(' | '))
@@ -1068,4 +1151,4 @@ if (failed.length || errors.length || results.length === 0) {
   for (const error of errors) console.error(`  - ${error}`)
   process.exit(1)
 }
-console.log(`Print run passed: the pump and true-position sheets through Print…, the footer, the title, the sheet left alone, the one line, section 17’s web items, a formula on its own row, the plugin’s Print… in its frame, and ${EXPORT ? 'the picture in both homes' : 'no picture in either home (Export off)'}.`)
+console.log(`Print run passed: the pump and true-position sheets through Print…, the footer, the title, the sheet left alone, the one line, section 17’s web items, a formula on its own row, the plugin’s Print… in its frame, and ${EXPORT ? 'Export… in both homes: Copy’s picture, and Export pages… for Print…' : 'no Export… in either home (Export off)'}.`)

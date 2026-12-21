@@ -12,7 +12,8 @@ import { useEffect, useState } from 'react'
  * - Ctrl+Shift+E opens the image export dialog outside the action manager.
  * - A dropped scene file replaces the scene, as an undo step.
  * Ctrl+P is taken from the browser for the app's Print… (docs/spec-v1.md
- * section 11, Print flow), which prints the pages, not the screen.
+ * section 11, Print flow), which prints the pages, not the screen. From 0.14.0,
+ * behind Export's switch, Ctrl+Shift+E opens Export…'s chooser (section 11a).
  * Listeners on the window in the capture phase run before Excalidraw's
  * container hears a key or a drop, and before the line field does.
  */
@@ -22,6 +23,8 @@ export interface FileRouteHandlers {
   open: () => void
   /** Print… (M5): the browser's own Ctrl+P would print the screen. */
   print: () => void
+  /** Export… (section 11a, 0.14.0), on Ctrl+Shift+E. Unset (Export's switch off), the key is swallowed. */
+  exportChooser?: () => void
   /** A dropped file Excalidraw would load as its scene. `handle` may be null. */
   openDropped: (file: File, handle: Promise<unknown>) => void
 }
@@ -31,7 +34,7 @@ export function isSceneFileName(name: string): boolean {
   return /\.(excalimathpad|excalidraw|json)$/i.test(name)
 }
 
-type KeyRoute = keyof Omit<FileRouteHandlers, 'openDropped'> | 'swallow'
+type KeyRoute = keyof Omit<FileRouteHandlers, 'openDropped'>
 
 /** Which of the app's file keys this is, if any. */
 export function fileKeyRoute(event: KeyboardEvent): KeyRoute | null {
@@ -45,8 +48,8 @@ export function fileKeyRoute(event: KeyboardEvent): KeyRoute | null {
       // Ctrl+Shift+P is Excalidraw's command palette, which it doesn't draw (CONTEXT.md, Incidental).
       return event.shiftKey ? null : 'print'
     case 'e':
-      // Excalidraw's image export: nothing in the app answers it in M1.
-      return event.shiftKey ? 'swallow' : null
+      // Excalidraw's image export, which drops the sheet's block: the app's Export… when there is one.
+      return event.shiftKey ? 'exportChooser' : null
     default:
       return null
   }
@@ -59,7 +62,7 @@ export function useFileRoutes(handlers: FileRouteHandlers) {
       if (!route) return
       event.preventDefault()
       event.stopPropagation()
-      if (route !== 'swallow' && !event.repeat) handlers[route]()
+      if (!event.repeat) handlers[route]?.()
     }
     const onDrop = (event: DragEvent) => {
       const transfer = event.dataTransfer

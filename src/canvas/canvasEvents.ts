@@ -45,15 +45,16 @@
  *   browser's click would be; the browser's own click after a touch is ignored.
  */
 import { isInMathGuide } from '../guide/guideBox.ts'
+import { isInExportChooser } from '../print/chooserBox.ts'
 import { isInSheetPanel } from './panelPresses.ts'
 
 /**
- * The app's own chrome drawn inside `root`: the Sheet panel, and the Math
- * guide's dialog (section 8, M4d). A press, click, double-click, pointer move
- * or key there isn't the canvas's.
+ * The app's own chrome drawn inside `root`: the Sheet panel, the Math guide's
+ * dialog (section 8, M4d) and Export…'s chooser (section 11a, 0.14.0). A press,
+ * click, double-click, pointer move or key there isn't the canvas's.
  */
 function isAppChrome(target: EventTarget | null): boolean {
-  return isInSheetPanel(target) || isInMathGuide(target)
+  return isInSheetPanel(target) || isInMathGuide(target) || isInExportChooser(target)
 }
 
 export interface CanvasEventHandlers {
@@ -156,7 +157,7 @@ export function listenToCanvas(
     view.clearTimeout(disarm)
   }
   const onPointerMove = (event: PointerEvent) => {
-    if (!isInMathGuide(event.target)) handlers.pointerMove?.(event)
+    if (!isInMathGuide(event.target) && !isInExportChooser(event.target)) handlers.pointerMove?.(event)
   }
   // Not in capture: each child's own leave would reach it there too.
   const onPointerLeave = (event: PointerEvent) => handlers.pointerLeave?.(event)

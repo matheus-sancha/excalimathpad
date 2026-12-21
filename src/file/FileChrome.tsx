@@ -15,6 +15,11 @@ export interface FileChromeProps {
   canvasRoot: HTMLElement | null
   /** Print… (section 11, Print flow): Ctrl+P, taken from the browser. */
   print: () => void
+  /**
+   * Export… (section 11a, 0.14.0), behind Export's switch: Ctrl+Shift+E opens the chooser, and the
+   * browser's own Print line names Export…. Unset, the key is swallowed and the line names Print….
+   */
+  exportChooser?: () => void
   /** The installed app's updates (section 12, Updates); unset, nothing asks. */
   updates?: AppUpdates
   /** The files the system opens the installed app with (section 12, Opening files). */
@@ -27,7 +32,7 @@ export interface FileChromeProps {
  * leave prompt. The keys and drops it answers are taken from Excalidraw by
  * `src/canvas/fileRoutes.ts`.
  */
-export function FileChrome({ session, dialogs, canvasRoot, print, updates, launched }: FileChromeProps) {
+export function FileChrome({ session, dialogs, canvasRoot, print, exportChooser, updates, launched }: FileChromeProps) {
   const { name, dirty } = useSyncExternalStore(session.subscribe, session.getState)
   const pending = useSyncExternalStore(dialogs.subscribe, dialogs.getPending)
   const besideMenu = useBesideMenu(canvasRoot)
@@ -68,9 +73,10 @@ export function FileChrome({ session, dialogs, canvasRoot, print, updates, launc
   useEffect(() => {
     document.title = `${dirty ? '● ' : ''}${displayName(name)}`
   }, [name, dirty, words])
+  const printLine = exportChooser ? words.print.browserLineExport : words.print.browserLine
   useEffect(() => {
-    document.documentElement.style.setProperty('--math-print-line', JSON.stringify(words.print.browserLine))
-  }, [words])
+    document.documentElement.style.setProperty('--math-print-line', JSON.stringify(printLine))
+  }, [printLine])
 
   useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -96,6 +102,7 @@ export function FileChrome({ session, dialogs, canvasRoot, print, updates, launc
       saveAs: () => void session.saveAs(),
       open: () => void session.open(),
       print,
+      exportChooser,
       openDropped: (file, handle) =>
         void session.open(async () => ({
           name: file.name,
@@ -103,7 +110,7 @@ export function FileChrome({ session, dialogs, canvasRoot, print, updates, launc
           handle: asFileHandle(await handle),
         })),
     }),
-    [session, print],
+    [session, print, exportChooser],
   )
   useFileRoutes(routes)
 

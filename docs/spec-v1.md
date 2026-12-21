@@ -7037,12 +7037,31 @@ iPhone and an iPad.
   one copy), and a test holds the pinned function's own text, so an Excalidraw upgrade that changes
   the rule fails it. A single selected frame also clips the math in it. On the web KaTeX's faces are read
   through a port, `ownFile`, from `src/main.tsx`, the one file of `src/` that names `fetch`, and
-  only from the app's own address. Until the chooser calls `drawPicture`, the print run reaches the
-  picture on the canvas's box (App's `PICTURE_SEAM`, `inspectPicture`), and does only in a build
-  with the switch on (#489 removes both); with it off, as CI builds, it checks that neither home offers it and neither
-  bundle holds it. Its placement measure paints the picture's own copies in Chromium at the
+  only from the app's own address. Until the chooser called `drawPicture`, the print run reached the
+  picture on the canvas's box (App's `PICTURE_SEAM`, `inspectPicture`), only in a build with the
+  switch on; #489 removed both. With it off, as CI builds, the run checks that neither home offers it
+  and neither bundle holds it. Its placement measure paints the picture's own copies in Chromium at the
   picture's scale and judges the blocks that paint inks (`scripts/picture-measure.mjs`). `main.js`
   with the switch on is 6,120 bytes over `main` (4,919,632), inside `BUDGET`; with it off, 51.
+- **As built (#489), the chooser.** `src/print/ExportChooser.tsx` (the dialog), `chooserBox.ts` (its
+  class, which the canvas's gestures ask, and the area's three values) and `copyPicture.ts` (Copy);
+  App opens it and the canvas draws it in Excalidraw's box, as the Math guide. The area line is
+  read by `pictureArea` (`src/canvas/pictureScene.ts`) from the scene and the selection after the
+  open line has ended. The switch is read as the code runs, not at import, so the jsdom tests check
+  the switch-off form with a stubbed global (`src/test/switches.ts`). The plugin's command is
+  `EXPORT_COMMANDS`' `export`, a new id: a hotkey someone gave "Print…" doesn't carry over. Copy's
+  notice in a vault is Obsidian's `Notice` on every device, through a new `VaultHome.notice`; on the
+  web it is Excalidraw's toast. Save… is drawn and enabled by the area's rule and does nothing until
+  #490; its words for the PNG's name and the picker's type are in both tables already, its notices
+  not. Excalidraw's Copy to clipboard as PNG is hidden under `EXPORT_CLASS`, in both homes, and its
+  key is stopped on the canvas's box in capture. The print run, with the switch on, picks Export… from
+  ☰ and presses Copy, reads the clipboard back, and reads the region and the math's copies from the
+  SVG the picture decodes, which it records on the page; Print…'s routes there are Export… → Export
+  pages…, and the touch and pop-out runs check Export… likewise. The network-blocked run gains no
+  Copy check here: #489's criteria name the print, touch and pop-out runs. `main.js` with the switch
+  on is 4,924,747 bytes, 5,115 over #488's, past `BUDGET`, so `BUDGET` takes the interim step to
+  4,925,000; with it off, 4,915,915 (2,352 over #488's: the words in both tables and the routes'
+  branches; the chooser, Copy and the picture fold away).
 
 ## 15. Acceptance
 

@@ -8,6 +8,7 @@ import type {
   NonDeletedExcalidrawElement,
 } from '@excalidraw/excalidraw/element/types'
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
+import type { PictureArea } from '../print/chooserBox.ts'
 import type { Box } from '../print/pages.ts'
 import { isMathAnchor } from './mathAnchor.ts'
 
@@ -72,6 +73,17 @@ export function picturedElements(
 /** The pictured elements of the scene as it is now, with its selection. */
 export function pictureSelection(api: PictureSceneApi): PicturedElements {
   return picturedElements(api.getSceneElements(), api.getAppState().selectedElementIds)
+}
+
+/**
+ * What the chooser's grey line says the picture holds (section 11a, The chooser), by the same rule
+ * as `picturedElements`: the selection when any element that isn't deleted is selected, the whole
+ * sheet otherwise, and nothing on a sheet with no element.
+ */
+export function pictureArea(scene: readonly ExcalidrawElement[], selectedElementIds: Readonly<Record<string, boolean>>): PictureArea {
+  const elements = scene.filter((element) => !element.isDeleted)
+  if (elements.length === 0) return 'empty'
+  return elements.some((element) => selectedElementIds[element.id]) ? 'selection' : 'sheet'
 }
 
 /** Elements' bounds, rotation included, as Excalidraw bounds them; null for none. */

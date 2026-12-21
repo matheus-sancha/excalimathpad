@@ -39,7 +39,11 @@ export const BUDGET = {
   // their words in both tables, the 42 figures (64,390 bytes of SVG) and My formulas with its store
   // in each home. The build plus 5% of the growth, rounded up: 4,921,000, which leaves 79,000 bytes
   // under the cap for Export and the phone chat. styles.css is the same in both forms (627,194).
-  'main.js': 4_921_000,
+  // An interim step for Export (section 11a, #489, by section 14's rule for 0.14.0): its chooser
+  // and Copy take the build with Export's switch on (EXCALIMATHPAD_EXPORT=on) to 4,924,747 bytes,
+  // over 4,921,000, so the next 5,000 above it; with the switch off it is 4,915,915. Export's own
+  // measured raise, in the issue that turns it on (#491), replaces this step.
+  'main.js': 4_925_000,
   'styles.css': 651_000,
 }
 

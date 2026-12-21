@@ -10,7 +10,9 @@
  *   own palette). A key Obsidian left alone goes on to the sheet as usual.
  * - **Swallowed:** Ctrl+Shift+E (Excalidraw's image export, which drops the
  *   sheet's block, ADR 0004) and the keys of Excalidraw's command palette,
- *   which the plugin hides. They stop at the view, whatever Obsidian did.
+ *   which the plugin hides. They stop at the view, whatever Obsidian did. From
+ *   0.14.0, behind Export's switch, Ctrl+Shift+E opens Export…'s chooser as it
+ *   stops (section 11a, In a vault).
  *
  * `Mod` is Ctrl, or Cmd on macOS, as in Obsidian; Ctrl+Tab is Ctrl everywhere.
  */
@@ -38,8 +40,11 @@ export const PASS_THROUGH_KEYS: readonly KeyChord[] = [
 ]
 
 /** Keys that stop at the view, so Excalidraw never opens what they would. */
+/** Excalidraw's image export: swallowed, and Export…'s key where there is Export… (section 11a). */
+export const EXPORT_KEY: KeyChord = { mod: true, shift: true, key: 'e' }
+
 export const SWALLOWED_KEYS: readonly KeyChord[] = [
-  { mod: true, shift: true, key: 'e' }, // Excalidraw's image export
+  EXPORT_KEY, // Excalidraw's image export
   { mod: true, key: '/' }, // Excalidraw's command palette
   { mod: true, shift: true, key: 'p' }, // the same
 ]
@@ -66,15 +71,17 @@ export function vaultKeyRoute(event: KeyboardEvent): VaultKeyRoute {
 
 /**
  * Listens on the view's own container, in the capture phase, before the app's
- * gestures, its line field and Excalidraw hear a key. Returns the function
- * that stops.
+ * gestures, its line field and Excalidraw hear a key. `exportChooser`, where
+ * there is Export… (section 11a), is what Ctrl+Shift+E opens as it stops.
+ * Returns the function that stops.
  */
-export function confineKeys(container: HTMLElement): () => void {
+export function confineKeys(container: HTMLElement, exportChooser?: () => void): () => void {
   const onKeyDown = (event: KeyboardEvent) => {
     const route = vaultKeyRoute(event)
     if (route === 'swallow') {
       event.preventDefault()
       event.stopImmediatePropagation()
+      if (exportChooser && !event.repeat && isChord(event, EXPORT_KEY)) exportChooser()
     } else if (route === 'pass' && event.defaultPrevented) {
       // Obsidian took it: the sheet doesn't act on it too.
       event.stopImmediatePropagation()

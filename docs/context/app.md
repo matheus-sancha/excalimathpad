@@ -131,13 +131,19 @@ on a computer only: the command and the canvas's `print` (the first ☰ item) ru
 `printInVault`, which leaves the line the same way and hands the route
 `sheetToPrint` with `inlineFonts` and the Page. Unset (a phone or tablet), there
 is neither.
-**A picture** (spec section 11a, 0.14.0, #488; [print](print.md)), only while Export's switch
-(`__EXPORT__`) is on: `sheetToPicture` reads what the selection pictures (`pictureSelection`,
-canvas), the overlay's views of those math elements and the drawings' canvas, for
-`drawPicture`. Nothing in the UI calls it yet: an effect puts `inspectPicture` on the canvas's
-box under `PICTURE_SEAM` for the print run, only while the switch is on; #489, whose chooser
-calls `drawPicture`, removes `PICTURE_SEAM`, `offerPicture` and `inspectPicture` together. `AppProps.ownFile` is the web's port for the app's
-own files (KaTeX's faces), passed by `src/main.tsx` while the switch is on; a vault passes none.
+**Export…** (spec section 11a, 0.14.0, #488 and #489; [print](print.md)), only while Export's
+switch (`__EXPORT__`, read as the sheet draws, so a test turns it off with a stubbed global) is
+on: `openExport` leaves the open line as Print… does, then reads the chooser's area line
+(`pictureArea`, canvas) and opens `ExportChooser`, which the canvas draws in Excalidraw's box
+(`exportDialog`). It is `FileMenu.exportChooser` and `FileChrome`'s Ctrl+Shift+E on the web, and in
+a vault the canvas's `exportChooser` (the first ☰ item), `SheetCommands.exportChooser` (the
+command, on every device) and `confineKeys`' Ctrl+Shift+E. Its Pages row is `print` where Print…
+is (the web, a computer in a vault); Copy is `copyPicture` on the press's window with
+`drawPicture` from `sheetToPicture` (what the selection pictures, `pictureSelection`; the
+overlay's views of those math elements; the drawings' canvas), its notice Excalidraw's toast on
+the web and `VaultHome.notice` (Obsidian's `Notice`) in a vault; Save… is drawn and does nothing
+until #490. `AppProps.ownFile` is the web's port for the app's own files (KaTeX's faces), passed
+by `src/main.tsx` while the switch is on; a vault passes none.
 App imports none of the browser ports at run time, so
 the plugin's bundle holds none. `initialElements` gives tests a sheet.
 Depends on: shell, canvas, overlay, file.
