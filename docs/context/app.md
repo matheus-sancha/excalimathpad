@@ -131,6 +131,12 @@ on a computer only: the command and the canvas's `print` (the first ☰ item) ru
 `printInVault`, which leaves the line the same way and hands the route
 `sheetToPrint` with `inlineFonts` and the Page. Unset (a phone or tablet), there
 is neither.
+**A picture** (spec section 11a, 0.14.0, #488; [print](print.md)), only while Export's switch
+(`__EXPORT__`) is on: `sheetToPicture` reads what the selection pictures (`pictureSelection`,
+canvas), the overlay's views of those math elements and the drawings' canvas, for
+`drawPicture`. Nothing in the UI calls it yet: an effect puts `inspectPicture` on the canvas's
+box under `PICTURE_SEAM` for the print run. `AppProps.ownFile` is the web's port for the app's
+own files (KaTeX's faces), passed by `src/main.tsx` while the switch is on; a vault passes none.
 App imports none of the browser ports at run time, so
 the plugin's bundle holds none. `initialElements` gives tests a sheet.
 Depends on: shell, canvas, overlay, file.
