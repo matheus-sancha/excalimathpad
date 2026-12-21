@@ -882,6 +882,9 @@ The items with a recorded result. Those still open are in
   (2026-12-14, [#394](https://github.com/matheus-sancha/excalimathpad/issues/394)):** the panel run
   (`scripts/panel-run.mjs`) with the library built in checks eight tabs at 26.2 px at 320 px and
   21.1 px at 280 px in the plugin, and passed.
+- Every cited chapter, section and equation number. The sources research opened no book; the book
+  check covers each one. **Passed (2026-12-15, [#392](https://github.com/matheus-sancha/excalimathpad/issues/392)):**
+  Matheus checked all 42 entries and their figures against the cited editions, by hand, before `0.12.0`.
 
 **M6** (`0.13.0`, spec section 12)
 
@@ -891,6 +894,10 @@ The items with a recorded result. Those still open are in
   `dist/` in the cache after the first launch (191, the 3.66 MB entry chunk included, Xiaolai left
   out), then, with the network off, reloads the app and draws the pump sheet's KaTeX and its plot,
   with nothing reaching the server.
+- Installing, the Windows "Open with" association, and saving back to an opened file. **Passed
+  (2026-12-20, [#434](https://github.com/matheus-sancha/excalimathpad/issues/434)):** by hand on Windows,
+  Matheus installed the web app, opened a `.excalimathpad` with Open with, saved it back to the same
+  file, and used the app offline, before publishing `0.13.0`.
 
 **Export** (`0.14.0`, spec section 11a; on the map [#477](https://github.com/matheus-sancha/excalimathpad/issues/477))
 
