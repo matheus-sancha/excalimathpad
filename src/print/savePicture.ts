@@ -37,6 +37,9 @@ export async function savePictureWith(save: SavePicture, picture: Promise<Blob>,
     tell(words().export.notMadeSave)
     return
   }
+  // The port is called only once the picture is made, so a failed picture opens no picker (section
+  // 11a). On the web the Save picker then needs the press's activation, about 5 s in Chrome; drawing
+  // takes 0.2 to 0.4 s (section 14). A slower draw would end as saveFailed with the browser's reason.
   try {
     const path = await save(png, name)
     if (path !== null) tell(words().export.saved(path))

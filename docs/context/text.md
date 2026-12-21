@@ -81,8 +81,8 @@ and resets nothing by hand.
 `FileChrome` sets while it has Export…), and the `export` group: the chooser's heading, ✕, rows,
 area line (`area`), Copy's notices (`ExportChooser.tsx`, `copyPicture.ts`), and Save…'s (#490,
 `savePicture.ts`): `saved(path)`, `notMadeSave` and `saveFailed(name, reason)`, with `untitled` (the
-untitled sheet's picture's name) and `pickerType` (the web Save picker's type, `fileAccess.ts`). `panelWords.test.ts` holds both tables
-to the spec's wording.
+untitled sheet's picture's name) and `pickerType` (the web Save picker's type, `fileAccess.ts`).
+`panelWords.test.ts` holds both tables to the spec's wording.
 
 **What reads it so far** (0.6.0, issue 1): ☰'s items, the Language row's label and the
 build stamp's tooltip, More tools' heading, items and badge (`SheetCanvas.tsx`); the

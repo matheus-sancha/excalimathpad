@@ -2,7 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { browserFileAccess, browserLaunchedFiles, browserPictureSave } from './fileAccess.ts'
 import { showLanguage } from '../text/words.ts'
 
-/** The browser's file access where there is no Save picker (docs/spec-v1.md section 7): a download. */
+/**
+ * The browser's file access (docs/spec-v1.md section 7): a download where there is no Save picker,
+ * the files Windows opens the installed app with, and a picture's Save… (section 11a) through the
+ * Save picker or a download.
+ */
 
 afterEach(() => {
   vi.restoreAllMocks()

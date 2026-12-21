@@ -43,7 +43,7 @@ export const BUDGET = {
   // and Copy take the build with Export's switch on (EXCALIMATHPAD_EXPORT=on) to 4,924,878 bytes,
   // over 4,921,000, so the next 5,000 above it; with the switch off it is 4,916,067. A second
   // interim step by the same rule (#490): Save…, with its vault port and its words, takes the build
-  // with the switch on to 4,925,966, so the next 5,000 above it; with the switch off it is 4,916,468.
+  // with the switch on to 4,925,963, so the next 5,000 above it; with the switch off it is 4,916,468.
   // Export's own measured raise, in the issue that turns it on (#491), replaces both steps.
   'main.js': 4_930_000,
   'styles.css': 651_000,

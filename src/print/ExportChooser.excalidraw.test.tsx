@@ -292,6 +292,17 @@ describe('Save… (section 11a, Copy and Save…)', () => {
     expect(document.title).toBe('Untitled')
   })
 
+  it('closes at once in a home with no port, saving nothing', async () => {
+    await mount(sampleSheet())
+    await fromMenu()
+
+    fireEvent.click(screen.getByTestId('export-save'))
+
+    expect(chooser()).toBeNull()
+    await settle()
+    expect(document.querySelector('.Toast')).toBeNull()
+  })
+
   it('says nothing was saved when the picture couldn’t be made, and opens no picker', async () => {
     vi.mocked(drawPicture).mockImplementationOnce(() => Promise.reject(new Error('No canvas')))
     const save = port()

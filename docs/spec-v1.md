@@ -7078,10 +7078,13 @@ iPhone and an iPad.
   file name or the tab's, its extension replaced by `.png`. The vault's port resolves with the path
   for the notice; the web's with nothing, so a save or a cancel there tells nothing. The fake
   `obsidian` gains `getAvailablePathForAttachment` (by an `attachmentFolder` setting in Obsidian's
-  four forms) and `createBinary`. The network-blocked run, with the switch on, presses Copy and Save…
-  through the command and sees no request. `main.js` with the switch on is 4,925,966 bytes, 1,088
-  over #489's, past `BUDGET`, so `BUDGET` takes a second interim step to 4,930,000; with it off,
-  4,916,468 (401 over #489's: Save…'s notices in both tables; the ports fold away).
+  four forms), `createBinary` and `createFolder`. A home with no port draws Save… by the area's
+  rule, and a press saves nothing and closes the chooser. The network-blocked run, with the switch
+  on, presses Copy and Save… through the command and sees no request; CI's second build with the
+  switch on runs only the print run, so these rows aren't in CI yet. `main.js` with the switch on is
+  4,925,963 bytes, 1,085 over #489's, past `BUDGET`, so `BUDGET` takes a second interim step to
+  4,930,000; with it off, 4,916,468 (401 over #489's: Save…'s notices in both tables; the ports
+  fold away).
 
 ## 15. Acceptance
 

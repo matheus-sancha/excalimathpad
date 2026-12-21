@@ -13,7 +13,7 @@ export interface ExportChooserProps {
   onCopy: (view: Window) => void
   /**
    * Save…, the home's save route (section 11a, Copy and Save…; #490). Unset (a home with no port),
-   * Save… is drawn and enabled by the area line's rule and does nothing.
+   * Save… is drawn and enabled by the area line's rule, saves nothing and still closes the chooser.
    */
   onSave?: () => void
   /** Export pages…, section 11's Print…. Unset, there is no Pages row (Obsidian's mobile app). */
@@ -88,7 +88,7 @@ export function ExportChooser({ area, onCopy, onSave, onPages, onClose }: Export
             <button type="button" className="export-chooser__action" data-testid="export-copy" disabled={empty} onClick={copy}>
               {w.copy}
             </button>
-            <button type="button" className="export-chooser__action" data-testid="export-save" disabled={empty} onClick={onSave && act(onSave)}>
+            <button type="button" className="export-chooser__action" data-testid="export-save" disabled={empty} onClick={act(onSave)}>
               {w.save}
             </button>
           </div>
