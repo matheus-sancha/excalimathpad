@@ -35,8 +35,11 @@ export interface PrintParts {
   elements: readonly PrintElementView[]
   /** For each page, the drawings that cross it; null where none does. */
   drawings: readonly (PageDrawings | null)[]
-  /** The footer: the file's name ("Untitled" unsaved, in the language shown) and the print date, `YYYY-MM-DD` in both languages. */
-  footer: { name: string; date: string }
+  /**
+   * The footer: the file's name ("Untitled" unsaved, in the language shown) and the print date,
+   * `YYYY-MM-DD` in both languages. Null for none: a picture has no footer (section 11a).
+   */
+  footer: { name: string; date: string } | null
   /** The overlay's colours (`--math-*`), which its views read from their ancestor. */
   colors: Readonly<Record<string, string>>
   /** A body's row nodes, in the order of its measured rows (`printRowNodes`). */
@@ -211,19 +214,21 @@ export function buildPrintView(doc: Document, parts: PrintParts): HTMLElement {
     holder.append(scaled)
     frame.append(holder)
 
-    const foot = doc.createElement('div')
-    foot.className = 'print-view__footer'
-    const name = doc.createElement('span')
-    name.textContent = footer.name
-    const date = doc.createElement('span')
-    date.textContent = footer.date
-    const count = doc.createElement('span')
-    count.className = 'print-view__count'
-    // `2 of 3`, `2 de 3`: the footer's one word, in the language shown (section 11, Furniture).
-    count.textContent = words().printView.pageOf(index + 1, pages.length)
-    foot.append(name, date, count)
-
-    paper.append(frame, foot)
+    paper.append(frame)
+    if (footer) {
+      const foot = doc.createElement('div')
+      foot.className = 'print-view__footer'
+      const name = doc.createElement('span')
+      name.textContent = footer.name
+      const date = doc.createElement('span')
+      date.textContent = footer.date
+      const count = doc.createElement('span')
+      count.className = 'print-view__count'
+      // `2 of 3`, `2 de 3`: the footer's one word, in the language shown (section 11, Furniture).
+      count.textContent = words().printView.pageOf(index + 1, pages.length)
+      foot.append(name, date, count)
+      paper.append(foot)
+    }
     root.append(paper)
   })
   return root

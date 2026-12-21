@@ -58,6 +58,28 @@ The parts it is given come from the modules that know them: the drawings from `s
 (`printViews`, `printRowNodes`), put together in App (`sheetToPrint`). The web's route is App's
 `printOnTheWeb`: the page's own document, `window.print()`, `document.title` and Excalidraw's toast.
 
+**A picture** (spec section 11a, What a picture holds, and section 14, 0.14.0: Export; #488),
+behind Export's switch, with nothing in the UI calling it yet. `pictureRegion.ts` (pure):
+`pictureRegion({ drawings, math, clip })`, the drawings' bounds with each math element's laid-out
+box rotated as its anchor (`rotatedBox`), inside a single frame's `clip` when there is one, plus
+`PICTURE_MARGIN` (16 units) round, or null for an empty sheet; `pictureScale(w, h)`, `min(2,
+√(4096² / (w·h)), 8192 / w, 8192 / h)`; and `pictureSize`, the PNG's px, rounded as Excalidraw rounds
+its canvas. `picture.ts`: `drawPicture(PictureRoute)` reads `SheetToPicture` (the pictured
+drawings' bounds and clip, the pictured elements as `PrintElementView`s, the colours, `rowNodes`
+and `drawingsOn(region, scale)`, Excalidraw's canvas), lays the math out with `buildPrintView` on
+one page exactly the region (`pictureLayout`, no footer: `footer: null`), serialises it into an
+SVG `foreignObject` (`mathSvg`) whose `<style>` is the app's sheets as text (`appSheets`: in a
+vault the ones holding its cascade layer, on the web all the page's) with only KaTeX's
+`@font-face` rules among the faces (`pictureStyles`; the web's woff2 read once through the route's
+`ownFile` and inlined as `data:` URLs), decodes it from a `data:` URL, draws it over the drawings
+at the scale on a white canvas of the view's own document, and resolves with
+`toBlob('image/png')`, letting the canvas go. It adds no element to any document and touches no
+scene. `inspectPicture` is the print run's way in (#488): the same picture with the region, scale and
+SVG it was drawn from, which `drawPicture` hands its route's `drawn`; #489 removes it with App's
+`PICTURE_SEAM`. `pictureRegion.test.ts`, `picture.test.ts` and canvas's `pictureScene.test.ts` hold the
+rules in jsdom; the print run draws it in both built homes with the switch on, and measures the
+math's placement against Chromium's own paint of the same copies (`scripts/picture-measure.mjs`).
+
 **The plugin's route** (spec section 11, Changed on 2026-11-16 and As built (#81, the plugin's route))
 is `plugin/print.ts` ([plugin](plugin.md)): `printInFrame` makes a hidden `srcdoc` frame in the view's
 window (`containerEl.doc`), calls `printSheet` with its document, `styles` (`appStyles`: the view

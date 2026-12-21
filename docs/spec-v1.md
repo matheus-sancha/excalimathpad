@@ -5232,10 +5232,13 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   switch keeps it out of every release build, the web app's and the plugin's, so a beta cut from
   `main` shows testers nothing half-built. The switch is on in dev and in the tests, and an
   environment variable turns it on in any build. The Playwright runs check the form the build was
-  made in: in CI that is the release form, so a switch left on fails the run. The switches are
-  listed in `featureSwitches.ts`, which holds none since `0.12.0`; each later feature joins as its
-  first ticket merges: Export ([section 11a](#11a-export)) from its
-  first issue, one switch for the whole swap, so with it off the build is exactly today's Print….
+  made in: CI's `npm run check` builds the release form, so a switch left on fails the run. While
+  Export is behind its switch, CI then builds again with it on and runs the print run in that
+  form, so the picture's rows run on every pull request (Matheus asked for this on 2026-12-21;
+  the build that deploys stays the release form). The switches are
+  listed in `featureSwitches.ts`; each later feature joins as its first ticket merges. It holds one:
+  Export's, `export` (`EXCALIMATHPAD_EXPORT`, `__EXPORT__`; [section 11a](#11a-export)), from its
+  first issue (#488), one switch for the whole swap, so with it off the build is exactly today's Print….
   A switch also leaves its feature's Math guide section out of the build
   ([Math guide](#math-guide)), as any guide section written before its feature ships is: the
   section is named in `SWITCHED_SECTIONS` (`src/guide/markdown.ts`), by the feature's name, and a
@@ -7012,7 +7015,8 @@ iPhone and an iPad.
   - The region and the scale, by unit test: every rule of [What a picture holds](#what-a-picture-holds),
     a selection's bound text, frame, group, arrow and locked element, the whole sheet, the empty
     sheet, and the cap at a sheet over 2048 × 2048 units.
-  - **The print run** (`scripts/print-run.mjs`) gains the picture, in both built homes, offline: the
+  - **The print run** (`scripts/print-run.mjs`) gains the picture, in both built homes, offline (CI
+    runs it a second time in a build with Export's switch on, [section 12a](#releases)): the
     probe's test sheet (a fraction, a root, a piecewise line, a 30-row table, a plot with a point and
     a circle, a 50% element, a rotated one, Excalidraw text, a rectangle and an image, in dark mode)
     gives a PNG of the size the scale rule says, with no request and no `<style>` or `<link>` added,
@@ -7029,6 +7033,21 @@ iPhone and an iPad.
 - **Documents.** `docs/context/print.md` gains the picture, `canvas.md` Ctrl+Shift+E and the hidden
   item, `file.md` the web's picture port, `plugin.md` the Reach line and the command, and
   `CONTEXT.md`'s line for the print module says it draws the picture too.
+- **As built (#488), the picture.** `src/print/pictureRegion.ts` (the region and the scale) and
+  `src/print/picture.ts` (`drawPicture`); `src/canvas/pictureScene.ts` reads what is pictured.
+  Excalidraw's own rule, `prepareElementsForExport`, isn't public, so its steps are taken from the
+  public helpers it is made of in `@excalidraw/element`, the pinned package's own element module,
+  now named in `package.json` at the same version (a test holds the two equal, so the bundle keeps
+  one copy), and a test holds the pinned function's own text, so an Excalidraw upgrade that changes
+  the rule fails it. A single selected frame also clips the math in it. On the web KaTeX's faces are read
+  through a port, `ownFile`, from `src/main.tsx`, the one file of `src/` that names `fetch`, and
+  only from the app's own address. Until the chooser calls `drawPicture`, the print run reaches the
+  picture on the canvas's box (App's `PICTURE_SEAM`, `inspectPicture`), and does only in a build
+  with the switch on (#489 removes both); with it off, as CI's `check` builds, it checks that
+  neither home offers it and neither bundle holds it, and CI then runs it again in a build with
+  the switch on. Its placement measure paints the picture's own copies in Chromium at the
+  picture's scale and judges the blocks that paint inks (`scripts/picture-measure.mjs`). `main.js`
+  with the switch on is 6,124 bytes over `main` (4,919,636), inside `BUDGET`; with it off, 51.
 
 ## 15. Acceptance
 

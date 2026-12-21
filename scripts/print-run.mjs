@@ -45,17 +45,38 @@
 //
 // - The formula library (section 8a, #378), in a build with it on: a placed block with its
 //   figure grouped beside it, on paper as it is.
+// - A picture (section 11a; section 14, 0.14.0: Export; #488), in a build with Export's switch on
+//   (`EXCALIMATHPAD_EXPORT=on` for the build and the run): the probe's test sheet in dark mode,
+//   the whole sheet and a selection, in both built homes with every request off this machine
+//   blocked. Each PNG is the size the scale rule says, no `<style>` or `<link>` is added, nothing
+//   is requested (on the web, KaTeX's faces from the app's own address, once), and its math is
+//   placed as the engine paints the same copies (`scripts/picture-measure.mjs`). Nothing in the UI
+//   draws a picture yet, so the run reaches it on the canvas's box (App's `PICTURE_SEAM`). With
+//   the switch off (a release build, as CI's `check` makes), neither home has it and neither bundle
+//   holds it; CI then builds with the switch on and runs this again (section 12a, Releases).
 //
 // Run: `node scripts/print-run.mjs` (`npm run test:print`), after `npm run
 // build`. PRINT_RUN_PDFS=<folder> keeps each PDF.
 
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { readPdf } from './pdf-read.mjs'
-import { chromium, dist, REQUIRE_SHIM, root, serve } from './plugin-page.mjs'
+import { measurePlacement, pngSize, ruleScale } from './picture-measure.mjs'
+import { chromium, dist, REQUIRE_SHIM, root, serve, web } from './plugin-page.mjs'
+import { featuresOn } from '../featureSwitches.ts'
 
 
 const fonts = join(root, 'node_modules/@excalidraw/excalidraw/dist/prod/fonts')
+/** Export's switch, as the build was made (section 12a, Releases): the run checks that form. */
+const EXPORT = featuresOn(process.env, true).export
+/** The probe's test sheet (docs/research/export-png-probe.md): math, tables, plots, 50%, rotated, text, an image. */
+const PROBE_SHEET = await readFile(join(root, 'docs/research/export-png-probe/Export probe test.excalimathpad.txt'), 'utf8')
+/** Where App hands the run a picture (#488), on the canvas's box. */
+const PICTURE_SEAM = 'excalimathpadPicture'
+/** A line of the picture's own code, which a build with Export off doesn't hold. */
+const PICTURE_CODE = 'there is nothing to picture'
+/** The most blocks the engine's paint inks that the picture may draw otherwise: the route measured 0 of 5,219. */
+const PLACEMENT_SHARE = 0.005
 const PDFS = process.env.PRINT_RUN_PDFS
 if (PDFS) await mkdir(PDFS, { recursive: true })
 
@@ -554,7 +575,178 @@ function checkPlugin(where, notice, before, after, printed, { blocked, late }) {
   row(where, 'no request: none blocked, and none made at all while printing', blocked.length === 0 && late.length === 0, [...blocked, ...late].slice(0, 3).join(' | '))
 }
 
+/** Whether the canvas's box offers the run a picture (App's `PICTURE_SEAM`). */
+const hasPicture = (tab) =>
+  tab.evaluate((seam) => {
+    for (let at = document.querySelector('.excalidraw'); at; at = at.parentElement) if (seam in at) return true
+    return false
+  }, PICTURE_SEAM)
+
+/**
+ * One picture of the sheet as it is selected now, through App's seam: the PNG, the region and the
+ * scale it was drawn at, the math's SVG, the `<style>` and `<link>` elements added to any document
+ * meanwhile, and the requests made meanwhile.
+ */
+async function takePicture(tab) {
+  const requests = []
+  // A data: URL is no request: the picture's own image and fonts are data: URLs.
+  const listen = (request) => request.url().startsWith('data:') || requests.push(request.url())
+  tab.on('request', listen)
+  const taken = await tab.evaluate(async (seam) => {
+    let box = document.querySelector('.excalidraw')
+    while (box && !(seam in box)) box = box.parentElement
+    if (!box) throw new Error('No picture on the canvas’s box')
+    const added = []
+    const watch = new MutationObserver((records) => {
+      for (const record of records) for (const node of record.addedNodes) if (node.nodeName === 'STYLE' || node.nodeName === 'LINK') added.push(node.nodeName)
+    })
+    watch.observe(document, { childList: true, subtree: true })
+    const started = performance.now()
+    const { png, region, scale, svg } = await box[seam]()
+    const ms = Math.round(performance.now() - started)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    watch.disconnect()
+    const bytes = new Uint8Array(await png.arrayBuffer())
+    let text = ''
+    for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+    return { base64: btoa(text), type: png.type, region, scale, svg, added, ms, dark: !!document.querySelector('.excalidraw.theme--dark') }
+  }, PICTURE_SEAM)
+  tab.off('request', listen)
+  const png = Buffer.from(taken.base64, 'base64')
+  return { ...taken, png, size: pngSize(png), requests }
+}
+
+/** The checks one picture answers (section 11a; section 14, 0.14.0: Export, Tests). */
+async function checkPicture(where, what, picture, { region: expected, scale: below2 }) {
+  const { region, scale, size, png } = picture
+  const rule = ruleScale(region.width, region.height)
+  const wanted = { width: Math.round(region.width * rule), height: Math.round(region.height * rule) }
+  row(
+    where,
+    `${what}: one PNG of the size the scale rule says, ${wanted.width} × ${wanted.height} px at ${rule.toFixed(3)}`,
+    picture.type === 'image/png' && size && size.width === wanted.width && size.height === wanted.height && Math.abs(scale - rule) < 1e-9 && (below2 ? rule < 2 : rule === 2),
+    `region ${region.width.toFixed(1)} × ${region.height.toFixed(1)} at (${region.x.toFixed(1)}, ${region.y.toFixed(1)}), ${size?.width} × ${size?.height} px, ${(png.length / 1e6).toFixed(2)} MB, ${picture.ms} ms`,
+  )
+  if (expected) {
+    const near = (a, b) => b === undefined || Math.abs(a - b) <= 1.5
+    row(where, `${what}: its region is ${expected.text}`, near(region.x, expected.x) && near(region.y, expected.y) && near(region.width, expected.width) && near(region.height, expected.height), `${region.x.toFixed(1)}, ${region.y.toFixed(1)}, ${region.width.toFixed(1)} × ${region.height.toFixed(1)}`)
+  }
+  row(where, `${what}: no <style> or <link> added to any document while drawing`, picture.added.length === 0, picture.added.join(', '))
+  const placement = await measurePlacement(browser, picture)
+  row(
+    where,
+    `${what}: its math placed as the engine paints the same copies (inked 8×8 blocks differing by over 40/255)`,
+    placement.katex > 0 && placement.inked > 1000 && placement.differ <= placement.inked * PLACEMENT_SHARE,
+    `${placement.differ} of ${placement.inked} blocks at shift (${placement.dx}, ${placement.dy}); ${placement.katex} KaTeX faces in the paint`,
+  )
+  if (PDFS) await writeFile(join(PDFS, `${where.replaceAll(' ', '-')}-${what.replaceAll(' ', '-')}.png`), png)
+}
+
+/**
+ * Selects the pump element and the heading, as a click and a Shift+click do (follow-run's way):
+ * a click on the pump's first line, then the heading's middle, scene (150, 57), found from the
+ * pump's body, whose top-left is its anchor's, scene (40, 100), at the canvas's zoom.
+ */
+async function selectPumpAndHeading(tab) {
+  // A menu left open by Dark mode would take the first click.
+  await tab.keyboard.press('Escape')
+  const body = tab.locator('[data-anchor-id="pump"] .math-element__body')
+  const box = await body.boundingBox()
+  const zoom = box.width / (await body.evaluate((element) => element.offsetWidth))
+  const line = await tab.locator('[data-anchor-id="pump"] [data-line="1"]').boundingBox()
+  await tab.mouse.click(line.x + Math.min(60, line.width / 2), line.y + line.height / 2)
+  await tab.waitForTimeout(250)
+  await tab.keyboard.down('Shift')
+  await tab.mouse.click(box.x + (150 - 40) * zoom, box.y + (57 - 100) * zoom)
+  await tab.keyboard.up('Shift')
+  await tab.waitForTimeout(300)
+}
+
+/** Dark mode from ☰, the canvas's own toggle, in either home. */
+async function darkMode(tab) {
+  await tab.click('[data-testid="main-menu-trigger"]')
+  await tab.click('[data-testid="toggle-dark-mode"]')
+  await tab.waitForTimeout(500)
+}
+
+/**
+ * The probe's whole sheet in Chromium: from the heading's top-left, (40, 40), to the far corner's
+ * text, with 16 units round: 2,792 × 2,717 units, as the probe measured
+ * (docs/research/export-png-probe.md), so the scale is lowered to 1.487.
+ */
+const WHOLE = { x: 24, y: 24, width: 2792, height: 2717, text: '2,792 × 2,717 units from (24, 24), as the probe measured' }
+
+/** The pump element and its heading: from the heading's top-left with 16 units round, under 2048² units, so at 2×. */
+const SELECTION = { x: 24, y: 24, text: 'from (24, 24): the heading and the pump element' }
+
+/** Whether `url` is one of KaTeX's woff2 faces at the app's own address: a picture's only request (#488). */
+const katexFace = (url) => url.startsWith(`${origin}/`) && /\/KaTeX_[^/]*\.woff2$/.test(new URL(url).pathname)
+
+/** The pictures' part of the run, in both homes, for the form the build was made in. */
+async function pictureChecks() {
+  const bundle = await readFile(join(dist, 'main.js'), 'utf8')
+  const webScripts = await readdir(join(web, 'assets')).then((names) => Promise.all(names.filter((name) => name.endsWith('.js')).map((name) => readFile(join(web, 'assets', name), 'utf8'))))
+  const holds = { plugin: bundle.includes(PICTURE_CODE), web: webScripts.some((text) => text.includes(PICTURE_CODE)) }
+
+  // The web app: the whole sheet twice (KaTeX's faces read once), then a selection.
+  {
+    const where = 'picture web'
+    const { context, tab } = await open(where, { name: 'Export probe test.excalimathpad', text: PROBE_SHEET, width: 1600, height: 1000 })
+    const offered = await hasPicture(tab)
+    if (!EXPORT) {
+      row(where, 'with Export off: no picture on the canvas’s box, and none in the build', !offered && !holds.web, `offered ${offered}, in the build ${holds.web}`)
+    } else {
+      row(where, 'with Export on: the picture is offered on the canvas’s box', offered && holds.web)
+      await darkMode(tab)
+      const whole = await takePicture(tab)
+      row(where, 'dark mode is on while it is drawn', whole.dark)
+      await checkPicture(where, 'the whole sheet', whole, { region: WHOLE, scale: true })
+      // AC 2 and section 14 (0.14.0: Export): no request, but that on the web KaTeX's woff2 faces
+      // are read once from the app's own address. Any other request fails the row, the app's own
+      // files included: Excalidraw's `exportScene` loads a font only when the scene's text isn't
+      // loaded yet, and the sheet's text is drawn on screen before the picture.
+      const faces = whole.requests.filter(katexFace)
+      const others = whole.requests.filter((url) => !katexFace(url))
+      row(where, 'the whole sheet: its only requests are KaTeX’s woff2 faces, from the app’s own address, each once', faces.length > 0 && others.length === 0 && new Set(faces).size === faces.length, `${whole.requests.length} requests, ${faces.length} KaTeX faces (${new Set(faces).size} different)${others.length ? `; others: ${others.slice(0, 3).join(' | ')}` : ''}`)
+      const again = await takePicture(tab)
+      row(where, 'a second picture requests nothing: the faces were read once', again.requests.length === 0 && again.size?.width === whole.size?.width, again.requests.slice(0, 3).join(' | '))
+      await selectPumpAndHeading(tab)
+      const selection = await takePicture(tab)
+      await checkPicture(where, 'the pump and its heading', selection, { region: SELECTION, scale: false })
+      row(where, 'the selection requests nothing', selection.requests.length === 0, selection.requests.slice(0, 3).join(' | '))
+    }
+    await context.close()
+  }
+
+  // The plugin: the whole sheet, then a selection, every request off this machine blocked.
+  {
+    const where = 'picture plugin'
+    const opened = await openPlugin(where, { path: 'Calcs/Export probe test.excalimathpad', text: PROBE_SHEET, width: 1600, height: 1000 })
+    const { context, tab, blocked } = opened
+    const offered = await hasPicture(tab)
+    if (!EXPORT) {
+      row(where, 'with Export off: no picture on the canvas’s box, and none in main.js', !offered && !holds.plugin, `offered ${offered}, in main.js ${holds.plugin}`)
+    } else {
+      row(where, 'with Export on: the picture is offered on the canvas’s box', offered && holds.plugin)
+      await darkMode(tab)
+      const whole = await takePicture(tab)
+      row(where, 'dark mode is on while it is drawn', whole.dark)
+      await checkPicture(where, 'the whole sheet', whole, { region: WHOLE, scale: true })
+      await selectPumpAndHeading(tab)
+      const selection = await takePicture(tab)
+      await checkPicture(where, 'the pump and its heading', selection, { region: SELECTION, scale: false })
+      // While drawing, not while clicking: the selection's own clicks aren't the picture's.
+      const drawing = [...whole.requests, ...selection.requests]
+      row(where, 'no request: none blocked, and none made at all while drawing', blocked.length === 0 && drawing.length === 0, [...blocked, ...drawing].slice(0, 3).join(' | '))
+    }
+    await context.close()
+  }
+}
+
 try {
+  // A picture (section 11a; #488): in both homes, as the build was made.
+  await pictureChecks()
+
   // The pump sheet (section 15), from ☰ → Print…: its heading is Excalidraw text in Nunito.
   {
     const where = 'pump'
@@ -877,4 +1069,4 @@ if (failed.length || errors.length || results.length === 0) {
   for (const error of errors) console.error(`  - ${error}`)
   process.exit(1)
 }
-console.log(`Print run passed: the pump and true-position sheets through Print…, the footer, the title, the sheet left alone, the one line, section 17’s web items, a formula on its own row, and the plugin’s Print… in its frame.`)
+console.log(`Print run passed: the pump and true-position sheets through Print…, the footer, the title, the sheet left alone, the one line, section 17’s web items, a formula on its own row, the plugin’s Print… in its frame, and ${EXPORT ? 'the picture in both homes' : 'no picture in either home (Export off)'}.`)

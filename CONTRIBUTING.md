@@ -63,7 +63,7 @@ and then `git reset --hard` (this discards uncommitted changes).
 | `npm run test:touch` | Open the built plugin in headless Chromium by touch, at a phone and a tablet viewport, as Android and as iOS, and check the touch gestures, the quick keys, the phone's bottom sheet, the rename form's 40 px buttons, the rename offer's row at the top of the phone's bottom sheet and its card on the tablet, and that there is no Print… |
 | `npm run test:follow` | Open the built plugin in headless Chromium, type a long plot line near the window's bottom, press Enter and Esc, and check the math stays drawn on its box and the caret stays in view; then check the line's field wraps at 1280 px and 880 px |
 | `npm run test:panel` | Open the built plugin and the built web app in headless Chromium and check the Sheet panel: 320 px and docked at 1536, 1280 and 1000 px, closed on an edit at 880 px, the drag handle and its keys, the docking width following the drag, the width remembered after a restart and a reload, every tab usable at 280 px, and a rename from a Variables row on the pump sheet: its form, its refusals, one Ctrl+Z, and a nudge or an open line as its own step before it; and the offer on a committed line with real keys: the card and its count, a line typed while it waits, Rename and the Ctrl+Z steps, Keep, and where the card is drawn at 640, 1280 and 2560 px |
-| `npm run test:print` | Open the built web app in headless Chromium, print the pump and true-position sheets through Print… into real PDFs and read them back: every line, result, table row and plot, no math missing, nothing twice, the footer on each page, the window's title, the sheet left as it was, and the one line the browser's own Print prints; and the built plugin's Print… from its command and ☰, offline: the pages in its hidden frame, KaTeX's fonts there, the paper's notice, the title, and the frame gone after |
+| `npm run test:print` | Open the built web app in headless Chromium, print the pump and true-position sheets through Print… into real PDFs and read them back: every line, result, table row and plot, no math missing, nothing twice, the footer on each page, the window's title, the sheet left as it was, and the one line the browser's own Print prints; and the built plugin's Print… from its command and ☰, offline: the pages in its hidden frame, KaTeX's fonts there, the paper's notice, the title, and the frame gone after; and, in a build with Export's switch on (`EXCALIMATHPAD_EXPORT=on` for the build and the run), a picture of the export probe's sheet in both homes: its size, no request, and its math placed as Chromium paints it |
 | `npm run test:assistant` | The assistant run: the built plugin and the built web app in headless Chromium against a stand-in provider (Playwright answers the built-in host from the fixtures; a local server stands for a typed address), with a built-in and a typed address: no request until a press, the first request's confirm, one request to the one host holding only what a Send carries, Show models and Check key, Stop, no request from an answer, no confirm twice, one repair turn and never two, Insert and Apply with no request and one Ctrl+Z each, nothing written by a sheet's text before a press, and a canary key nowhere but the request's header. `--probe-background`, `--probe-host` and `--probe-repair` make it fail on purpose |
 | `npm run test:offline` | The offline run: the built web app under a sub-path in headless Chromium: precached on first launch (every file but Xiaolai, the entry chunk included), reloaded offline with the pump sheet typeset and plotted, then a redeploy asked for, Later keeping the sheet and Reload taking the new deploy |
 | `npm run test:probe` | The odd-values probe: about 40,000 sheets of odd values through the engine and the view, about 8 minutes. Not part of `check`: run by hand before a release |
@@ -73,7 +73,7 @@ and then `git reset --hard` (this discards uncommitted changes).
 | `npm test` | Run the tests once with Vitest (jsdom) |
 | `npm run test:watch` | Run the tests in watch mode |
 | `npm run typecheck` | Run the TypeScript project build, with no output files |
-| `npm run check` | Run lint, the tests, both builds, the plugin audit, the blocked run, the pop-out run, the touch run, the follow run, the panel run and the print run. **This is what CI runs, so run it before you push** |
+| `npm run check` | Run lint, the tests, both builds, the plugin audit, the blocked run, the pop-out run, the touch run, the follow run, the panel run and the print run. **This is what CI runs, so run it before you push.** CI then builds again with Export's switch on and runs the print run in that form (`EXCALIMATHPAD_EXPORT=on npm run build`, then `EXCALIMATHPAD_EXPORT=on npm run test:print`), so the picture's rows run on every pull request |
 
 ### Typical workflow
 
@@ -214,7 +214,7 @@ A new pull request starts from [the template](.github/pull_request_template.md):
 1. **Keep it focused.** One issue, feature or fix per pull request.
 2. **Describe it.** Say what changed and why, and link the issue.
 3. **Keep the docs in step.** Update the spec, `CONTEXT.md` and the ADRs as described [above](#spec-contextmd-and-adrs).
-4. **Pass CI.** `npm run check` must pass on Node 22.22.2.
+4. **Pass CI.** `npm run check` must pass on Node 22.22.2, and so must the print run in a build with Export's switch on.
 5. **Add tests** for new behaviour, and for each bug you fix.
 6. **Show UI changes.** Include a screenshot or a short recording.
 
@@ -226,7 +226,7 @@ A merge to `main` deploys to <https://excalimathpad.pages.dev>. Pull requests ne
 
 ### The hosted build
 
-A push to `main` that passes `npm run check` publishes that run's `dist/` to Cloudflare Pages, through the `deploy` job in [`.github/workflows/ci.yml`](.github/workflows/ci.yml). Pull requests deploy nothing. The job is skipped until the repository has:
+A push to `main` that passes CI's `check` job publishes the `dist/` that `npm run check` built, the release form, to Cloudflare Pages, through the `deploy` job in [`.github/workflows/ci.yml`](.github/workflows/ci.yml). Pull requests deploy nothing. The job is skipped until the repository has:
 
 - the Actions **variable** `CLOUDFLARE_PAGES_PROJECT`, the name of the Pages project. It must be a direct-upload project, created in Cloudflare first;
 - the Actions **secrets** `CLOUDFLARE_API_TOKEN` (with permission to edit Pages) and `CLOUDFLARE_ACCOUNT_ID`.

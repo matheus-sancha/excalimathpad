@@ -302,10 +302,19 @@ snaps back. It also says when a size write waits (`sizeWritesWait`).
 Excalidraw text included, never an anchor), `anchorPlaces`, and `drawingsSvg(api,
 top, bottom)`, the drawings that cross a page as one SVG from `exportScene` (no
 anchors, light, no background, the scene's images; `inlineFonts` for a frame), with
-its scene top-left. It writes nothing. The only module that imports
+its scene top-left. It writes nothing.
+`pictureScene.ts` is the scene's half of a picture (spec section 11a, 0.14.0, #488;
+[print](print.md)): `picturedElements(scene, selectedElementIds)` is Excalidraw's own rule for
+exporting a selection (`prepareElementsForExport`, not public, so taken step by step from
+`@excalidraw/element`'s `getSelectedElements` and `getElementsOverlappingFrame`, the pinned
+package's own element module at its version; `pictureScene.test.ts` holds the pinned function's
+text, so an upgrade that changes the rule fails there): the drawings, the math anchors' ids and a single
+selected frame, which clips; everything with nothing selected. `boundsOf` is `getCommonBounds`,
+and `drawingsCanvas` the drawings on a canvas of the region at the scale, from `exportScene`.
+It writes nothing. The only module that imports
 Excalidraw at runtime; tests may too, and other modules may import its
 types. This is ADR 0001's engineering rule as amended in ADR 0002. Depends
-on: `@excalidraw/excalidraw`, guide (the Math guide's dialog), text (its words).
+on: `@excalidraw/excalidraw` (and its `@excalidraw/element`), guide (the Math guide's dialog), text (its words).
 
 **The scene's texts** (`sceneTexts.ts`, spec section 8, Math assistant, The listing, 0.7.0,
 #308): `sceneTexts(elements)` is the one reader of Excalidraw's text elements for the

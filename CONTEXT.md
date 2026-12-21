@@ -125,7 +125,7 @@ an issue touches that module ([`CLAUDE.md`](CLAUDE.md) has the reading route).
   Depends on: math, overlay (KaTeX), print. [`docs/context/panel.md`](docs/context/panel.md)
 - **print** (`src/print/`) — the print pages (spec section 11): `printPages`, one pure function
   from the scene's boxes, the overlay's measured rows (`printRows`) and the Page to the pages and
-  their breaks; the print view, drawn in any document; and Print… (`printSheet`). Depends on: text. [`docs/context/print.md`](docs/context/print.md)
+  their breaks; the print view, drawn in any document; Print… (`printSheet`); and a picture, one PNG (`drawPicture`, 0.14.0). Depends on: text. [`docs/context/print.md`](docs/context/print.md)
 - **text** (`src/text/`) — the app's own words: two text tables of one shape (`en.ts`,
   `ptBR.ts`) and the reader (`words.ts`), which answers the language Excalidraw shows, for
   React and for code outside it (0.6.0). Depends on: math's message types. [`docs/context/text.md`](docs/context/text.md)
