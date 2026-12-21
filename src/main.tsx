@@ -2,7 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
-import { browserFileAccess, browserLaunchedFiles } from './file/fileAccess.ts'
+import { browserFileAccess, browserLaunchedFiles, browserPictureSave } from './file/fileAccess.ts'
 import { indexedDbFormulas, indexedDbRecovery } from './file/recovery.ts'
 import { storagePanelMemory } from './panel/panelMemory.ts'
 import { storagePreferencesMemory } from './canvas/preferences.ts'
@@ -12,7 +12,8 @@ import { serviceWorkerUpdates } from './pwa.ts'
 
 /**
  * The web app's entry (docs/spec-v1.md section 12a, One source, two builds):
- * the browser's own file pickers, IndexedDB recovery copy and My formulas beside it
+ * the browser's own file pickers (and, while Export's switch is on, a picture's Save picker,
+ * section 11a), IndexedDB recovery copy and My formulas beside it
  * (section 8a, My formulas), and per-browser panel, language and preferences memory
  * (section 8, Language, 0.5.0; Preferences), the service worker's updates and the files Windows opens
  * the installed app with (section 12).
@@ -66,6 +67,7 @@ createRoot(window.document.getElementById('root')!).render(
       updates={serviceWorkerUpdates()}
       launches={browserLaunchedFiles()}
       ownFile={__EXPORT__ ? ownFile : undefined}
+      savePicture={__EXPORT__ ? browserPictureSave() : undefined}
     />
   </StrictMode>,
 )

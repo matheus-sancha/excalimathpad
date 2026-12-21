@@ -52,7 +52,7 @@ const pickerTypes = () => [
 // The File System Access API isn't in TypeScript's DOM types yet.
 interface WritableHandle extends SheetFileHandle {
   getFile(): Promise<File>
-  createWritable(): Promise<{ write(data: string): Promise<void>; close(): Promise<void> }>
+  createWritable(): Promise<{ write(data: string | Blob): Promise<void>; close(): Promise<void> }>
   queryPermission?(options: { mode: 'readwrite' }): Promise<PermissionState>
   requestPermission?(options: { mode: 'readwrite' }): Promise<PermissionState>
 }
@@ -71,6 +71,31 @@ export function browserFileAccess(target: Window = window): FileAccess {
   return hasFileSystemAccess(target)
     ? fileSystemAccess(target as unknown as PickerWindow)
     : fallbackAccess(target.document)
+}
+
+/**
+ * The web's Save… for a picture (docs/spec-v1.md section 11a, Copy and Save…; section 14, 0.14.0:
+ * Export): the port `src/main.tsx` hands App, so this module stays out of the plugin's bundle. The
+ * Save picker with the suggested name, the PNG type named in the language shown, and its own `id`,
+ * `picture`, so pictures and sheets each reopen in their own last folder; where there is no picker,
+ * a download under the same name, as Save as falls back. It never says where the file went (the
+ * picker showed it), so it resolves with null, also when the picker is cancelled, which is no
+ * failure. The picker asks before it overwrites. Any other failure throws with the browser's reason.
+ */
+export function browserPictureSave(target: Window = window): (png: Blob, name: string) => Promise<null> {
+  if (!hasFileSystemAccess(target)) {
+    return async (png, name) => {
+      download(target.document, png, name)
+      return null
+    }
+  }
+  const picker = target as unknown as PickerWindow
+  return async (png, name) => {
+    const types = [{ description: words().export.pickerType, accept: { 'image/png': ['.png'] } }]
+    const handle = await cancellable(() => picker.showSaveFilePicker({ types, suggestedName: name, id: 'picture' }))
+    if (handle) await writeHandle(handle, png)
+    return null
+  }
 }
 
 function fileSystemAccess(picker: PickerWindow): FileAccess {
@@ -134,14 +159,14 @@ export async function readHandle(handle: SheetFileHandle): Promise<PickedFile> {
   return { name: file.name, text: await file.text(), handle }
 }
 
-async function writeHandle(handle: WritableHandle, text: string) {
+async function writeHandle(handle: WritableHandle, data: string | Blob) {
   // A handle restored from the recovery copy starts without write permission.
   if (handle.queryPermission && (await handle.queryPermission({ mode: 'readwrite' })) !== 'granted') {
     const granted = await handle.requestPermission?.({ mode: 'readwrite' })
     if (granted !== 'granted') throw new Error(words().dialogs.reasons.writeRefused)
   }
   const writable = await handle.createWritable()
-  await writable.write(text)
+  await writable.write(data)
   await writable.close()
 }
 
@@ -177,13 +202,18 @@ function fallbackAccess(document: Document): FileAccess {
       throw new Error(words().dialogs.reasons.cannotReadAgain)
     },
     async saveAs(suggestedName, text) {
-      const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
-      const link = document.createElement('a')
-      link.href = url
-      link.download = suggestedName
-      link.click()
-      window.setTimeout(() => URL.revokeObjectURL(url), 0)
+      download(document, new Blob([text], { type: 'application/json' }), suggestedName)
       return { name: suggestedName, handle: null }
     },
   }
+}
+
+/** Saves `data` as a download named `name`: where there is no Save picker. */
+function download(document: Document, data: Blob, name: string) {
+  const url = URL.createObjectURL(data)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = name
+  link.click()
+  window.setTimeout(() => URL.revokeObjectURL(url), 0)
 }

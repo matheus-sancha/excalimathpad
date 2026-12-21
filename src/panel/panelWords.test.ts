@@ -381,8 +381,8 @@ describe('the panel’s words in Português (0.6.0)', () => {
   })
 })
 
-// Section 13, Export (0.14.0; #489): every row but Save…'s notices, which come with Save… (#490),
-// in both tables, as the spec words them.
+// Section 13, Export (0.14.0; #489, and Save…'s notices from #490): every row, in both tables, as
+// the spec words them.
 describe('Export’s words (section 13, Export)', () => {
   it.each([
     [
@@ -395,6 +395,9 @@ describe('Export’s words (section 13, Export)', () => {
         copied: 'Picture copied.',
         notMade: "The picture couldn't be made, so nothing was copied.",
         copyFailed: "Couldn't copy the picture: <reason>",
+        saved: 'Saved Attachments/pump-sizing 1.png',
+        notMadeSave: "The picture couldn't be made, so nothing was saved.",
+        saveFailed: "Couldn't save pump-sizing.png: <reason>",
         noClipboard: "this window can't write a picture to the clipboard",
         untitled: 'Untitled.png',
         pickerType: 'PNG picture',
@@ -411,19 +414,32 @@ describe('Export’s words (section 13, Export)', () => {
         copied: 'Imagem copiada.',
         notMade: 'Não foi possível gerar a imagem, então nada foi copiado.',
         copyFailed: 'Não foi possível copiar a imagem: <reason>',
+        saved: 'Salva em Attachments/pump-sizing 1.png',
+        notMadeSave: 'Não foi possível gerar a imagem, então nada foi salvo.',
+        saveFailed: 'Não foi possível salvar pump-sizing.png: <reason>',
         noClipboard: 'esta janela não pode gravar uma imagem na área de transferência',
         untitled: 'Sem título.png',
         pickerType: 'Imagem PNG',
         browserLine: 'Use Exportar… no menu do app',
       },
     ],
-  ])('%#: the chooser, its area line, Copy’s notices, the item and the command', (w, spec) => {
+  ])('%#: the chooser, its area line, Copy’s and Save…’s notices, the item and the command', (w, spec) => {
     const x = w.export
     expect([w.menu.export, w.vault.export]).toEqual([spec.menu, spec.menu])
     expect(x.heading).toBe(spec.heading)
     expect([x.picture, x.copy, x.save, x.pages, x.exportPages]).toEqual(spec.rows)
     expect([x.area.selection, x.area.sheet, x.area.empty]).toEqual(spec.area)
-    expect([x.copied, x.notMade, x.copyFailed('<reason>'), x.noClipboard]).toEqual([spec.copied, spec.notMade, spec.copyFailed, spec.noClipboard])
+    expect([x.copied, x.notMade, x.copyFailed('<reason>'), x.noClipboard]).toEqual([
+      spec.copied,
+      spec.notMade,
+      spec.copyFailed,
+      spec.noClipboard,
+    ])
+    expect([x.saved('Attachments/pump-sizing 1.png'), x.notMadeSave, x.saveFailed('pump-sizing.png', '<reason>')]).toEqual([
+      spec.saved,
+      spec.notMadeSave,
+      spec.saveFailed,
+    ])
     expect([x.untitled, x.pickerType]).toEqual([spec.untitled, spec.pickerType])
     expect(w.print.browserLineExport).toBe(spec.browserLine)
     expect(Object.keys(x).sort()).toEqual(Object.keys(en.export).sort())

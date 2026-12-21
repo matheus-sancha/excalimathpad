@@ -44,7 +44,9 @@ unreadable file shows section 13's message in the view and nothing mounts;
 otherwise it mounts `<App vault=…>` on `contentEl` with React's `createRoot`
 and unmounts on close, with `phone: Platform.isPhone` (the bottom sheet), `notify` on a phone only (an Obsidian
 `Notice` of 6 s, where the canary draws no toast, #273), `notice` on every device (Export…'s
-notices, an Obsidian `Notice` of 6 s, spec section 11a) and
+notices, an Obsidian `Notice` of 6 s, spec section 11a), with Export's switch on `savePicture`
+(`vaultPictureSave`, `picture.ts`, #490: Save…'s port, below) and `fileName` (the tab's file's
+name now, which names the picture), and
 `device` (desktop, phone or tablet, for Copy details). `vault.sheet` is a
 getter that reads the view's `data` at each mount, so a sheet reloaded after
 a failure that kept nothing opens the file as last written, not as first
@@ -89,7 +91,10 @@ Scope, Platform, Notice (and `hiddenNotices`), Obsidian's DOM helpers with `onWi
 and `doc` and `win` on every node;
 `setActiveLeaf`, `runCommand` and `isOffered` as the palette does, and
 `migrateWindow` as a move to a pop-out does) that records
-registrations, writes, creates, binary reads, notices and modals, and acts
+registrations, writes, creates, binary reads and creates (`createBinary`), folders made
+(`createFolder`), notices and modals, has FileManager's `getAvailablePathForAttachment` by its
+`attachmentFolder` setting (the folder made, recorded in `madeFolders`; a taken name numbered),
+and acts
 as the world outside the view (`changeOutside`, `rename`, `failNext`,
 `fileMenu`, `quit`, a pick in a modal); Vitest aliases `obsidian` to it, and the
 Playwright runs bundle the same file for the browser: `scripts/plugin-page.mjs` builds it, gives
@@ -159,3 +164,14 @@ a file the user attaches comes only through the tab's own DOM (its hidden file i
 its body, a paste in its field), is held in memory by the conversation, and is written nowhere:
 `test/assistant.test.ts` attaches one each way and reads the sheet, the vault's files and writes,
 the secret storage and `data.json` after the tab closes.
+
+**Reach, from `0.14.0`** (section 12a, Reach; section 11a, Copy and Save…; #490, behind Export's
+switch): the one new write is a picture the user saves with Export…'s Save…. `vaultPictureSave(app,
+sheetPath)` (`picture.ts`) asks `app.fileManager.getAvailablePathForAttachment(name, sheetPath)` for
+the path ("Default location for new attachments" for the open sheet: the folder made if missing, a
+taken name numbered, only its own candidates checked) and writes there with `vault.createBinary`,
+which refuses an existing path, so nothing is overwritten; it resolves with the path for App's
+notice (`Saved Attachments/pump-sizing 1.png`). Nothing is read or listed, nothing opens, and the
+same runs on a phone and a tablet. `test/export.test.ts` holds the setting's four forms (the root default included), the
+numbering, the folder, the notice, the sheet left in front, and a failed write that leaves no file;
+the network-blocked run, with the switch on, saves one in the built plugin with no request.

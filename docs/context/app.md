@@ -141,9 +141,12 @@ command, on every device) and `confineKeys`' Ctrl+Shift+E. Its Pages row is `pri
 is (the web, a computer in a vault); Copy is `copyPicture` on the press's window with
 `drawPicture` from `sheetToPicture` (what the selection pictures, `pictureSelection`; the
 overlay's views of those math elements; the drawings' canvas), its notice Excalidraw's toast on
-the web and `VaultHome.notice` (Obsidian's `Notice`) in a vault; Save… is drawn and does nothing
-until #490. `AppProps.ownFile` is the web's port for the app's own files (KaTeX's faces), passed
-by `src/main.tsx` while the switch is on; a vault passes none.
+the web and `VaultHome.notice` (Obsidian's `Notice`) in a vault; Save… is `savePictureWith` with
+the same picture, named `pictureName` of the session's name or `VaultHome.fileName()` when pressed,
+through the home's port: `AppProps.savePicture` on the web (the Save picker, from `src/main.tsx`
+while the switch is on), `VaultHome.savePicture` in a vault; with neither, Save… saves nothing
+and closes the chooser (#490). `AppProps.ownFile` is the web's port for the app's own files
+(KaTeX's faces), passed by `src/main.tsx` while the switch is on; a vault passes none.
 App imports none of the browser ports at run time, so
 the plugin's bundle holds none. `initialElements` gives tests a sheet.
 Depends on: shell, canvas, overlay, file.

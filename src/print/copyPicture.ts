@@ -4,7 +4,7 @@ import { words } from '../text/words.ts'
 type ClipboardWindow = Pick<Window, 'navigator'> & { ClipboardItem?: typeof ClipboardItem }
 
 /** An error's own words, without a closing full stop (the notice is a sentence of its own). */
-function reasonOf(error: unknown): string {
+export function reasonOf(error: unknown): string {
   const message = (error as { message?: unknown } | null)?.message
   return (typeof message === 'string' && message ? message : String(error)).replace(/\.+$/, '')
 }

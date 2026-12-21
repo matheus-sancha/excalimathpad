@@ -15,6 +15,7 @@ import { assistantPorts } from './assistant.ts'
 import { pickVaultImage } from './ImagePicker.ts'
 import { conflictBase, freeSheetPath } from './names.ts'
 import { printInFrame } from './print.ts'
+import { vaultPictureSave } from './picture.ts'
 
 /** The view type registered for `.excalimathpad` files. */
 export const VIEW_TYPE = 'excalimathpad-sheet'
@@ -321,6 +322,12 @@ export class SheetView extends TextFileView {
           notify: Platform.isPhone ? (message, action) => phoneNotice(content.ownerDocument, message, action) : undefined,
           // Export…'s notices are Obsidian's on every device (section 11a, After an action).
           notice: (message) => void new Notice(message, 6000),
+          // Export…'s Save… (section 11a), behind Export's switch: into the attachment folder for
+          // the sheet this tab has now, named by its file's name now, on every device.
+          ...(__EXPORT__ && {
+            savePicture: vaultPictureSave(this.app, () => this.file?.path),
+            fileName: () => this.file?.name ?? null,
+          }),
           // Print… on a computer only (section 11, Changed on 2026-11-15), in
           // the window the view is in now: a pop-out prints its own sheet.
           print: Platform.isMobile

@@ -23,7 +23,13 @@ startup with the recovery offer, the clean mark and the recovery copy, over
 ports (scene, file access, recovery store, dialogs, line), so it knows no
 Excalidraw, React or DOM. Its `onOpened` is called once another sheet has loaded in this
 one's place, which ends the Math assistant's conversation (0.7.0, #310). `fileAccess.ts` wraps the File System Access API,
-with a download and file-input fallback. `recovery.ts` keeps the one copy in
+with a download and file-input fallback. From 0.14.0, behind Export's switch, it also gives **the
+web's picture port** (spec section 11a, Copy and Save…; #490): `browserPictureSave(window)`, the
+`SavePicture` App takes as `savePicture` (print's `savePicture.ts`), passed by `src/main.tsx` so the
+module stays out of the plugin's bundle. It is `showSaveFilePicker` with the suggested name, the
+type `PNG picture` worded when it opens, and `id: 'picture'`, its own folder memory beside the
+sheet's `sheet`; or a download under the same name where there is no picker. It resolves with null
+(nothing to tell), a cancel included, and throws any other failure. `recovery.ts` keeps the one copy in
 IndexedDB, and from 0.12.0 My formulas beside it (`indexedDbFormulas`, spec section 8a, My formulas,
 #385): one database, `excalimathpad`, at version 2, whose upgrade adds whichever of its two stores,
 `recovery` and `formulas`, is missing, so a database from before keeps its copy; the whole list is one
