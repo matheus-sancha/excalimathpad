@@ -3247,7 +3247,8 @@ From M4d, in the plugin. The web app's chrome above is unchanged.
   what their More tools items do, in the active tab, and Open Math guide what ☰ → Math guide does.
   From M5 **Print…** joins them on a computer only, and does what ☰ → Print… does; on a phone
   or tablet it isn't registered ([section 11](#11-print)). From `0.14.0` it is **Export…**, on every
-  device, and does what ☰ → Export… does ([section 11a](#11a-export)).
+  device, and does what ☰ → Export… does ([section 11a](#11a-export)); it keeps Print…'s command
+  id, so a hotkey given Print… carries over.
 - **Side by side and in a pop-out window** each sheet tab keeps its own keys, panel and
   dialogs. In a pop-out (desktop) the tab works as in the main window: drag, place, draw,
   Help and the other dialogs, copy and paste. Excalidraw listens on the main window there, so
@@ -7058,7 +7059,8 @@ iPhone and an iPad.
   read by `pictureArea` (`src/canvas/pictureScene.ts`) from the scene and the selection after the
   open line has ended. The switch is read as the code runs, not at import, so the jsdom tests check
   the switch-off form with a stubbed global (`src/test/switches.ts`). The plugin's command is
-  `EXPORT_COMMANDS`' `export`, a new id: a hotkey someone gave "Print…" doesn't carry over. Copy's
+  `EXPORT_COMMANDS`' Export…, which keeps Print…'s id, `print`: Matheus chose on 2026-12-21 to keep
+  the old id so a hotkey someone gave "Print…" carries over to Export…. Copy's
   notice in a vault is Obsidian's `Notice` on every device, through a new `VaultHome.notice`; on the
   web it is Excalidraw's toast. Save… is drawn and enabled by the area's rule and does nothing until
   #490; its words for the PNG's name and the picker's type are in both tables already, its notices
@@ -7068,8 +7070,8 @@ iPhone and an iPad.
   SVG the picture decodes, which it records on the page; Print…'s routes there are Export… → Export
   pages…, and the touch and pop-out runs check Export… likewise. The network-blocked run gains no
   Copy check here: #489's criteria name the print, touch and pop-out runs. `main.js` with the switch
-  on is 4,924,878 bytes, 5,242 over #488's, past `BUDGET`, so `BUDGET` takes the interim step to
-  4,925,000; with it off, 4,916,067 (2,504 over #488's: the words in both tables and the routes'
+  on is 4,924,877 bytes, 5,241 over #488's, past `BUDGET`, so `BUDGET` takes the interim step to
+  4,925,000; with it off, 4,916,066 (2,503 over #488's: the words in both tables and the routes'
   branches; the chooser, Copy and the picture fold away).
 - **As built (#490), Save….** One port type, `SavePicture(png, name)` (`src/print/savePicture.ts`),
   in each home: on the web `browserPictureSave` (`src/file/fileAccess.ts`), passed by `src/main.tsx`
@@ -7084,13 +7086,14 @@ iPhone and an iPad.
   rule, and a press saves nothing and closes the chooser. The network-blocked run, with the switch
   on, presses Copy and Save… through the command and sees no request; CI's second build with the
   switch on runs only the print run, so these rows aren't in CI yet. `main.js` with the switch on is
-  4,925,963 bytes, 1,085 over #489's, past `BUDGET`, so `BUDGET` takes a second interim step to
-  4,930,000; with it off, 4,916,468 (401 over #489's: Save…'s notices in both tables; the ports
+  4,925,962 bytes, 1,085 over #489's, past `BUDGET`, so `BUDGET` takes a second interim step to
+  4,930,000; with it off, 4,916,467 (401 over #489's: Save…'s notices in both tables; the ports
   fold away).
 - **As built (#491), the release.** The switch is gone: `featureSwitches.ts` holds none,
   `__EXPORT__` is no longer defined, and the code, the tests and the Playwright runs keep only the
   Export form (`src/test/switches.ts`, the switch-off tests and the runs' off branches went with it).
-  The plugin's commands are one list, `SHEET_COMMANDS`, with `export` in `print`'s place, and
+  The plugin's commands are one list, `SHEET_COMMANDS`, with Export… in Print…'s place under
+  Print…'s id, `print`, so a hotkey given Print… carries over (As built #489), and
   `SheetCommands.print` is gone; Export pages… is the vault's only print route. The control that
   Excalidraw's Copy as PNG key copies without the app mocks the swallow away
   (`vaultItems.excalidraw.test.tsx`). The Math guide's Files and recovery (its section 17) and
@@ -7102,8 +7105,8 @@ iPhone and an iPad.
   `environment.loadFonts`, `loadPictureFonts` (`src/canvas/pictureScene.ts`): each text's own
   family, and Xiaolai where it has a source (the web), for the text's characters, never a face
   with no source; and `createCanvas` in the view's document, whose fonts it loads (a pop-out's
-  too). **Size:** the release build's `main.js` is 4,930,006 bytes, 16,494 over `main` before #488
-  (4,913,512): the picture 6,124, the chooser and Copy 5,242, Save… 1,085, the guide's lines in both
+  too). **Size:** the release build's `main.js` is 4,930,005 bytes, 16,493 over `main` before #488
+  (4,913,512): the picture 6,124, the chooser and Copy 5,241, Save… 1,085, the guide's lines in both
   languages 3,466 and the font loading 577. By the earlier features' rule (the build plus 5% of
   the growth, rounded up to the next 1,000) `BUDGET` is 4,931,000, replacing both interim steps;
   69,000 bytes stay under the cap for the phone chat. `styles.css` is 629,131, inside its 651,000.

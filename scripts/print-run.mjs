@@ -533,7 +533,8 @@ async function framePdf(tab) {
  */
 const fromCommand = (tab) => async () => {
   await tab.evaluate(() => {
-    const command = window.__plugin.commands.find(({ id }) => id === 'export')
+    // Export… keeps Print…'s id (section 14, As built #489).
+    const command = window.__plugin.commands.find(({ id }) => id === 'print')
     if (!FakeObsidian.runCommand(command)) throw new Error('Export… isn’t offered')
   })
   await tab.waitForSelector('.export-chooser [role="dialog"]', { timeout: 10_000 })

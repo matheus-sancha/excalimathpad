@@ -46,13 +46,14 @@ interface SheetCommand {
  * a default hotkey. `name` is the key of its words in the table's `vault`
  * group, worded at `onload` (section 8, Language). From 0.14.0 "Export…"
  * (section 11a) is in "Print…"'s place, on every device, opening the chooser;
- * its id, `export`, is new, so a hotkey someone gave "Print…" doesn't carry over.
+ * it keeps Print…'s id, `print`, so a hotkey someone gave "Print…" carries over
+ * (Matheus's choice, 2026-12-21, section 14 As built #489).
  */
 export const SHEET_COMMANDS: readonly SheetCommand[] = [
   { id: 'add-math', name: 'addMath', run: 'addMath' },
   { id: 'toggle-math-settings', name: 'toggleMathSettings', run: 'toggleMathSettings' },
   { id: 'open-math-guide', name: 'openMathGuide', run: 'openMathGuide' },
-  { id: 'export', name: 'export', run: 'exportChooser' },
+  { id: 'print', name: 'export', run: 'exportChooser' },
 ]
 
 /**

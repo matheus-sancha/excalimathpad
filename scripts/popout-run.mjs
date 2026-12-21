@@ -295,7 +295,7 @@ try {
     const exportCommand = async () => {
       const offered = await mainPage.evaluate((w) => {
         window.__app.workspace.setActiveLeaf(window.__leaves[w])
-        return FakeObsidian.runCommand(window.__plugin.commands.find((command) => command.id === 'export'))
+        return FakeObsidian.runCommand(window.__plugin.commands.find((command) => command.id === 'print'))
       }, which)
       await tab.waitForSelector('.export-chooser [role="dialog"]', { timeout: 10_000 })
       const inMain = which === 'main' ? 0 : await mainPage.locator('.export-chooser').count()
