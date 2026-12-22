@@ -1,0 +1,9 @@
+{
+  "id": "emp-phone-check",
+  "name": "Excalimathpad phone check",
+  "version": "0.0.1",
+  "minAppVersion": "1.0.0",
+  "description": "Throwaway check for the Math assistant's phone chat (#537): network, key store, keyboard and camera on this device. Not part of Excalimathpad. Delete after use.",
+  "author": "Excalimathpad",
+  "isDesktopOnly": false
+}
