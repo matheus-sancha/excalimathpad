@@ -1,0 +1,308 @@
+// Runs the throwaway plugin (`main.js.txt`) in Node against a mock `obsidian` and a small DOM of
+// its own, before it goes to a phone. No browser: this session has no Playwright Chromium, and
+// node_modules holds no jsdom. What it can show is that every section runs, writes its note
+// section, keeps the key, the file names, the real entry's value and the vault's name out of the
+// note, frees its object URLs and ends a stream on Stop. What it can't show is anything about a
+// real web view: CORS, layout, the keyboard and the file picker are played by the mock.
+//
+// Run from the repository's root: copy this file to `harness.cjs` beside `main.js.txt`, then
+// `node docs/research/phone-chat-hand-check/harness.cjs`. Node 22 or later (global fetch, File).
+'use strict';
+const http = require('http'); const fs = require('fs'); const path = require('path');
+const MAIN = fs.readFileSync(path.join(__dirname, 'main.js.txt'), 'utf8');
+const REAL_KEY = 'sk-REAL-SECRET-KEY-123456';
+const REAL_SETUP = '{"provider":"anthropic","key":"sk-ant-the-users-own-setup"}';
+const SECRET_NAMES = ['IMG_SECRET_HOLIDAY.jpg', 'Screenshot private bank.png', 'secret-big.jpg', 'secret-photo.heic', 'secret-notes.pdf', 'secret-extra.png'];
+const VAULT_NAME = 'Private Vault Name';
+const failures = []; const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (!ok) failures.push(what); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ---------- a small DOM ----------
+const kebab = (s) => (s.startsWith('--') ? s : s.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase()));
+const observers = []; const resizers = [];
+const notify = (target, attributeName) => observers.forEach((o) => o.targets.forEach((t) => { if (t.el === target && (!t.filter || t.filter.includes(attributeName))) queueMicrotask(() => o.cb([{ type: 'attributes', target, attributeName }], o)); }));
+class Ev { constructor(type, init) { Object.assign(this, { bubbles: false }, init || {}); this.type = type; this.defaultPrevented = false; } preventDefault() { this.defaultPrevented = true; } stopPropagation() {} }
+class Target {
+  constructor() { this._l = {}; }
+  addEventListener(t, f, o) { (this._l[t] = this._l[t] || []).push({ f, capture: o === true || !!(o && o.capture) }); }
+  removeEventListener(t, f) { if (this._l[t]) this._l[t] = this._l[t].filter((x) => x.f !== f); }
+  _fire(e, phase) { for (const x of (this._l[e.type] || []).slice()) if (phase === 'at' || (phase === 'capture') === x.capture) x.f.call(this, e); }
+  dispatchEvent(e) {
+    e.target = this; const path = []; let n = this.parentNode; while (n) { path.push(n); n = n.parentNode; }
+    if (this !== win && this !== win.visualViewport) path.push(win);
+    for (let i = path.length - 1; i >= 0; i--) path[i]._fire(e, 'capture');
+    this._fire(e, 'at');
+    if (e.bubbles) path.forEach((p) => p._fire(e, 'bubble'));
+    return !e.defaultPrevented;
+  }
+}
+function makeStyle(owner) {
+  const p = {};
+  const api = {
+    setProperty(n, v) { p[n] = String(v); notify(owner, 'style'); }, getPropertyValue(n) { return p[n] || ''; }, removeProperty(n) { delete p[n]; notify(owner, 'style'); },
+    get cssText() { return Object.keys(p).map((k) => k + ':' + p[k]).join(';'); },
+    set cssText(s) { Object.keys(p).forEach((k) => delete p[k]); String(s).split(';').forEach((d) => { const i = d.indexOf(':'); if (i > 0) p[d.slice(0, i).trim()] = d.slice(i + 1).trim(); }); notify(owner, 'style'); },
+  };
+  return new Proxy(api, { get: (t, k) => (k in t ? t[k] : p[kebab(String(k))] || ''), set: (t, k, v) => { if (k === 'cssText') t.cssText = v; else { p[kebab(String(k))] = String(v); notify(owner, 'style'); } return true; } });
+}
+class El extends Target {
+  constructor(tagName) {
+    super(); this.tagName = tagName.toUpperCase(); this.children = []; this.parentNode = null; this.attrs = {}; this._text = ''; this.value = ''; this.files = null; this.rect = null;
+    this.style = makeStyle(this); const cls = new Set(); const self = this;
+    if (this.tagName === 'SELECT') Object.defineProperty(this, 'value', { get() { return this._v || (this.children.find((c) => c.tagName === 'OPTION') || {}).value || ''; }, set(v) { this._v = v; } });
+    this.classList = { add: (...c) => { c.forEach((x) => cls.add(x)); notify(self, 'class'); }, remove: (...c) => { c.forEach((x) => cls.delete(x)); notify(self, 'class'); }, contains: (c) => cls.has(c), toggle: (c) => { if (cls.has(c)) cls.delete(c); else cls.add(c); notify(self, 'class'); }, [Symbol.iterator]: () => cls[Symbol.iterator]() };
+  }
+  get ownerDocument() { return doc; }
+  get className() { return [...this.classList].join(' '); }
+  set className(v) { [...this.classList].forEach((c) => this.classList.remove(c)); String(v).split(/\s+/).filter(Boolean).forEach((c) => this.classList.add(c)); }
+  get textContent() { return this._text + this.children.map((c) => c.textContent).join(''); }
+  set textContent(v) { this._text = String(v); this.children = []; }
+  setAttribute(k, v) { this.attrs[k] = String(v); notify(this, k); } getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; } removeAttribute(k) { delete this.attrs[k]; }
+  appendChild(c) { if (c.parentNode) c.remove(); c.parentNode = this; this.children.push(c); return c; }
+  append(...cs) { cs.forEach((c) => this.appendChild(c)); }
+  remove() { if (this.parentNode) this.parentNode.children = this.parentNode.children.filter((c) => c !== this); this.parentNode = null; }
+  replaceChildren() { this.children.forEach((c) => { c.parentNode = null; }); this.children = []; this._text = ''; }
+  all() { return this.children.flatMap((c) => [c, ...c.all()]); }
+  querySelectorAll(sel) { return this.all().filter((e) => (sel.startsWith('.') ? e.classList.contains(sel.slice(1)) : e.tagName === sel.toUpperCase())); }
+  querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
+  focus() { if (doc.activeElement === this) return; doc.activeElement = this; this.dispatchEvent(new Ev('focusin', { bubbles: true })); }
+  blur() { if (doc.activeElement !== this) return; doc.activeElement = doc.body; this.dispatchEvent(new Ev('focusout', { bubbles: true })); }
+  click() { doc.lastClicked = this; this.dispatchEvent(new Ev('click', { bubbles: true })); }
+  get scrollHeight() { return this.value.split('\n').length * 20 + 12; }
+  get clientHeight() { return parseFloat(this.style.height) || 32; }
+  getBoundingClientRect() {
+    const box = (top, bottom) => ({ top, bottom, height: bottom - top, left: 0, right: win.innerWidth, width: win.innerWidth });
+    if (this.rect) return this.rect();
+    if (this.style.position === 'absolute' && this.parentNode) { // the sheet, inside the tab
+      const pr = this.parentNode.getBoundingClientRect(); const bottom = pr.bottom - (parseFloat(this.style.bottom) || 0);
+      const h = String(this.style.height).endsWith('%') ? pr.height * parseFloat(this.style.height) / 100 : parseFloat(this.style.height) || 0;
+      return box(bottom - h, bottom);
+    }
+    if (this.tagName === 'TEXTAREA' && this.parentNode && this.parentNode.parentNode) { const sb = this.parentNode.parentNode.getBoundingClientRect().bottom - 8; return box(sb - (parseFloat(this.style.height) || 32), sb); }
+    return box(0, 0);
+  }
+}
+const doc = new El('#document');
+doc.documentElement = new El('html'); doc.body = new El('body'); doc.appendChild(doc.documentElement); doc.documentElement.appendChild(doc.body);
+doc.createElement = (t) => new El(t); doc.activeElement = doc.body; doc.visibilityState = 'visible'; doc.scrollingElement = doc.documentElement;
+Object.defineProperty(doc, 'parentNode', { get: () => null, set: () => {} });
+const appContainer = doc.body.appendChild(new El('div')); appContainer.className = 'app-container';
+let H = 874; let kb = 0; let shrunk = 0; // the screen, the keyboard, and how far Obsidian has shortened the app box
+appContainer.rect = () => ({ top: 0, bottom: H - shrunk, height: H - shrunk, left: 0, right: 402, width: 402 });
+doc.body.classList.add('is-mobile', 'is-phone', 'is-ios', 'has-native-chrome');
+
+const win = new Target();
+Object.assign(win, {
+  document: doc, innerHeight: H, innerWidth: 402, scrollY: 0, devicePixelRatio: 3, Capacitor: { getPlatform: () => 'ios', isPluginAvailable: () => false, Plugins: {} },
+  visualViewport: Object.assign(new Target(), { height: H, width: 402, offsetTop: 0, pageTop: 0 }),
+  requestAnimationFrame: (cb) => setTimeout(() => cb(performance.now()), 16),
+  matchMedia: () => ({ matches: true }),
+  localStorage: (() => { const m = new Map([['abcdef0123456789-secrets-meta', '{"excalimathpad-phone-check":1}']]); return { get length() { return m.size; }, key: (i) => [...m.keys()][i], getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }; })(),
+  getComputedStyle(el) {
+    const custom = (n) => { for (let e = el; e; e = e.parentNode) { const v = e.style.getPropertyValue(n); if (v) return v; } return n === '--keyboard-height' ? '0px' : n === '--safe-area-inset-bottom' ? '34px' : ''; };
+    return { getPropertyValue: (n) => (n.startsWith('--') ? custom(n) : el.style.getPropertyValue(n)), get position() { return el.style.position || 'static'; },
+      get paddingBottom() { return /env\(/.test(el.style.paddingBottom) ? (kb ? '0px' : '34px') : el.style.paddingBottom || '0px'; }, get paddingTop() { return /env\(/.test(el.style.paddingTop) ? '62px' : '0px'; }, get lineHeight() { return '20px'; } };
+  },
+  MutationObserver: class { constructor(cb) { this.cb = cb; this.targets = []; observers.push(this); } observe(el, o) { this.targets.push({ el, filter: o.attributeFilter }); } disconnect() { observers.splice(observers.indexOf(this), 1); } },
+  ResizeObserver: class { constructor(cb) { this.cb = cb; this.els = []; resizers.push(this); } observe(el) { this.els.push(el); } disconnect() { resizers.splice(resizers.indexOf(this), 1); } },
+});
+const fireResize = () => resizers.forEach((r) => r.cb(r.els.map((el) => ({ target: el, contentRect: el.getBoundingClientRect() }))));
+const dims = new Map(); let created = 0; let revoked = 0;
+const realCreate = URL.createObjectURL.bind(URL); const realRevoke = URL.revokeObjectURL.bind(URL);
+URL.createObjectURL = (b) => { created++; const u = realCreate(b); dims.set(u, b._dims); return u; };
+URL.revokeObjectURL = (u) => { revoked++; realRevoke(u); };
+win.Image = class { set src(u) { if (!u) return; setTimeout(() => { const d = dims.get(u); if (d) { this.naturalWidth = d.w; this.naturalHeight = d.h; if (this.onload) this.onload(); } else if (this.onerror) this.onerror(); }, 5); } };
+win.__empPhoneCheckHooks = { laterMs: 300, returnMs: 300 };
+
+// ---------- the hosts, played by one local server ----------
+const sse = (res, n, gap, shape, endMark) => {
+  res.writeHead(200, { 'content-type': 'text/event-stream', 'access-control-allow-origin': '*' }); let i = 0;
+  const t = setInterval(() => {
+    if (i >= n) { clearInterval(t); return res.end(endMark ? (shape === 'messages' ? 'event: message_stop\ndata: {"type":"message_stop"}\n\n' : 'data: [DONE]\n\n') : ''); }
+    i++; res.write(shape === 'messages' ? 'event: content_block_delta\ndata: {"type":"content_block_delta","delta":{"type":"text_delta","text":"' + i + '\\n"}}\n\n' : 'data: {"choices":[{"delta":{"content":"' + i + '\\n"}}]}\n\n');
+  }, gap);
+  res.on('close', () => { clearInterval(t); if (i < n) server.aborted++; });
+};
+const server = http.createServer((req, res) => {
+  let size = 0; let body = ''; req.on('data', (d) => { size += d.length; if (body.length < 4000) body += d; }); req.on('end', () => {
+    const u = req.url; const origin = req.headers.origin; const auth = req.headers.authorization || ''; const real = auth.includes(REAL_KEY);
+    const json = (status, obj, h) => { res.writeHead(status, Object.assign({ 'content-type': 'application/json' }, h || {})); res.end(JSON.stringify(obj)); };
+    if (u.startsWith('/echo/')) return json(200, { headers: req.headers }, { 'access-control-allow-origin': '*' });
+    if (size > 32000000) { server.large.push(size); return json(413, { error: 'request_too_large' }, { 'access-control-allow-origin': '*' }); }
+    const long = body.includes('1200'); const n = long ? 120 : 40;
+    if (u.startsWith('/anthropic/')) {
+      if (req.method === 'OPTIONS') return json(200, {}, { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'anthropic-version,anthropic-dangerous-direct-browser-access,authorization,content-type' });
+      if (u.endsWith('/messages') && real) return sse(res, n, long ? 15 : 25, 'messages', true);
+      return json(401, { error: { message: 'invalid x-api-key' } }, { 'access-control-allow-origin': '*', 'access-control-expose-headers': '*' });
+    }
+    if (u.startsWith('/openai/')) {
+      if (req.method === 'OPTIONS') return json(200, {}, { 'access-control-allow-origin': origin || '*' });
+      if (u.endsWith('/models')) return json(401, { error: 'bad key' }, { 'access-control-allow-origin': '*' });
+      return json(401, { error: { message: 'Incorrect API key provided: ' + auth.slice(7, 12) + '***' } }); // no CORS header: the page can't read it
+    }
+    if (u.startsWith('/google/')) return json(400, { error: 'Please pass a valid API key' }, origin ? { 'access-control-allow-origin': origin } : {});
+    if (u.startsWith('/openrouter/')) {
+      if (u.endsWith('/chat/completions') && req.method === 'POST' && real) return sse(res, n, long ? 15 : 25, 'chat', true);
+      return json(u.endsWith('/models') ? 200 : 401, u.endsWith('/models') ? { data: [] } : { error: 'No auth credentials found' }, { 'access-control-allow-origin': '*' });
+    }
+    if (u.startsWith('/cut/')) return sse(res, 30, 15, 'chat', false); // ends with no end mark
+    json(404, { error: 'nope' });
+  });
+});
+server.aborted = 0; server.large = [];
+const HOSTS = { 'https://api.anthropic.com': '/anthropic', 'https://api.openai.com': '/openai', 'https://generativelanguage.googleapis.com': '/google', 'https://openrouter.ai': '/openrouter', 'https://httpbin.org': '/echo', 'https://cut.example': '/cut' };
+let local = '';
+const mapUrl = (url) => { const k = Object.keys(HOSTS).find((h) => url.startsWith(h)); if (!k) return null; return local + HOSTS[k] + url.slice(k.length).replace(/^\/(headers|anything)/, '/$1'); };
+
+// The web view's fetch: carries the page's Origin, and refuses an answer without Access-Control-Allow-Origin.
+win.fetch = async (url, init) => {
+  const to = mapUrl(url); if (!to) throw new TypeError('Load failed');
+  const res = await fetch(to, Object.assign({}, init, { headers: Object.assign({ origin: 'capacitor://localhost' }, init.headers) }));
+  if (!res.headers.get('access-control-allow-origin')) throw new TypeError('Load failed');
+  return res;
+};
+// Obsidian's requestUrl: no CORS, the whole answer at once, headers as an object.
+const requestUrl = async (o) => {
+  const to = mapUrl(o.url); if (!to) throw new Error('net::ERR_NAME_NOT_RESOLVED');
+  const res = await fetch(to, { method: o.method, headers: o.headers, body: o.body });
+  const text = await res.text(); const headers = {}; res.headers.forEach((v, k) => { headers[k] = v; });
+  return { status: res.status, text, headers, get json() { return JSON.parse(text); } };
+};
+
+// ---------- the mock obsidian and app ----------
+const notices = []; const fsmem = { '.obsidian/app.json': '{}', '.obsidian/plugins/x/data.json': '{"a":1}', 'Notes/a.md': 'a' };
+class Component { registerDomEvent(t, n, f) { t.addEventListener(n, f); } }
+class Plugin extends Component { constructor(app, manifest) { super(); this.app = app; this.manifest = manifest; } registerView(type, make) { this.make = make; } addRibbonIcon() {} addCommand(c) { this.cmd = c; } }
+class ItemView extends Component {
+  constructor(leaf) { super(); this.leaf = leaf; this.app = leaf.app; this.containerEl = new El('div'); this.containerEl.className = 'workspace-leaf-content'; this.contentEl = this.containerEl.appendChild(new El('div')); this.contentEl.className = 'view-content'; }
+}
+const platform = { isMobile: true, isMobileApp: true, isIosApp: true, isPhone: true, isTablet: false, isDesktop: false, isDesktopApp: false, mobileSoftKeyboardVisible: false };
+const cmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
+const obsidian = { Plugin, ItemView, Notice: class { constructor(m) { notices.push(m); } }, Platform: platform, requestUrl, apiVersion: '1.15.1', requireApiVersion: (v) => cmp('1.15.1', v) >= 0 };
+const secrets = new Map([['someone-elses-openai-key', 'sk-private'], ['excalimathpad-assistant', REAL_SETUP]]);
+const secretStorage = { setSecret(id, s) { if (!/^[a-z0-9-]+$/.test(id)) throw new Error('Invalid ID'); secrets.set(id, s); }, getSecret(id) { return secrets.has(id) ? secrets.get(id) : null; }, listSecrets() { return [...secrets.keys()]; } };
+function makeApp(appId) {
+  const leaf = { app: null, async setViewState() { leaf.view = plugin.make(leaf); appContainer.appendChild(leaf.view.containerEl); await leaf.view.onOpen(); } };
+  const app = {
+    appId, secretStorage,
+    workspace: { getLeaf: () => leaf, revealLeaf() {}, detachLeavesOfType() {}, openLinkText: async () => {} },
+    vault: { configDir: '.obsidian', getName: () => VAULT_NAME, getFiles: () => Object.keys(fsmem).filter((p) => !p.startsWith('.obsidian/')).map((p) => ({ path: p })),
+      adapter: { exists: async (p) => p in fsmem, read: async (p) => fsmem[p], write: async (p, d) => { fsmem[p] = d; }, append: async (p, d) => { fsmem[p] += d; }, stat: async (p) => ({ size: fsmem[p].length }),
+        list: async (dir) => { const files = [], folders = new Set(); Object.keys(fsmem).forEach((p) => { if (!p.startsWith(dir + '/')) return; const rest = p.slice(dir.length + 1); if (rest.includes('/')) folders.add(dir + '/' + rest.split('/')[0]); else files.push(p); }); return { files, folders: [...folders] }; } } },
+  };
+  leaf.app = app; let plugin;
+  return { app, leaf, load() { const module = { exports: {} }; new Function('require', 'module', 'exports', MAIN)((m) => { if (m === 'obsidian') return obsidian; throw new Error('no module ' + m); }, module, module.exports); plugin = new module.exports(app, {}); plugin.onload(); return plugin; } };
+}
+
+// ---------- test files ----------
+function jpeg({ w, h, orientation, gps, size }) {
+  const parts = [Buffer.from([0xff, 0xd8])];
+  if (orientation || gps) {
+    const entries = []; if (orientation) entries.push([0x0112, 3, 1, orientation]); if (gps) entries.push([0x8825, 4, 1, 0]);
+    const ifd0 = 8; const ifd0Len = 2 + entries.length * 12 + 4; const gpsAt = ifd0 + ifd0Len;
+    const t = Buffer.alloc(gpsAt + (gps ? 2 + 12 + 4 : 0)); t.write('II', 0); t.writeUInt16LE(42, 2); t.writeUInt32LE(ifd0, 4); t.writeUInt16LE(entries.length, ifd0);
+    entries.forEach(([tg, type, count, v], k) => { const e = ifd0 + 2 + k * 12; t.writeUInt16LE(tg, e); t.writeUInt16LE(type, e + 2); t.writeUInt32LE(count, e + 4); if (tg === 0x8825) t.writeUInt32LE(gpsAt, e + 8); else t.writeUInt16LE(v, e + 8); });
+    if (gps) { t.writeUInt16LE(1, gpsAt); t.writeUInt16LE(0x0002, gpsAt + 2); t.writeUInt16LE(5, gpsAt + 4); t.writeUInt32LE(3, gpsAt + 6); }
+    const data = Buffer.concat([Buffer.from('Exif\0\0', 'binary'), t]); const seg = Buffer.alloc(4); seg.writeUInt16BE(0xffe1, 0); seg.writeUInt16BE(data.length + 2, 2); parts.push(seg, data);
+  }
+  const sof = Buffer.from([0xff, 0xc0, 0x00, 0x11, 0x08, h >> 8, h & 255, w >> 8, w & 255, 3, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1]); parts.push(sof, Buffer.from([0xff, 0xda, 0, 2]));
+  let b = Buffer.concat(parts); if (size && size > b.length) b = Buffer.concat([b, Buffer.alloc(size - b.length)]); return b;
+}
+function png(w, h) { const b = Buffer.alloc(40); Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(b); b.writeUInt32BE(13, 8); b.write('IHDR', 12); b.writeUInt32BE(w, 16); b.writeUInt32BE(h, 20); b.writeUInt32BE(0, 33); b.write('IEND', 37 - 0); return b; }
+const file = (bytes, name, type, d) => { const f = new File([bytes], name, { type }); f._dims = d; return f; };
+
+(async () => {
+  await new Promise((r) => server.listen(0, '127.0.0.1', r)); local = 'http://127.0.0.1:' + server.address().port;
+  global.window = win; global.document = doc; global.location = { origin: 'capacitor://localhost', protocol: 'capacitor:' }; global.screen = { width: 402, height: 874, orientation: { type: 'portrait-primary' } };
+  Object.defineProperty(global, 'navigator', { value: { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148' }, configurable: true });
+  const errors = []; process.on('unhandledRejection', (e) => errors.push(String(e && e.stack || e)));
+
+  // First start of Obsidian, first vault.
+  const one = makeApp('abcdef0123456789'); let plugin = one.load();
+  await plugin.cmd.callback(); const view = one.leaf.view;
+  const buttons = () => view.contentEl.querySelectorAll('button').map((b) => b.textContent);
+  const press = async (label, wait) => { const b = view.contentEl.querySelectorAll('button').find((x) => x.textContent.startsWith(label)); if (!b) throw new Error('no button ' + label); b.click(); await sleep(wait || 50); await view.plugin.queue; };
+  console.log('BUTTONS:', buttons().join(' | '));
+
+  // 1. Network.
+  await plugin.runNetwork();
+  await plugin.runStream({ provider: 'openrouter', base: 'https://openrouter.ai/api/v1', model: 'test-model', key: REAL_KEY, stopAfter: 12 });
+  await plugin.runStream({ provider: 'anthropic', base: 'https://api.anthropic.com', model: 'claude-sonnet-5-5', key: REAL_KEY, stopAfter: 12 });
+  const bg = plugin.runBackground({ provider: 'anthropic', base: 'https://api.anthropic.com', model: 'claude-sonnet-5-5', key: REAL_KEY }, () => {});
+  await sleep(300); doc.visibilityState = 'hidden'; doc.dispatchEvent(new Ev('visibilitychange')); await sleep(700); doc.visibilityState = 'visible'; doc.dispatchEvent(new Ev('visibilitychange'));
+  await bg;
+  await plugin.runBackground({ provider: 'other', base: 'https://cut.example/v1', model: 'm', key: '' }, () => {});
+  await plugin.runLarge('anthropic', 'fetch'); await plugin.runLarge('anthropic', 'requestUrl');
+  await plugin.runTyped('https://openrouter.ai/api/v1'); await plugin.runTyped('http://192.168.1.9:11434/v1');
+
+  // 2. Key store: this start, a restart, a second vault, then clean-up.
+  await plugin.runStore();
+  delete win.__empPhoneCheckSession; plugin = one.load(); await plugin.runStore(); // after a restart
+  const two = makeApp('fedcba9876543210'); const plugin2 = two.load(); await plugin2.runStore(); await plugin2.queue; // a second vault
+  await plugin.runCleanup();
+
+  // 3. Keyboard: an opening in Obsidian's model (overlay, --keyboard-height at once, the app box ~420 ms later), typing, a record, a closing.
+  await press('Show the test sheet'); await sleep(50);
+  const sheet = view.containerEl.children.find((c) => c.style.position === 'absolute'); const field = sheet.querySelector('textarea');
+  view.containerEl.rect = () => { const b = appContainer.getBoundingClientRect(); return { top: 100, bottom: b.bottom, height: b.bottom - 100, left: 0, right: 402, width: 402 }; };
+  field.focus(); await sleep(10);
+  kb = 336; doc.documentElement.style.setProperty('--keyboard-height', kb + 'px'); const ks = new Ev('keyboardWillShow'); ks.keyboardHeight = kb; win.dispatchEvent(ks); doc.body.classList.add('keyboard-animating');
+  await sleep(420); shrunk = kb; doc.body.classList.remove('keyboard-animating'); fireResize(); win.dispatchEvent(new Ev('keyboardDidShow'));
+  const sheetBottomUp = sheet.getBoundingClientRect().bottom;
+  await sleep(1300); await view.plugin.queue;
+  const kd = new Ev('keydown', { key: 'Enter' }); field.dispatchEvent(kd); field.dispatchEvent(new Ev('beforeinput', { inputType: 'insertLineBreak' })); field.value = 'one\ntwo\nthree\nfour\nfive\nsix\nseven\neight'; field.dispatchEvent(new Ev('input'));
+  const send = sheet.querySelectorAll('button').find((b) => b.textContent === 'Send'); send.dispatchEvent(new Ev('mousedown')); send.click(); await sleep(30); await view.plugin.queue;
+  sheet.querySelectorAll('button').find((b) => b.textContent === 'Record now').click(); await sleep(30); await view.plugin.queue;
+  field.blur(); kb = 0; shrunk = 0; doc.documentElement.style.setProperty('--keyboard-height', '0px'); win.dispatchEvent(new Ev('keyboardWillHide')); fireResize();
+  await sleep(1700); await view.plugin.queue;
+  const mode = sheet.querySelector('select'); mode.value = 'plain'; mode.dispatchEvent(new Ev('change'));
+  check(sheet.style.bottom === '0px' && sheet.style.height === '50%', 'the plain placement: bottom 0, half the tab');
+  sheet.querySelectorAll('button').find((b) => b.textContent === 'Close').click();
+  check(!view.containerEl.children.includes(sheet) && observers.length === 0 && resizers.length === 0, 'Close removes the sheet and its observers');
+
+  // 4. Camera: A with seven files, C cancelled, D with neither event.
+  const inputs = view.contentEl.querySelectorAll('input').filter((i) => i.type === 'file');
+  await press('A. The paperclip');
+  inputs[0].files = [
+    file(jpeg({ w: 4032, h: 3024, orientation: 6, gps: true }), SECRET_NAMES[0], 'image/jpeg', { w: 3024, h: 4032 }),
+    file(jpeg({ w: 3024, h: 4032 }), 'image.jpg', 'image/jpeg', { w: 3024, h: 4032 }),
+    file(png(2048, 2732), SECRET_NAMES[1], 'image/png', { w: 2048, h: 2732 }),
+    file(jpeg({ w: 8064, h: 6048, size: 6200000 }), SECRET_NAMES[2], 'image/jpeg', { w: 8064, h: 6048 }),
+    file(Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypheic'), Buffer.alloc(16)]), SECRET_NAMES[3], 'image/heic'),
+    file(Buffer.from('%PDF-1.4\n%%EOF\n'), SECRET_NAMES[4], 'application/pdf'),
+    file(png(10, 10), SECRET_NAMES[5], 'image/png', { w: 10, h: 10 }),
+  ];
+  inputs[0].dispatchEvent(new Ev('change')); await sleep(400); await view.plugin.queue;
+  await press('C. image/*'); inputs[2].dispatchEvent(new Ev('cancel')); await sleep(30); await view.plugin.queue;
+  await press('D. image/* + capture'); win.dispatchEvent(new Ev('focus')); await sleep(450); await view.plugin.queue;
+  await sleep(100); await view.plugin.queue; await plugin.queue; await plugin2.queue;
+
+  // ---------- what must hold ----------
+  const note = fsmem['Excalimathpad phone check.md'] || '';
+  fs.writeFileSync(path.join(require('os').tmpdir(), 'emp-phone-check-note.md'), note);
+  for (const s of ['## 1a.', '## 1b.', '## 1c.', '## 1d.', '## 1e.', '## 2. Key store', '## 2b.', '## 3. Keyboard: one opening', '## 3. Keyboard: typing', '## 3. Keyboard: keyboard up, as it is', '## 3. Keyboard: one closing', '## 4. Camera: input A.']) check(note.includes(s), 'the note has a section ' + s);
+  check(!note.includes(REAL_KEY), 'the typed key is not in the note');
+  check(!note.includes('sk-ant-the-users-own-setup') && note.includes('**Holds a value**, ' + REAL_SETUP.length + ' characters'), 'the real entry: only yes and its length');
+  check(secrets.get('excalimathpad-assistant') === REAL_SETUP, 'the real entry was not written');
+  check(!note.includes('someone-elses'), 'another id is not named');
+  check(!note.includes(VAULT_NAME) && !note.includes('abcdef0123456789'), 'the vault name and id are not in the note');
+  check(SECRET_NAMES.every((n) => !note.includes(n) && !note.includes(n.replace(/\.[^.]+$/, ''))), 'no file name is in the note');
+  check(created > 0 && created === revoked, 'object URLs: ' + created + ' made, ' + revoked + ' freed');
+  check(server.aborted >= 2, 'Stop ended the stream at the host (' + server.aborted + ' cut short)');
+  check(server.large.length === 2 && server.large.every((n) => n > 53000000), 'both large Sends reached the host whole');
+  check(/OpenAI's wrong-key chat:\*\* `fetch` threw/.test(note), 'OpenAI\'s refused 401 reads as the web view\'s own fetch');
+  check(/continued to the end/.test(note) && /ended cut short/.test(note) && /hidden from \d+ to \d+ ms/.test(note) && /\*\*never\*\* reported hidden/.test(note), 'backgrounding: an end, a cut and a hidden span recorded');
+  check(note.includes('before Obsidian was last started') && note.includes('ANOTHER vault'), 'the canary read after a restart and in a second vault');
+  check(/Its methods: `setSecret, getSecret, listSecrets`/.test(note), 'the store\'s methods are listed');
+  check(/Orientation 6/.test(note) && /\*\*present, with a position\*\*/.test(note) && /\*\*swapped\*\*/.test(note), 'EXIF orientation, GPS and the swapped natural size');
+  check(/over the 5 MB picture cap/.test(note) && /not one of the five types/.test(note) && /a fifth file on one message/.test(note) && /HEIC \(ftyp heic\)/.test(note), 'takeFile\'s refusals and HEIC by its bytes');
+  check(/fixed `image.jpg`: yes/.test(note), 'a camera photo\'s fixed name is told, not named');
+  check(/\*\*`cancel`\*\* event fired/.test(note) && /neither `change` nor `cancel`/.test(note) && /one minute after the pick/.test(note), 'cancel, no event, and the minute-later count');
+  check(/keyboardWillShow \(keyboardHeight 336\)/.test(note) && /--keyboard-height changed \(0px → 336px\)/.test(note) && /\+keyboard-animating/.test(note), 'the opening\'s timeline');
+  check(Math.abs(sheetBottomUp - (H - 336)) < 1, 'the rule puts the sheet\'s bottom on the keyboard\'s top (' + sheetBottomUp + ')');
+  check(/keydown Enter/.test(note) && /`insertLineBreak` 1/.test(note) && /Lines in the field: 8/.test(note) && !note.includes('seven'), 'typing: Enter and line count, not the text');
+  check(errors.length === 0, 'no unhandled rejection' + (errors.length ? ': ' + errors[0] : ''));
+  console.log('NOTE: ' + note.length + ' characters, ' + note.split('\n').length + ' lines, at ' + path.join(require('os').tmpdir(), 'emp-phone-check-note.md') + '; notices ' + notices.length);
+  server.close();
+  process.exit(failures.length ? 1 : 0);
+})().catch((e) => { console.error('HARNESS FAILED', e); process.exit(1); });

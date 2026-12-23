@@ -16,6 +16,7 @@ Edge on desktop. Installing it as an offline app is M6, the beta `0.13.0`
 ([section 16](#16-milestones-and-finish-line)). From `0.7.0`, an optional **Math assistant**
 calls the AI provider the user chooses, directly, with the user's own key, and only on a press.
 With no setup it makes no request ([section 12a](#data-protection), [Math assistant](#math-assistant)).
+From `0.15.0` the same chat is in the plugin on a phone and a tablet ([On a phone](#on-a-phone)).
 From `0.6.0` the app's own text reads in English or in Português (Brasil), chosen in ☰
 ([Language](#language)). The beta `0.11.0` adds **formulas with symbols**:
 a `symbols F, d` line, and lines that show a combined formula instead of an error
@@ -60,7 +61,7 @@ Both homes read and write the same file.
 | Editing | Cancelling a line edit; placing the caret at the clicked character; Greek or operator characters in the source (`ρ`, `≤`) and new operators (integral, derivative): the Symbols tab types the text the engine already reads; renaming a function's parameter, and a rename started from the open line with F2 ([Renaming a name](#renaming-a-name)) |
 | Help | A Help tab in the panel, an example sheet, or a PDF guide: the Math guide is one Markdown file shown in a dialog |
 | Language | Languages other than English and Brazilian Portuguese; following the browser's or Obsidian's language; translating the math (keywords, function names, units and the decimal `.` read and show the same in both, [Language](#language)); a Portuguese README, listing or issue forms; Excalidraw's own text where its Portuguese has none (until `0.6.0` this row also left out a translation of the app's own text) |
-| Assistant | A server, proxy, account or key of ours; Excalidraw's own AI items; the assistant writing to the sheet without an accepted proposal (in the first slice it writes nothing); a proposal that removes a line, changes a title or a text, or removes an element; one button that applies line changes and inserts new elements together; the chat on a phone or a tablet (until `0.15.0`); a conversation saved with the sheet or on the device; a file kept after its conversation ends; a PDF read, or a file shrunk or converted, on the device; a picture on the canvas or in the vault taken as an attachment; a table of which models take pictures; a second provider setup on one device; a provider SDK; a switch that leaves the sheet out of a Send; typeset formulas, images and clickable links in an answer ([Math assistant](#math-assistant)) |
+| Assistant | A server, proxy, account or key of ours; Excalidraw's own AI items; the assistant writing to the sheet without an accepted proposal (in the first slice it writes nothing); a proposal that removes a line, changes a title or a text, or removes an element; one button that applies line changes and inserts new elements together; a conversation saved with the sheet or on the device; a file kept after its conversation ends; a PDF read, or a file shrunk or converted, on the device; a picture on the canvas or in the vault taken as an attachment; a camera photo on an Android phone or tablet; a table of which models take pictures; a second provider setup on one device; a provider SDK; a switch that leaves the sheet out of a Send; typeset formulas, images and clickable links in an answer ([Math assistant](#math-assistant)) |
 | Files | Excalidraw's image export (from `0.14.0` Export… draws its own picture, [section 11a](#11a-export)); a supported round trip through plain Excalidraw; several sheets in one window; embedding a sheet in an Obsidian note (`![[…]]`, as a picture or a live sheet); resolving links between sheets, or to notes, from inside a sheet |
 | Platforms | The installed offline app (M6, until `0.13.0`); touch and mobile layouts in the web app; browsers other than Chrome and Edge on desktop (a save and open fallback exists, untested); the plugin on iOS below 16.4; Excalidraw's embeds and library browsing in the plugin (an embed loads a third-party page when a sheet opens, unasked: refused through 1.0.0, and it stays in the web app); live collaboration (it needs a relay server, storage and an account; a sheet is shared as a file or through a shared vault); the Sheet panel as a view in Obsidian's sidebar; a plugin settings tab |
 
@@ -2515,7 +2516,9 @@ arrows, Home, End) do anything there.
 
 ### Math assistant
 
-From 0.7.0, in both homes, on a computer. One chat beside the sheet. This is its **first
+From 0.7.0, in both homes, on a computer; from `0.15.0` also in the plugin on a phone and a
+tablet, the same chat ([On a phone and a tablet](#math-assistant) below). One chat beside the
+sheet. This is its **first
 slice**: the base (the provider, the key, the rule on what is sent) and the first ability, a
 chat that **reads the sheet and answers**. It writes nothing to the sheet. Its **second
 slice**, [Proposals](#math-assistant) below, lets it offer new math elements and line
@@ -2541,10 +2544,24 @@ rule it lives under is in [section 12a](#data-protection), its words in
 - **A floating panel is unchanged.** On an editor at or below the docking width the panel
   floats: a press on a reference or on the sheet closes it, and opening a line opens
   nothing. The conversation is kept and is there when the panel is opened again.
-- **Not on a phone or a tablet.** In the plugin on Obsidian's mobile app there is no Math
-  assistant tab and no More tools item, as there was no Print… there
-  ([section 11](#11-print)). The chat on those devices is not in v1
-  ([section 1](#1-what-v1-is-and-what-it-isnt)).
+- **On a phone and a tablet** (from `0.15.0`, in the plugin on Obsidian's mobile app), the
+  same chat: the tab, its More tools item and everything in this section, the setup card's
+  typed address, Show models and Check key, proposals with Insert and Apply, suggested lines,
+  Sent with this, the chips, Stop and Try again, and attachments. A tablet has the tab in the
+  computer's Sheet panel, docked or floating by the docking rule, unchanged; a phone has it as
+  the bottom sheet's eighth tab, and the sheet grows while it shows
+  ([On a phone](#on-a-phone)). Until then the plugin passed no ports there, so neither had the
+  tab or the item, as neither had Print… ([section 11](#11-print)). Only three things differ,
+  each below where it belongs:
+  - **Return in the field** starts a new line on the on-screen keyboard, and only Send sends; a
+    hardware keyboard keeps the computer's keys ([The conversation](#math-assistant)).
+  - **A camera photo** comes through the paperclip on an iPhone and an iPad, and not on Android
+    in `0.15.0` ([Attachments](#math-assistant)).
+  - **An `http://` address is refused by iOS and iPadOS themselves** (App Transport Security),
+    whatever Save allows: on an iPhone or an iPad a request reaches only an `https://` address,
+    so a model on the local network or the device can't be used there, and a Send to one fails
+    as "No answer from <host>". (pending the device check, #537: whether a loopback address is
+    exempt)
 - **On an Obsidian older than 1.11.4** the tab is there and says so (section 13), holds
   nothing else, and the rest of the plugin works as before.
 - **Obsidian gets no new command** in the first slice.
@@ -2627,6 +2644,19 @@ one, the key button in the tab's header opens the same card. From top to bottom:
   button that sends it.
 - **The field** is multi-line. **Enter sends; Shift+Enter starts a new line.** Send is
   dimmed while the field is empty. Under it: "Enter sends · Shift+Enter starts a new line".
+- **On a phone and a tablet, with the on-screen keyboard** (from `0.15.0`), the keyboard's
+  Return starts a new line and only the Send button sends; there is no key that sends. Under
+  the field: "Return starts a new line · Send sends" (words to agree with Matheus). The return
+  key is labelled as a return key, never as Send (`enterkeyhint="enter"`). On Android a Return
+  that reaches the field only as `beforeinput` `insertLineBreak`, with no Enter key, adds its
+  line the same way: the field adds it itself, and nothing sends.
+  - **A hardware keyboard** (an iPad's, or one paired with a phone) keeps the computer's rule
+    and its line: Enter sends, Shift+Enter starts a new line.
+  - **Which one is in use** is read as the field takes the keyboard and on each of Obsidian's
+    keyboard events: while Obsidian reports an on-screen keyboard (`--keyboard-height` above
+    0, or `keyboardWillShow` with no `keyboardWillHide` after it), Return is a new line;
+    otherwise Enter sends. (pending the device check, #537: whether `--keyboard-height` stays
+    0 with a hardware keyboard, and what the iPad's floating keyboard reports)
 - **A press in the field leaves the open line,** as a filter's does, so what is sent is the
   sheet as written. The chat's buttons never take the keyboard, so a line stays open under
   them; a Send from a button (a suggested question, Try again) leaves the open line first,
@@ -3042,16 +3072,33 @@ a sheet for…", which puts those words in the field and sends nothing.
 **Attachments** (the third slice, `0.10.0`)
 
 The third ability: a message can carry **pictures and PDFs**, and the model reads them as it
-reads the sheet. On a computer, in both homes. A file is content: the model explains it,
-checks the sheet against it, or turns it into a sheet, as the message asks. Until this slice
-is in a release there is no paperclip and the tab takes no file.
+reads the sheet. On a computer, in both homes, and from `0.15.0` in the plugin on a phone and a
+tablet. A file is content: the model explains it, checks the sheet against it, or turns it into a
+sheet, as the message asks. Until this slice is in a release there is no paperclip and the tab
+takes no file.
 
 *Three ways in,* the same in both homes:
 
 - **A paperclip button beside the field** opens the computer's own Open dialog, filtered to
   the types taken, for one file or several. In the plugin it is the system's dialog too, not
   a list of the vault: the vault image picker ([Inside an Obsidian tab](#inside-an-obsidian-tab))
-  is unchanged and stays the canvas's.
+  is unchanged and stays the canvas's. On a phone or a tablet it is the system's own picker
+  for the same types (from `0.15.0`), and the paperclip's input is the same: no `capture`, no
+  `image/*`.
+- **A camera photo** (from `0.15.0`, on an iPhone and an iPad): the system's picker there offers
+  Photo Library, Take Photo and Choose Files, because the types taken include pictures. A photo
+  taken arrives as a JPEG named `image.jpg`, which every camera photo is, so its chip and every
+  line that names it call it "Camera photo" (words to agree with Matheus), as a pasted picture
+  is "Pasted picture"; the number keeps two apart. A photo from the library arrives as a JPEG
+  too, even when Photos holds it as HEIC. A photo is a picture like any other: the 5 MB cap holds,
+  and it is never shrunk, turned or converted. Nothing is written to the vault or to Photos: the
+  system keeps the photo it took in Obsidian's own temporary folder until it clears it. (pending the device check, #537: a camera photo's size against 5 MB, and
+  whether its pixels are upright or turned only by an EXIF tag that a model may not read)
+- **No camera on an Android phone or tablet** in `0.15.0`: the paperclip opens Android's own
+  chooser, which offers files and the photo library with these types, and no camera
+  ([Not in v1](#math-assistant) below).
+- **A way in that a device doesn't offer is simply absent:** a drop works where the system can
+  drag a file onto the tab, and a paste wherever its Paste puts a picture in the field.
 - **Ctrl+V in the field,** with a picture on the clipboard and no plain text, attaches the
   picture, named "Pasted picture". A clipboard that holds plain text pastes as text. A PDF
   is never attached by a paste.
@@ -3127,7 +3174,7 @@ is in a release there is no paperclip and the tab takes no file.
   included, until it is taken off. Try again after a failed or stopped Send carries the same
   files.
 - **The provider gets the bytes under a fixed name by number** (`file-1.png`, `file-2.pdf`),
-  never the file's name on the computer.
+  never the file's name on the device.
 - **"Goes with your message" counts every file that will go,** with the total size: "…the
   Math guide, this conversation and 2 files (3.4 MB), to <host>."
 - **"Sent with this" adds the files:** "…3 texts, 2 files (3.4 MB)". Opened, it lists each
@@ -3194,11 +3241,15 @@ rules above, and:
 - **A conversation saved with the sheet,** or kept on the device: withdrawn on 2026-11-22
   ([what is kept of a conversation](https://github.com/matheus-sancha/excalimathpad/issues/248)).
   A conversation must never travel with the file.
-- **The chat on a phone and a tablet:** `0.15.0`, a forecast, on a map of its own, or after
-  1.0.0 if it misses the cutoff ([The test period](#the-test-period)). Nothing of it was
-  checked on a device: whether the plugin's requests reach a provider from Obsidian's mobile
-  app, the secret storage there, the keyboard under a field in the bottom sheet, a photo
-  from the camera.
+- **A camera photo on an Android phone or tablet:** left out of `0.15.0` (chosen by Matheus on
+  2026-12-22, with the phone chat's other differences). Obsidian's Android app opens the camera
+  only for an input with `capture` and the literal type `image/*`, which the paperclip's input
+  doesn't have and on iOS would cost the library and Files; and it keeps each photo in the app's
+  own Pictures folder after the conversation ends, which "a file kept after its conversation
+  ends" ([section 1](#1-what-v1-is-and-what-it-isnt)) refuses. No Android device was on hand
+  ([`phone-chat-camera-photo.md`](research/phone-chat-camera-photo.md)).
+- The chat on a phone and a tablet was here until its map: it is `0.15.0`
+  ([On a phone and a tablet](#math-assistant) above).
 
 ### Inside an Obsidian tab
 
@@ -3268,6 +3319,31 @@ above, by the editor's width (1229 px until M4e).
   tab icons and a few rows of the tab, which scroll inside it. With no line open it is
   taller, about half the view. Its ✕ closes it, as Math settings does. The tab contents are
   the same components.
+- **While the Math assistant's tab shows** (from `0.15.0`) the sheet is taller still: it fills
+  most of the view above the on-screen keyboard, or above the view's bottom with the keyboard
+  down (about 85% of that height; pending the device check, #537, which gives the share). Every
+  other tab keeps the heights above, and a line opened while the chat shows (the chat is kept,
+  [Sheet panel](#sheet-panel)) brings back the short sheet until the line closes. Inside it the
+  chat is the computer's column: the conversation scrolls, keeping its newest message in view,
+  over "Goes with your message", the chips and the field. The setup card and the first request's
+  confirm are the tab's content, as on a computer, and scroll inside the sheet; at 320 px they
+  wrap by the panel's rule and nothing is cut.
+- **The sheet's bottom edge is the keyboard's top** (from `0.15.0`, for every tab). The keyboard's
+  top is the smaller of the visual viewport's bottom and the window's height less Obsidian's
+  `--keyboard-height`; where neither shows a keyboard, the sheet is at the view's bottom, above
+  the floating navigation bar's inset (below). It is read again on Obsidian's
+  `keyboardWillShow` and `keyboardWillHide`, when `--keyboard-height` changes, on the visual
+  viewport's resize and scroll, and on the view's own resize, so the sheet rises with the
+  keyboard rather than after Obsidian shortens its view (about 420 ms later). Both terms are
+  places on the screen, so a keyboard is never counted twice. The sheet's height is measured
+  from the same line, on the same events. (pending the device check, #537: that this line is
+  the keyboard's top on the iPhone and the iPad, with no gap and no overlap; if a later
+  Obsidian resizes the web view and still sets the variable, the second term goes)
+- **The chat's field grows inside a sheet of fixed height:** while the field has the keyboard
+  the sheet keeps its height, and the field grows by its content from one row up to a cap,
+  about 6 rows (pending the device check, #537), then scrolls inside itself; the conversation
+  above it takes what is left. A field growing never moves the tab row. The field grows by its
+  own `scrollHeight`, not `field-sizing`, which older iOS lacks.
 - The open-then-restore rule holds, and the view scrolls the open line into the space left
   above the sheet and the keyboard by the [follow rule](#while-editing-a-line) (0.2.1): the
   least distance, with no centring.
@@ -3293,9 +3369,14 @@ above, by the editor's width (1229 px until M4e).
   neither Obsidian's API nor its documentation: two other plugins read it so, on Obsidian 1.14.
   Whether 1.16's natively drawn bar still gives it is a hand check
   ([section 17](#17-verify-first)), and the touch run holds the rule with a stand-in bar.
-- **No Math assistant** on a phone or a tablet through 1.0.0: the bottom sheet keeps
-  six tabs ([Math assistant](#math-assistant)). From the formula library release it has seven,
-  with Formulas: seven 40 px icons and ✕ fill 320 px ([section 8a](#the-formulas-tab)).
+- **The Math assistant is the bottom sheet's eighth tab** (from `0.15.0`; until then the
+  bottom sheet had no Math assistant, six tabs and from the formula library release seven):
+  last, after Settings, as in the computer's panel, with its 40 px icon like the others. Eight
+  40 px icons and ✕ need 360 px ([section 8a](#the-formulas-tab)). **Narrower than 360 px the
+  tab row scrolls sideways** instead of shrinking: every tab keeps its 40 px, ✕ stays in place
+  at the row's end, and the active tab is scrolled into view whenever it changes (an edit
+  opening Format, the More tools item opening the chat). The tabs past the edge are a swipe
+  away.
 
 Decided in: [chrome](https://github.com/matheus-sancha/excalimathpad/issues/17),
 [gestures](https://github.com/matheus-sancha/excalimathpad/issues/28),
@@ -3466,12 +3547,14 @@ the set: Wikipedia (CC BY-SA) and OpenStax (CC BY-NC-SA) don't fit the repositor
   (`Fórmulas`), Settings, Math assistant. Its icon is an **open book**, a line drawing like the
   other tabs' icons. Eight tabs are about 26.2 px each at 320 px and 21.1 px at
   280 px (measured on the prototype), and 30.6 px in a floating panel at 320 px (measured in
-  Chromium, #373). On a phone the bottom sheet, which has no Math assistant tab,
-  shows seven 40 px icons and ✕: 320 px. **The bar's frame goes where that is tight:** its side
-  padding, the gap before ✕, and the tab row's padding and border need 26 px more, so on a phone
-  narrower than 346 px the bar draws none of them, and the tabs and ✕ keep their 40 px. A wider
-  phone keeps the frame; at 360 px no tab's name fits beside the other six, so the active tab shows
-  its icon alone, as any tab whose name doesn't fit does.
+  Chromium, #373). On a phone the bottom sheet, which had no Math assistant tab until `0.15.0`,
+  showed seven 40 px icons and ✕: 320 px. **From `0.15.0` it has eight,** with the Math assistant
+  ([On a phone](#on-a-phone)): eight 40 px icons and ✕ need 360 px. **The bar's frame goes where
+  that is tight:** its side padding, the gap before ✕, and the tab row's padding and border need
+  26 px more, so on a phone narrower than 386 px (346 px with seven tabs) the bar draws none of
+  them, and the tabs and ✕ keep their 40 px. **Narrower than 360 px the tab row scrolls
+  sideways,** with ✕ in place, and nothing shrinks. A wider phone keeps the frame, and the active
+  tab shows its name only where it fits beside the other seven, else its icon alone, as before.
 - **The tab, top to bottom:**
   1. Its heading, as every tab has, and a filter box, "Filter formulas" (`Filtrar fórmulas`).
   2. **My formulas** (`Minhas fórmulas`), first. It folds like a group and starts open. A row shows
@@ -5013,6 +5096,20 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     request's abort signal. The cost accepted: a typed address that refuses calls from the
     app's origin (`app://obsidian.md` in Obsidian on a computer, the web app's own address on
     the web) can't be used in either home.
+  - **On a phone and a tablet the route is the same** (from `0.15.0`): the computer's
+    `window.fetch` through the same `request` port, and `requestUrl` stays unused there too,
+    since on Obsidian's mobile app it neither streams nor takes an abort signal. The origin is
+    `capacitor://localhost` on an iPhone and an iPad, and `http://localhost` on Android
+    (inferred; `https://localhost` from Capacitor 6). The four built-ins answer those origins
+    (Anthropic and Google observed, OpenAI and OpenRouter inferred,
+    [`phone-chat-request-route.md`](research/phone-chat-request-route.md)); a typed address
+    whose server lists the origins it allows may leave the mobile ones out (Ollama's defaults
+    do), and Check key's "No answer" names the origin to allow. iOS and iPadOS refuse `http://`
+    themselves ([Math assistant](#math-assistant)). No new host, adapter or route: the plugin
+    only stops withholding the ports on mobile. (pending the device check, #537: that Obsidian's
+    mobile `fetch` is the web view's own and not Capacitor's native one, that an answer streams
+    and Stop ends it, what backgrounding Obsidian for 10 s and 60 s mid-answer does, and that a
+    Send of about 53 MB of JSON, 40 MB of files, goes)
   - **Still never:** telemetry; an account, server, proxy or key of ours; a request in the
     background; a timer or a retry of ours.
   - **Excalidraw's own AI items are off in both homes** (`aiEnabled={false}`), so the Math
@@ -5031,6 +5128,27 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   - **`minAppVersion` stays 1.7.2.** The secret storage is used behind
     `requireApiVersion('1.11.4')`; on an older Obsidian the Math assistant's tab says it
     needs 1.11.4, and nothing is stored.
+  - **On a phone and a tablet** (from `0.15.0`) the same entry, through the same API and the same
+    1.11.4 guard, which stays. From Obsidian 1.11.5 it is in the system's secure store: the
+    keychain on an iPhone and an iPad, a text encrypted with a key in Android's KeyStore on
+    Android. At exactly 1.11.4 it was plain text in the web view's own storage, which 1.11.5
+    moves into the secure store and deletes. It is never in a vault file, so neither Obsidian
+    Sync nor an iCloud vault carries it, and Obsidian leaves iCloud Keychain's sync off. Four
+    facts the card's and the README's words follow
+    ([`phone-chat-secret-storage.md`](research/phone-chat-secret-storage.md)):
+    - **On a phone or a tablet the entry is shared by every vault on the device,** in every
+      public release so far, so another vault's plugins can read it; Obsidian Mobile 1.16.1
+      (early access on 2026-12-09) keeps it per vault.
+    - **It can leave the device in one way:** a new iPhone restored from an encrypted backup
+      of the old one may have the setup. On iOS it also outlives deleting Obsidian.
+    - **A failed write is silent** in Obsidian on every device: the value is kept for the
+      session and gone after a restart. So the card's "couldn't keep the key" line, which needs
+      the store to throw, is practically never seen; it stays for the store that does.
+    - **Obsidian Mobile 1.11.5 to 1.11.7** loaded the store after plugins could read it, so a
+      sheet tab restored at startup may show the card until Obsidian restarts.
+    (pending the device check, #537: the card on the device, the key kept across a force-quit,
+    the entry in Settings → Keychain, none on the other device after a sync, and the same setup
+    in a second vault)
   - **Remove** forgets the key by writing the entry again without it, since the secret
     storage has no public delete; **Forget this setup** writes it empty, which leaves an
     empty entry listed in Obsidian's Keychain settings (observed on Obsidian 1.15.1).
@@ -5044,9 +5162,11 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   the open sheet's listing to the setup's host; and it writes the setup to
   `App#secretStorage`, the one named exception above. From the assistant's third slice, one
   more: a file the user attaches to a message (picked in the system's Open dialog, pasted
-  or dropped on the tab), from anywhere on the computer, is read into memory, sent on Send,
-  and never written to the vault. The plugin still lists nothing. From `0.14.0` it writes one
-  more file: a **picture the user saves with Export…** ([section 11a](#11a-export)), at a new path
+  or dropped on the tab), from anywhere on the device the system's picker reaches (from
+  `0.15.0`, on an iPhone or an iPad also a photo taken with its camera, which the system keeps
+  in Obsidian's own temporary folder, never in the vault or Photos), is read into memory, sent
+  on Send, and never written to the vault. The plugin still lists nothing. From `0.14.0` it writes
+  one more file: a **picture the user saves with Export…** ([section 11a](#11a-export)), at a new path
   that Obsidian's "Default location for new attachments" gives for the open sheet
   (`app.fileManager.getAvailablePathForAttachment`), never overwriting a file, and the folder
   that setting names if it is missing. Nothing new is read, and nothing is listed: the call checks
@@ -5090,7 +5210,11 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   - **Your key stays on this device,** in Obsidian's keychain. It is never in your vault,
     `data.json`, a sheet or a synced file, and a new device asks for it again. Anyone using
     this Obsidian, and other plugins in it, can read it; remove it when you leave a shared
-    computer. The Math assistant needs Obsidian 1.11.4 or later.
+    computer. The Math assistant needs Obsidian 1.11.4 or later. From `0.15.0` (words to agree
+    with Matheus): "On a phone or a tablet it is in the system's keychain, and until Obsidian
+    1.16.1 every vault on that device shares it, so plugins in your other vaults can read it
+    too. A phone restored from an encrypted backup may bring it along, and on an iPhone or an
+    iPad it stays after Obsidian is deleted: press Forget this setup first."
   - **No telemetry and no account.** Excalimathpad has no server; nothing goes to us.
   - **Nothing else outside your vault,** and **it reads only what you open:** the two
     bullets the README has today, as they are. From the release that brings attachments the
@@ -5293,6 +5417,18 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     the PNG where Obsidian's attachment setting says (in the web app, in the Save picker's
     folder); save again and see it numbered; Export pages… on the computer gives the PDF as
     Print… did; in airplane mode on the phone, the picture still has its math." ([section 11a](#11a-export))
+  - From the release that brings the phone chat (`0.15.0`), for that release and any that
+    changes `src/assistant/`, `plugin/assistant.ts`, the bottom sheet or the chat's field
+    (words to agree with Matheus): "The phone chat, in the test vault on the iPhone and on the
+    iPad, with Anthropic: the card shows (not "needs 1.11.4"); enter the key, Save, force-quit
+    Obsidian and see "Saved key ending …" again; Check key; Send and accept the confirm; see the
+    answer arrive as it is written; Stop one, and see it end; switch to another app for 10 s
+    mid-answer and see what came back; on the iPhone, the bottom sheet's chat tall above the
+    keyboard with no gap and nothing over Send, eight lines typed with Return and sent with
+    Send; on the iPad, the panel docked and floating, and Enter on a hardware keyboard if one is
+    at hand; Take Photo through the paperclip, its chip "Camera photo", and Send; Insert a
+    proposal and undo it; Remove." Android is tried where one is at hand, and the notes say when
+    it wasn't.
 - **A default model's retirement** (0.7.0): each built-in's default sits in one constant
   with its retirement date (or none announced) and the date it was last checked. The
   Release button refuses a release within 90 days of a known retirement date, or when any
@@ -5307,10 +5443,11 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   `scripts/touch-run.mjs`, `npm run test:touch`) and Matheus's **device
   checklist** have passed on an iPhone, an iPad, an Android phone and an Android tablet: open
   from the vault, Add math, edit lines and the title, format and rules, Symbols and quick keys,
-  tips, save, close and reopen, a sync round trip, the keyboard with the bottom sheet, and on a
-  phone with Obsidian's Floating navigation on, Excalidraw's toolbar and the bottom sheet whole
-  above its bar and taking a tap ([On a phone](#on-a-phone)). It runs
-  before the first such release and before any release that changes touch, panel or overlay
+  tips, save, close and reopen, a sync round trip, the keyboard with the bottom sheet, from
+  `0.15.0` the Math assistant's tab (on a phone the eighth, scrolling below 360 px) and its
+  field above the keyboard, and on a phone with Obsidian's Floating navigation on, Excalidraw's
+  toolbar and the bottom sheet whole above its bar and taking a tap ([On a phone](#on-a-phone)).
+  It runs before the first such release and before any release that changes touch, panel or overlay
   code, and its result, with devices and OS versions, goes in the release notes. If any device
   fails, that release ships `isDesktopOnly: true`.
 - **Betas through BRAT:** releases before the listing are installed through BRAT, by Matheus on
@@ -5663,7 +5800,10 @@ types math.js writes (`number or Complex`) keeps its names, with `or` as `ou`.
 
 `<host>` is the host of the setup's address, `<provider>` a built-in's name (for a typed
 address, its host), and `<origin>` the page's own origin (`app://obsidian.md` in Obsidian on
-a computer, the web app's address on the web). A provider's own words are quoted as they
+a computer, the web app's address on the web; from `0.15.0` `capacitor://localhost` in Obsidian on an
+iPhone or an iPad, and `http://localhost` on Android, inferred). From `0.15.0` the rows marked "phone
+or tablet" replace the row above them in the plugin on a phone or a tablet (`Platform.isMobile`);
+their words are a proposal, to agree with Matheus. A provider's own words are quoted as they
 arrive, in whatever language, after `<provider> said:`.
 
 | When | Message | Português |
@@ -5677,6 +5817,7 @@ arrive, in whatever language, after `<provider> said:`.
 | A saved key; one kept for the session only | `Saved key ending a1B2`; `Key for this session, ending a1B2` | `Chave salva terminada em a1B2`; `Chave desta sessão, terminada em a1B2` |
 | Save, an address that isn't a URL | `This isn't an address.` | `Isto não é um endereço.` |
 | Save, an address that isn't `https`, or `http` on this computer | `The address must start with https://. http:// is allowed only for this computer (localhost, 127.0.0.1 or [::1]).` | `O endereço deve começar com https://. http:// só é permitido para este computador (localhost, 127.0.0.1 ou [::1]).` |
+| The same, phone or tablet (words to agree with Matheus) | `The address must start with https://. http:// is allowed only for this device (localhost, 127.0.0.1 or [::1]).` | `O endereço deve começar com https://. http:// só é permitido para este dispositivo (localhost, 127.0.0.1 ou [::1]).` |
 | Save, a user name or a password in the address | `The address can't hold a user name or a password.` | `O endereço não pode conter nome de usuário nem senha.` |
 | Save, a key with a space or a line break inside | `A key can't have spaces or line breaks inside.` | `Uma chave não pode ter espaços nem quebras de linha.` |
 | Save, no model | `Type the model's name, or press Show models.` | `Digite o nome do modelo, ou pressione Mostrar modelos.` |
@@ -5688,6 +5829,7 @@ arrive, in whatever language, after `<provider> said:`.
 | What it keeps, every provider | `<host> keeps what you send under its own terms.` | `<host> guarda o que você envia de acordo com os próprios termos.` |
 | Where the key is kept, web | `Kept in this browser only. Anyone using this browser profile can send with it; remove it when you leave a shared computer.` | `Guardada somente neste navegador. Qualquer pessoa que use este perfil do navegador pode enviar com ela; remova-a ao sair de um computador compartilhado.` |
 | Where the key is kept, plugin | `Kept on this device only, in Obsidian's keychain. Anyone using this Obsidian, and other plugins in it, can read it; remove it when you leave a shared computer.` | `Guardada somente neste dispositivo, no chaveiro do Obsidian. Qualquer pessoa que use este Obsidian, e outros plugins nele, pode lê-la; remova-a ao sair de um computador compartilhado.` |
+| Where the key is kept, plugin, phone or tablet (words to agree with Matheus) | `Kept on this device only, in Obsidian's keychain. Anyone using Obsidian on it, and other plugins in it (before Obsidian 1.16.1, in any vault on it), can read it; remove it before you lend or pass on this device.` | `Guardada somente neste dispositivo, no chaveiro do Obsidian. Qualquer pessoa que use o Obsidian nele, e outros plugins nele (antes do Obsidian 1.16.1, em qualquer cofre nele), pode lê-la; remova-a antes de emprestar ou repassar este dispositivo.` |
 | Confidential sheets | `Each Send gives <host> your whole sheet. Send only a sheet you're allowed to share with an outside AI service.` | `Cada envio entrega a <host> a sua folha inteira. Envie somente uma folha que você tem permissão de compartilhar com um serviço de IA externo.` |
 | Another provider chosen while a key is saved (confirm) | `Change the provider? The key saved for <host> is forgotten.`, with `Cancel` and `Change` | `Trocar o provedor? A chave salva para <host> será esquecida.`, com `Cancelar` e `Trocar` |
 | The card's heading after Remove | `Key removed from this device.` | `Chave removida deste dispositivo.` |
@@ -5700,6 +5842,7 @@ arrive, in whatever language, after `<provider> said:`.
 | The empty conversation | `Ask about this sheet. The assistant reads it and answers; it writes nothing to the sheet by itself.` Then `This conversation isn't saved: it ends when the sheet closes.` | `Pergunte sobre esta folha. O assistente a lê e responde; ele não escreve nada na folha por conta própria.` Depois `Esta conversa não é salva: ela termina quando a folha é fechada.` |
 | The three suggested questions | `Check this sheet`, `What is missing?`, `Explain this sheet` | `Verifique esta folha`, `O que está faltando?`, `Explique esta folha` |
 | The field's placeholder, and the line under it | `Ask about this sheet`; `Enter sends · Shift+Enter starts a new line` | `Pergunte sobre esta folha`; `Enter envia · Shift+Enter começa uma nova linha` |
+| The line under the field with the on-screen keyboard, phone or tablet (words to agree with Matheus; a hardware keyboard keeps the row above) | `Return starts a new line · Send sends` | `Retorno começa uma nova linha · Enviar envia` |
 | The chat's buttons | `Send`, `Stop`, `New chat`, `Try again`, `Copy` (`Copied` for a moment once pressed); the key button `Provider and key` | `Enviar`, `Parar`, `Nova conversa`, `Tentar de novo`, `Copiar` (`Copiado`); `Provedor e chave` |
 | Above the field | `Goes with your message: the sheet (9 math elements, 142 lines, 3 texts), the Math guide and this conversation, to <host>.` (`1 math element`, `1 line`, `1 text`) | `Vai com a sua mensagem: a folha (9 blocos, 142 linhas, 3 textos), o Guia de cálculo e esta conversa, para <host>.` (`1 bloco`, `1 linha`, `1 texto`) |
 | Above the field, on an empty sheet | `Goes with your message: the Math guide and this conversation, to <host>. The sheet is empty.` | `Vai com a sua mensagem: o Guia de cálculo e esta conversa, para <host>. A folha está vazia.` |
@@ -5741,6 +5884,7 @@ arrive, in whatever language, after `<provider> said:`.
 | A PDF attached on a typed address | `<host> takes no PDF here. Attach pictures of the pages instead.` | `<host> não aceita PDF aqui. Anexe imagens das páginas.` |
 | A file the device can't read | `Couldn't read photo.jpg.` | `Não foi possível ler photo.jpg.` |
 | A chip; a pasted picture's name; a file taken off later Sends | `1 · photo.jpg · 2.1 MB`; `Pasted picture`; `not sent again` | `1 · photo.jpg · 2,1 MB`; `Imagem colada`; `não será enviado de novo` |
+| A camera photo's name (an iPhone's or an iPad's `image.jpg`), in its chip and every line that names the file (words to agree with Matheus) | `Camera photo` | `Foto da câmera` |
 | A chip's controls: before Send; after Send | `Remove`; `Don't send again`, `Send again` | `Remover`; `Não enviar de novo`, `Enviar de novo` |
 | Above the field, with files | `Goes with your message: the sheet (9 math elements, 142 lines, 3 texts), the Math guide, this conversation and 2 files (3.4 MB), to <host>.` (`1 file`) | `Vai com a sua mensagem: a folha (9 blocos, 142 linhas, 3 textos), o Guia de cálculo, esta conversa e 2 arquivos (3,4 MB), para <host>.` (`1 arquivo`) |
 | Under a sent message, with files; each file in the opened list | `Sent with this: 9 math elements, 142 lines, 3 texts, 2 files (3.4 MB)` (`Sent with this: an empty sheet, 1 file (2.1 MB)`); `photo.jpg, 2.1 MB, sent as file-1.jpg` | `Enviado com esta mensagem: 9 blocos, 142 linhas, 3 textos, 2 arquivos (3,4 MB)` (`Enviado com esta mensagem: uma folha vazia, 1 arquivo (2,1 MB)`); `photo.jpg, 2,1 MB, enviado como file-1.jpg` |
@@ -6674,8 +6818,8 @@ working key while this was specified.
   browser's `fetch` and the `localStorage` entry; a new `plugin/assistant.ts` passes
   `window.fetch` and `App#secretStorage`. Tests pass a fake that records every request.
   **With the prop unset there is no Math assistant tab and no More tools item:** that is how
-  a phone and a tablet have none (the plugin passes it only when `Platform.isMobile` is
-  false, as it does Print…).
+  a phone and a tablet had none until `0.15.0` (the plugin passed it only when
+  `Platform.isMobile` was false, as it did Print…); from `0.15.0` it passes it on every device.
 - **Off until it is proved.** The assistant's issues merge to `main` one by one, and
   patches of `0.6.0` are released from `main` meanwhile. So each home passes the ports only
   when a build-time switch is on, and the switch is off until the issue that adds the
@@ -6690,8 +6834,8 @@ working key while this was specified.
   switch is one of the unfinished features' switches ([section 12a](#releases)), off in a release
   build and on in dev and the tests, and `EXCALIMATHPAD_ASSISTANT=on` turns it on in any build.
   **Removed by `0.7.0`'s last issue (#314):** the assistant is on in every build, the web home
-  always passes the ports and the plugin passes them on a computer, with the README's Privacy
-  section and the description of [Listing](#listing) put back.
+  always passes the ports and the plugin passes them on a computer (from `0.15.0`, on every
+  device), with the README's Privacy section and the description of [Listing](#listing) put back.
 - **A source test** (beside `plugin/test/boundary.test.ts`, which already reads every file
   in `src/`) fails when `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource` or
   `sendBeacon` is named in `src/` anywhere but `src/main.tsx`, or when `fetch` or
@@ -7117,6 +7261,34 @@ iPhone and an iPad.
   the growth, rounded up to the next 1,000) `BUDGET` is 4,931,000, replacing both interim steps;
   69,000 bytes stay under the cap for the phone chat. `styles.css` is 629,131, inside its 651,000.
 
+**0.15.0: the Math assistant's chat on a phone and a tablet**
+
+The behaviour is in [section 8](#math-assistant) (On a phone and a tablet, The conversation,
+Attachments) and [On a phone](#on-a-phone), the rule in [section 12a](#data-protection). Research:
+[`phone-chat-request-route.md`](research/phone-chat-request-route.md),
+[`phone-chat-secret-storage.md`](research/phone-chat-secret-storage.md),
+[`phone-chat-keyboard.md`](research/phone-chat-keyboard.md),
+[`phone-chat-camera-photo.md`](research/phone-chat-camera-photo.md), and the device check's plugin
+in [`phone-chat-hand-check/`](research/phone-chat-hand-check/CHECKLIST.md) (#537). Nothing was
+run on a device while this was specified.
+
+- **The ports on every device.** `assistantPorts` stops returning nothing when `mobile` is true.
+  ADR 0008 stands, the `request` port's shape holds, `plugin/assistant.ts` stays the one file of
+  `plugin/` that names a request API or the secret storage, and `requestUrl` stays named nowhere.
+  The bundle audit gets no new host and no new text.
+- **The keyboard's top** is one reading, shared by the bottom sheet's place and height, the
+  caret follow's visible area and the suggestions' side, so none of them counts the keyboard
+  differently. Obsidian's `--keyboard-height` (an inline style on `<html>`) and its
+  `keyboardWillShow` and `keyboardWillHide` (on `window`) are in neither its API nor its
+  documentation; Obsidian's own Importer and other plugins read them so on Obsidian 1.15.
+- **The touch run gets a stand-in for Obsidian's model** beside today's shrinking page: a page
+  that keeps its height, `--keyboard-height` set on `<html>` with `keyboardWillShow` sent, and the
+  app's box shortened about 400 ms later. It sees the bottom sheet's bottom at the keyboard's top
+  before the box shrinks and after, the chat's sheet tall, the field growing to its cap with the
+  tab row still, Return adding a line with the stand-in's keyboard up and Enter sending with
+  it down, the eighth tab, and the tab row scrolling at 320 px with ✕ in place, as Android and as
+  iOS.
+
 ## 15. Acceptance
 
 v1 is judged on the [pump sheet](acceptance/pump-sizing.md), with
@@ -7289,7 +7461,7 @@ by Matheus, and each answered with the next. From `0.8.0` the plan is the map
 | `0.12.0` | [The formula library](#8a-formula-library), #374 to #394, with #393, which joins it to symbols since it ships second | Due by Sunday 2027-01-24 | 2027-01-25 to 2027-01-31 |
 | `0.13.0` | M6 [Offline PWA](#12-offline-pwa), the web app only | Due by Sunday 2027-01-31 | 2027-02-01 to 2027-02-14 |
 | `0.14.0` | [Export](#11a-export) in place of Print…, #488 to #491 under [#221](https://github.com/matheus-sancha/excalimathpad/issues/221), from its map [Spec for 0.14.0: Export, a picture or pages, in place of Print…](https://github.com/matheus-sancha/excalimathpad/issues/477) ([its issue order](#the-test-period) below). Before 1.0.0: its map met the cutoff on 2026-12-06 | Due by Sunday 2027-02-14 | 2027-02-15 to 2027-02-28 |
-| `0.15.0` | The Math assistant's chat on a phone and a tablet, on a map of its own. The last beta | Sunday 2027-02-28, a forecast | 2027-03-01 to 2027-03-07: the quiet week |
+| `0.15.0` | The Math assistant's chat on a phone and a tablet, on its map [Spec for 0.15.0: the Math assistant's chat on a phone and a tablet](https://github.com/matheus-sancha/excalimathpad/issues/532). The last beta | Sunday 2027-02-28, a forecast | 2027-03-01 to 2027-03-07: the quiet week |
 | `1.0.0` | The last beta's code, the documents and the version (#203); the history rewritten and the plugin submitted the same day (#150) | After a quiet week on the last beta; forecast Sunday 2027-03-07 | None |
 
 - **A test week** is Monday to Sunday. It counts when the beta was used on real sheets, by the
@@ -7631,11 +7803,17 @@ app, the measured `BUDGET` and the switch removed. The issues run one after anot
 what the one before built. The formula library's Save as sheet… (#389) is built with that name from
 the start, so nothing in 0.12.0 is renamed by Export.
 
-**0.15.0, the chat on a phone and a tablet.** It needs a map of its own
-before it has issues: the phone chat its device spikes (requests from Obsidian's mobile
-app, `secretStorage` there, the keyboard under the bottom sheet, a camera photo), attachments for
-the photo, and the bottom sheet's fit against the Formulas tab. Its date is a forecast until
-its map is done, and the cutoff above decides whether it comes before 1.0.0.
+**0.15.0, the chat on a phone and a tablet** ([section 8](#math-assistant), On a phone and a tablet;
+from the map [Spec for 0.15.0: the Math assistant's chat on a phone and a tablet](https://github.com/matheus-sancha/excalimathpad/issues/532),
+under [#429](https://github.com/matheus-sancha/excalimathpad/issues/429)). Its map settled every
+decision on 2026-12-22, about six weeks before the cutoff: the route (#533), the key's store (#534), the
+keyboard (#535), the camera (#536), the eighth tab (#538), the tall sheet (#539), the same chat
+everywhere (#540) and Return on the on-screen keyboard (#542). One ticket is open: the device check
+(#537), Matheus's run of [`phone-chat-hand-check/`](research/phone-chat-hand-check/CHECKLIST.md) on
+the iPhone and the iPad, whose results the rules above marked "pending the device check" wait on.
+The issue order, and the cutoff verdict on #429 (before or after 1.0.0: the map finished by
+2027-01-31 and the issues fitting by 2027-03-07), are written here when its Engineer issues are
+opened (#541). Its date is a forecast until then.
 
 ### The finish line
 
@@ -7909,12 +8087,77 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
 - A later iOS or Obsidian Mobile that changes WebKit's `foreignObject` drawing: WebKit bugs 23113
   and 291732 are still open.
 
+**0.15.0** (the chat on a phone and a tablet, [section 8](#math-assistant); every item is a step of the
+device check, #537, on the iPhone and the iPad, and nothing of it ran on a device or on Android)
+
+- **The request route at `capacitor://localhost`:** `location.origin`; that Obsidian's mobile `fetch`
+  is the web view's own, not Capacitor's native one (OpenAI's wrong-key `POST` throws on it and is a
+  readable 401 on `requestUrl`); the four built-ins' chat and model list by `fetch` at that origin
+  (OpenAI and OpenRouter rest on November's answers); a typed `https://` address; and whether iOS lets
+  a loopback `http://` address through.
+- **Streaming, Stop and backgrounding:** a streamed answer's first piece and how its pieces spread;
+  Stop ending the read with `AbortError`; Obsidian in the background for 10 s and for 60 s mid-answer
+  (it goes on, ends cut short, or fails); and a Send of about 53 MB, 40 MB of files, with Obsidian
+  staying up.
+- **The secret storage on the device:** the card, not "needs 1.11.4"; "Saved key ending …" after a
+  force-quit; the entry in Settings → Keychain; no setup on the other device after a sync, and no key
+  in a vault file; the same setup in a second vault (expected on Obsidian Mobile 1.15.1); a secret
+  added by hand in Keychain, and whether the setup survives it; Remove and Forget after a restart.
+- **The keyboard's top:** with the keyboard down and up, `innerHeight`, the visual viewport,
+  `--keyboard-height`, the body's classes, the safe-area insets, `--view-bottom-spacing`, and the
+  bottoms of Obsidian's box, the view, the sheet and the field; a timed log of one opening; the gap or
+  overlap against a screenshot; whether a native control of Obsidian 1.16 covers Send; how Return
+  reaches the field over eight lines; turning the device and hiding the keyboard; the iPad's floating
+  keyboard, a hardware keyboard (whether `--keyboard-height` stays 0, which Return's rule reads), Split
+  View or Stage Manager; and Native interface off. From these, the chat's share of the view (about
+  85%) and the field's cap (about 6 rows).
+- **A camera photo:** the paperclip's menu (Photo Library, Take Photo, Choose Files) and the first
+  camera permission ask; for a camera photo, a library HEIC, a screenshot and a Live Photo, the name,
+  the type, the size against 5 MB and the real format from the first bytes; whether a portrait photo's
+  pixels are upright or turned only by an EXIF tag; whether it carries its EXIF location, which a Send
+  would carry unchanged; and the vault's files and Photos' Recents unchanged after it. If photos come
+  over 5 MB or sideways, the phone chat needs a camera button of its own or a change to "never
+  shrunk", which Matheus decides then.
+- **Android:** its origin, its WebView's `fetch`, its keyboard's Return as `beforeinput` alone, and the
+  device checklist's Android phone and tablet: no Android device is on hand.
+
 ## 18. Decision index
 
 The table of the tickets this spec came from, and the sections each fed, is in [`docs/spec-history.md`](spec-history.md#18-decision-index).
 Each section above ends with its own tickets.
 
 ## Changes since agreed
+
+- 2026-12-22, [sections 1](#1-what-v1-is-and-what-it-isnt), [8](#math-assistant),
+  [On a phone](#on-a-phone), [12a](#data-protection), [13](#13-messages),
+  [14](#14-engineering-constraints), [16](#the-test-period) and [17](#17-verify-first), the chat on a
+  phone and a tablet (the map
+  [Spec for 0.15.0: the Math assistant's chat on a phone and a tablet](https://github.com/matheus-sancha/excalimathpad/issues/532),
+  each chosen by Matheus on 2026-12-22, on #538, #539, #540 and #542; the route, the store, the
+  keyboard and the camera are research rulings, #533 to #536, that the device check, #537, may still
+  change):
+  - **The Math assistant is on a phone and a tablet from `0.15.0`, the same chat as on a computer.**
+    Agreed was "Not on a phone or a tablet": no tab and no More tools item in Obsidian's mobile app,
+    the chat on those devices not in v1 (section 1's Assistant row read "the chat on a phone or a
+    tablet (until `0.15.0`)"). Now the plugin passes the ports on every device. A tablet has the tab in
+    the computer's Sheet panel; a phone has it as the bottom sheet's eighth tab, and the sheet fills
+    most of the view above the keyboard while it shows.
+  - **On the on-screen keyboard, Return starts a new line and only Send sends.** Agreed was "Enter
+    sends; Shift+Enter starts a new line" everywhere; a phone's keyboard has no Shift+Enter. A hardware
+    keyboard keeps the agreed rule.
+  - **The bottom sheet's place reads Obsidian's keyboard** (`--keyboard-height` and its keyboard
+    events) beside the visual viewport, so it rises with the keyboard and not about 420 ms after it.
+  - **Attachments are no longer "on a computer" only:** on an iPhone and an iPad the paperclip offers
+    the camera, and a camera photo is named "Camera photo". Android gets no camera in `0.15.0`, now
+    one of section 1's Not in v1 rows.
+
+- 2026-12-22, [section 8a](#the-formulas-tab), The Formulas tab, and [On a phone](#on-a-phone)
+  (Matheus, on [#538](https://github.com/matheus-sancha/excalimathpad/issues/538): "Eighth tab"):
+  **the bottom sheet has eight tabs from `0.15.0`, and below 360 px its tab row scrolls sideways.**
+  Agreed was "seven 40 px icons and ✕ fill 320 px", with no Math assistant on a phone, and the bar's
+  frame dropped below 346 px. Eight icons and ✕ need 360 px: every tab keeps its 40 px, the frame is
+  drawn from 386 px, and narrower than 360 px the row scrolls with ✕ in place, so a tab may sit past
+  the edge until the row is swiped.
 
 - 2026-12-06, [sections 1](#1-what-v1-is-and-what-it-isnt), [2](#2-terms-and-invariants),
   [8](#8-app-chrome), [8a](#my-formulas), [11](#11-print), [11a](#11a-export), [12a](#data-protection),
