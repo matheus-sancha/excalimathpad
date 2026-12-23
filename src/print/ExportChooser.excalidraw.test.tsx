@@ -255,6 +255,21 @@ describe('Pick an area… (section 11a, An area; 0.14.1)', () => {
     expect(chooser()).toBeNull()
   })
 
+  it('works in View mode', async () => {
+    standInForClipboard()
+    await mount()
+    act(() => {
+      fireEvent.keyDown(container(), { key: 'r', code: 'KeyR', altKey: true })
+    })
+    await waitFor(() => expect(document.querySelector('.excalidraw--view-mode')).not.toBeNull())
+    await fromMenu()
+    await pick()
+    drag([0, 0], [900, 700])
+    expect(area()).toBe('Of the area you picked')
+    fireEvent.click(screen.getByTestId('export-copy'))
+    expect(lastSheet().area).toMatchObject({ width: 900, height: 700 })
+  })
+
   it('is dimmed on an empty sheet', async () => {
     await mount([])
     await fromMenu()
