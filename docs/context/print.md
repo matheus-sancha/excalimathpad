@@ -74,7 +74,7 @@ vault the ones holding its cascade layer, on the web all the page's) with only K
 `ownFile` and inlined as `data:` URLs), decodes it from a `data:` URL, draws it over the drawings
 at the scale on a white canvas of the view's own document, and resolves with
 `toBlob('image/png')`, letting the canvas go. It adds no element to any document and touches no
-scene. `pictureRegion.test.ts`, `picture.test.ts` and canvas's `pictureScene.test.ts` hold the
+scene. `SheetToPicture.area`, a picked area (0.14.1, #546), is the region itself when set. `pictureRegion.test.ts`, `picture.test.ts` and canvas's `pictureScene.test.ts` hold the
 rules in jsdom; the print run draws it in both built homes, through ☰ → Export…
 → Copy, reads the PNG back from the clipboard, and measures the math's placement against
 Chromium's own paint of the same copies (`scripts/picture-measure.mjs`), the copies and the region
@@ -87,6 +87,10 @@ in every build since #491. `ExportChooser.tsx` is the dialog: **Picture**, its g
 click whose press began outside it, and at once after an action, and stops its keys; App opens it
 and the canvas draws it in Excalidraw's box, as the Math guide is. `chooserBox.ts` holds its class
 and `isInExportChooser`, which the canvas's gestures ask (canvas's `canvasEvents.ts`).
+**Pick an area…** (spec section 11a, An area; 0.14.1, #546) is `AreaPicker.tsx`, which App draws in the
+chooser's place until one drag gives a box, in px from the canvas's top-left (`onPick`), or Esc or
+Cancel; between drags it hands the wheel to the canvas (`forwardWheel`). `AreaBox` is its outline,
+which the chooser draws too, behind its dialog (`picked`).
 `copyPicture(view, picture, tell)` (`copyPicture.ts`) writes one `ClipboardItem` of `image/png`,
 with the PNG still a promise, on `view`'s own clipboard inside the press's handler, then tells one
 notice: `Picture copied.`, nothing copied when the picture failed, or the clipboard's reason.

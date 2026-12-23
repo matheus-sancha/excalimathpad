@@ -645,16 +645,18 @@ function regionIn(svg) {
  * One picture of the sheet as it is selected now, through ☰ → Export… → Copy (section 11a): the
  * chooser's area line, the notice, what the clipboard holds afterwards and its PNG, the region and
  * the scale it was drawn at (from the math's SVG, by the rule), the `<style>` and `<link>` elements
- * added to any document meanwhile, and the requests made meanwhile.
+ * added to any document meanwhile, and the requests made meanwhile. With a `drag`, an area is
+ * picked first (An area, 0.14.1).
  */
-async function takePicture(tab, { vault }) {
+async function takePicture(tab, { vault, drag = null }) {
   await recordSvgs(tab)
   // The last picture's toast, closed, so the notice read below is this picture's.
   if (!vault && (await tab.locator('.Toast .close').count())) {
     await tab.click('.Toast .close')
     await tab.waitForSelector('.Toast', { state: 'detached', timeout: 10_000 })
   }
-  const area = await openChooser(tab)
+  let area = await openChooser(tab)
+  if (drag) area = await pickArea(tab, drag)
   const requests = []
   // A data: URL is no request: the picture's own image and fonts are data: URLs.
   const listen = (request) => request.url().startsWith('data:') || requests.push(request.url())
@@ -693,6 +695,35 @@ async function takePicture(tab, { vault }) {
   const { region, why } = await tab.evaluate(regionIn, taken.svg)
   const scale = region ? ruleScale(region.width, region.height) : NaN
   return { ...taken, area, closed, notice, png, size: pngSize(png), region, why, scale, requests }
+}
+
+/** Pick an area… in the open chooser, then one drag on the canvas, px in the page; returns the area line after it. */
+async function pickArea(tab, { from, to }) {
+  await tab.click('[data-testid="export-pick-area"]')
+  await tab.waitForSelector('[data-testid="export-area-picker"]', { timeout: 10_000 })
+  await tab.mouse.move(from.x, from.y)
+  await tab.mouse.down()
+  await tab.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2)
+  await tab.mouse.move(to.x, to.y)
+  if (PDFS) await writeFile(join(PDFS, 'picking-an-area.png'), await tab.screenshot())
+  await tab.mouse.up()
+  await tab.waitForSelector('.export-chooser [role="dialog"]', { timeout: 10_000 })
+  if (PDFS) await writeFile(join(PDFS, 'area-picked.png'), await tab.screenshot())
+  return tab.textContent('[data-testid="export-area"]')
+}
+
+/**
+ * A drag that cuts the heading and the pump element's lines, 560 × 450 px, and the scene's box under it, found
+ * from the pump's body as `selectPumpAndHeading` finds the heading. Drawn from the bottom right up.
+ */
+async function acrossThePump(tab) {
+  const body = tab.locator('[data-anchor-id="pump"] .math-element__body')
+  const box = await body.boundingBox()
+  const zoom = box.width / (await body.evaluate((element) => element.offsetWidth))
+  const scene = { x: 80, y: 50, width: 560 / zoom, height: 450 / zoom }
+  const from = { x: box.x + (scene.x - 40) * zoom, y: box.y + (scene.y - 100) * zoom }
+  const to = { x: from.x + scene.width * zoom, y: from.y + scene.height * zoom }
+  return { drag: { from: to, to: from }, region: { ...scene, text: `the dragged box exactly, ${scene.width.toFixed(0)} × ${scene.height.toFixed(0)} units from (80, 50), with no margin` } }
 }
 
 /** The clipboard's part of a picture (section 11a, Copy and Save…): one image/png item and nothing else, and the notice. */
@@ -802,6 +833,12 @@ async function pictureChecks() {
     row(where, 'the chooser says Of the selection', selection.area === 'Of the selection', selection.area)
     await checkPicture(where, 'the pump and its heading', selection, { region: SELECTION, scale: false })
     row(where, 'the selection requests nothing', selection.requests.length === 0, selection.requests.slice(0, 3).join(' | '))
+    // An area (0.14.1), with the pump still selected: the selection doesn't count.
+    const across = await acrossThePump(tab)
+    const cut = await takePicture(tab, { vault: false, drag: across.drag })
+    row(where, 'after the drag the chooser says Of the area you picked', cut.area === 'Of the area you picked', cut.area)
+    await checkPicture(where, 'an area across the pump', cut, { region: across.region, scale: false })
+    row(where, 'the area requests nothing', cut.requests.length === 0, cut.requests.slice(0, 3).join(' | '))
     await context.close()
   }
 
@@ -821,7 +858,10 @@ async function pictureChecks() {
     const selection = await takePicture(tab, { vault: true })
     await checkPicture(where, 'the pump and its heading', selection, { region: SELECTION, scale: false })
     // While drawing, not while clicking: the selection's own clicks aren't the picture's.
-    const drawing = [...whole.requests, ...selection.requests]
+    const across = await acrossThePump(tab)
+    const cut = await takePicture(tab, { vault: true, drag: across.drag })
+    await checkPicture(where, 'an area across the pump', cut, { region: across.region, scale: false })
+    const drawing = [...whole.requests, ...selection.requests, ...cut.requests]
     row(where, 'no request: none blocked, and none made at all while drawing', blocked.length === 0 && drawing.length === 0, [...blocked, ...drawing].slice(0, 3).join(' | '))
     await context.close()
   }

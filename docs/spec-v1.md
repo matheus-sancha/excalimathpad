@@ -158,7 +158,7 @@ a term that never reaches the screen. The words were agreed in
 | **Use** | A place in a reach's lines where the engine reads the name as that assignment: never a text, a note, a unit after `in`, a parameter or a solve's unknown (0.5.0) | uso |
 | **Offer** | The card beside a line committed with its name changed, asking whether its uses are renamed too. UI state, never saved (0.5.0) | sugestão |
 | **Print pages** | The sheet laid out for its Page setting. Computed at print time, never stored. From 0.14.0, Export…'s **Pages (PDF)** | páginas impressas; Páginas (PDF) |
-| **Picture** | The selection, or the whole sheet when nothing is selected, drawn as one PNG by Export… to copy or save (0.14.0, [section 11a](#11a-export)). Made at export time, never stored in the sheet | imagem |
+| **Picture** | The selection, the whole sheet when nothing is selected, or from 0.14.1 a **picked area**, drawn as one PNG by Export… to copy or save (0.14.0, [section 11a](#11a-export)). Made at export time, never stored in the sheet | imagem |
 | **Unbreakable box** | A math line, table row, plot, or drawing that fits a page. A break doesn't pass through one | — |
 | **Language** | ☰'s choice of English or Português (Brasil), per device, never in the file. From 0.6.0 it sets the app's own text as well as Excalidraw's | Idioma |
 | **Text table** | One TypeScript module per language with the same keys, holding the app's own words (0.6.0, [section 14](#14-engineering-constraints)) | — |
@@ -4699,7 +4699,7 @@ dialog. Until that release nothing here reaches a user, and Print… is as secti
 ```
 ┌ Export ─────────────────────── ✕ ┐
 │ Picture                           │
-│ Of the selection        (grey)    │
+│ Of the selection  Pick an area…   │
 │ [ Copy ]  [ Save… ]               │
 │                                   │
 │ Pages (PDF)                       │
@@ -4721,7 +4721,8 @@ deliverable: page breaks, a repeated table header, a footer.
   like the app's other dialogs.
 - **The area line.** Under Picture one grey line says what the picture holds, read from the
   selection when the chooser opens: `Of the selection` or `Of the whole sheet`. On an empty sheet
-  it reads `The sheet is empty`, and Copy and Save… are dimmed. There is no thumbnail and no
+  it reads `The sheet is empty`, and Copy and Save… are dimmed, as is Pick an area…, beside the line
+  ([An area](#an-area), 0.14.1). There is no thumbnail and no
   Selection/Sheet toggle. Pages is the whole sheet either way, and on an empty sheet it behaves as
   Print… does today.
 - **Keys on the web.** Ctrl+P goes straight to Pages, as Print… does today (taken over from the
@@ -4753,7 +4754,7 @@ deliverable: page breaks, a repeated table header, a footer.
 
 - **Only what is selected,** by Excalidraw's own rule for what a selection brings along. An
   unselected element is left out even when it lies inside the selection's bounds, so nothing is
-  ever cut by an edge. A container brings its bound text. A selected frame brings everything inside
+  ever cut by an edge (a picked area's edge cuts, [An area](#an-area)). A container brings its bound text. A selected frame brings everything inside
   it, clipped to the frame. A group is whole already, since a click on one member selects them
   all. An arrow or a locked element comes only if it is selected itself (a marquee doesn't select a
   locked element). An image is a drawing like any other. A selected math element is pictured whole:
@@ -4783,6 +4784,30 @@ deliverable: page breaks, a repeated table header, a footer.
   repeated table header; the scale is 2× lowered by the cap, not fitted to a page's width; no 15 mm
   margins, only the 16 units.
 
+### An area
+
+From `0.14.1` (#546), for the picture that a selection can't give: a part of a long table, or a few
+lines of an element.
+
+- **Pick an area…,** a button beside the area line, gives the chooser's place to the sheet: the app's
+  bars and panels step aside, and a strip at the top says `Drag over the area you want in the
+  picture.` with **Cancel**. One drag, by mouse, pen or finger and from any corner, draws the box,
+  with the rest of the sheet dimmed. On its release the chooser comes back, the box still outlined
+  behind it, and the area line reads `Of the area you picked`.
+- **The picture is exactly the box:** its region is the box, with no margin, and lines, tables, plots
+  and drawings are cut at its edge. It holds everything on the sheet there, locked elements and
+  arrows included, as the whole sheet's picture does; **the selection doesn't count**. The scale's
+  rule and What's on paper are the same.
+- **Nothing in the box** (no element's bounds reach into it): the line reads `Nothing in the area
+  you picked`, and Copy and Save… are dimmed. Pick an area… is there to try again.
+- **A click, or a box under 8 px on a side,** is no area: the picking goes on. **Esc or Cancel** goes
+  back to the chooser as it was, with the area picked before if there was one.
+- **The wheel and the trackpad** pan and zoom the sheet between drags, as over the math. A finger only
+  draws the box, so on a phone or a tablet pan and zoom before Export….
+- **The area is the chooser's,** never stored: the next Export… starts from the selection or the
+  whole sheet. Copy, Save…, the name and Export pages… don't change (Pages is still the whole sheet).
+  Picking isn't an Excalidraw tool: it works in View mode, adds no undo step and marks nothing dirty.
+
 ### Copy and Save…
 
 - **Copy** puts **one `image/png` item on the clipboard and nothing else**: no text or HTML beside
@@ -4810,7 +4835,7 @@ deliverable: page breaks, a repeated table header, a footer.
 
 The guide's Files and recovery section (17) says it in both languages, from the issue that turns
 Export on: Export… in ☰ (and, in a vault, the command) with its two rows; a picture holds only what
-is selected, and Esc twice pictures the whole sheet; where a saved picture goes in each home, and
+is selected, and Esc twice pictures the whole sheet; Pick an area… (0.14.1); where a saved picture goes in each home, and
 that Copy pastes into Notes on an iPhone, not into Photos; Ctrl+P prints the pages on the web, and
 Ctrl+Shift+E opens Export…; on a phone or a tablet, Picture only. Its keys table gains Ctrl+Shift+E,
 and its View mode line reads Export… for Print…. The Math assistant carries the guide on every
@@ -5289,7 +5314,8 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   - From the release that brings Export (`0.14.0`), for that release and any that changes
     `src/print/`, Export's chooser or its save routes: "Export, in the test vault on the work
     laptop and on a phone, and in the web app: select a table and a plot beside it, Copy, and
-    paste it into a document (on an iPhone, into Notes); Save… with nothing selected, and find
+    paste it into a document (on an iPhone, into Notes); Pick an area… across a table, Copy, and
+    see it cut at the box's edge; Save… with nothing selected, and find
     the PNG where Obsidian's attachment setting says (in the web app, in the Save picker's
     folder); save again and see it numbered; Export pages… on the computer gives the PDF as
     Print… did; in airplane mode on the phone, the picture still has its math." ([section 11a](#11a-export))
@@ -5896,6 +5922,8 @@ keywords) are written with the set, in both tables.
 | ☰'s item, the plugin's command and the chooser's heading | `Export…` (the heading `Export`, with ✕) | `Exportar…` (`Exportar`) | Export release |
 | The chooser's rows | `Picture`, with `Copy` and `Save…`; `Pages (PDF)`, with `Export pages…` | `Imagem`, com `Copiar` e `Salvar…`; `Páginas (PDF)`, com `Exportar páginas…` | Export release |
 | The area line, under Picture (grey) | `Of the selection`; `Of the whole sheet`; `The sheet is empty` (Copy and Save… dimmed) | `Da seleção`; `Da folha inteira`; `A folha está vazia` | Export release |
+| Pick an area…, beside the area line, and the area line after it (`Nothing …`: Copy and Save… dimmed) | `Pick an area…`; `Of the area you picked`; `Nothing in the area you picked` | `Escolher área…`; `Da área escolhida`; `Nada na área escolhida` | `0.14.1` |
+| While an area is picked, over the sheet | `Drag over the area you want in the picture.`, with `Cancel` | `Arraste sobre a área que você quer na imagem.`, com `Cancelar` | `0.14.1` |
 | Copy done (toast on the web, notice in a vault) | `Picture copied.` | `Imagem copiada.` | Export release |
 | Save… done, in a vault (notice) | `Saved Attachments/pump-sizing 1.png` | `Salva em Attachments/pump-sizing 1.png` | Export release |
 | The picture couldn't be drawn (toast or notice) | `The picture couldn't be made, so nothing was copied.`; `…, so nothing was saved.` | `Não foi possível gerar a imagem, então nada foi copiado.`; `…, então nada foi salvo.` | Export release |
@@ -5909,7 +5937,8 @@ in; the notices, the failures and the file type were written for this spec in th
 beside them (`Couldn't save …: <reason>`), and the whole Português column was written for it. All of
 it, and the library's `Save as sheet…`, was agreed by Matheus on 2026-12-06. The reason for a
 window with no clipboard was written while #489 was built, as section 8's Language keeps only the
-browser's or Obsidian's own reasons as they arrive, for Matheus to agree on its review. The paper
+browser's or Obsidian's own reasons as they arrive, for Matheus to agree on its review. The words for picking an area
+were written while #546 was built, for him to agree on its review. The paper
 notice is unchanged.
 
 ## 14. Engineering constraints
@@ -7116,6 +7145,18 @@ iPhone and an iPad.
   languages 3,466 and the font loading 577, less 502 for the Print… fallbacks and their words. By the earlier features' rule (the build plus 5% of
   the growth, rounded up to the next 1,000) `BUDGET` is 4,931,000, replacing both interim steps;
   69,000 bytes stay under the cap for the phone chat. `styles.css` is 629,131, inside its 651,000.
+- **As built (#546), an area** (`0.14.1`). `src/print/AreaPicker.tsx` draws the box, in the chooser's
+  place in Excalidraw's box, above its bars, which its style hides meanwhile; the canvas's gestures
+  leave it alone as they do the chooser (`isInExportChooser`). App turns the box into the scene's
+  (`sceneBox`), reads the area line (`pickedArea`) and hands the box on as `SheetToPicture.area`,
+  which `drawPicture` takes as the region in place of `pictureRegion`'s. Nothing else in the route
+  changed: `exportScene` draws the region it is given, and the print view's one page cuts the math at
+  its edge as it cuts a slice. Its touch listeners aren't passive and stop there, so a finger's drag
+  is neither a scroll nor Obsidian's swipe. The print run pictures an area across the pump in both
+  homes, by the same checks as the selection, and the touch run picks one with a finger on every
+  device. **Size:** `main.js` goes from 4,929,503 to 4,933,642, 4,139 more, and its budget to
+  4,934,000 (the build plus 5% of the growth, rounded up), which leaves 66,000 bytes under the cap
+  for the phone chat. `styles.css` is 631,058, inside its 651,000.
 
 ## 15. Acceptance
 
@@ -7289,6 +7330,7 @@ by Matheus, and each answered with the next. From `0.8.0` the plan is the map
 | `0.12.0` | [The formula library](#8a-formula-library), #374 to #394, with #393, which joins it to symbols since it ships second | Due by Sunday 2027-01-24 | 2027-01-25 to 2027-01-31 |
 | `0.13.0` | M6 [Offline PWA](#12-offline-pwa), the web app only | Due by Sunday 2027-01-31 | 2027-02-01 to 2027-02-14 |
 | `0.14.0` | [Export](#11a-export) in place of Print…, #488 to #491 under [#221](https://github.com/matheus-sancha/excalimathpad/issues/221), from its map [Spec for 0.14.0: Export, a picture or pages, in place of Print…](https://github.com/matheus-sancha/excalimathpad/issues/477) ([its issue order](#the-test-period) below). Before 1.0.0: its map met the cutoff on 2026-12-06 | Due by Sunday 2027-02-14 | 2027-02-15 to 2027-02-28 |
+| `0.14.1` | [An area](#an-area) for Export's picture, #546, Matheus's finding from `0.14.0`'s hand checks | When its pull request merges | Counted in the week it ships |
 | `0.15.0` | The Math assistant's chat on a phone and a tablet, on a map of its own. The last beta | Sunday 2027-02-28, a forecast | 2027-03-01 to 2027-03-07: the quiet week |
 | `1.0.0` | The last beta's code, the documents and the version (#203); the history rewritten and the plugin submitted the same day (#150) | After a quiet week on the last beta; forecast Sunday 2027-03-07 | None |
 
@@ -7915,6 +7957,12 @@ The table of the tickets this spec came from, and the sections each fed, is in [
 Each section above ends with its own tickets.
 
 ## Changes since agreed
+
+- 2026-12-23, [section 11a](#an-area), An area (Matheus, from `0.14.0`'s hand checks; #546): **a
+  picture can be a dragged area, cut at its edge.** On 2026-12-04 he chose "Export the selection"
+  over a dragged rectangle, so that nothing is cut by an edge. In use he also wanted to choose the
+  area, and chose the crop over keeping every element whole. The selection stays what Export… opens
+  on; Pick an area… is one more press, from `0.14.1`.
 
 - 2026-12-06, [sections 1](#1-what-v1-is-and-what-it-isnt), [2](#2-terms-and-invariants),
   [8](#8-app-chrome), [8a](#my-formulas), [11](#11-print), [11a](#11a-export), [12a](#data-protection),

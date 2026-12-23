@@ -391,7 +391,8 @@ describe('Export’s words (section 13, Export)', () => {
         menu: 'Export…',
         heading: 'Export',
         rows: ['Picture', 'Copy', 'Save…', 'Pages (PDF)', 'Export pages…'],
-        area: ['Of the selection', 'Of the whole sheet', 'The sheet is empty'],
+        area: ['Of the selection', 'Of the whole sheet', 'The sheet is empty', 'Of the area you picked', 'Nothing in the area you picked'],
+        pick: ['Pick an area…', 'Drag over the area you want in the picture.', 'Cancel'],
         copied: 'Picture copied.',
         notMade: "The picture couldn't be made, so nothing was copied.",
         copyFailed: "Couldn't copy the picture: <reason>",
@@ -410,7 +411,8 @@ describe('Export’s words (section 13, Export)', () => {
         menu: 'Exportar…',
         heading: 'Exportar',
         rows: ['Imagem', 'Copiar', 'Salvar…', 'Páginas (PDF)', 'Exportar páginas…'],
-        area: ['Da seleção', 'Da folha inteira', 'A folha está vazia'],
+        area: ['Da seleção', 'Da folha inteira', 'A folha está vazia', 'Da área escolhida', 'Nada na área escolhida'],
+        pick: ['Escolher área…', 'Arraste sobre a área que você quer na imagem.', 'Cancelar'],
         copied: 'Imagem copiada.',
         notMade: 'Não foi possível gerar a imagem, então nada foi copiado.',
         copyFailed: 'Não foi possível copiar a imagem: <reason>',
@@ -428,7 +430,8 @@ describe('Export’s words (section 13, Export)', () => {
     expect([w.menu.export, w.vault.export]).toEqual([spec.menu, spec.menu])
     expect(x.heading).toBe(spec.heading)
     expect([x.picture, x.copy, x.save, x.pages, x.exportPages]).toEqual(spec.rows)
-    expect([x.area.selection, x.area.sheet, x.area.empty]).toEqual(spec.area)
+    expect([x.area.selection, x.area.sheet, x.area.empty, x.area.picked, x.area.blank]).toEqual(spec.area)
+    expect([x.pickArea, x.pickHint, x.cancel]).toEqual(spec.pick)
     expect([x.copied, x.notMade, x.copyFailed('<reason>'), x.noClipboard]).toEqual([
       spec.copied,
       spec.notMade,

@@ -183,4 +183,25 @@ describe('drawing the picture (section 14, Compose)', () => {
     expect(drawn[1].image).toBeInstanceOf(HTMLImageElement)
     expect(added).toEqual([])
   })
+
+  it('draws a picked area exactly, with no margin, cutting what crosses its edge (section 11a, An area)', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (this: HTMLCanvasElement, done: BlobCallback) {
+      done(new Blob([`${this.width}×${this.height}`], { type: 'image/png' }))
+    })
+    const area = { x: 100, y: 50, width: 120, height: 30 }
+    const regions: unknown[] = []
+    const blob = await drawPicture({
+      doc: document,
+      sheet: () => ({
+        ...sheetOf([], { x: 0, y: 0, width: 400, height: 100 }),
+        area,
+        drawingsOn: async (region, scale) => {
+          regions.push({ region, scale })
+          return null
+        },
+      }),
+    })
+    expect(regions).toEqual([{ region: area, scale: 2 }])
+    expect(await blob.text()).toBe('240×60')
+  })
 })

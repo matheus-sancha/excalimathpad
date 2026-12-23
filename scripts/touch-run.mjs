@@ -201,6 +201,29 @@ try {
         pages: document.querySelectorAll('[data-testid="export-pages-row"], [data-testid="export-pages"]').length,
       }))
       row('the chooser has Picture and no Pages row', chooser.picture && chooser.pages === 0, JSON.stringify(chooser))
+      // Pick an area… by one finger (An area, 0.14.1): the drag draws the box and moves nothing.
+      await tab.locator('[data-testid="export-pick-area"]').tap()
+      await tab.waitForSelector('[data-testid="export-area-picker"]', { timeout: 10_000 })
+      const viewBefore = await tab.locator('.math-element').first().boundingBox()
+      const size = tab.viewportSize()
+      const touch = await context.newCDPSession(tab)
+      const finger = (type, x, y) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
+      await finger('touchStart', size.width * 0.1, size.height * 0.25)
+      await finger('touchMove', size.width * 0.4, size.height * 0.4)
+      await finger('touchMove', size.width * 0.9, size.height * 0.75)
+      await finger('touchEnd')
+      await touch.detach()
+      await tab.waitForSelector('.export-chooser [role="dialog"]', { timeout: 10_000 })
+      const picked = await tab.evaluate(() => {
+        const box = document.querySelector('.export-area-box')?.getBoundingClientRect()
+        return { line: document.querySelector('[data-testid="export-area"]')?.textContent, width: Math.round(box?.width ?? 0), height: Math.round(box?.height ?? 0) }
+      })
+      const viewAfter = await tab.locator('.math-element').first().boundingBox()
+      row(
+        'Pick an area… by a finger: the box is the drag’s, and the sheet stays where it was',
+        picked.line === 'Of the area you picked' && Math.abs(picked.width - size.width * 0.8) <= 2 && Math.abs(picked.height - size.height * 0.5) <= 2 && viewBefore.x === viewAfter.x && viewBefore.y === viewAfter.y,
+        JSON.stringify({ ...picked, viewBefore, viewAfter }),
+      )
       await tab.locator('.export-chooser__close').tap()
       await pause()
       row('✕ closes it', (await tab.locator('.export-chooser').count()) === 0)

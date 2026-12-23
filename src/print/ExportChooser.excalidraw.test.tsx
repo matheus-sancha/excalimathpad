@@ -157,6 +157,111 @@ describe('☰ → Export… (section 11a, The chooser)', () => {
   })
 })
 
+describe('Pick an area… (section 11a, An area; 0.14.1)', () => {
+  const picker = () => screen.queryByTestId('export-area-picker')
+  const pick = async () => {
+    fireEvent.click(screen.getByTestId('export-pick-area'))
+    await waitFor(() => expect(picker()).not.toBeNull())
+  }
+  /** jsdom lays nothing out: the picker is given the stage's size, so a drag inside it counts. */
+  const drag = (from: [number, number], to: [number, number]) => {
+    const node = picker()!
+    node.getBoundingClientRect = () => new DOMRect(0, 0, 1000, 800)
+    fireEvent.pointerDown(node, { pointerId: 1, button: 0, clientX: from[0], clientY: from[1] })
+    fireEvent.pointerMove(node, { pointerId: 1, clientX: to[0], clientY: to[1] })
+    fireEvent.pointerUp(node, { pointerId: 1, clientX: to[0], clientY: to[1] })
+  }
+  /** What the last picture was asked to hold. */
+  const lastSheet = () => vi.mocked(drawPicture).mock.lastCall![0].sheet()
+
+  it('gives way to the sheet, then comes back with the area, which Copy pictures exactly', async () => {
+    const write = standInForClipboard()
+    const { canUndo } = await mount()
+    await fromMenu()
+    await pick()
+    expect(chooser()).toBeNull()
+    expect(picker()).toHaveTextContent('Drag over the area you want in the picture.')
+
+    // From the bottom right up: the box is the same.
+    drag([900, 700], [0, 0])
+
+    expect(picker()).toBeNull()
+    expect(area()).toBe('Of the area you picked')
+    fireEvent.click(screen.getByTestId('export-copy'))
+    expect(write).toHaveBeenCalledOnce()
+    const sheet = lastSheet()
+    expect(sheet.area).toMatchObject({ width: 900, height: 700 })
+    expect(sheet.clip).toBeNull()
+    await screen.findByText(en.export.copied)
+    // It isn't Excalidraw's drag: nothing was drawn, moved or selected.
+    expect(canUndo()).toBe(false)
+    expect(document.title).toBe('Untitled')
+  })
+
+  it('leaves the selection out of it, and forgets the area once the chooser closes', async () => {
+    standInForClipboard()
+    await mount()
+    doubleClickLine('math-inputs', 1)
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Line source' }), { key: 'Escape' })
+    await fromMenu()
+    expect(area()).toBe('Of the selection')
+    await pick()
+    drag([0, 0], [900, 700])
+    expect(area()).toBe('Of the area you picked')
+    fireEvent.keyDown(chooser()!, { key: 'Escape' })
+    await waitFor(() => expect(chooser()).toBeNull())
+
+    await fromMenu()
+
+    expect(area()).toBe('Of the selection')
+    fireEvent.click(screen.getByTestId('export-copy'))
+    expect(lastSheet().area).toBeNull()
+  })
+
+  it('dims Copy and Save… over an area with nothing in it, and picks again', async () => {
+    await mount()
+    await fromMenu()
+    await pick()
+    // The canvas's far corner, clear of the sample's elements.
+    drag([985, 785], [1000, 800])
+    expect(area()).toBe('Nothing in the area you picked')
+    expect(screen.getByTestId('export-copy')).toBeDisabled()
+    expect(screen.getByTestId('export-save')).toBeDisabled()
+    await pick()
+    drag([0, 0], [900, 700])
+    expect(area()).toBe('Of the area you picked')
+    expect(screen.getByTestId('export-copy')).toBeEnabled()
+  })
+
+  it.each([
+    ['Esc', () => fireEvent.keyDown(picker()!, { key: 'Escape' })],
+    ['Cancel', () => fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))],
+  ])('goes back to the chooser as it was on %s', async (_how, cancel) => {
+    await mount()
+    await fromMenu()
+    await pick()
+    cancel()
+    expect(picker()).toBeNull()
+    expect(area()).toBe('Of the whole sheet')
+  })
+
+  it('takes a click, or a drag under 8 px, as no area: the picker stays', async () => {
+    await mount()
+    await fromMenu()
+    await pick()
+    drag([300, 300], [300, 300])
+    drag([300, 300], [600, 305])
+    expect(picker()).not.toBeNull()
+    expect(chooser()).toBeNull()
+  })
+
+  it('is dimmed on an empty sheet', async () => {
+    await mount([])
+    await fromMenu()
+    expect(screen.getByTestId('export-pick-area')).toBeDisabled()
+  })
+})
+
 describe('Copy (section 11a, Copy and Save…)', () => {
   it('puts one image/png item on the clipboard and nothing else, closes at once, then says Picture copied.', async () => {
     const write = standInForClipboard()
