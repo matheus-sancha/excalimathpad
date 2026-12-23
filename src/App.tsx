@@ -69,13 +69,14 @@ import { FailureContext, type FailureReport } from './failure/context.ts'
 import { createFailureBox, type FailureBox } from './failure/failureBox.ts'
 import { FailureScreen } from './failure/FailureScreen.tsx'
 import { anchorPlaces, drawingBoxes, drawingsSvg } from './canvas/printScene.ts'
-import { boundsOf, drawingsCanvas, pictureArea, pictureSelection } from './canvas/pictureScene.ts'
+import { boundsOf, drawingsCanvas, pickedArea, pictureArea, picturedElements, pictureSelection, sceneBox } from './canvas/pictureScene.ts'
 import { printRowNodes, printViews } from './overlay/printRows.ts'
-import type { PageSetting } from './print/pages.ts'
+import type { Box, PageSetting } from './print/pages.ts'
 import { drawPicture, type SheetToPicture } from './print/picture.ts'
 import type { PictureArea } from './print/chooserBox.ts'
 import { copyPicture } from './print/copyPicture.ts'
 import { pictureName, savePictureWith, type SavePicture } from './print/savePicture.ts'
+import { AreaPicker } from './print/AreaPicker.tsx'
 import { ExportChooser } from './print/ExportChooser.tsx'
 import { printSheet, type SheetToPrint } from './print/printSheet.ts'
 import { AssistantTab } from './assistant/AssistantTab.tsx'
@@ -271,6 +272,15 @@ interface SheetFile {
 /** What passes from the sheet to the view's boundary (`createFailureBox`). */
 type SheetBox = FailureBox<KeptSheet, readonly EvaluatedElement[]>
 
+/** Export…'s chooser while it is open (section 11a). */
+interface Exporting {
+  area: PictureArea
+  /** The area picked on the sheet (0.14.1), where it was drawn on the canvas and in the scene. */
+  picked: { box: Box; scene: Box } | null
+  /** Whether the chooser has given way to the picker. */
+  picking: boolean
+}
+
 /**
  * The app, inside the view's boundary (docs/spec-v1.md section 4, Unexpected
  * failures). A failure outside every smaller boundary replaces the view with
@@ -400,12 +410,12 @@ function Sheet({
   // Export… (section 11a, 0.14.0), in Print…'s place: ☰, the plugin's command and Ctrl+Shift+E
   // end an open line as Esc does, then open the chooser, its area line read from the selection as
   // it opens. Its Pages row is Print…, where Print… is: not on Obsidian's mobile app.
-  const [exporting, setExporting] = useState<PictureArea | null>(null)
+  const [exporting, setExporting] = useState<Exporting | null>(null)
   const openExport = useCallback(() => {
     if (canvas) {
       void leaveLine(canvas, line).then(() => {
         const { api } = canvas
-        setExporting(pictureArea(api.getSceneElements(), api.getAppState().selectedElementIds))
+        setExporting({ area: pictureArea(api.getSceneElements(), api.getAppState().selectedElementIds), picked: null, picking: false })
       })
     }
   }, [canvas, line])
@@ -1043,15 +1053,29 @@ function Sheet({
     (message: string) => (vaultNotice ? vaultNotice(message) : canvas?.api.setToast({ message, closable: true, duration: 6000 })),
     [vaultNotice, canvas],
   )
+  // Pick an area… (section 11a, An area; 0.14.1): the chooser gives way to the picker, and comes back
+  // with the area, or as it was. The area lasts until the chooser closes.
+  const pickArea = useCallback(() => setExporting((now) => now && { ...now, picking: true }), [])
+  const cancelPick = useCallback(() => setExporting((now) => now && { ...now, picking: false }), [])
+  const areaPicked = useCallback(
+    (box: Box) => {
+      if (!canvas) return
+      const { api } = canvas
+      const scene = sceneBox(box, api.getAppState())
+      setExporting({ area: pickedArea(api.getSceneElements(), scene), picked: { box, scene }, picking: false })
+    },
+    [canvas],
+  )
+  const pickedScene = exporting?.picked?.scene ?? null
   // Copy, inside the press's own handler: the picture still a promise, on the press's window's clipboard.
   const copy = useCallback(
     (view: Window) => {
       if (canvas) {
         const doc = canvas.root.ownerDocument
-        void copyPicture(view, drawPicture({ doc, sheet: () => sheetToPicture(canvas), ownFile }), exportNotice)
+        void copyPicture(view, drawPicture({ doc, sheet: () => sheetToPicture(canvas, pickedScene), ownFile }), exportNotice)
       }
     },
-    [canvas, ownFile, exportNotice],
+    [canvas, pickedScene, ownFile, exportNotice],
   )
   // Save…, through the home's port: the Save picker or a download on the web, the attachment folder
   // in a vault. The name is the sheet's as it is now, in the language shown.
@@ -1061,12 +1085,16 @@ function Sheet({
     if (canvas && homeSave) {
       const doc = canvas.root.ownerDocument
       const name = pictureName(web ? web.session.getState().name : (vaultFileName?.() ?? null))
-      void savePictureWith(homeSave, drawPicture({ doc, sheet: () => sheetToPicture(canvas), ownFile }), name, exportNotice)
+      void savePictureWith(homeSave, drawPicture({ doc, sheet: () => sheetToPicture(canvas, pickedScene), ownFile }), name, exportNotice)
     }
-  }, [canvas, homeSave, web, vaultFileName, ownFile, exportNotice])
-  const exportDialog = exporting && (
+  }, [canvas, pickedScene, homeSave, web, vaultFileName, ownFile, exportNotice])
+  const exportDialog = exporting?.picking ? (
+    canvas && <AreaPicker onPick={areaPicked} onCancel={cancelPick} forwardWheel={canvas.forwardWheel} />
+  ) : exporting && (
     <ExportChooser
-      area={exporting}
+      area={exporting.area}
+      picked={exporting.picked?.box}
+      onPickArea={pickArea}
       onCopy={copy}
       onSave={homeSave && save}
       onPages={web ? print : vaultPrintItem}
@@ -1278,12 +1306,13 @@ function sheetToPrint(canvas: SheetCanvasHandle, page: PageSetting, inlineFonts 
 /**
  * The sheet as it is drawn, for a picture (section 11a, What a picture holds): only what the
  * selection pictures by Excalidraw's rule, or the whole sheet with nothing selected; each pictured
- * math element at its anchor's place with its laid-out body; and the drawings by Excalidraw.
+ * math element at its anchor's place with its laid-out body; and the drawings by Excalidraw. With a
+ * picked `area` (An area, 0.14.1) the selection doesn't count: the whole sheet, cut at the area's edge.
  */
-function sheetToPicture(canvas: SheetCanvasHandle): SheetToPicture {
+function sheetToPicture(canvas: SheetCanvasHandle, area: Box | null): SheetToPicture {
   const stage = canvas.root.closest('.app-shell__stage') ?? canvas.root
   const { views, colors } = printViews(stage)
-  const pictured = pictureSelection(canvas.api)
+  const pictured = area ? picturedElements(canvas.api.getSceneElements(), {}) : pictureSelection(canvas.api)
   const elements = anchorPlaces(canvas.api).flatMap((anchor) => {
     const view = pictured.math.has(anchor.id) ? views.get(anchor.id) : undefined
     return view ? [{ ...anchor, width: view.width, height: view.height, rows: view.rows, view: view.view }] : []
@@ -1291,6 +1320,7 @@ function sheetToPicture(canvas: SheetCanvasHandle): SheetToPicture {
   return {
     drawings: boundsOf(pictured.drawings),
     clip: pictured.frame && boundsOf([pictured.frame]),
+    area,
     elements,
     colors,
     rowNodes: printRowNodes,

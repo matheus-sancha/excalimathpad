@@ -20,6 +20,11 @@ export interface SheetToPicture {
   drawings: Box | null
   /** A single pictured frame's bounds, which clip everything; null otherwise. */
   clip: Box | null
+  /**
+   * The picked area (0.14.1), which is the picture's region exactly, with no margin: what crosses its
+   * edge is cut there. Null or unset, the region is the content's bounds and its margin.
+   */
+  area?: Box | null
   /** The pictured math elements, as the print view takes them. */
   elements: readonly PrintElementView[]
   /** The overlay's colours, which its copied views read. */
@@ -214,7 +219,7 @@ function png(canvas: HTMLCanvasElement): Promise<Blob> {
 export async function drawPicture(route: PictureRoute): Promise<Blob> {
   const { doc } = route
   const sheet = route.sheet()
-  const region = pictureRegion({ drawings: sheet.drawings, math: sheet.elements, clip: sheet.clip })
+  const region = sheet.area ?? pictureRegion({ drawings: sheet.drawings, math: sheet.elements, clip: sheet.clip })
   if (!region) throw new Error('The sheet is empty: there is nothing to picture')
   const scale = pictureScale(region.width, region.height)
   const size = pictureSize(region, scale)

@@ -133,7 +133,8 @@ Pages row. From 0.14.0 ☰'s item and the command are Export…'s in both homes,
 **Export…** (spec section 11a, 0.14.0, #488 to #491; [print](print.md)), in every build since
 its switch went (#491): `openExport` leaves the open line as Print… does, then reads the chooser's area line
 (`pictureArea`, canvas) and opens `ExportChooser`, which the canvas draws in Excalidraw's box
-(`exportDialog`). It is `FileMenu.exportChooser` and `FileChrome`'s Ctrl+Shift+E on the web, and in
+(`exportDialog`), or `AreaPicker` in its place while an area is picked (0.14.1, #546): the box it
+gives becomes the scene's (`sceneBox`) and `sheetToPicture`'s `area`, until the chooser closes. It is `FileMenu.exportChooser` and `FileChrome`'s Ctrl+Shift+E on the web, and in
 a vault the canvas's `exportChooser` (the first ☰ item), `SheetCommands.exportChooser` (the
 command, on every device) and `confineKeys`' Ctrl+Shift+E. App always hands it over (before the
 canvas is there it opens nothing), so no item, key or command falls back to Print…. Its Pages row is `print` where Print…

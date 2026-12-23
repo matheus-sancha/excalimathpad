@@ -321,6 +321,7 @@ exporting a selection (`prepareElementsForExport`, not public, so taken step by 
 package's own element module at its version; `pictureScene.test.ts` holds the pinned function's
 text, so an upgrade that changes the rule fails there): the drawings, the math anchors' ids and a single
 selected frame, which clips; everything with nothing selected. `boundsOf` is `getCommonBounds`,
+`sceneBox` a box drawn on the canvas as the scene's and `pickedArea` the area line for it (0.14.1, #546),
 and `drawingsCanvas` the drawings on a canvas of the region at the scale, from `exportScene`,
 the canvas made in the view's document and its text's fonts loaded there by `loadPictureFonts`
 (Excalidraw's own loading less the faces with no source: the plugin's `local:` Xiaolai, #491).

@@ -6,7 +6,7 @@ import type { CJK_HAND_DRAWN_FALLBACK_FONT } from '@excalidraw/excalidraw/common
 import type { NonDeletedExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import { pictureRegion } from '../print/pictureRegion.ts'
 import { createMathAnchorElements } from './mathAnchor.ts'
-import { boundsOf, CJK_FALLBACK, loadPictureFonts, pictureArea, picturedElements } from './pictureScene.ts'
+import { boundsOf, CJK_FALLBACK, loadPictureFonts, pickedArea, pictureArea, picturedElements, sceneBox } from './pictureScene.ts'
 
 /**
  * What a picture holds (docs/spec-v1.md section 11a, What a picture holds; section 14, 0.14.0:
@@ -91,6 +91,23 @@ describe('the rule itself: the pinned Excalidraw’s `prepareElementsForExport`'
       .replace(/\s+/g, ' ')
       .trim()
     expect(rule).toBe(PINNED_RULE)
+  })
+})
+
+describe('a picked area (section 11a, An area)', () => {
+  const at = (x: number, y: number, width: number, height: number) => ({ x, y, width, height })
+
+  it('is the scene’s box under the box drawn, at the canvas’s pan and zoom', () => {
+    const view = { scrollX: 30, scrollY: -20, zoom: { value: 0.5 as never } }
+    // x: 100 / 0.5 - 30; y: 40 / 0.5 + 20.
+    expect(sceneBox(at(100, 40, 60, 25), view)).toEqual(at(170, 100, 120, 50))
+  })
+
+  it('holds what its box reaches, a part of an element enough, and is blank with nothing in it', () => {
+    const child = byId('framed')
+    expect(pickedArea(scene, at(child.x + child.width - 5, child.y + child.height - 5, 400, 400))).toBe('picked')
+    expect(pickedArea(scene, at(5000, 5000, 100, 100))).toBe('blank')
+    expect(pickedArea([{ ...child, isDeleted: true }], at(child.x, child.y, 10, 10))).toBe('blank')
   })
 })
 

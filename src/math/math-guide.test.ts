@@ -318,7 +318,7 @@ describe('Export in the Math guide (0.14.0, #491)', () => {
     it(`says Export… and its rows in both homes, in ${language}`, () => {
       const said = section(files)
       const { export: chooser, menu } = words
-      for (const word of [menu.export, chooser.picture, chooser.copy, chooser.save, chooser.exportPages, 'Ctrl+Shift+E', 'Ctrl+P']) {
+      for (const word of [menu.export, chooser.picture, chooser.copy, chooser.save, chooser.pickArea, chooser.exportPages, 'Ctrl+Shift+E', 'Ctrl+P']) {
         expect(said, word).toContain(`**${word}**`)
       }
       expect(said).toContain(`**${chooser.pages}`)

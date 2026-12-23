@@ -16,6 +16,8 @@
 }
 
 .excalidraw .export-chooser__dialog {
+  /* Above the picked area's outline. */
+  position: relative;
   box-sizing: border-box;
   width: min(22rem, 100%);
   padding: 0.5rem 1.25rem 1.25rem;
@@ -65,8 +67,16 @@
   font-weight: 600;
 }
 
+.excalidraw .export-chooser__what {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 0.5rem;
+}
+
 .excalidraw .export-chooser__area {
-  margin: 0.125rem 0 0;
+  margin: 0;
   color: var(--color-gray-50, #858585);
   font-size: 0.875rem;
 }
@@ -78,7 +88,29 @@
   margin-top: 0.5rem;
 }
 
-/* 40 px tall, a finger's target on a phone or a tablet (section 4, Touch). */
+/* 40 px tall, a finger's target on a phone or a tablet (section 4, Touch), as the actions are. */
+.excalidraw .export-chooser__pick {
+  min-height: 2.5rem;
+  margin-right: -0.5rem;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--color-primary, #6965db);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.excalidraw .export-chooser__pick:hover:not(:disabled) {
+  background: var(--button-hover-bg, rgb(0 0 0 / 0.06));
+}
+
+.excalidraw .export-chooser__pick:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .excalidraw .export-chooser__action {
   min-height: 2.5rem;
   padding: 0 1rem;
@@ -97,4 +129,82 @@
 .excalidraw .export-chooser__action:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+/*
+ * Pick an area… (section 11a, An area; 0.14.1): the whole canvas takes one drag. No finger pans or
+ * zooms the page meanwhile.
+ */
+.excalidraw .export-area-picker {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+  outline: none;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Excalidraw's bars and panels step aside meanwhile, so the sheet under them can be seen and picked. */
+.excalidraw:has(.export-area-picker) :is(.layer-ui__wrapper, .sidebar, .App-bottom-bar) {
+  visibility: hidden;
+  /* Some of its controls set their own visibility. */
+  opacity: 0;
+}
+
+/* Before a drag the whole sheet is dimmed a little; then only what is outside the box is. */
+.excalidraw .export-area-picker:not(:has(.export-area-box)) {
+  background: rgb(18 18 18 / 0.12);
+}
+
+.excalidraw .export-area-box {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid var(--color-primary, #6965db);
+  pointer-events: none;
+}
+
+.excalidraw .export-area-picker .export-area-box {
+  box-shadow: 0 0 0 100vmax rgb(18 18 18 / 0.25);
+}
+
+.excalidraw .export-area-picker__hint {
+  position: absolute;
+  top: 1rem;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100% - 1rem);
+  padding: 0.25rem 0.25rem 0.25rem 1rem;
+  transform: translateX(-50%);
+  border-radius: 0.75rem;
+  background: var(--island-bg-color, #fff);
+  color: var(--text-primary-color, #1b1b1f);
+  box-shadow: var(--shadow-island, 0 8px 32px rgb(0 0 0 / 0.2));
+  font: 0.875rem/1.4 system-ui, sans-serif;
+}
+
+/* Out of the way of the box while it is drawn. */
+.excalidraw .export-area-box ~ .export-area-picker__hint {
+  visibility: hidden;
+}
+
+.excalidraw .export-area-picker__cancel {
+  min-height: 2.5rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--color-primary, #6965db);
+  font: inherit;
+  cursor: pointer;
+}
+
+.excalidraw .export-area-picker__cancel:hover {
+  background: var(--button-hover-bg, rgb(0 0 0 / 0.06));
 }
