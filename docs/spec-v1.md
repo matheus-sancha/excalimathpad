@@ -7902,13 +7902,7 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
 
 **Export** (section 11a, `0.14.0`; the route's results are in [the history](spec-history.md#17-verify-first))
 
-- In Obsidian itself on the work laptop: the picture and Copy (the computer half ran in headless
-  Chromium against the fake `obsidian` only), and Copy from a real pop-out window, whose clipboard
-  and the press's activation belong to the pop-out.
-- A selection on a phone: the same code with a smaller region, not run there.
 - An Android phone and tablet: nothing ran on Android.
-- `vault.createBinary` and `getAvailablePathForAttachment` on iOS: the probe wrote with
-  `vault.adapter.writeBinary` beside the sheet, not to the attachment folder.
 - The web app's picture on a phone's browser (the download fallback) and in Firefox: the route ran
   in desktop Chromium and Playwright's WebKit only.
 - The iPad's timings: its report didn't reach the vault's repository.

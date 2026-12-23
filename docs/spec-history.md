@@ -920,6 +920,12 @@ The items with a recorded result. Those still open are in
   0.43 s in desktop Chromium. Copy (`ClipboardItem` with the PNG as a promise, inside the tap) pasted
   into Notes; Photos has no paste. `vault.adapter.writeBinary` wrote the PNG beside the sheet. The
   probe build was 6,606 bytes over its commit's `main.js`.
+- In Obsidian itself on the work laptop, the picture, Copy, and Copy from a real pop-out window; on
+  the iPhone, a selection, and `vault.createBinary` with `getAvailablePathForAttachment` writing to
+  the attachment folder. **Passed (2026-12-23,
+  [#491](https://github.com/matheus-sancha/excalimathpad/issues/491)):** by hand, Matheus ran
+  `0.14.0`'s Export checks in the web app and in Obsidian on the laptop and the iPhone, the picture
+  in airplane mode included, and all worked.
 
 ## 18. Decision index
 
