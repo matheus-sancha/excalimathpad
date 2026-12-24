@@ -134,6 +134,17 @@ text (`scene`) and each element's name now (`names`, as `elementLabel` names it)
 Problems row's (App's `jumpTo`: scroll, select, the flash only for a line, a floating panel
 closed, the keyboard to the canvas).
 
+**The labels that drifted** (`drift.ts`, section 8, What a Send carries; #543, with `0.15.0`).
+`withDrift(listing, entries, words)` is what the chat's `sentNow` sends in place of the sheet's
+listing: the same object when no label the conversation cites has drifted, else the listing with
+the rows after its last line, or `tooLong` when both together pass `LISTING_LIMIT`. So
+`SentWith.listing`, the request, the repair turn and "Sent with this" hold the rows with no code of
+their own. `entries` is the conversation before the message: Try again leaves out the message it
+asks again and what failed. `driftedLabels(entries, map)` reads the labels with `readAnswer` and
+each against its own message's map; `linesNow(sent, now)` pairs an element's lines then and now
+(the longest common run, then a line that moved, then edited lines in order). The chips don't
+use it: `chipTarget` still reads a line at its own number. `drift.test.ts` holds it.
+
 **The provider constants** (`providers.ts`, section 14, 0.7.0): `PROVIDERS`, the four
 built-ins in the setup card's order, each `{ id, name, address, adapter, defaultModel,
 retires, checked, deprecations, pdf }`: `adapter` is `messages` (Anthropic) or `chat`; `pdf`

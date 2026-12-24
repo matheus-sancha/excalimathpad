@@ -8,7 +8,7 @@ import { AssistantTab } from './AssistantTab.tsx'
 import { QUIET_MS } from './answerWords.ts'
 import { createConversation, type Conversation } from './conversation.ts'
 import { fakeRequest, type Sent } from './fixtures/load.ts'
-import type { Listing } from './listing.ts'
+import type { Listing, ListingMap, MapEntry } from './listing.ts'
 import { sessionSetupStore, type AssistantRequest } from './ports.ts'
 import { readSetup, setupText, type Setup } from './setup.ts'
 import type { AssistantSheet, SheetNow } from './sheet.ts'
@@ -520,6 +520,29 @@ describe("the answer's form", () => {
     expect(within(opened).queryByRole('textbox')).toBeNull()
     fireEvent.click(under)
     expect(screen.queryByRole('region', { name: w.sentHeading })).toBeNull()
+  })
+
+  it('a label that drifted goes with the next Send, and "Sent with this" shows its row (#543)', async () => {
+    const two = (text: string, map: ListingMap): SheetNow => ({ ...mapped, listing: { ...listing, text, map } })
+    const line = (anchorId: string, text: string): MapEntry => ({ kind: 'line', anchorId, line: 0, text })
+    const fake = answering('The sum at [E1:1] is wrong.')
+    const { sheet } = draw(fake.request, { now: two('before\n', new Map([['E1', { kind: 'element', anchorId: 'a', title: null }], ['E1:1', line('a', 'a = 2')]])) })
+    typeIn('Check')
+    fireEvent.keyDown(field(), { key: 'Enter' })
+    await ended()
+    expect(fake.sent[0].body).not.toContain('Labels in earlier messages')
+
+    sheet.now.mockReturnValue(
+      two('after\n', new Map([['E1', { kind: 'element', anchorId: 'b', title: null }], ['E1:1', line('b', 'b = 1')], ['E2', { kind: 'element', anchorId: 'a', title: null }], ['E2:1', line('a', 'a = 2')]])),
+    )
+    typeIn('Fix it')
+    fireEvent.keyDown(field(), { key: 'Enter' })
+    await waitFor(() => expect(fake.sent).toHaveLength(2))
+    await ended()
+    fireEvent.click(screen.getAllByRole('button', { name: w.sentWith(2, 5, 1) }).at(-1)!)
+    expect(screen.getByTestId('assistant-sent-listing').textContent).toBe(
+      'after\n\nLabels in earlier messages (they named the sheet as it was then):\n[E1:1] is now [E2:1]\n',
+    )
   })
 
   it('"Sent with this" on an empty sheet says so, with nothing to open', async () => {
