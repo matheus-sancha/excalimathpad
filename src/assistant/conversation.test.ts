@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Target } from './adapters.ts'
-import { createConversation, turnsOf, type Answer, type SendWith, type SentWith } from './conversation.ts'
+import { createConversation, turnsOf, type Answer, type Entry, type SendWith, type SentWith } from './conversation.ts'
+import { withDrift } from './drift.ts'
 import { fakeRequest, fixture, type Sent } from './fixtures/load.ts'
 import { instructionsFor } from './instructions.ts'
+import type { Listing, MapEntry } from './listing.ts'
 import { PROPOSAL_PARTS } from './parts.ts'
 import { REPAIR_MESSAGE } from './repair.ts'
 import type { AssistantRequest } from './ports.ts'
@@ -67,6 +69,50 @@ function fixtureText(path: string): string {
 }
 
 afterEach(() => vi.useRealTimers())
+
+describe('the labels that drifted (#543)', () => {
+  const chat: Target = { address: 'https://api.openai.com/v1', adapter: 'chat', provider: 'openai', key: 'sk-test-0000' }
+  const listed = (text: string, ...lines: [label: string, anchorId: string, text: string][]): Listing => ({
+    kind: 'listing',
+    text,
+    counts: { elements: lines.length, lines: lines.length, texts: 0 },
+    map: new Map(
+      lines.flatMap(([label, anchorId, line]): [string, MapEntry][] => [
+        [label, { kind: 'element', anchorId, title: null }],
+        [`${label}:1`, { kind: 'line', anchorId, line: 0, text: line }],
+      ]),
+    ),
+  })
+  const before = listed('E1  (no title)\n  1 | a = 2\n', ['E1', 'a', 'a = 2'])
+  const inserted = listed('E1  (no title)\n  1 | b = 1\n\nE2  (no title)\n  1 | a = 2\n', ['E1', 'b', 'b = 1'], ['E2', 'a', 'a = 2'])
+
+  /** The bodies of two Sends, the second after `now` replaced `before`, its listing given `through`. */
+  async function bodies(at: Target, now: Listing, through: (listing: Listing, entries: readonly Entry[]) => Listing) {
+    const fake = fakeRequest(at.adapter === 'messages' ? 'messages/answer.http' : 'chat/answer.http')
+    const conversation = createConversation()
+    for (const [message, listing] of [['What is [E1:1]?', before], ['Fix it', now]] as const) {
+      const going = through(listing, conversation.state().entries)
+      if (going.kind !== 'listing') throw new Error(going.kind)
+      conversation.send(message, { ...withThis(fake.request), target: at, sent: { counts: going.counts, listing: going.text, map: going.map } })
+      await settled(conversation)
+    }
+    return fake.sent.map((sent) => sent.body!)
+  }
+
+  it.each([target, chat])('with none, a Send is byte for byte what it was; with one, its row follows the listing ($adapter)', async (at) => {
+    const drifting = (listing: Listing, entries: readonly Entry[]) => withDrift(listing, entries, en)
+    expect(await bodies(at, before, drifting)).toEqual(await bodies(at, before, (listing) => listing))
+
+    const [first, second] = await bodies(at, inserted, drifting)
+    const [plainFirst, plainSecond] = await bodies(at, inserted, (listing) => listing)
+    const section = '\nLabels in earlier messages (they named the sheet as it was then):\n[E1:1] is now [E2:1]\n'
+    const text = (value: string) => JSON.stringify(value).slice(1, -1)
+    const listing = inserted.kind === 'listing' ? inserted.text : ''
+    expect(first).toBe(plainFirst)
+    expect(second).toBe(plainSecond.replace(text(listing), () => text(listing + section)))
+    expect(second).not.toBe(plainSecond)
+  })
+})
 
 describe('a Send', () => {
   it('carries the instructions, the guide, the listing, the conversation and the message, in that order', async () => {
