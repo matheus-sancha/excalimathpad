@@ -167,7 +167,7 @@ a term that never reaches the screen. The words were agreed in
 | **Setup** | What one device holds for the Math assistant: the provider, its address, the model, the key and the hosts this device has confirmed. One per device, never synced, never in the vault or a sheet | configuração |
 | **Built-in provider** | One of the four the app names and fills in: Anthropic, OpenAI, Google Gemini, OpenRouter. Any other is a **typed address** | provedor; endereço digitado |
 | **Conversation** | The messages of one chat on one sheet, with the files attached to them. UI state: it lasts while its sheet is open, is never saved and never travels with the sheet file | conversa |
-| **Request** | What one Send carries to the provider: the instructions, the Math guide, the listing, the conversation so far and the new message, in that order; from the third slice, each message with the attachments that still go | — |
+| **Request** | What one Send carries to the provider: the instructions, the Math guide, the conversation so far, the listing and the new message, in that order; from the third slice, each message with the attachments that still go | — |
 | **Instructions** | The fixed text that tells the model its job. Part of the release, in English; the user can't edit it | — |
 | **Listing** | The sheet written as text for the model, as the sheet is at one Send. A request holds exactly one, its own Send's | — |
 | **Label** | The name of an element or a line inside one listing: `E2`, `E2:3`, `T1`. It means something only with the listing it was made for, is never stored, and stands in for every Excalidraw id | — |
@@ -2660,9 +2660,14 @@ one, the key button in the tab's header opens the same card. From top to bottom:
 
 **What a Send carries**
 
-- **Every Send carries, in this order:** the instructions, the Math guide, the listing of
-  the sheet as it is at that moment, the conversation so far, and the new message. After
+- **Every Send carries, in this order:** the instructions, the Math guide, the conversation
+  so far, the listing of the sheet as it is at that moment, and the new message. After
   the user fixes a line, the next answer is about the fixed sheet.
+- **What repeats goes first** (the listing's place is from `0.15.0`). Providers bill a request's
+  repeated start at a discount, and the listing changes whenever the sheet does. So it goes with
+  the new message, and while the conversation only grows, each Send starts with the one before it
+  up to that one's last earlier message, files included. Taking a file off, or putting it back,
+  changes the start from there on.
 - **Earlier messages and answers all go with each Send, as their text,** exactly as the list
   shows them, stopped and cut-short answers included. Older listings never go again.
 - **Labels that no longer fit are said** (from `0.15.0`). A label is a position, so after an
@@ -2701,8 +2706,7 @@ one, the key button in the tab's header opens the same card. From top to bottom:
   it saw all of it. The number is one for every provider (a sheet of 100 lines is about
   3,000 characters); a model with a smaller window answers with its own error, quoted.
 - **The Math guide goes whole,** the English file as the release was built with it, in both
-  languages: it is the fixed start of every request, which providers bill at a discount when
-  it repeats.
+  languages: with the instructions before it, it is the fixed start of every request.
 
 **The listing** holds, and only holds:
 
@@ -2779,7 +2783,7 @@ You are the Math assistant of Excalimathpad, a calc sheet: an Excalidraw whitebo
 live, unit-aware math. You review one calc sheet for an engineer.
 
 You are given, in this order: these instructions; the Math guide, which describes every
-line form the app reads; the sheet as it is now, as a listing; the conversation; the
+line form the app reads; the conversation; the sheet as it is now, as a listing; the
 user's message.
 
 The listing. Math elements are E1, E2, … and texts on the sheet are T1, T2, …, in reading
@@ -3193,8 +3197,7 @@ instruction, as they do the sheet. A file written as an instruction can at most 
 proposal on a card, and nothing is written but on Insert or Apply.
 
 *The instructions, from the third slice.* In the second paragraph, "the conversation; the
-user's message." becomes "the conversation, where a message may come with files; the user's
-message." Two sections are added at the end. The first goes in when attachments are in the
+sheet" becomes "the conversation, where a message may come with files; the sheet". Two sections are added at the end. The first goes in when attachments are in the
 release; the second only when new math elements are too:
 
 ```
@@ -6767,7 +6770,14 @@ working key while this was specified.
     third slice, below).
 - **The fixed start of every request is the same bytes each time:** the instructions, then
   the Math guide, unchanged between messages, so a provider's prefix caching applies on
-  both adapters.
+  both adapters. From `0.15.0` the conversation so far follows it, also unchanged, and the
+  listing is the first text part of the last user message, before its files and its text:
+  - **Chat Completions'** system message is the instructions and the guide. Its providers
+    discount a repeated start by themselves.
+  - **Messages'** `system` is the same two blocks, the guide with its cache mark. A Send with a
+    conversation has a second mark, on the last block of the last earlier turn. Every turn is
+    written as blocks there, so a turn's bytes don't change when the mark moves on.
+  - **The repair turn** has one listing, with the repair's message.
 - **The reader carries an event cut between two pieces** (21 events arrived in 5 or 6
   pieces in Obsidian), and a stream that ends without the provider's end mark is a
   cut-short answer.
@@ -7361,7 +7371,7 @@ by Matheus, and each answered with the next. From `0.8.0` the plan is the map
 | `0.13.0` | M6 [Offline PWA](#12-offline-pwa), the web app only | Due by Sunday 2027-01-31 | 2027-02-01 to 2027-02-14 |
 | `0.14.0` | [Export](#11a-export) in place of Print…, #488 to #491 under [#221](https://github.com/matheus-sancha/excalimathpad/issues/221), from its map [Spec for 0.14.0: Export, a picture or pages, in place of Print…](https://github.com/matheus-sancha/excalimathpad/issues/477) ([its issue order](#the-test-period) below). Before 1.0.0: its map met the cutoff on 2026-12-06 | Due by Sunday 2027-02-14 | 2027-02-15 to 2027-02-28 |
 | `0.14.1` | [An area](#an-area) for Export's picture, #546, Matheus's finding from `0.14.0`'s hand checks | When its pull request merges | Counted in the week it ships |
-| `0.15.0` | The Math assistant's chat on a phone and a tablet, on a map of its own. With it, on every device, a Send that says which earlier labels no longer fit ([#543](https://github.com/matheus-sancha/excalimathpad/issues/543)). The last beta | Sunday 2027-02-28, a forecast | 2027-03-01 to 2027-03-07: the quiet week |
+| `0.15.0` | The Math assistant's chat on a phone and a tablet, on a map of its own. With it, on every device, a Send that says which earlier labels no longer fit ([#543](https://github.com/matheus-sancha/excalimathpad/issues/543)), and carries the listing after the conversation, so what repeats is billed at the provider's discount ([#544](https://github.com/matheus-sancha/excalimathpad/issues/544)). The last beta | Sunday 2027-02-28, a forecast | 2027-03-01 to 2027-03-07: the quiet week |
 | `1.0.0` | The last beta's code, the documents and the version (#203); the history rewritten and the plugin submitted the same day (#150) | After a quiet week on the last beta; forecast Sunday 2027-03-07 | None |
 
 - **A test week** is Monday to Sunday. It counts when the beta was used on real sheets, by the
@@ -7987,6 +7997,14 @@ The table of the tickets this spec came from, and the sections each fed, is in [
 Each section above ends with its own tickets.
 
 ## Changes since agreed
+
+- 2026-12-24, [section 8](#math-assistant), What a Send carries (Matheus, from an architecture
+  review on 2026-12-23; #544): **the listing goes after the conversation, with the new message.**
+  The agreed order was the instructions, the guide, the listing, the conversation, the message. The
+  listing changes with the sheet, so after any edit the whole conversation behind it, its pictures
+  and PDFs too, was billed in full on the user's key. Now only the listing and the new message are
+  new. What the listing holds is unchanged, and the instructions' second paragraph names the new
+  order. From `0.15.0`.
 
 - 2026-12-24, [section 8](#math-assistant), What a Send carries (Matheus, from an architecture
   review on 2026-12-23; #543): **a Send says which labels of the conversation no longer fit.** The

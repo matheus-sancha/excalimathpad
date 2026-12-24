@@ -187,7 +187,9 @@ describe('the field and Send', () => {
     // Left before the sheet is read for the Send.
     expect(sheet.leaveLine.mock.invocationCallOrder[0]).toBeLessThan(sheet.now.mock.invocationCallOrder[drawn])
     await ended()
-    expect(JSON.parse(fake.sent[0].body!).messages).toEqual([{ role: 'user', content: 'What is missing?' }])
+    expect(JSON.parse(fake.sent[0].body!).messages).toEqual([
+      { role: 'user', content: [{ type: 'text', text: listing.text }, { type: 'text', text: 'What is missing?' }] },
+    ])
   })
 
   it('the fourth suggested question puts its words in the field and sends nothing (section 8, Proposals)', async () => {

@@ -67,12 +67,11 @@ describe("each adapter's request", () => {
       system: [
         { type: 'text', text: carried.instructions },
         { type: 'text', text: carried.guide, cache_control: { type: 'ephemeral' } },
-        { type: 'text', text: carried.listing },
       ],
       messages: [
-        { role: 'user', content: 'Check this sheet' },
-        { role: 'assistant', content: 'It reads well.' },
-        { role: 'user', content: 'What is missing?' },
+        { role: 'user', content: [{ type: 'text', text: 'Check this sheet' }] },
+        { role: 'assistant', content: [{ type: 'text', text: 'It reads well.', cache_control: { type: 'ephemeral' } }] },
+        { role: 'user', content: [{ type: 'text', text: carried.listing }, { type: 'text', text: 'What is missing?' }] },
       ],
     })
     expect(MAX_TOKENS).toBe(32_000)
@@ -86,20 +85,18 @@ describe("each adapter's request", () => {
       model: 'anthropic/claude-sonnet-5.5',
       stream: true,
       messages: [
-        { role: 'system', content: `${carried.instructions}\n\n${carried.guide}\n\n${carried.listing}` },
+        { role: 'system', content: `${carried.instructions}\n\n${carried.guide}` },
         { role: 'user', content: 'Check this sheet' },
         { role: 'assistant', content: 'It reads well.' },
-        { role: 'user', content: 'What is missing?' },
+        { role: 'user', content: [{ type: 'text', text: carried.listing }, { type: 'text', text: 'What is missing?' }] },
       ],
     })
   })
 
   it('an empty sheet sends no listing; a typed address with no key sends no authorization', () => {
     const empty = { ...carried, listing: null }
-    expect(JSON.parse(sendRequest(anthropic, empty).body ?? '').system).toHaveLength(2)
-    expect(JSON.parse(sendRequest(typed, empty).body ?? '').messages[0].content).toBe(
-      `${carried.instructions}\n\n${carried.guide}`,
-    )
+    expect(JSON.parse(sendRequest(anthropic, empty).body ?? '').messages.at(-1).content).toEqual([{ type: 'text', text: 'What is missing?' }])
+    expect(JSON.parse(sendRequest(typed, empty).body ?? '').messages.at(-1).content).toBe('What is missing?')
     expect(sendRequest(typed, empty)).toMatchObject({
       address: 'http://localhost:11434/v1/chat/completions',
       headers: { 'content-type': 'application/json' },
@@ -589,10 +586,11 @@ describe('files in a request (the third slice, #327; section 14, 0.10.0, The req
           { type: 'text', text: 'Check this sheet' },
         ],
       },
-      { role: 'assistant', content: 'It reads well.' },
+      { role: 'assistant', content: [{ type: 'text', text: 'It reads well.', cache_control: { type: 'ephemeral' } }] },
       {
         role: 'user',
         content: [
+          { type: 'text', text: carried.listing },
           label(2),
           { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: base64(pdfBytes) } },
           { type: 'text', text: 'And this one?' },
@@ -619,6 +617,7 @@ describe('files in a request (the third slice, #327; section 14, 0.10.0, The req
       {
         role: 'user',
         content: [
+          { type: 'text', text: carried.listing },
           label(2),
           { type: 'file', file: { filename: 'file-2.pdf', file_data: `data:application/pdf;base64,${base64(pdfBytes)}` } },
           { type: 'text', text: 'And this one?' },
@@ -630,6 +629,7 @@ describe('files in a request (the third slice, #327; section 14, 0.10.0, The req
   it('Chat Completions at Google: a PDF as an image_url part with a data:application/pdf address', async () => {
     const { messages } = JSON.parse(await bodyOf(google))
     expect(messages[3].content).toEqual([
+      { type: 'text', text: carried.listing },
       label(2),
       { type: 'image_url', image_url: { url: `data:application/pdf;base64,${base64(pdfBytes)}` } },
       { type: 'text', text: 'And this one?' },
@@ -644,7 +644,7 @@ describe('files in a request (the third slice, #327; section 14, 0.10.0, The req
       google: 'image_url',
       openrouter: 'file',
     })
-    expect(JSON.parse(await bodyOf(typed)).messages[3].content[1].type).toBe('file')
+    expect(JSON.parse(await bodyOf(typed)).messages[3].content[2].type).toBe('file')
   })
 
   it('names each picture kind by its own media type, and sends a file under file-<number>.<extension>', async () => {
@@ -659,7 +659,7 @@ describe('files in a request (the third slice, #327; section 14, 0.10.0, The req
       expect(sentName(3, kind)).toBe(name)
       const one: Carried = { ...carried, files: [{ number: 3, kind, blob: new Blob([pictureBytes], { type }) }] }
       const content = JSON.parse(await bodyOf(anthropic, one)).messages.at(-1).content
-      expect(content[1].source.media_type, kind).toBe(type)
+      expect(content[2].source.media_type, kind).toBe(type)
     }
   })
 
@@ -672,8 +672,44 @@ describe('files in a request (the third slice, #327; section 14, 0.10.0, The req
     const guide = JSON.stringify(carried.guide).slice(1, -1)
     const start = without.slice(0, without.indexOf(guide) + guide.length)
     expect(withThem.startsWith(start)).toBe(true)
-    // A message with no file is its text alone, as before the third slice.
-    expect(JSON.parse(withThem).messages.find(({ role }: { role: string }) => role === 'assistant').content).toBe('It reads well.')
+  })
+
+  it.each([
+    ['Messages', anthropic],
+    ['Chat Completions', openai],
+    ['Chat Completions at Google', google],
+  ])('%s: the next Send starts with every byte of this one, up to its last earlier turn, whatever the listing (#544)', async (_, target) => {
+    const first = await bodyOf(target)
+    const second = await bodyOf(target, {
+      ...withFiles,
+      conversation: [
+        ...withFiles.conversation,
+        { role: 'user', text: withFiles.message, files: [pdf] },
+        { role: 'assistant', text: 'A source.' },
+      ],
+      listing: 'E1\n1 Q = 25 L/s = 25 L/s',
+      message: 'And now?',
+      files: [],
+    })
+    // The last earlier turn's text ends it: what follows is its cache mark on Messages, which moves on.
+    const last = JSON.stringify('It reads well.')
+    const start = first.slice(0, first.indexOf(last) + last.length)
+    expect(start).toContain(base64(pictureBytes))
+    expect(start).not.toContain('30 L/s')
+    expect(second.startsWith(start)).toBe(true)
+    expect(second).not.toContain('30 L/s')
+  })
+
+  it('Messages: the guide has a cache mark, and the last earlier turn’s last block a second, when there is one', async () => {
+    const marked = (body: string) => {
+      const { system, messages } = JSON.parse(body) as { system: object[]; messages: { content: { text?: string }[] }[] }
+      return [...system, ...messages.flatMap(({ content }) => content)].flatMap((block) => ('cache_control' in block ? [(block as { text?: string }).text] : []))
+    }
+    expect(marked(await bodyOf(anthropic))).toEqual([carried.guide, 'It reads well.'])
+    expect(marked(await bodyOf(anthropic, { ...withFiles, conversation: [] }))).toEqual([carried.guide])
+    // An earlier message with files whose answer never came: the mark is on its text, the last block.
+    expect(marked(await bodyOf(anthropic, { ...withFiles, conversation: withFiles.conversation.slice(0, 1) }))).toEqual([carried.guide, 'Check this sheet'])
+    expect(await bodyOf(openai)).not.toContain('cache_control')
   })
 
   it('makes base64 in pieces that join to the whole: the bytes sent equal the file’s', async () => {

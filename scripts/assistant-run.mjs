@@ -12,7 +12,7 @@
 //   1. Open a sheet, open the tab, save the setup, type a message: 0 requests.
 //   2. Send: the confirm names the host; Cancel: 0 requests, and the host isn't confirmed.
 //   3. Send, and accept the confirm: 1 request, to that host only. Its body holds only the
-//      model, the instructions, the Math guide, the sheet's listing, the conversation and
+//      model, the instructions, the Math guide, the conversation, the sheet's listing and
 //      the message; the key is in its header. The file's name, element ids and image
 //      bytes are absent.
 //   4. Show models, then Check key: `GET <address>/models` with the key and nothing else.
@@ -648,7 +648,7 @@ async function pass(home, target) {
     row('3. the host is confirmed', (await setupHosts())?.includes(target.host), JSON.stringify(await setupHosts()))
     if (send) {
       const carried = carriedBy(send, target, [MESSAGES[0]])
-      row('3. its body holds only the model, the instructions, the Math guide, the listing, the conversation and the message', carried.ok, carried.detail)
+      row('3. its body holds only the model, the instructions, the Math guide, the conversation, the listing and the message', carried.ok, carried.detail)
       row('3. the key is in its Authorization header', send.headers.authorization === `Bearer ${CANARY}`, send.headers.authorization ? 'Bearer …a1B2' : 'none')
       // The fixed text (the instructions and the guide) is the release's own: the sheet's part is the rest.
       const sheetPart = [INSTRUCTIONS, GUIDE].reduce((text, fixed) => text.split(JSON.stringify(fixed).slice(1, -1)).join(''), send.body)
@@ -1062,12 +1062,12 @@ async function pass(home, target) {
   }
 }
 
-/** A Send's turns after the system part, each `{ role, text }`. */
+/** A Send's turns after the system part, each `{ role, text }`: its last part, after the listing and any file. */
 function turnsOf(entry, target) {
   try {
     const body = JSON.parse(entry.body)
     const turns = target === BUILT_IN ? body.messages : body.messages.slice(1)
-    return turns.map((turn) => ({ role: turn.role, text: typeof turn.content === 'string' ? turn.content : JSON.stringify(turn.content) }))
+    return turns.map((turn) => ({ role: turn.role, text: typeof turn.content === 'string' ? turn.content : (turn.content.at(-1).text ?? JSON.stringify(turn.content)) }))
   } catch {
     return []
   }
@@ -1113,22 +1113,24 @@ function carriedBy(entry, target, messages) {
   const listed = (text) => typeof text === 'string' && /\bE1\b/.test(text) && /18\.81 L \/ s/.test(text)
   if (target === BUILT_IN) {
     if (Object.keys(body).sort().join() !== 'max_tokens,messages,model,stream,system') problems.push(`fields ${Object.keys(body).join(', ')}`)
-    const [instructions, guide, listing, ...more] = body.system ?? []
+    const [instructions, guide, ...more] = body.system ?? []
     if (instructions?.text !== INSTRUCTIONS) problems.push('the instructions aren’t the spec’s')
     if (guide?.text !== GUIDE) problems.push('the guide isn’t docs/math-guide.md as this build carries it')
-    if (!listed(listing?.text)) problems.push('no listing')
     if (more.length) problems.push(`${more.length} more system blocks`)
     if (body.model !== 'claude-sonnet-5-5') problems.push(`model ${body.model}`)
   } else {
     if (Object.keys(body).sort().join() !== 'messages,model,stream') problems.push(`fields ${Object.keys(body).join(', ')}`)
     const system = body.messages?.[0]
-    if (system?.role !== 'system' || !system.content.startsWith(`${INSTRUCTIONS}\n\n${GUIDE}\n\n`) || !listed(system.content.slice(INSTRUCTIONS.length + GUIDE.length))) {
-      problems.push('the system message isn’t the instructions, the guide and the listing')
+    if (system?.role !== 'system' || system.content !== `${INSTRUCTIONS}\n\n${GUIDE}`) {
+      problems.push('the system message isn’t the instructions and the guide')
     }
     if (body.model !== TYPED.model) problems.push(`model ${body.model}`)
   }
   const turns = target === BUILT_IN ? body.messages : body.messages?.slice(1)
-  const said = (turns ?? []).map((turn) => (typeof turn.content === 'string' ? turn.content : JSON.stringify(turn.content)))
+  // The listing is the last message's first part.
+  const last = turns?.at(-1)?.content
+  if (!Array.isArray(last) || !listed(last[0]?.text)) problems.push('no listing with the message')
+  const said = turnsOf(entry, target).map((turn) => turn.text)
   if (JSON.stringify(said) !== JSON.stringify(messages) || turns.some((turn) => turn.role !== 'user')) problems.push(`turns ${JSON.stringify(said)}`)
   return { ok: problems.length === 0, detail: problems.join('; ') || `${entry.body.length.toLocaleString('en')} bytes` }
 }

@@ -13,7 +13,7 @@ export const FIRST_SLICE = `You are the Math assistant of Excalimathpad, a calc 
 live, unit-aware math. You review one calc sheet for an engineer.
 
 You are given, in this order: these instructions; the Math guide, which describes every
-line form the app reads; the sheet as it is now, as a listing; the conversation; the
+line form the app reads; the conversation; the sheet as it is now, as a listing; the
 user's message.
 
 The listing. Math elements are E1, E2, … and texts on the sheet are T1, T2, …, in reading
@@ -95,8 +95,8 @@ const LIBRARY = `- When the user asks for a formula that the Math guide's Formul
 
 /** The third slice's change to the second paragraph. */
 const WITH_FILES = {
-  from: 'the conversation; the\nuser\'s message.',
-  to: 'the conversation, where a message may come with files; the\nuser\'s message.',
+  from: 'the conversation; the sheet',
+  to: 'the conversation, where a message may come with files;\nthe sheet',
 }
 
 /** Added at the end while attachments are in the build. */

@@ -171,25 +171,26 @@ model and what to do; `scripts/release-models.test.mjs` holds it with fixed date
 **The adapters** (`adapters.ts`, section 14, 0.7.0; ADR 0008), hand-written, no SDK, both
 through the `request` port only. A `Target` is `{ address, adapter, provider, key }`
 (`provider` null for a typed address); `Carried` is what a Send carries, in its order:
-`{ model, instructions, guide, listing, conversation, message }`, the listing `null` on an
+`{ model, instructions, guide, conversation, listing, message }`, the listing `null` on an
 empty sheet. `sendRequest` and `modelsRequest` build a request; the key goes only into
 `authorization: Bearer`, and nowhere for a typed address with none. **Files** (#327; section 14,
 0.10.0, The request): a `Turn` and the `Carried` message may hold `files`, each a `FileOut`
-(`{ number, kind, blob }`; the name shown never reaches an adapter). A message with no file is its
-text alone, as before; with files its content is, per file, a text part `file <n>:` then the file,
-then the text. `encodeFiles` makes each file's base64 when `ask` builds the request, in pieces of
+(`{ number, kind, blob }`; the name shown never reaches an adapter). A message's
+content is, per file, a text part `file <n>:` then the file, then the text; the last message's
+starts with the listing (#544). `encodeFiles` makes each file's base64 when `ask` builds the request, in pieces of
 786,432 bytes with a `window.setTimeout` pause between them, and nothing keeps it after; with no
 file `ask` sends at once, as before. `sendRequest(target, carried, data)` writes the JSON with a
 mark (a NUL and a random word) where each file goes, then joins the base64 in (`withFiles`):
 through `JSON.stringify` 40 MB held the page for about 120 ms, joined about 55.
 
 - **Chat Completions:** `POST <base>/chat/completions`, `{ model, stream, messages }`: one
-  system message, the instructions, the guide and the listing joined by blank lines, then
-  the conversation and the message. The model list is `GET <base>/models`.
+  system message, the instructions and the guide joined by a blank line, then the conversation
+  and the message. A turn that is only text goes as that text, not as parts. The model list is `GET <base>/models`.
 - **Messages:** `POST <base>/v1/messages` with `anthropic-version` (`ANTHROPIC_VERSION`,
   `2026-10-21`) and `anthropic-dangerous-direct-browser-access: true`; `{ model, max_tokens,
-  stream, system, messages }`, `system` the instructions, the guide with its cache mark and
-  the listing as three text blocks; `MAX_TOKENS` is 32,000, which `adapters.test.ts` holds
+  stream, system, messages }`, `system` the instructions and the guide with its cache mark as
+  two text blocks. Every turn is blocks, and the last earlier turn's last block has the second
+  cache mark (`turns`). `MAX_TOKENS` is 32,000, which `adapters.test.ts` holds
 at least three times the 9,001 output tokens of the longest drafted sheet a Claude model wrote
 (`messages/proposal-long.http`, #318; its blocks have a blank line after their `Title:`, as that
 run wrote them, which the reader allows). The model list is
@@ -200,8 +201,9 @@ run wrote them, which the reader allows). The model list is
   `file_data` a `data:` address), or at Google an `image_url` part with a `data:application/pdf`
   address. A typed address takes no PDF, so one it holds anyway (the setup changed mid-conversation)
   goes as a `file` part and its refusal is quoted. `sentName` (`attachments.ts`) is the fixed name.
-- Either way the body's start, up to the end of the guide, is the same bytes on every Send, with
-  or without files.
+- Either way the body's start, up to the end of the guide, is the same bytes on every Send, and
+  while the conversation only grows, so is the rest up to the end of the last Send's last earlier
+  turn, files included (#544; `adapters.test.ts` compares two bodies).
 
 `ask(request, target, carried, signal, onText)` sends, reads the answer as it arrives
 (`onText` gets the whole text so far) and gives an `Outcome`, never throwing: `answer`, `cut`
@@ -251,7 +253,7 @@ late piece of the old request changes nothing. **The repair turn** is in `run`, 
 path: when the first answer ends whole, `repairOf` reads it against that Send's map, the sheet
 `SendWith.check()` gives now and `SendWith.words`; with a repair it asks again with the same
 `Carried`, the message and the first answer added as turns and the repair's message as the new
-one, through the same port and the same `AbortController`, and never checks the second answer.
+one, which the listing goes with, through the same port and the same `AbortController`, and never checks the second answer.
 The answer's `repair` (`RepairState`) is `fixing` while it runs, then `replaced` (its text is now
 the second answer's), `stopped`, `cut` or `failed`, each of the last three keeping the first
 answer's text and its `state`. `createConversation(now, parts)` takes the build's
