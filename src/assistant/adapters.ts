@@ -39,14 +39,17 @@ export interface Turn {
   files?: readonly FileOut[]
 }
 
-/** What a Send carries, in this order: the instructions, the guide, the listing, the conversation, the message. */
+/**
+ * What a Send carries, in this order: the instructions, the guide, the conversation, the listing,
+ * the message. The listing changes with the sheet, so it goes after all that repeats (#544).
+ */
 export interface Carried {
   model: string
   instructions: string
   guide: string
+  conversation: readonly Turn[]
   /** Null for a sheet with no math element and no text: no listing goes. */
   listing: string | null
-  conversation: readonly Turn[]
   message: string
   /** The message's own files that go (the third slice). */
   files?: readonly FileOut[]
@@ -80,13 +83,17 @@ function headers({ adapter, key }: Target, json: boolean): Record<string, string
 /** How a PDF goes at a Chat Completions address: its provider's fact; a typed address, which takes none, the `file` part. */
 const pdfShape = (target: Target): PdfShape => PROVIDERS.find(({ id }) => id === target.provider)?.pdf ?? 'file'
 
+/** A turn as it goes in a request; `listing` only with the last message. */
+interface Going extends Turn {
+  listing?: string | null
+}
+
 /**
- * A message's content (section 14, 0.10.0, The request): its text alone when it has no file;
- * otherwise each file after a text part that names it by number (`file 1:`), then the text.
- * The bytes go unchanged, as base64, under the fixed name where the shape carries a name.
+ * A turn's parts (section 14, 0.10.0, The request): the listing, then each file after a text part
+ * that names it by number (`file 1:`), then the text. The bytes go unchanged, as base64, under
+ * the fixed name where the shape carries a name.
  */
-function contentOf(target: Target, text: string, files: readonly FileOut[] | undefined, slot: (number: number) => string) {
-  if (!files?.length) return text
+function partsOf(target: Target, { listing, files = [], text }: Going, slot: (number: number) => string): Record<string, unknown>[] {
   const parts = files.flatMap(({ number, kind }): Record<string, unknown>[] => {
     const label = { type: 'text', text: `file ${number}:` }
     const base64 = slot(number)
@@ -99,13 +106,30 @@ function contentOf(target: Target, text: string, files: readonly FileOut[] | und
     if (isPicture(kind) || pdfShape(target) === 'image_url') return [label, { type: 'image_url', image_url: { url } }]
     return [label, { type: 'file', file: { filename: sentName(number, kind), file_data: url } }]
   })
-  return [...parts, { type: 'text', text }]
+  return [...(listing ? [{ type: 'text', text: listing }] : []), ...parts, { type: 'text', text }]
 }
 
-const turns = (target: Target, carried: Carried, slot: (number: number) => string) => [
-  ...carried.conversation.map(({ role, text, files }) => ({ role, content: contentOf(target, text, files, slot) })),
-  { role: 'user', content: contentOf(target, carried.message, carried.files, slot) },
-]
+/** Anthropic's cache mark: the request up to and with its block is billed at the repeat discount next time. */
+const CACHE_MARK = { cache_control: { type: 'ephemeral' } }
+
+/**
+ * The conversation, then the message with the listing before it. An earlier turn is written the
+ * same way in every Send, so a longer conversation starts with the bytes of the shorter one.
+ * On Messages every turn is blocks, since a cache mark needs one to stand on: the last earlier
+ * turn's last block has it. On Chat Completions a turn that is only text goes as that text.
+ */
+function turns(target: Target, carried: Carried, slot: (number: number) => string) {
+  const going: Going[] = [
+    ...carried.conversation,
+    { role: 'user', text: carried.message, files: carried.files, listing: carried.listing },
+  ]
+  return going.map((turn, at) => {
+    const parts = partsOf(target, turn, slot)
+    if (target.adapter === 'chat') return { role: turn.role, content: parts.length === 1 ? turn.text : parts }
+    if (at === going.length - 2) Object.assign(parts[parts.length - 1], CACHE_MARK)
+    return { role: turn.role, content: parts }
+  })
+}
 
 /** Every file a Send carries, each once: the earlier messages' that still go, then the message's own. */
 const filesOf = (carried: Carried): FileOut[] => [
@@ -148,12 +172,13 @@ export async function encodeFiles(carried: Carried, signal: AbortSignal): Promis
 }
 
 /**
- * A Send's request. The body's fixed start, the instructions and then the
- * guide, is the same bytes on every Send, so a provider's prefix caching applies;
- * files go only in the messages, after it. `data` holds each file's base64.
+ * A Send's request. The body's start, the instructions, the guide and then the
+ * conversation so far, is the same bytes from one Send to the next while the
+ * conversation only grows, so a provider's prefix caching applies to all of it;
+ * the listing goes with the last message. `data` holds each file's base64.
  */
 export function sendRequest(target: Target, carried: Carried, data: FileData = new Map()): Built {
-  const { model, instructions, guide, listing } = carried
+  const { model, instructions, guide } = carried
   // Each file's base64 is put in after the JSON is written, at a mark no message can hold: written
   // through JSON.stringify, 40 MB of files held the page for about 120 ms; joined, about 55.
   const mark = `\u0000file:${Math.random().toString(36).slice(2)}:`
@@ -166,8 +191,7 @@ export function sendRequest(target: Target, carried: Carried, data: FileData = n
           stream: true,
           system: [
             { type: 'text', text: instructions },
-            { type: 'text', text: guide, cache_control: { type: 'ephemeral' } },
-            ...(listing === null ? [] : [{ type: 'text', text: listing }]),
+            { type: 'text', text: guide, ...CACHE_MARK },
           ],
           messages: turns(target, carried, slot),
         }
@@ -175,7 +199,7 @@ export function sendRequest(target: Target, carried: Carried, data: FileData = n
           model,
           stream: true,
           messages: [
-            { role: 'system', content: [instructions, guide, ...(listing === null ? [] : [listing])].join('\n\n') },
+            { role: 'system', content: `${instructions}\n\n${guide}` },
             ...turns(target, carried, slot),
           ],
         }

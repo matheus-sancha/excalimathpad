@@ -295,8 +295,8 @@ export function createConversation(
       model: withThis.model,
       instructions: withThis.instructions,
       guide: withThis.guide,
-      listing: withThis.sent.listing,
       conversation,
+      listing: withThis.sent.listing,
       message: message.text,
       ...(own.files ? { files: own.files } : {}),
     }
@@ -320,8 +320,9 @@ export function createConversation(
           model: carried.model,
           instructions: carried.instructions,
           guide: carried.guide,
-          listing: carried.listing,
           conversation: [...carried.conversation, own, { role: 'assistant', text: outcome.text }],
+          // The one listing goes with the repair's message, the last.
+          listing: carried.listing,
           message: repair.message,
         }
         void ask(withThis.request, withThis.target, again, controller.signal, () => {

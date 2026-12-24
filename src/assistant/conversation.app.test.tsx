@@ -55,7 +55,10 @@ const lineField = () => screen.queryByRole<HTMLTextAreaElement>('textbox', { nam
 const answers = () => screen.queryAllByTestId('assistant-answer')
 const mathElements = () => screen.queryAllByRole('list', { name: 'Lines' })
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)))
-const listingOf = (sent: Sent) => (JSON.parse(sent.body!) as { system: { text: string }[] }).system[2]?.text ?? null
+const listingOf = (sent: Sent) => {
+  const content = (JSON.parse(sent.body!) as { messages: { content: { text: string }[] }[] }).messages.at(-1)!.content
+  return content.length > 1 ? content[0].text : null
+}
 
 async function send(text: string) {
   fireEvent.change(field(), { target: { value: text } })
