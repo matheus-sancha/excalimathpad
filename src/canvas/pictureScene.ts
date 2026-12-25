@@ -8,7 +8,7 @@ import type {
   NonDeletedExcalidrawElement,
   ExcalidrawTextElement,
 } from '@excalidraw/excalidraw/element/types'
-import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
+import type { AppState, ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 import type { PictureArea } from '../print/chooserBox.ts'
 import type { Box } from '../print/pages.ts'
 import { isMathAnchor } from './mathAnchor.ts'
@@ -85,6 +85,25 @@ export function pictureArea(scene: readonly ExcalidrawElement[], selectedElement
   const elements = scene.filter((element) => !element.isDeleted)
   if (elements.length === 0) return 'empty'
   return elements.some((element) => selectedElementIds[element.id]) ? 'selection' : 'sheet'
+}
+
+/**
+ * A box drawn on the canvas, in px from its top-left, as the scene's box under it (section 11a, An
+ * area; 0.14.1): the overlay's mapping read backwards, at the pan and zoom of the moment it is drawn.
+ */
+export function sceneBox({ x, y, width, height }: Box, view: Pick<AppState, 'scrollX' | 'scrollY' | 'zoom'>): Box {
+  const zoom = view.zoom.value
+  return { x: x / zoom - view.scrollX, y: y / zoom - view.scrollY, width: width / zoom, height: height / zoom }
+}
+
+/** What the grey line says of a picked area: `blank` when no element's bounds reach into it. */
+export function pickedArea(scene: readonly ExcalidrawElement[], area: Box): PictureArea {
+  const inside = scene.some((element) => {
+    if (element.isDeleted) return false
+    const [minX, minY, maxX, maxY] = getCommonBounds([element])
+    return maxX > area.x && minX < area.x + area.width && maxY > area.y && minY < area.y + area.height
+  })
+  return inside ? 'picked' : 'blank'
 }
 
 /** Elements' bounds, rotation included, as Excalidraw bounds them; null for none. */

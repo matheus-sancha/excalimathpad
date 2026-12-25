@@ -34,7 +34,10 @@ Decided by Matheus on 2026-11-20 to 2026-11-22, on the map
   an answer makes a request, and nothing is retried or timed out by the app.
 - **Two hand-written adapters, no SDK:** OpenAI's Chat Completions at a base URL (OpenAI,
   Google's compatible endpoint, OpenRouter and any address the user types) and Anthropic's
-  own Messages API. They share one stream reader and one error reader.
+  own Messages API. They share one stream reader and one error reader. What repeats from one
+  Send to the next goes first (the instructions, the Math guide, the conversation) and the
+  sheet's listing goes with the new message (#544), so the user's key is billed for the repeat
+  at the provider's discount; the Messages adapter marks the guide and the last earlier turn.
 - **`fetch` in both homes and nothing else.** Obsidian's `requestUrl` is not used.
 - **One setup per device, never synced:** provider, address, model, key and confirmed hosts,
   in a `localStorage` entry on the web and in one `App#secretStorage` entry in the plugin

@@ -1184,8 +1184,19 @@ export const en = {
     save: 'Save…',
     pages: 'Pages (PDF)',
     exportPages: 'Export pages…',
-    /** The grey line under Picture: what the picture holds, read as the chooser opens. */
-    area: { selection: 'Of the selection', sheet: 'Of the whole sheet', empty: 'The sheet is empty' },
+    /** The grey line under Picture: what the picture holds, read as the chooser opens or an area is picked. */
+    area: {
+      selection: 'Of the selection',
+      sheet: 'Of the whole sheet',
+      empty: 'The sheet is empty',
+      picked: 'Of the area you picked',
+      blank: 'Nothing in the area you picked',
+    },
+    /** Picks the picture's area by a drag on the sheet (0.14.1), then what the sheet says meanwhile. */
+    pickArea: 'Pick an area…',
+    pickHint: 'Drag over the area you want in the picture.',
+    cancel: 'Cancel',
+    cancelTitle: 'Cancel (Esc)',
     copied: 'Picture copied.',
     notMade: "The picture couldn't be made, so nothing was copied.",
     /** `reason` as the browser or Obsidian gives it (section 8, Language), or `noClipboard`. */

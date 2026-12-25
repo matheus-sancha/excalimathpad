@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Target } from './adapters.ts'
-import { createConversation, turnsOf, type Answer, type SendWith, type SentWith } from './conversation.ts'
+import { createConversation, turnsOf, type Answer, type Entry, type SendWith, type SentWith } from './conversation.ts'
+import { withDrift } from './drift.ts'
 import { fakeRequest, fixture, type Sent } from './fixtures/load.ts'
 import { instructionsFor } from './instructions.ts'
+import type { Listing, MapEntry } from './listing.ts'
 import { PROPOSAL_PARTS } from './parts.ts'
 import { REPAIR_MESSAGE } from './repair.ts'
 import type { AssistantRequest } from './ports.ts'
@@ -33,7 +35,11 @@ const withThis = (request: AssistantRequest, listing: string | null = 'E1  (no t
   check: () => ({ blocks: [], settings: DEFAULT_DISPLAY }),
   words: en,
 })
-const body = (sent: Sent) => JSON.parse(sent.body!) as { system: { text: string }[]; messages: { role: string; content: string }[] }
+/** A Messages request: its system texts, and each turn's text parts, with no cache mark. */
+const body = (sent: Sent) => {
+  const { system, messages } = JSON.parse(sent.body!) as { system: { text: string }[]; messages: { role: string; content: { text: string }[] }[] }
+  return { system: system.map(({ text }) => text), messages: messages.map(({ role, content }) => ({ role, content: content.map(({ text }) => text) })) }
+}
 const answerOf = (conversation: ReturnType<typeof createConversation>) => conversation.state().entries.at(-1) as Answer
 const settled = (conversation: ReturnType<typeof createConversation>) =>
   vi.waitFor(() => expect(conversation.state().busy).toBe(false))
@@ -68,8 +74,52 @@ function fixtureText(path: string): string {
 
 afterEach(() => vi.useRealTimers())
 
+describe('the labels that drifted (#543)', () => {
+  const chat: Target = { address: 'https://api.openai.com/v1', adapter: 'chat', provider: 'openai', key: 'sk-test-0000' }
+  const listed = (text: string, ...lines: [label: string, anchorId: string, text: string][]): Listing => ({
+    kind: 'listing',
+    text,
+    counts: { elements: lines.length, lines: lines.length, texts: 0 },
+    map: new Map(
+      lines.flatMap(([label, anchorId, line]): [string, MapEntry][] => [
+        [label, { kind: 'element', anchorId, title: null }],
+        [`${label}:1`, { kind: 'line', anchorId, line: 0, text: line }],
+      ]),
+    ),
+  })
+  const before = listed('E1  (no title)\n  1 | a = 2\n', ['E1', 'a', 'a = 2'])
+  const inserted = listed('E1  (no title)\n  1 | b = 1\n\nE2  (no title)\n  1 | a = 2\n', ['E1', 'b', 'b = 1'], ['E2', 'a', 'a = 2'])
+
+  /** The bodies of two Sends, the second after `now` replaced `before`, its listing given `through`. */
+  async function bodies(at: Target, now: Listing, through: (listing: Listing, entries: readonly Entry[]) => Listing) {
+    const fake = fakeRequest(at.adapter === 'messages' ? 'messages/answer.http' : 'chat/answer.http')
+    const conversation = createConversation()
+    for (const [message, listing] of [['What is [E1:1]?', before], ['Fix it', now]] as const) {
+      const going = through(listing, conversation.state().entries)
+      if (going.kind !== 'listing') throw new Error(going.kind)
+      conversation.send(message, { ...withThis(fake.request), target: at, sent: { counts: going.counts, listing: going.text, map: going.map } })
+      await settled(conversation)
+    }
+    return fake.sent.map((sent) => sent.body!)
+  }
+
+  it.each([target, chat])('with none, a Send is byte for byte what it was; with one, its row follows the listing ($adapter)', async (at) => {
+    const drifting = (listing: Listing, entries: readonly Entry[]) => withDrift(listing, entries, en)
+    expect(await bodies(at, before, drifting)).toEqual(await bodies(at, before, (listing) => listing))
+
+    const [first, second] = await bodies(at, inserted, drifting)
+    const [plainFirst, plainSecond] = await bodies(at, inserted, (listing) => listing)
+    const section = '\nLabels in earlier messages (they named the sheet as it was then):\n[E1:1] is now [E2:1]\n'
+    const text = (value: string) => JSON.stringify(value).slice(1, -1)
+    const listing = inserted.kind === 'listing' ? inserted.text : ''
+    expect(first).toBe(plainFirst)
+    expect(second).toBe(plainSecond.replace(text(listing), () => text(listing + section)))
+    expect(second).not.toBe(plainSecond)
+  })
+})
+
 describe('a Send', () => {
-  it('carries the instructions, the guide, the listing, the conversation and the message, in that order', async () => {
+  it('carries the instructions, the guide, the conversation, the listing and the message, in that order', async () => {
     const fake = fakeRequest('messages/answer.http')
     const conversation = createConversation()
     conversation.send('Check this sheet', withThis(fake.request))
@@ -81,14 +131,14 @@ describe('a Send', () => {
     conversation.send('And line 1?', withThis(fake.request, 'E1  (no title)\n  1 | a = 3\n'))
     await settled(conversation)
     const [first, second] = fake.sent.map(body)
-    expect(first.system.map(({ text }) => text)).toEqual([INSTRUCTIONS, '# Math guide', 'E1  (no title)\n  1 | a = 2\n'])
-    expect(first.messages).toEqual([{ role: 'user', content: 'Check this sheet' }])
+    expect(first.system).toEqual([INSTRUCTIONS, '# Math guide'])
+    expect(first.messages).toEqual([{ role: 'user', content: ['E1  (no title)\n  1 | a = 2\n', 'Check this sheet'] }])
     // The sheet as it is at the second Send, and the earlier turns as their text: older listings never go again.
-    expect(second.system.map(({ text }) => text)).toEqual([INSTRUCTIONS, '# Math guide', 'E1  (no title)\n  1 | a = 3\n'])
+    expect(second.system).toEqual([INSTRUCTIONS, '# Math guide'])
     expect(second.messages).toEqual([
-      { role: 'user', content: 'Check this sheet' },
-      { role: 'assistant', content: 'Hello!' },
-      { role: 'user', content: 'And line 1?' },
+      { role: 'user', content: ['Check this sheet'] },
+      { role: 'assistant', content: ['Hello!'] },
+      { role: 'user', content: ['E1  (no title)\n  1 | a = 3\n', 'And line 1?'] },
     ])
     expect(JSON.stringify(second)).not.toContain('a = 2')
   })
@@ -98,7 +148,7 @@ describe('a Send', () => {
     const conversation = createConversation()
     conversation.send('How do I write a range?', withThis(fake.request, null))
     await settled(conversation)
-    expect(body(fake.sent[0]).system.map(({ text }) => text)).toEqual([INSTRUCTIONS, '# Math guide'])
+    expect(body(fake.sent[0])).toEqual({ system: [INSTRUCTIONS, '# Math guide'], messages: [{ role: 'user', content: ['How do I write a range?'] }] })
     expect(conversation.state().entries[0]).toMatchObject({ kind: 'message', sent: { counts: null, listing: null } })
   })
 
@@ -128,8 +178,7 @@ describe('a Send', () => {
     // What failed is replaced: one message, one answer.
     expect(conversation.state().entries.map((entry) => entry.kind)).toEqual(['message', 'answer'])
     expect(answerOf(conversation)).toMatchObject({ state: 'answer', text: 'Hello!' })
-    expect(body(good.sent[0]).messages).toEqual([{ role: 'user', content: 'Check this sheet' }])
-    expect(body(good.sent[0]).system[2].text).toContain('a = 9')
+    expect(body(good.sent[0]).messages).toEqual([{ role: 'user', content: ['E1  (no title)\n  1 | a = 9\n', 'Check this sheet'] }])
     expect(conversation.state().entries[0]).toMatchObject({ sent: { listing: 'E1  (no title)\n  1 | a = 9\n' } })
   })
 
@@ -247,12 +296,12 @@ describe('files in a conversation', () => {
     expect(fake.sent[0].body).not.toContain('two.pdf')
   })
 
-  /** Each user message of a request: its file parts' labels, then its text. */
+  /** Each user message of a request: "listing" where it has it, its file parts' labels, then its text. */
   const userTurns = (sent: Sent) =>
     (JSON.parse(sent.body!) as { messages: { role: string; content: string | { type: string; text?: string }[] }[] }).messages
       .filter(({ role }) => role === 'user')
       .map(({ content }) =>
-        typeof content === 'string' ? content : content.map((part) => (part.type === 'text' ? part.text : part.type)).join(' '),
+        typeof content === 'string' ? content : content.map((part) => (part.type !== 'text' ? part.type : part.text?.startsWith('E1  ') ? 'listing' : part.text)).join(' '),
       )
 
   it('a file goes again with every later Send, before its own message’s text, until it is taken off (#327)', async () => {
@@ -267,9 +316,9 @@ describe('files in a conversation', () => {
     conversation.send('Both together?', withThis(fake.request))
     await settled(conversation)
     expect(fake.sent.map(userTurns)).toEqual([
-      ['file 1: image What is this?'],
-      ['file 1: image What is this?', 'file 2: document And this?'],
-      ['file 1: image What is this?', 'file 2: document And this?', 'Both together?'],
+      ['listing file 1: image What is this?'],
+      ['file 1: image What is this?', 'listing file 2: document And this?'],
+      ['file 1: image What is this?', 'file 2: document And this?', 'listing Both together?'],
     ])
     // Its own name goes nowhere; "Sent with this" keeps what each Send carried.
     for (const sent of fake.sent) expect(sent.body).not.toMatch(/secret-photo|calc\.pdf/)
@@ -285,7 +334,7 @@ describe('files in a conversation', () => {
     expect(conversation.takeContext().conversation).toBe(2_000)
     conversation.send('Only the PDF now', withThis(fake.request))
     await settled(conversation)
-    expect(userTurns(fake.sent[3])).toEqual(['What is this?', 'file 2: document And this?', 'Both together?', 'Only the PDF now'])
+    expect(userTurns(fake.sent[3])).toEqual(['What is this?', 'file 2: document And this?', 'Both together?', 'listing Only the PDF now'])
     expect(answerOf(conversation).pictures).toBe(false)
     const last = conversation.state().entries.at(-2)
     expect(last?.kind === 'message' && last.went.map(({ name }) => name)).toEqual(['calc.pdf'])
@@ -336,7 +385,7 @@ describe('files in a conversation', () => {
     conversation.retry(withThis(again.request))
     await settled(conversation)
     expect(userTurns(again.sent[0])).toEqual(userTurns(failing.sent[0]))
-    expect(userTurns(again.sent[0])).toEqual(['file 1: image Check this sheet'])
+    expect(userTurns(again.sent[0])).toEqual(['listing file 1: image Check this sheet'])
   })
 
   it('New chat and a closed sheet drop every file and revoke every thumbnail; numbering starts again', () => {
@@ -422,11 +471,17 @@ describe('the repair turn (section 8, Proposals, The check; section 12a)', () =>
     expect(body(second).system).toEqual(body(first).system)
     const messages = body(second).messages
     expect(messages.slice(0, 2)).toEqual([
-      { role: 'user', content: 'Draft a position check' },
-      { role: 'assistant', content: refused },
+      { role: 'user', content: ['Draft a position check'] },
+      { role: 'assistant', content: [refused] },
     ])
     expect(messages[2].role).toBe('user')
-    expect(messages[2].content.startsWith(`${REPAIR_MESSAGE}\n\nTitle: Hole Position Check (ASME Y14.5 RFS)\n  1 | dx = 0.08 mm // Measured deviation in X\n    ! error: `)).toBe(true)
+    // One listing, with the repair's message (#544).
+    const listing = 'E1  (no title)\n  1 | a = 2\n'
+    expect(body(first).messages[0].content[0]).toBe(listing)
+    expect(second.body!.split(JSON.stringify(listing))).toHaveLength(2)
+    expect(messages[2].content).toHaveLength(2)
+    expect(messages[2].content[0]).toBe(listing)
+    expect(messages[2].content[1].startsWith(`${REPAIR_MESSAGE}\n\nTitle: Hole Position Check (ASME Y14.5 RFS)\n  1 | dx = 0.08 mm // Measured deviation in X\n    ! error: `)).toBe(true)
     expect(messages).toHaveLength(3)
 
     // The second answer replaces the first: one message, one answer, and only it goes with later Sends.
@@ -517,15 +572,16 @@ describe('the repair turn (section 8, Proposals, The check; section 12a)', () =>
     conversation.send('Turn this into a sheet', withThis(fake.request))
     await settled(conversation)
     expect(fake.sent).toHaveLength(2)
-    const [first, second] = fake.sent.map((sent) => JSON.parse(sent.body!).messages as { content: unknown }[])
-    expect(second[0]).toEqual(first[0])
+    const [first, second] = fake.sent.map((sent) => JSON.parse(sent.body!).messages as { content: { type: string }[] }[])
+    // The listing has moved on to the repair's message.
+    expect(second[0].content).toEqual(first[0].content.slice(1))
     expect(second[0].content).toEqual([
       { type: 'text', text: 'file 1:' },
       { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: Buffer.from(new Uint8Array(50)).toString('base64') } },
       { type: 'text', text: 'Turn this into a sheet' },
     ])
     // The repair's own message carries no file.
-    expect(typeof second[2].content).toBe('string')
+    expect(second[2].content.map(({ type }) => type)).toEqual(['text', 'text'])
   })
 
   it('with both switches off, no repair turn is ever made', async () => {

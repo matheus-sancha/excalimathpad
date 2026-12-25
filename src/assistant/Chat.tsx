@@ -12,13 +12,14 @@ import {
 import { useWords, type Words } from '../text/words.ts'
 import { ACCEPT, attachFiles, sentName, type FileLike, type Refusal } from './attachments.ts'
 import type { DropTo } from './AssistantTab.tsx'
-import { goingFiles, type Answer, type Attachment, type Conversation, type SendWith, type SentFile, type SentWith } from './conversation.ts'
+import { goingFiles, type Answer, type Attachment, type Conversation, type Entry, type SendWith, type SentFile, type SentWith } from './conversation.ts'
 import { failureLines, QUIET_MS } from './answerWords.ts'
 import { AnswerText } from './AnswerText.tsx'
 import type { AppliedChange } from './check.ts'
 import { ProposalCard } from './ProposalCard.tsx'
 import { fencedBlocks, isProposal, newElementsOf, PROPOSAL_PARTS, readProposal } from './proposal.ts'
 import { chipOf, type Chip } from './chips.ts'
+import { withDrift } from './drift.ts'
 import { useHostGate } from './hostGate.tsx'
 import { instructionsFor } from './instructions.ts'
 import guide from '../../docs/math-guide.md?text'
@@ -145,9 +146,12 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
       </div>
     )
 
-  /** The sheet at this moment, as a Send carries it; null after saying it is too long. */
-  const sentNow = (): SentWith | null => {
-    const { listing } = sheet.now()
+  /**
+   * The sheet at this moment, as a Send after `before` carries it, with the rows for the labels of
+   * `before` that drifted; null after saying it is too long.
+   */
+  const sentNow = (before: readonly Entry[]): SentWith | null => {
+    const listing = withDrift(sheet.now().listing, before, words)
     if (listing.kind === 'tooLong') {
       setRefusal(listing.message)
       return null
@@ -174,10 +178,10 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
   const send = (text: string, fromButton: boolean) => {
     if (busy || !text.trim()) return
     if (fromButton) sheet.leaveLine()
-    if (!sentNow()) return
+    if (!sentNow(conversation.state().entries)) return
     gate.ask('send', setup, () => {
       // Read again: the sheet as it is when the request goes.
-      const sent = sentNow()
+      const sent = sentNow(conversation.state().entries)
       if (!sent) return
       conversation.send(text, withThis(sent))
       if (!fromButton) conversation.setDraft('')
@@ -186,13 +190,15 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
   }
   const retry = () => {
     sheet.leaveLine()
-    if (!sentNow()) return
+    // The message asked again and what failed aren't the conversation before it.
+    const before = () => conversation.state().entries.slice(0, -2)
+    if (!sentNow(before())) return
     // Try again carries the earlier files that still go, the failed message's among them; not the field's.
     gate.ask(
       'send',
       setup,
       () => {
-        const sent = sentNow()
+        const sent = sentNow(before())
         if (sent) conversation.retry(withThis(sent))
       },
       goingFiles({ ...conversation.state(), attached: [] }).length,

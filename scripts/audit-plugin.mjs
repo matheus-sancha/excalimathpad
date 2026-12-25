@@ -33,6 +33,13 @@ export const MAX_BYTES = 5_000_000
  * Raise one only on purpose, in a commit that says what was added.
  */
 export const BUDGET = {
+  // The labels that drifted (with 0.15.0, #543) take main.js from 4,933,642 (0.14.1) to 4,936,374,
+  // 2,732 more: the rows after the listing and the instructions' sentence. The build plus 5% of the
+  // growth, rounded up: 4,937,000, which leaves 63,000 bytes under the cap for the phone chat.
+  // An area for Export's picture (0.14.1, #546) takes main.js from 4,929,503 (0.14.0) to 4,933,642,
+  // 4,139 more: the picker, its words and the two Math guides' lines. The build plus 5% of the
+  // growth, rounded up: 4,934,000, which leaves 66,000 bytes under the cap for the phone chat.
+  // styles.css is 631,058.
   // Export's one measured raise (0.14.0, #491), replacing both interim steps (#489's 4,925,000 and
   // #490's 4,930,000): with its switch gone, the release build takes main.js from 4,913,512 (main
   // before #488, 0.13.0) to 4,929,503, 15,991 more: the picture (#488, 6,124), the chooser and Copy
@@ -43,7 +50,7 @@ export const BUDGET = {
   // up: 4,931,000, which leaves 69,000 bytes under the cap for the phone chat. styles.css is 629,131.
   // Before it, the formula library's measured raise (0.12.0, #394) set 4,921,000 from its build,
   // 4,911,374.
-  'main.js': 4_931_000,
+  'main.js': 4_937_000,
   'styles.css': 651_000,
 }
 

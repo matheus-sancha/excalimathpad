@@ -927,6 +927,14 @@ The items with a recorded result. Those still open are in
   `0.14.0`'s Export checks in the web app and in Obsidian on the laptop and the iPhone, the picture
   in airplane mode included, and all worked.
 
+**The chat on a phone and a tablet** (`0.15.0`, spec section 8; on the map [#532](https://github.com/matheus-sancha/excalimathpad/issues/532))
+
+- Whether the plugin's requests, the key's store, the keyboard rule and a camera photo hold in
+  Obsidian's mobile app (the go or no-go for `0.15.0`). **Passed (2026-12-25,
+  [#537](https://github.com/matheus-sancha/excalimathpad/issues/537),
+  [what it found](research/phone-chat-device-check.md)):** measured on an iPad with a throwaway
+  plugin; the iPhone's run, and the iPad's restart and backgrounding, by Matheus's word.
+
 ## 18. Decision index
 
 | Ticket | Fed sections |
