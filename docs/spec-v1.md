@@ -2646,7 +2646,7 @@ one, the key button in the tab's header opens the same card. From top to bottom:
   dimmed while the field is empty. Under it: "Enter sends · Shift+Enter starts a new line".
 - **On a phone and a tablet, with the on-screen keyboard** (from `0.15.0`), the keyboard's
   Return starts a new line and only the Send button sends; there is no key that sends. Under
-  the field: "Return starts a new line · Tap Send to send" (words to agree with Matheus). The return
+  the field: "Return starts a new line · Tap Send to send". The return
   key is labelled as a return key, never as Send (`enterkeyhint="enter"`). On Android a Return
   that reaches the field only as `beforeinput` `insertLineBreak`, with no Enter key, adds its
   line the same way: the field adds it itself, and nothing sends.
@@ -3121,7 +3121,7 @@ takes no file.
 - **A camera photo** (from `0.15.0`, on an iPhone and an iPad): the system's picker there offers
   Photo Library, Take Photo and Choose Files, because the types taken include pictures. A photo
   taken arrives as a JPEG named `image.jpg`, which every camera photo is, so its chip and every
-  line that names it call it "Camera photo" (words to agree with Matheus), as a pasted picture
+  line that names it call it "Camera photo", as a pasted picture
   is "Pasted picture"; the number keeps two apart. A photo from the library arrives as a JPEG
   too, even when Photos holds it as HEIC. A photo is a picture like any other: the 5 MB cap holds,
   and it is never shrunk, turned or converted. Nothing is written to the vault or to Photos: the
@@ -5272,8 +5272,8 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   - **Your key stays on this device,** in Obsidian's keychain. It is never in your vault,
     `data.json`, a sheet or a synced file, and a new device asks for it again. Anyone using
     this Obsidian, and other plugins in it, can read it; remove it when you leave a shared
-    computer. The Math assistant needs Obsidian 1.11.4 or later. From `0.15.0` (words to agree
-    with Matheus): "On a phone or a tablet it is in the system's keychain, and until Obsidian
+    computer. The Math assistant needs Obsidian 1.11.4 or later. From `0.15.0`:
+    "On a phone or a tablet it is in the system's keychain, and until Obsidian
     1.16.1 every vault on that device shares it, so plugins in your other vaults can read it
     too. A phone restored from an encrypted backup may bring it along, and on an iPhone or an
     iPad it stays after Obsidian is deleted: press Forget this setup first."
@@ -5482,7 +5482,7 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     Print… did; in airplane mode on the phone, the picture still has its math." ([section 11a](#11a-export))
   - From the release that brings the phone chat (`0.15.0`), for that release and any that
     changes `src/assistant/`, `plugin/assistant.ts`, the bottom sheet or the chat's field
-    (words to agree with Matheus): "The phone chat, in the test vault on the iPhone and on the
+    (words agreed by Matheus on 2026-12-25): "The phone chat, in the test vault on the iPhone and on the
     iPad, with Anthropic: the card shows (not "needs 1.11.4"); enter the key, Save, force-quit
     Obsidian and see "Saved key ending …" again; Check key; Send and accept the confirm; see the
     answer arrive as it is written; Stop one, and see it end; switch to another app for 10 s
@@ -5866,7 +5866,7 @@ address, its host), and `<origin>` the page's own origin (`app://obsidian.md` in
 a computer, the web app's address on the web; from `0.15.0` `capacitor://localhost` in Obsidian on an
 iPhone or an iPad, and `http://localhost` on Android, inferred). From `0.15.0` the rows marked "phone
 or tablet" replace the row above them in the plugin on a phone or a tablet (`Platform.isMobile`);
-their words are a proposal, to agree with Matheus. A provider's own words are quoted as they
+their words were agreed by Matheus on 2026-12-25. A provider's own words are quoted as they
 arrive, in whatever language, after `<provider> said:`.
 
 | When | Message | Português |
@@ -5880,7 +5880,7 @@ arrive, in whatever language, after `<provider> said:`.
 | A saved key; one kept for the session only | `Saved key ending a1B2`; `Key for this session, ending a1B2` | `Chave salva terminada em a1B2`; `Chave desta sessão, terminada em a1B2` |
 | Save, an address that isn't a URL | `This isn't an address.` | `Isto não é um endereço.` |
 | Save, an address that isn't `https`, or `http` on this computer | `The address must start with https://. http:// is allowed only for this computer (localhost, 127.0.0.1 or [::1]).` | `O endereço deve começar com https://. http:// só é permitido para este computador (localhost, 127.0.0.1 ou [::1]).` |
-| The same, phone or tablet (words to agree with Matheus) | `The address must start with https://. http:// is allowed only for this device (localhost, 127.0.0.1 or [::1]).` | `O endereço deve começar com https://. http:// só é permitido para este dispositivo (localhost, 127.0.0.1 ou [::1]).` |
+| The same, phone or tablet | `The address must start with https://. http:// is allowed only for this device (localhost, 127.0.0.1 or [::1]).` | `O endereço deve começar com https://. http:// só é permitido para este dispositivo (localhost, 127.0.0.1 ou [::1]).` |
 | Save, a user name or a password in the address | `The address can't hold a user name or a password.` | `O endereço não pode conter nome de usuário nem senha.` |
 | Save, a key with a space or a line break inside | `A key can't have spaces or line breaks inside.` | `Uma chave não pode ter espaços nem quebras de linha.` |
 | Save, no model | `Type the model's name, or press Show models.` | `Digite o nome do modelo, ou pressione Mostrar modelos.` |
@@ -5892,7 +5892,7 @@ arrive, in whatever language, after `<provider> said:`.
 | What it keeps, every provider | `<host> keeps what you send under its own terms.` | `<host> guarda o que você envia de acordo com os próprios termos.` |
 | Where the key is kept, web | `Kept in this browser only. Anyone using this browser profile can send with it; remove it when you leave a shared computer.` | `Guardada somente neste navegador. Qualquer pessoa que use este perfil do navegador pode enviar com ela; remova-a ao sair de um computador compartilhado.` |
 | Where the key is kept, plugin | `Kept on this device only, in Obsidian's keychain. Anyone using this Obsidian, and other plugins in it, can read it; remove it when you leave a shared computer.` | `Guardada somente neste dispositivo, no chaveiro do Obsidian. Qualquer pessoa que use este Obsidian, e outros plugins nele, pode lê-la; remova-a ao sair de um computador compartilhado.` |
-| Where the key is kept, plugin, phone or tablet (words to agree with Matheus) | `Kept on this device only, in Obsidian's keychain. Anyone using Obsidian on it, and other plugins in it (before Obsidian 1.16.1, in any vault on it), can read it; remove it before you lend or pass on this device.` | `Guardada somente neste dispositivo, no chaveiro do Obsidian. Qualquer pessoa que use o Obsidian nele, e outros plugins nele (antes do Obsidian 1.16.1, em qualquer cofre nele), pode lê-la; remova-a antes de emprestar ou repassar este dispositivo.` |
+| Where the key is kept, plugin, phone or tablet | `Kept on this device only, in Obsidian's keychain. Anyone using Obsidian on it, and other plugins in it (before Obsidian 1.16.1, in any vault on it), can read it; remove it before you lend or pass on this device.` | `Guardada somente neste dispositivo, no chaveiro do Obsidian. Qualquer pessoa que use o Obsidian nele, e outros plugins nele (antes do Obsidian 1.16.1, em qualquer cofre nele), pode lê-la; remova-a antes de emprestar ou repassar este dispositivo.` |
 | Confidential sheets | `Each Send gives <host> your whole sheet. Send only a sheet you're allowed to share with an outside AI service.` | `Cada envio entrega a <host> a sua folha inteira. Envie somente uma folha que você tem permissão de compartilhar com um serviço de IA externo.` |
 | Another provider chosen while a key is saved (confirm) | `Change the provider? The key saved for <host> is forgotten.`, with `Cancel` and `Change` | `Trocar o provedor? A chave salva para <host> será esquecida.`, com `Cancelar` e `Trocar` |
 | The card's heading after Remove | `Key removed from this device.` | `Chave removida deste dispositivo.` |
@@ -5905,7 +5905,7 @@ arrive, in whatever language, after `<provider> said:`.
 | The empty conversation | `Ask about this sheet. The assistant reads it and answers; it writes nothing to the sheet by itself.` Then `This conversation isn't saved: it ends when the sheet closes.` | `Pergunte sobre esta folha. O assistente a lê e responde; ele não escreve nada na folha por conta própria.` Depois `Esta conversa não é salva: ela termina quando a folha é fechada.` |
 | The three suggested questions | `Check this sheet`, `What is missing?`, `Explain this sheet` | `Verifique esta folha`, `O que está faltando?`, `Explique esta folha` |
 | The field's placeholder, and the line under it | `Ask about this sheet`; `Enter sends · Shift+Enter starts a new line` | `Pergunte sobre esta folha`; `Enter envia · Shift+Enter começa uma nova linha` |
-| The line under the field with the on-screen keyboard, phone or tablet (words to agree with Matheus; a hardware keyboard keeps the row above) | `Return starts a new line · Tap Send to send` | `Retorno começa uma nova linha · Toque em Enviar para enviar` |
+| The line under the field with the on-screen keyboard, phone or tablet (a hardware keyboard keeps the row above) | `Return starts a new line · Tap Send to send` | `Retorno começa uma nova linha · Toque em Enviar para enviar` |
 | The chat's buttons | `Send`, `Stop`, `New chat`, `Try again`, `Copy` (`Copied` for a moment once pressed); the key button `Provider and key` | `Enviar`, `Parar`, `Nova conversa`, `Tentar de novo`, `Copiar` (`Copiado`); `Provedor e chave` |
 | Above the field | `Goes with your message: the sheet (9 math elements, 142 lines, 3 texts), the Math guide and this conversation, to <host>.` (`1 math element`, `1 line`, `1 text`) | `Vai com a sua mensagem: a folha (9 blocos, 142 linhas, 3 textos), o Guia de cálculo e esta conversa, para <host>.` (`1 bloco`, `1 linha`, `1 texto`) |
 | Above the field, on an empty sheet | `Goes with your message: the Math guide and this conversation, to <host>. The sheet is empty.` | `Vai com a sua mensagem: o Guia de cálculo e esta conversa, para <host>. A folha está vazia.` |
@@ -5947,7 +5947,7 @@ arrive, in whatever language, after `<provider> said:`.
 | A PDF attached on a typed address | `<host> takes no PDF here. Attach pictures of the pages instead.` | `<host> não aceita PDF aqui. Anexe imagens das páginas.` |
 | A file the device can't read | `Couldn't read photo.jpg.` | `Não foi possível ler photo.jpg.` |
 | A chip; a pasted picture's name; a file taken off later Sends | `1 · photo.jpg · 2.1 MB`; `Pasted picture`; `not sent again` | `1 · photo.jpg · 2,1 MB`; `Imagem colada`; `não será enviado de novo` |
-| A camera photo's name (an iPhone's or an iPad's `image.jpg`), in its chip and every line that names the file (words to agree with Matheus) | `Camera photo` | `Foto da câmera` |
+| A camera photo's name (an iPhone's or an iPad's `image.jpg`), in its chip and every line that names the file | `Camera photo` | `Foto da câmera` |
 | A chip's controls: before Send; after Send | `Remove`; `Don't send again`, `Send again` | `Remover`; `Não enviar de novo`, `Enviar de novo` |
 | Above the field, with files | `Goes with your message: the sheet (9 math elements, 142 lines, 3 texts), the Math guide, this conversation and 2 files (3.4 MB), to <host>.` (`1 file`) | `Vai com a sua mensagem: a folha (9 blocos, 142 linhas, 3 textos), o Guia de cálculo, esta conversa e 2 arquivos (3,4 MB), para <host>.` (`1 arquivo`) |
 | Under a sent message, with files; each file in the opened list | `Sent with this: 9 math elements, 142 lines, 3 texts, 2 files (3.4 MB)` (`Sent with this: an empty sheet, 1 file (2.1 MB)`); `photo.jpg, 2.1 MB, sent as file-1.jpg` | `Enviado com esta mensagem: 9 blocos, 142 linhas, 3 textos, 2 arquivos (3,4 MB)` (`Enviado com esta mensagem: uma folha vazia, 1 arquivo (2,1 MB)`); `photo.jpg, 2,1 MB, enviado como file-1.jpg` |
@@ -7910,15 +7910,15 @@ everywhere (#540) and Return on the on-screen keyboard (#542). The device check 
 before 2027-01-31, and four issues of about one build session each fit by 2027-03-07, so `0.15.0`
 comes before 1.0.0. The issues run one after another, each on what the one before built:
 
-1. **The keyboard's top.** The bottom sheet's place and height read from one line, for every tab,
+1. **The keyboard's top** (#552). The bottom sheet's place and height read from one line, for every tab,
    and the touch run's stand-in for Obsidian's keyboard. It is right without the chat, so it needs
    no switch.
-2. **The chat on the devices,** behind the switch `phoneChat` (`EXCALIMATHPAD_PHONE_CHAT`,
+2. **The chat on the devices** (#553), behind the switch `phoneChat` (`EXCALIMATHPAD_PHONE_CHAT`,
    `__PHONE_CHAT__`; [section 12a](#releases)): the ports on mobile, the More tools item, the
    eighth tab, the tab row that scrolls, and the tall sheet.
-3. **The field, the camera photo and the words:** Return, the hardware keyboard, the growing field,
+3. **The field, the camera photo and the words** (#554): Return, the hardware keyboard, the growing field,
    "Camera photo", and the messages for a phone or a tablet, in both languages.
-4. **The release:** the Math guide, the README, the hand checks, the measured `BUDGET`, the switch
+4. **The release** (#555): the Math guide, the README, the hand checks, the measured `BUDGET`, the switch
    removed.
 
 A Send that says which earlier labels no longer fit (#543) and the listing after the conversation
