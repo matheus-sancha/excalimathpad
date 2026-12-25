@@ -1,0 +1,895 @@
+'use strict';
+/*
+ * Excalimathpad phone check. A throwaway plugin, not part of Excalimathpad, for ticket #537:
+ * does what the phone chat's research read in Obsidian's code (#533 to #536) hold in Obsidian's
+ * mobile app on an iPhone and an iPad? It opens a tab with four sections. Each button adds a
+ * dated section to the note "Excalimathpad phone check.md":
+ *
+ *   1. Network (#533): fetch and requestUrl to each provider, a streamed answer, Stop,
+ *      backgrounding, a large Send, a typed address.
+ *   2. Key store (#534): app.secretStorage on this device, and across a restart.
+ *   3. Keyboard (#535): a bottom sheet with a growing field, over the on-screen keyboard.
+ *   4. Camera (#536): four file inputs, and what each picked photo is.
+ *
+ * Safety. A key typed in section 1 stays in memory: it is never saved and never written to the
+ * note. The note holds no file name and no file content, and of the plugin's own entry
+ * `excalimathpad-assistant` only whether it holds a value and how long it is. This check never
+ * writes that entry, so it changes nothing in Excalimathpad.
+ */
+const obsidian = require('obsidian');
+const { Plugin, ItemView, Notice, Platform, requestUrl } = obsidian;
+
+const VIEW = 'emp-phone-check';
+const NOTE = 'Excalimathpad phone check.md';
+const CHECK_ID = 'excalimathpad-phone-check';        // the canary that waits for a restart
+const EMPTY_ID = 'excalimathpad-phone-check-empty';  // written, then written empty
+const REAL_ID = 'excalimathpad-assistant';           // plugin/assistant.ts SETUP_ENTRY: read for yes/no and length only
+const BAD_KEY = 'sk-invalid-excalimathpad-phone-check';
+const ANTHROPIC_VERSION = '2026-10-21';              // src/assistant/adapters.ts
+const TIMEOUT_MS = 20000;
+const LARGE_CHARS = 53000000;                        // 40 MB of files as base64, in one JSON body
+const HOOKS = (typeof window !== 'undefined' && window.__empPhoneCheckHooks) || {}; // the harness's, never set in Obsidian
+const LATER_MS = HOOKS.laterMs || 60000;             // the camera's "one minute later" count
+const RETURN_MS = HOOKS.returnMs || 4000;            // back from a picker with no event, after this
+
+// The built-in providers, as src/assistant/providers.ts has them, with the adapters' addresses.
+const PROVIDERS = {
+  anthropic: { label: 'Anthropic', base: 'https://api.anthropic.com', adapter: 'messages', model: 'claude-sonnet-5-5' },
+  openai: { label: 'OpenAI', base: 'https://api.openai.com/v1', adapter: 'chat', model: 'gpt-6.2-sol' },
+  google: { label: 'Google Gemini', base: 'https://generativelanguage.googleapis.com/v1beta/openai', adapter: 'chat', model: 'gemini-4-hydrogen' },
+  openrouter: { label: 'OpenRouter', base: 'https://openrouter.ai/api/v1', adapter: 'chat', model: 'anthropic/claude-sonnet-5.5' },
+  other: { label: 'Other (type an address)', base: '', adapter: 'chat', model: '' },
+};
+const BUILT_IN = ['anthropic', 'openai', 'google', 'openrouter'];
+
+// The attachments' rule, as src/assistant/attachments.ts has it.
+const MEDIA_TYPES = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', pdf: 'application/pdf' };
+const ACCEPT = Object.values(MEDIA_TYPES).join(',');
+const PICTURE_MOST = 5000000, PDF_MOST = 15000000, MESSAGE_MOST = 4, CONVERSATION_MOST = 40000000;
+const EXTENSIONS = { png: 'png', jpg: 'jpeg', jpeg: 'jpeg', webp: 'webp', gif: 'gif', pdf: 'pdf' };
+
+// ---------- small helpers ----------
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const short = (s, n) => { s = String(s).replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + '…' : s; };
+const code = (s) => '`' + String(s).replace(/`/g, "'") + '`';
+const esc = (s) => String(s).replace(/\|/g, '\\|');
+const errText = (e) => (e && e.name ? e.name + ': ' : '') + (e && e.message ? e.message : String(e));
+const rand = () => Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10);
+const r1 = (x) => (typeof x === 'number' && isFinite(x) ? Math.round(x * 10) / 10 : String(x));
+const session = () => (window.__empPhoneCheckSession = window.__empPhoneCheckSession || rand());
+const lower = (h) => { const o = {}; Object.keys(h || {}).forEach((k) => { o[k.toLowerCase()] = h[k]; }); return o; };
+const cleaner = (key) => (s) => (key ? String(s).split(key).join('<the key>') : String(s));
+function tag(s) { let h = 5381; s = String(s); for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(16).padStart(8, '0').slice(0, 6); }
+function timeout(promise, ms) {
+  let t; const timer = new Promise((_, rej) => { t = setTimeout(() => rej(new Error('no answer after ' + ms / 1000 + ' s')), ms); });
+  return Promise.race([promise, timer]).finally(() => clearTimeout(t));
+}
+const chatUrl = (p) => p.base.replace(/\/+$/, '') + (p.adapter === 'messages' ? '/v1/messages' : '/chat/completions');
+const modelsUrl = (p) => p.base.replace(/\/+$/, '') + (p.adapter === 'messages' ? '/v1' : '') + '/models';
+function headersFor(adapter, key, json) { // as adapters.ts `headers`
+  const h = {};
+  if (json) h['content-type'] = 'application/json';
+  if (key) h.authorization = 'Bearer ' + key;
+  if (adapter === 'messages') { h['anthropic-version'] = ANTHROPIC_VERSION; h['anthropic-dangerous-direct-browser-access'] = 'true'; }
+  return h;
+}
+function chatBody(p, model, text, maxTokens) { // a streamed Send's shape; Chat Completions gets no token cap, as in adapters.ts
+  const b = { model, stream: true, messages: [{ role: 'user', content: text }] };
+  if (p.adapter === 'messages') b.max_tokens = maxTokens;
+  return JSON.stringify(b);
+}
+
+// ---------- the attachments' judgement and a file's bytes ----------
+function kindOf(type, name) {
+  if (type !== '') return Object.keys(MEDIA_TYPES).find((k) => MEDIA_TYPES[k] === type.toLowerCase()) || null;
+  const m = /\.([^.]+)$/.exec(name); return (m && EXTENSIONS[m[1].toLowerCase()]) || null;
+}
+function judge(file, ctx) { // takeFile's refusals, in its order, for Anthropic (which takes PDFs)
+  const kind = kindOf(file.type, file.name);
+  if (kind === null) return { taken: false, text: '**refused**: not one of the five types' };
+  if (ctx.message >= MESSAGE_MOST) return { taken: false, text: '**refused**: a fifth file on one message' };
+  const picture = kind !== 'pdf'; const most = picture ? PICTURE_MOST : PDF_MOST;
+  if (file.size > most) return { taken: false, text: '**refused**: over the ' + most / 1e6 + ' MB ' + (picture ? 'picture' : 'PDF') + ' cap by ' + ((file.size - most) / 1e6).toFixed(2) + ' MB' };
+  if (ctx.conversation + file.size > CONVERSATION_MOST) return { taken: false, text: '**refused**: the conversation\'s 40 MB would be passed' };
+  return { taken: true, text: '**taken**, as ' + kind };
+}
+function sniff(b) {
+  const at = (i, s) => s.split('').every((c, k) => b[i + k] === c.charCodeAt(0));
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return { name: 'JPEG', mime: 'image/jpeg' };
+  if (b[0] === 0x89 && at(1, 'PNG')) return { name: 'PNG', mime: 'image/png' };
+  if (at(0, 'GIF8')) return { name: 'GIF', mime: 'image/gif' };
+  if (at(0, 'RIFF') && at(8, 'WEBP')) return { name: 'WebP', mime: 'image/webp' };
+  if (at(0, '%PDF')) return { name: 'PDF', mime: 'application/pdf' };
+  if (at(4, 'ftyp')) {
+    const brand = String.fromCharCode(b[8], b[9], b[10], b[11]).replace(/[^\x20-\x7e]/g, '?');
+    if (/^(heic|heix|hevc|hevx|heim|heis|hevm|hevs)$/.test(brand)) return { name: 'HEIC (ftyp ' + brand + ')', mime: 'image/heic' };
+    if (/^(mif1|msf1)$/.test(brand)) return { name: 'HEIF (ftyp ' + brand + ')', mime: 'image/heif' };
+    if (/^avi[fs]$/.test(brand)) return { name: 'AVIF', mime: 'image/avif' };
+    return { name: 'an ISO media file (ftyp ' + brand + ')', mime: null };
+  }
+  return { name: 'not one this check knows', mime: null };
+}
+function jpegSegments(b, visit) { // visit(marker, dataStart, dataLength); return false to stop
+  let i = 2;
+  while (i + 4 <= b.length) {
+    if (b[i] !== 0xff) return;
+    const m = b[i + 1];
+    if (m === 0xff) { i++; continue; }
+    if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) { i += 2; continue; }
+    if (m === 0xd9 || m === 0xda) return; // the end, or the start of the picture's data
+    const len = (b[i + 2] << 8) | b[i + 3];
+    if (visit(m, i + 4, len - 2) === false) return;
+    i += 2 + len;
+  }
+}
+function pixelSize(b, name) {
+  const be32 = (o) => ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
+  if (name === 'JPEG') {
+    let r = null; const SOF = [0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf];
+    jpegSegments(b, (m, s) => { if (SOF.includes(m)) { r = { h: (b[s + 1] << 8) | b[s + 2], w: (b[s + 3] << 8) | b[s + 4] }; return false; } });
+    return r;
+  }
+  if (name === 'PNG') return { w: be32(16), h: be32(20) };
+  if (name === 'GIF') return { w: b[6] | (b[7] << 8), h: b[8] | (b[9] << 8) };
+  if (name === 'WebP') {
+    const c = String.fromCharCode(b[12], b[13], b[14], b[15]);
+    if (c === 'VP8 ') return { w: (b[26] | (b[27] << 8)) & 0x3fff, h: (b[28] | (b[29] << 8)) & 0x3fff };
+    if (c === 'VP8L') { const v = (b[21] | (b[22] << 8) | (b[23] << 16) | (b[24] << 24)) >>> 0; return { w: (v & 0x3fff) + 1, h: ((v >>> 14) & 0x3fff) + 1 }; }
+    if (c === 'VP8X') return { w: 1 + (b[24] | (b[25] << 8) | (b[26] << 16)), h: 1 + (b[27] | (b[28] << 8) | (b[29] << 16)) };
+  }
+  return null;
+}
+function readExif(b) { // the Orientation tag and whether a GPS block (and a position in it) is there; nothing else
+  const r = { found: false };
+  jpegSegments(b, (m, s, n) => {
+    if (m !== 0xe1 || !(b[s] === 0x45 && b[s + 1] === 0x78 && b[s + 2] === 0x69 && b[s + 3] === 0x66 && b[s + 4] === 0 && b[s + 5] === 0)) return;
+    r.found = true; const t = s + 6; const end = s + n; const le = b[t] === 0x49;
+    const byte = (o) => { if (t + o >= end) throw new Error('past the block'); return b[t + o]; };
+    const u16 = (o) => (le ? byte(o) | (byte(o + 1) << 8) : (byte(o) << 8) | byte(o + 1));
+    const u32 = (o) => (le ? (byte(o) | (byte(o + 1) << 8) | (byte(o + 2) << 16) | (byte(o + 3) << 24)) : ((byte(o) << 24) | (byte(o + 1) << 16) | (byte(o + 2) << 8) | byte(o + 3))) >>> 0;
+    const ifd = (o, f) => { const count = u16(o); for (let k = 0; k < count; k++) { const e = o + 2 + k * 12; f(u16(e), e); } };
+    try {
+      ifd(u32(4), (tg, e) => { if (tg === 0x0112) r.orientation = u16(e + 8); if (tg === 0x8825) r.gpsAt = u32(e + 8); });
+      if (r.gpsAt) { r.gps = true; ifd(r.gpsAt, (tg) => { if (tg === 0x0002 || tg === 0x0004) r.gpsPosition = true; }); }
+    } catch (e) { r.broken = true; }
+    return false;
+  });
+  return r;
+}
+function pngHasExif(b) {
+  let i = 8;
+  while (i + 8 <= b.length) {
+    const len = ((b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3]) >>> 0;
+    const type = String.fromCharCode(b[i + 4], b[i + 5], b[i + 6], b[i + 7]);
+    if (type === 'eXIf') return true;
+    if (type === 'IDAT' || type === 'IEND') return false;
+    i += 12 + len;
+  }
+  return false;
+}
+const ORIENTATION = { 1: '1 (upright)', 2: '2 (mirrored)', 3: '3 (upside down)', 4: '4 (upside down, mirrored)', 5: '5 (turned and mirrored)', 6: '6 (show it turned 90° clockwise: a portrait photo stored landscape)', 7: '7 (turned and mirrored)', 8: '8 (show it turned 90° counter-clockwise)' };
+
+module.exports = class EmpPhoneCheck extends Plugin {
+  onload() {
+    // The restart answer: read before anything of this check writes, in onload, as a sheet tab restored at start would.
+    this.atLoad = this.readCanary();
+    this.registerView(VIEW, (leaf) => new CheckView(leaf, this));
+    const open = async () => {
+      const leaf = this.app.workspace.getLeaf(true);
+      await leaf.setViewState({ type: VIEW, active: true });
+      this.app.workspace.revealLeaf(leaf);
+    };
+    this.addRibbonIcon('smartphone', 'Excalimathpad phone check', open);
+    this.addCommand({ id: 'open', name: 'Open', callback: open });
+  }
+  onunload() { this.app.workspace.detachLeavesOfType(VIEW); }
+
+  // ---------- the report ----------
+  vaultTag() { try { return tag(this.app.appId || this.app.vault.getName()); } catch (e) { return '?'; } }
+  facts() {
+    const flags = Object.keys(Platform).filter((k) => Platform[k] === true).join(', ') || '(none true)';
+    let req = '?';
+    try { req = ['1.11.4', '1.11.5', '1.12.0', '1.16.1'].map((v) => v + ' ' + obsidian.requireApiVersion(v)).join(', '); } catch (e) { req = 'threw ' + errText(e); }
+    const body = document.body.classList; const has = (c) => (body.contains(c) ? 'yes' : 'no');
+    let turned = '?';
+    try { turned = (screen.orientation && screen.orientation.type) || (window.matchMedia && window.matchMedia('(orientation: portrait)').matches ? 'portrait' : 'landscape'); } catch (e) { /* keep ? */ }
+    return [
+      '- When: ' + new Date().toISOString(),
+      '- Obsidian `apiVersion` ' + code(obsidian.apiVersion) + '; `requireApiVersion`: ' + req,
+      '- Platform flags that are true: ' + code(flags),
+      '- User agent: ' + code(navigator.userAgent),
+      '- Page origin (`location.origin`): ' + code(location.origin),
+      '- Native interface (`body.has-native-chrome`): ' + has('has-native-chrome') + '; floating navigation (`body.is-floating-nav`): ' + has('is-floating-nav') + '; `.mobile-navbar` in the page: ' + (document.querySelector('.mobile-navbar') ? 'yes' : 'no'),
+      '- Window ' + window.innerWidth + ' × ' + window.innerHeight + ', screen ' + screen.width + ' × ' + screen.height + ', device pixel ratio ' + window.devicePixelRatio + ', ' + turned,
+      '- This vault\'s tag (a hash, not its name): ' + code(this.vaultTag()),
+    ];
+  }
+  head(title) { return ['', '## ' + title, '', ...this.facts(), '']; }
+  /** Appends lines to the note, one write at a time; `clean` takes a typed key out first. */
+  write(lines, clean) {
+    let text = lines.join('\n') + '\n';
+    if (clean) text = clean(text);
+    const a = this.app.vault.adapter;
+    this.queue = (this.queue || Promise.resolve()).then(async () => {
+      try {
+        if (!(await a.exists(NOTE))) await a.write(NOTE, '# Excalimathpad phone check\n\nThrowaway check for #537. This note holds no key, no file name and no file content: it can be pasted back to the session or committed with the resolution.\n');
+        await a.append(NOTE, text);
+        new Notice('Phone check: written to "' + NOTE + '".');
+      } catch (e) {
+        console.log(text);
+        new Notice('Phone check: could not write the note (' + errText(e) + '). The results are in the console.');
+      }
+      if (this.shown) this.shown(text);
+    });
+    return this.queue.then(() => text);
+  }
+
+  // ---------- 1. Network ----------
+  async viaFetch(method, url, headers, body, ms) {
+    const t0 = Date.now(); const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), ms || TIMEOUT_MS);
+    try {
+      const res = await window.fetch(url, { method, headers, body, signal: ctl.signal });
+      const acao = res.headers.get('access-control-allow-origin');
+      const text = await res.text();
+      return { ok: true, status: res.status, text, acao, ms: Date.now() - t0 };
+    } catch (e) { return { ok: false, err: errText(e), ms: Date.now() - t0 }; } finally { clearTimeout(timer); }
+  }
+  async viaRequestUrl(method, url, headers, body, origin, ms) {
+    const t0 = Date.now(); const h = Object.assign({}, headers); if (origin) h.origin = origin;
+    try {
+      const res = await timeout(requestUrl({ url, method, headers: h, body, throw: false }), ms || TIMEOUT_MS);
+      const low = lower(res.headers); let text = '';
+      try { text = res.text; } catch (e) { text = '(no text: ' + errText(e) + ')'; }
+      return { ok: true, status: res.status, text, acao: low['access-control-allow-origin'], aceh: low['access-control-expose-headers'], allowH: low['access-control-allow-headers'], ms: Date.now() - t0 };
+    } catch (e) { return { ok: false, err: errText(e), ms: Date.now() - t0 }; }
+  }
+  /** `page`: a fetch's result, whose Allow-Origin the page can read only when the host exposes it. */
+  cell(r, pick, page) {
+    if (!r.ok) return 'THREW ' + short(r.err, 90) + ' (' + r.ms + ' ms)';
+    return r.status + ' ' + (pick ? pick(r.text) : code(short(r.text, 100))) + ' (' + r.ms + ' ms)' + (page && r.acao ? '; the page reads Allow-Origin ' + code(r.acao) : '');
+  }
+  fetchFacts() {
+    const C = window.Capacitor; const out = [];
+    let native = '?'; try { native = /\[native code\]/.test(Function.prototype.toString.call(window.fetch)) ? 'yes' : '**no**'; } catch (e) { native = 'threw ' + errText(e); }
+    out.push('- `window.fetch` prints as native code: ' + native + ' (a Capacitor-patched `fetch` is a script function).');
+    if (!C) { out.push('- `window.Capacitor`: absent.'); return out; }
+    let platform = '?', http = '?';
+    try { platform = C.getPlatform ? C.getPlatform() : '?'; } catch (e) { platform = 'threw'; }
+    try { http = C.isPluginAvailable ? String(C.isPluginAvailable('CapacitorHttp')) : '?'; } catch (e) { http = 'threw'; }
+    out.push('- `window.Capacitor`: present, platform ' + code(platform) + '; `isPluginAvailable("CapacitorHttp")` ' + code(http) + '; `window.CapacitorWebFetch` ' + code(typeof window.CapacitorWebFetch) + ' (a function there means `fetch` was replaced by the native one).');
+    return out;
+  }
+  /** One row per request: by fetch, by requestUrl carrying this page's Origin, and the CORS headers the host answered. */
+  async table(rows, progress) {
+    const origin = location.origin;
+    const out = ['| Request | `fetch` | `requestUrl` | CORS headers the host answered this origin |', '| --- | --- | --- | --- |'];
+    for (const row of rows) {
+      if (progress) progress(row.name);
+      const f = await this.viaFetch(row.method, row.url, row.headers, row.body);
+      const r = await this.viaRequestUrl(row.method, row.url, row.headers, row.body, row.echo ? null : origin);
+      let cors = '(an echo host)';
+      if (!row.echo) {
+        cors = r.ok ? 'Allow-Origin ' + code(r.acao === undefined ? '(none)' : r.acao) + (r.aceh ? ', Expose-Headers ' + code(r.aceh) : '') : '(no answer)';
+        if (row.method === 'POST') {
+          const asked = { 'access-control-request-method': 'POST', 'access-control-request-headers': Object.keys(row.headers).map((k) => k.toLowerCase()).sort().join(',') };
+          const pre = await this.viaRequestUrl('OPTIONS', row.url, asked, undefined, origin);
+          cors += '; preflight ' + (pre.ok ? pre.status + ', Allow-Origin ' + code(pre.acao === undefined ? '(none)' : pre.acao) + ', Allow-Headers ' + code(pre.allowH || '(none)') : 'THREW ' + short(pre.err, 60));
+        }
+      }
+      out.push('| ' + row.name + '<br>' + row.method + ' ' + code(row.url) + ' | ' + esc(this.cell(f, row.pick, true)) + ' | ' + esc(this.cell(r, row.pick)) + ' | ' + esc(cors) + ' |');
+      row.f = f; row.r = r;
+    }
+    return out;
+  }
+  async runNetwork(progress) {
+    const out = this.head('1a. Network, every provider with an invalid key (no cost)');
+    const echo = (text) => {
+      try {
+        const h = lower(JSON.parse(text).headers);
+        return 'Origin=' + code(h.origin === undefined ? '(none sent)' : h.origin) + ' Sec-Fetch-Mode=' + code(h['sec-fetch-mode'] || '(none)') + ' Sec-Fetch-Site=' + code(h['sec-fetch-site'] || '(none)') + ' UA=' + code(short(h['user-agent'] || '(none)', 50));
+      } catch (e) { return code(short(text, 100)); }
+    };
+    const rows = [
+      { name: 'Echo, GET (which Origin leaves; `requestUrl` adds none here)', method: 'GET', url: 'https://httpbin.org/headers', headers: {}, pick: echo, echo: true },
+      { name: 'Echo, POST with a preflight', method: 'POST', url: 'https://httpbin.org/anything', headers: headersFor('chat', BAD_KEY, true), body: '{}', pick: echo, echo: true },
+    ];
+    for (const id of BUILT_IN) {
+      const p = PROVIDERS[id];
+      rows.push({ name: p.label + ', chat', id, kind: 'chat', method: 'POST', url: chatUrl(p), headers: headersFor(p.adapter, BAD_KEY, true), body: chatBody(p, p.model, 'ping', 16) });
+      rows.push({ name: p.label + ', models', id, kind: 'models', method: 'GET', url: modelsUrl(p), headers: headersFor(p.adapter, BAD_KEY, false) });
+    }
+    out.push('### Is `fetch` the web view\'s own?', '', ...this.fetchFacts(), '', '### Each request', '',
+      '`requestUrl` carries `Origin: ' + location.origin + '` on the provider rows (it sends none of its own on the echo rows), so the last column is what each host answers this page.', '');
+    out.push(...(await this.table(rows, progress)));
+    const oa = rows.find((x) => x.id === 'openai' && x.kind === 'chat');
+    const readable = rows.filter((x) => x.id && x.f.ok).map((x) => x.name);
+    out.push('', '- Readable by `fetch`: ' + (readable.join('; ') || 'none') + '.',
+      '- **OpenAI\'s wrong-key chat:** ' + (!oa.f.ok && oa.r.ok ? '`fetch` threw and `requestUrl` read ' + oa.r.status + ': **`fetch` is the web view\'s own**, as on desktop.' : oa.f.ok && oa.r.ok ? '`fetch` read it too (' + oa.f.status + '): **`fetch` may be patched native**, or OpenAI now allows the page.' : 'neither route gave a status: no answer from OpenAI.'),
+      '', 'How to read it: a status with text means the answer was readable. THREW on `fetch` with a status on `requestUrl` means the host answered but the page was not allowed to read it.');
+    return this.write(out);
+  }
+
+  /** One streamed request by fetch: pieces with their times, the answer's length, its end mark, and Stop. */
+  async stream(url, headers, body, o) {
+    const ctl = new AbortController(); const t0 = Date.now(); const r = { pieces: [], chars: 0, highest: null, endMark: false };
+    const guard = setTimeout(() => { r.guarded = true; ctl.abort(); }, o.guardMs);
+    let buf = '';
+    const take = (line) => {
+      if (/^event:\s*message_stop/.test(line)) { r.endMark = true; return; }
+      if (!line.startsWith('data:')) return;
+      const data = line.slice(5).trim();
+      if (data === '[DONE]') { r.endMark = true; return; }
+      try {
+        const j = JSON.parse(data);
+        if (j.type === 'message_stop') r.endMark = true;
+        if (j.error || j.type === 'error') r.streamError = short(JSON.stringify(j.error || j), 160);
+        const t = (j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content) || (j.delta && j.delta.text) || '';
+        if (t) { r.chars += t.length; const m = t.match(/\d+/g); if (m) r.highest = Number(m[m.length - 1]); }
+      } catch (e) { /* not JSON */ }
+    };
+    try {
+      const res = await window.fetch(url, { method: 'POST', headers, body, signal: ctl.signal });
+      r.status = res.status; r.type = res.headers.get('content-type'); r.tHead = Date.now() - t0;
+      if (!res.ok) { r.text = short(await res.text(), 300); return r; }
+      const reader = res.body.getReader(); const dec = new TextDecoder();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) { r.done = true; break; }
+        r.pieces.push({ ms: Date.now() - t0, bytes: value.length, hidden: document.visibilityState === 'hidden' });
+        buf += dec.decode(value, { stream: true }); const lines = buf.split('\n'); buf = lines.pop(); lines.forEach((l) => take(l.trim()));
+        if (o.live) o.live(r.pieces.length);
+        if (o.stopAfter && r.pieces.length === o.stopAfter) { // Stop: the chat's AbortController, while the answer is still being written
+          const tA = Date.now(); ctl.abort();
+          try { const n = await reader.read(); r.stop = 'the next read returned done=' + n.done + ' after ' + (Date.now() - tA) + ' ms, instead of failing'; }
+          catch (e) { r.stop = 'the next read failed with **' + errText(e) + '** after ' + (Date.now() - tA) + ' ms'; }
+          break;
+        }
+      }
+    } catch (e) { r.err = errText(e); r.errMs = Date.now() - t0; } finally { clearTimeout(guard); }
+    if (buf) take(buf.trim());
+    return r;
+  }
+  pieceLines(r) {
+    const p = r.pieces; if (!p.length) return ['- No piece arrived.'];
+    const first = p[0].ms, last = p[p.length - 1].ms;
+    const gaps = p.slice(1).map((x, i) => x.ms - p[i].ms).sort((a, b) => a - b);
+    return [
+      '- **Pieces: ' + p.length + '**; the first ' + first + ' ms after the start, the last after ' + last + ' ms (spread ' + (last - first) + ' ms); between pieces: median ' + (gaps.length ? gaps[Math.floor(gaps.length / 2)] : 0) + ' ms, largest ' + (gaps.length ? gaps[gaps.length - 1] : 0) + ' ms.',
+      '- Arrival times in ms (first 40): ' + p.slice(0, 40).map((x) => x.ms).join(', ') + (p.length > 40 ? ', …' : '') + '.',
+      '- So the answer ' + (p.length > 1 && last - first > 150 ? '**arrived as it was written**' : '**did NOT clearly arrive in pieces**') + '.',
+    ];
+  }
+  outcome(r) {
+    if (r.err) return ['- **THREW** ' + r.err + ' after ' + r.errMs + ' ms' + (r.guarded ? ' (this check\'s own time limit)' : '') + '.', ...(r.pieces.length ? this.pieceLines(r) : [])];
+    if (r.text !== undefined) return ['- **' + r.status + '** after ' + r.tHead + ' ms: ' + code(r.text)];
+    return ['- Status ' + r.status + ', `content-type` ' + code(r.type) + ', headers after ' + r.tHead + ' ms.', ...this.pieceLines(r),
+      '- The answer: ' + r.chars + ' characters, the last number ' + r.highest + '; ' + (r.endMark ? 'the provider\'s end mark arrived' : '**no end mark**') + (r.streamError ? '; an error event ' + code(r.streamError) : '') + '.'];
+  }
+  target(o) {
+    const p = Object.assign({}, PROVIDERS[o.provider], { base: o.base });
+    if (!/^https?:\/\//.test(p.base) || !o.model) throw new Error('fill in the address and the model');
+    if (!o.key && o.provider !== 'other') throw new Error('type a key first');
+    return p;
+  }
+  async runStream(o) {
+    const p = this.target(o); const clean = cleaner(o.key); const stopAfter = Math.max(2, Number(o.stopAfter) || 12);
+    const url = chatUrl(p); const headers = headersFor(p.adapter, o.key, true);
+    const body = chatBody(p, o.model, 'Count from 1 to 150, one number per line, and nothing else.', 1200);
+    const out = this.head('1b. A streamed answer, real key (' + p.label + ', ' + code(o.model) + ' at ' + code(p.base) + ')');
+    out.push('### By `fetch`, to the end', '');
+    const a = await this.stream(url, headers, body, { guardMs: 120000 });
+    out.push(...this.outcome(a), '', '### By `fetch`, Stop after ' + stopAfter + ' pieces', '');
+    const b = await this.stream(url, headers, body, { guardMs: 120000, stopAfter });
+    if (b.err || b.text !== undefined || !b.pieces.length) out.push(...this.outcome(b));
+    else out.push('- ' + b.pieces.length + ' pieces before Stop, the last ' + b.pieces[b.pieces.length - 1].ms + ' ms after the start. Stop: ' + (b.stop || (b.done ? 'not reached, the answer ended first (raise the number)' : '?')) + '.');
+    out.push('', '### The same request by `requestUrl`', '');
+    const t0 = Date.now();
+    try {
+      const res = await timeout(requestUrl({ url, method: 'POST', headers, body, throw: false }), 120000); const text = String(res.text);
+      out.push('- Status ' + res.status + ' after ' + (Date.now() - t0) + ' ms, all at once: ' + text.length + ' characters holding ' + (text.match(/^data:/gm) || []).length + ' `data:` events.' + (res.status >= 400 ? ' ' + code(short(text, 200)) : ''));
+    } catch (e) { out.push('- **THREW** ' + errText(e) + ' after ' + (Date.now() - t0) + ' ms.'); }
+    if (a.pieces.length) out.push('', 'Compare: `fetch` showed its first piece ' + a.pieces[0].ms + ' ms after the start; `requestUrl` showed nothing until the time above.');
+    return this.write(out, clean);
+  }
+  async runBackground(o, live) {
+    const p = this.target(o); const clean = cleaner(o.key);
+    await this.write(['', '- 1c started ' + new Date().toISOString() + ' (' + p.label + '). If no 1c section follows, Obsidian was ended while away.']);
+    const t0 = Date.now(); const events = [];
+    const on = (e) => events.push({ ms: Date.now() - t0, name: e.type + (e.type === 'visibilitychange' ? ' → ' + document.visibilityState : '') });
+    const targets = [[document, 'visibilitychange'], [document, 'freeze'], [document, 'resume'], [window, 'pagehide'], [window, 'pageshow'], [window, 'blur'], [window, 'focus']];
+    targets.forEach(([t, n]) => t.addEventListener(n, on));
+    const body = chatBody(p, o.model, 'Count from 1 to 1200, one number per line, and nothing else.', 8000);
+    let r;
+    try { r = await this.stream(chatUrl(p), headersFor(p.adapter, o.key, true), body, { guardMs: 300000, live }); }
+    finally { targets.forEach(([t, n]) => t.removeEventListener(n, on)); }
+    const spans = []; let from = null;
+    events.forEach((e) => { if (/→ hidden/.test(e.name) && from === null) from = e.ms; if (/→ visible/.test(e.name) && from !== null) { spans.push([from, e.ms]); from = null; } });
+    if (from !== null) spans.push([from, null]);
+    const gaps = r.pieces.slice(1).map((x, i) => [r.pieces[i].ms, x.ms]).filter(([a, b]) => b - a > 1500);
+    const ended = r.err ? '**failed**: ' + r.err + ' after ' + r.errMs + ' ms' + (r.guarded ? ' (this check\'s own 5-minute limit)' : '')
+      : r.text !== undefined ? '**refused** with ' + r.status + ': ' + code(r.text)
+        : r.endMark ? '**continued to the end** (the end mark arrived)' : '**ended cut short** (the stream closed with no end mark)';
+    const out = this.head('1c. Backgrounding during a streamed answer (' + p.label + ', ' + code(o.model) + ')');
+    out.push('- **How it ended:** ' + ended + '.',
+      (spans.length ? '- This page was hidden ' + spans.map(([a, b]) => 'from ' + a + ' to ' + (b === null ? 'the end' : b) + ' ms' + (b === null ? '' : ' (' + Math.round((b - a) / 1000) + ' s)')).join('; ') : '- This page was **never** reported hidden') + '.',
+      '- Events, ms from the start: ' + (events.map((e) => e.ms + ' ' + e.name).join('; ') || 'none') + '.',
+      '- Pieces that arrived while the page reported hidden: ' + r.pieces.filter((x) => x.hidden).length + ' of ' + r.pieces.length + '; gaps over 1.5 s between pieces: ' + (gaps.map(([a, b]) => (b - a) + ' ms ending at ' + b).join('; ') || 'none') + '.',
+      ...this.outcome(r),
+      '', '- By eye (fill in): how long you were away (10 s or 60 s), and what the tab showed on your return: ');
+    return this.write(out, clean);
+  }
+  async runLarge(provider, route) {
+    const p = PROVIDERS[provider]; const url = chatUrl(p);
+    await this.write(this.head('1d. A large Send by `' + route + '` (' + p.label + ', invalid key)').concat(['- Started. If no result line follows, Obsidian closed or stalled during the request.']));
+    const t0 = Date.now(); let body;
+    try { body = '{"model":"' + p.model + '","max_tokens":1,"messages":[{"role":"user","content":"ping"}],"pad":"' + 'A'.repeat(LARGE_CHARS) + '"}'; }
+    catch (e) { return this.write(['- Building the body threw ' + errText(e) + '.']); }
+    const size = body.length; const built = Date.now() - t0; const h = headersFor(p.adapter, BAD_KEY, true);
+    const r = route === 'fetch' ? await this.viaFetch('POST', url, h, body, 180000) : await this.viaRequestUrl('POST', url, h, body, null, 180000);
+    body = null;
+    return this.write(['- Body: ' + size + ' characters (' + (size / 1e6).toFixed(1) + ' MB of JSON), built in ' + built + ' ms.',
+      '- Result: ' + this.cell(r) + '.',
+      '- How to read it: a status (401, 400, 413) means the host answered, so the body went; THREW means it did not go, or nothing came back. You can read this line, so Obsidian stayed up.']);
+  }
+  async runTyped(address, progress) {
+    if (!/^https?:\/\/[^/\s]+/.test(address)) throw new Error('type an address that starts with https://');
+    const p = { label: 'typed', base: address.replace(/\/+$/, ''), adapter: 'chat' };
+    const out = this.head('1e. A typed address, invalid key (' + code(p.base) + ')');
+    if (/^http:/.test(address)) out.push('- An `http://` address: on iOS, App Transport Security may refuse it.', '');
+    out.push(...(await this.table([
+      { name: 'Typed, chat', method: 'POST', url: chatUrl(p), headers: headersFor('chat', BAD_KEY, true), body: chatBody(p, 'no-such-model', 'ping') },
+      { name: 'Typed, models', method: 'GET', url: modelsUrl(p), headers: headersFor('chat', BAD_KEY, false) },
+    ], progress)));
+    return this.write(out);
+  }
+
+  // ---------- 2. Key store ----------
+  readCanary() {
+    const ss = this.app.secretStorage;
+    if (!ss) return { missing: true };
+    try { return { raw: ss.getSecret(CHECK_ID) }; } catch (e) { return { threw: errText(e) }; }
+  }
+  async describe(raw) {
+    if (raw && typeof raw.then === 'function') { try { raw = await raw; } catch (e) { return 'a read that failed: ' + errText(e); } }
+    if (raw === null || raw === undefined) return 'nothing (' + String(raw) + ')';
+    if (raw === '') return 'an empty string';
+    try {
+      const m = JSON.parse(raw);
+      if (m && m.check === VIEW) return 'a marker written ' + m.at + ' on ' + code(m.on) + ' in vault ' + code(m.vault) + (m.vault === this.vaultTag() ? ' (THIS vault)' : ' (**ANOTHER vault**: the store is per device)') + (m.session === session() ? ', since Obsidian was last started (no restart in between)' : ', **before Obsidian was last started** (it survived a restart)');
+    } catch (e) { /* not ours */ }
+    return 'a value this check did not write, ' + String(raw).length + ' characters';
+  }
+  async scanFiles(token) {
+    const a = this.app.vault.adapter; const hits = []; let files = 0; let skipped = 0;
+    const walk = async (dir) => {
+      const l = await a.list(dir);
+      for (const f of l.files) {
+        try {
+          const st = await a.stat(f);
+          if (st && st.size > 3000000) { skipped++; continue; }
+          const text = await a.read(f); files++;
+          if (text.includes(token)) hits.push(f);
+        } catch (e) { skipped++; }
+      }
+      for (const d of l.folders) await walk(d);
+    };
+    await walk(this.app.vault.configDir);
+    return { hits, files, skipped };
+  }
+  scanWebStorage(token) {
+    const res = [];
+    try {
+      const ls = window.localStorage;
+      for (let i = 0; i < ls.length; i++) {
+        const k = ls.key(i); const v = ls.getItem(k) || ''; const shown = k.replace(/^[0-9a-f]{8,}-/, '<vault id>-');
+        if (v.includes(token)) res.push('**the canary is readable as plain text** under ' + code(shown));
+        if (/secret/i.test(k)) res.push('a key ' + code(shown) + ' (' + v.length + ' characters)');
+      }
+    } catch (e) { res.push('could not read it: ' + errText(e)); }
+    return res;
+  }
+  async runStore() {
+    const out = this.head('2. Key store on this device'); const ss = this.app.secretStorage; const token = 'S' + rand();
+    if (!ss) { out.push('- **Not here:** `app.secretStorage` is ' + String(ss) + '.'); return this.write(out); }
+    const flags = Object.keys(Platform).filter((k) => Platform[k] === true).join(',');
+    const marker = JSON.stringify({ check: VIEW, at: new Date().toISOString(), on: flags, vault: this.vaultTag(), session: session(), token });
+    out.push('### The canary ' + code(CHECK_ID), '');
+    try { const proto = Object.getPrototypeOf(ss); const names = proto && proto !== Object.prototype ? Object.getOwnPropertyNames(proto) : Object.keys(ss); out.push('- Its methods: ' + code(names.filter((n) => n !== 'constructor').join(', ')) + '; `deleteSecret` is ' + code(typeof ss.deleteSecret) + '.'); } catch (e) { out.push('- Listing its methods threw ' + errText(e)); }
+    const l = this.atLoad;
+    out.push('- **At this plugin\'s load**, read in `onload` before anything here was written (the restart and second-vault answer): ' + (l.missing ? 'no store' : l.threw ? 'threw ' + l.threw : await this.describe(l.raw)) + '.');
+    try { out.push('- Now, before writing: ' + (await this.describe(ss.getSecret(CHECK_ID))) + '.'); } catch (e) { out.push('- `getSecret` threw ' + errText(e)); }
+    try {
+      const ret = ss.setSecret(CHECK_ID, marker);
+      out.push('- `setSecret` returned ' + code(ret && typeof ret.then === 'function' ? 'a Promise' : String(ret)) + '.'); await ret;
+      const back = await ss.getSecret(CHECK_ID);
+      out.push('- Written and read back: ' + (typeof back === 'string' && back.includes(token) ? '**the same value**' : '**NOT the same**, got ' + (await this.describe(back))) + '.');
+    } catch (e) { out.push('- **`setSecret` threw** ' + errText(e)); }
+
+    out.push('', '### The plugin\'s own entry ' + code(REAL_ID) + ' (read only)', '');
+    try {
+      const v = await ss.getSecret(REAL_ID); const listed = (await ss.listSecrets()).includes(REAL_ID);
+      out.push('- ' + (v ? '**Holds a value**, ' + String(v).length + ' characters (not read further)' : v === '' ? 'An empty entry' : 'No value (' + String(v) + ')') + '; `listSecrets()` ' + (listed ? 'lists' : 'does not list') + ' it.');
+    } catch (e) { out.push('- Reading it threw ' + errText(e)); }
+
+    out.push('', '### Writing an empty value (Forget this setup does this)', '');
+    try {
+      await ss.setSecret(EMPTY_ID, 'x'.repeat(40)); await ss.setSecret(EMPTY_ID, '');
+      const blank = await ss.getSecret(EMPTY_ID); const listed = (await ss.listSecrets()).includes(EMPTY_ID);
+      out.push('- `setSecret(' + code(EMPTY_ID) + ', "")`: `getSecret` returns ' + code(JSON.stringify(blank)) + ', and `listSecrets()` ' + (listed ? '**still lists**' : '**no longer lists**') + ' the id.');
+    } catch (e) { out.push('- **threw** ' + errText(e)); }
+    try { const all = await ss.listSecrets(); out.push('- `listSecrets()`: ' + all.length + ' ids, of which this check\'s and the plugin\'s: ' + code(all.filter((n) => /^excalimathpad/.test(n)).join(', ') || 'none') + ' (other ids are not shown).'); } catch (e) { out.push('- `listSecrets` threw ' + errText(e)); }
+
+    out.push('', '### Where the canary went', '');
+    await sleep(2500); // let Obsidian finish any write
+    try {
+      const s = await this.scanFiles(token);
+      out.push('- **Files under ' + code(this.app.vault.configDir) + '** (what a sync of the vault carries): read ' + s.files + ', skipped ' + s.skipped + '. ' + (s.hits.length ? '**FOUND in ' + s.hits.join(', ') + '**' : '**The canary is in none of them.**'));
+    } catch (e) { out.push('- Reading the configuration files threw ' + errText(e)); }
+    const web = this.scanWebStorage(token);
+    out.push('- **The web view\'s `localStorage`:** ' + (web.length ? web.join('; ') : 'the canary is not readable there, and no key names a secret') + '.');
+    out.push('', '### By hand (fill in)', '',
+      '- Settings › Keychain: is ' + code(CHECK_ID) + ' listed? ' + code(EMPTY_ID) + '? ',
+      '- Force-quit Obsidian, open it again, press 2a: the "At this plugin\'s load" line then answers the restart.',
+      '- In a second vault on this device with this plugin, press 2a: "At this plugin\'s load" answers per device or per vault.');
+    return this.write(out);
+  }
+  async runCleanup() {
+    const out = this.head('2b. Key store: clean up this check\'s own entries'); const ss = this.app.secretStorage;
+    if (!ss) { out.push('- No `app.secretStorage` here.'); return this.write(out); }
+    for (const id of [CHECK_ID, EMPTY_ID]) { // never REAL_ID
+      try {
+        await ss.setSecret(id, '');
+        let how = 'written empty';
+        if (typeof ss.deleteSecret === 'function') { await ss.deleteSecret(id); how += ', then `deleteSecret` (not in the typings)'; }
+        out.push('- ' + code(id) + ': ' + how + '; `getSecret` now ' + code(JSON.stringify(await ss.getSecret(id))) + ', `listSecrets()` ' + ((await ss.listSecrets()).includes(id) ? 'still lists it' : 'no longer lists it') + '.');
+      } catch (e) { out.push('- ' + code(id) + ' threw ' + errText(e)); }
+    }
+    out.push('- ' + code(REAL_ID) + ' was not touched.', '', '- Settings › Keychain after this step: is either check id still listed? (fill in) ');
+    return this.write(out);
+  }
+};
+
+// ---------- 3. Keyboard ----------
+const LABELS = ['keyboard up, as it is', 'rotated with the keyboard up', 'keyboard hidden with its own button', 'after a tap outside the field', 'iPad floating keyboard', 'hardware keyboard', 'Split View or Stage Manager', 'Native interface off', 'something else'];
+const freshTyping = () => ({ keys: 0, enter: 0, types: {}, maxScrollY: 0, maxOffsetTop: 0 });
+const heightOf = (e) => { const h = e.keyboardHeight !== undefined ? e.keyboardHeight : e.detail && e.detail.keyboardHeight; return h === undefined ? '' : 'keyboardHeight ' + h; };
+
+class KeyboardProbe {
+  constructor(view) { this.view = view; this.plugin = view.plugin; this.events = []; this.off = []; }
+  get doc() { return this.view.containerEl.ownerDocument; }
+  get win() { return this.doc.defaultView || window; }
+  log(name, extra) { if (!this.sheet) return; const t = performance.now(); this.events.push({ t, name, extra }); while (this.events.length && this.events[0].t < t - 60000) this.events.shift(); }
+  on(target, type, fn, opts) { if (!target) return; target.addEventListener(type, fn, opts); this.off.push(() => target.removeEventListener(type, fn, opts)); }
+  kbPx() { return parseFloat(this.win.getComputedStyle(this.doc.documentElement).getPropertyValue('--keyboard-height')) || 0; }
+  kbText() { return this.win.getComputedStyle(this.doc.documentElement).getPropertyValue('--keyboard-height').trim() || '(unset)'; }
+  /** The keyboard's top: the smaller of the visual viewport's bottom and innerHeight less --keyboard-height. */
+  line() {
+    const win = this.win; const vv = win.visualViewport; const kb = this.kbPx();
+    const vvBottom = vv ? vv.offsetTop + vv.height : win.innerHeight;
+    return { line: r1(Math.min(vvBottom, win.innerHeight - kb)), vvBottom: r1(vvBottom), kb };
+  }
+  place() {
+    if (!this.sheet) return;
+    const s = this.sheet.style; const mode = this.mode.value;
+    if (mode === 'plain') { s.bottom = '0px'; s.height = '50%'; return; }
+    const box = this.host.getBoundingClientRect(); const { line } = this.line();
+    const visible = Math.max(0, Math.min(line, box.bottom) - box.top);
+    s.bottom = Math.max(0, box.bottom - line) + 'px';
+    s.height = Math.max(140, visible * (mode === 'tall' ? 0.85 : 0.5)) + 'px';
+  }
+  grow() { // from one row to six, then it scrolls inside
+    const f = this.field; f.style.height = 'auto';
+    const lh = parseFloat(this.win.getComputedStyle(f).lineHeight) || 20; const cap = lh * 6 + 12;
+    f.style.height = Math.min(Math.max(f.scrollHeight, lh + 12), cap) + 'px';
+    f.style.overflowY = f.scrollHeight > cap ? 'auto' : 'hidden';
+  }
+  show() {
+    if (this.sheet) return;
+    const doc = this.doc; const win = this.win; const host = this.view.containerEl; this.host = host;
+    this.hostPosition = host.style.position;
+    if (win.getComputedStyle(host).position === 'static') host.style.position = 'relative';
+    const mk = (t, text, parent, css) => { const n = doc.createElement(t); if (text) n.textContent = text; if (css) n.style.cssText = css; parent.appendChild(n); return n; };
+    const sheet = mk('div', '', host, 'position:absolute;left:0;right:0;bottom:0;height:50%;z-index:30;display:flex;flex-direction:column;gap:6px;padding:8px;box-sizing:border-box;background:var(--background-secondary);border-top:2px solid var(--interactive-accent);border-radius:12px 12px 0 0;box-shadow:0 -4px 16px rgba(0,0,0,.25)');
+    const top = mk('div', '', sheet, 'display:flex;flex-wrap:wrap;gap:6px;align-items:center');
+    this.mode = mk('select', '', top);
+    [['rule', 'Rule: half of what the keyboard leaves'], ['tall', 'Rule: 85% of what it leaves'], ['plain', 'Plain bottom:0, half the tab']].forEach(([v, t]) => { const o = mk('option', t, this.mode); o.value = v; });
+    this.label = mk('select', '', top);
+    LABELS.forEach((t) => { const o = mk('option', t, this.label); o.value = t; });
+    mk('button', 'Record now', top).addEventListener('click', () => void this.recordNow());
+    mk('button', 'Close', top).addEventListener('click', () => this.close());
+    const talk = mk('div', 'The conversation would be here. Tap the field below: the keyboard\'s opening is written to the note 1.5 s later. Tap here to close the keyboard: the closing is written too. Then switch the placement above and do it again.', sheet, 'flex:1 1 auto;overflow:auto;min-height:0;font-size:12px;color:var(--text-muted)');
+    const row = mk('div', '', sheet, 'display:flex;gap:6px;align-items:flex-end');
+    const field = mk('textarea', '', row, 'flex:1 1 auto;resize:none;overflow-y:hidden;font-size:16px;line-height:20px;box-sizing:border-box');
+    field.rows = 1; field.setAttribute('placeholder', 'Type eight lines, then Send'); this.field = field;
+    const send = mk('button', 'Send', row);
+    send.addEventListener('mousedown', (e) => e.preventDefault()); // keeps the keyboard up, as the chat's Send will
+    send.addEventListener('click', () => void this.typed());
+    this.on(talk, 'click', () => field.blur());
+    this.sheet = sheet; this.typing = freshTyping();
+    this.mode.addEventListener('change', () => { this.log('placement → ' + this.mode.value); this.place(); });
+    this.listen(); this.grow(); this.place();
+    win.requestAnimationFrame(() => { this.down = this.snapshot(); });
+  }
+  listen() {
+    const win = this.win; const doc = this.doc; const html = doc.documentElement; const body = doc.body; const vv = win.visualViewport;
+    const names = ['keyboardWillShow', 'keyboardDidShow', 'keyboardWillHide', 'keyboardDidHide'];
+    names.forEach((n) => this.on(win, n, (e) => { this.log('window ' + n, heightOf(e)); this.place(); }, true));
+    this.on(win, 'resize', () => { this.log('window resize', 'innerHeight ' + win.innerHeight); this.place(); });
+    this.on(win, 'scroll', () => this.log('window scroll', 'scrollY ' + r1(win.scrollY)));
+    this.on(win, 'orientationchange', () => this.log('orientationchange'));
+    if (vv) {
+      this.on(vv, 'resize', () => { this.log('visualViewport resize', 'height ' + r1(vv.height) + ', offsetTop ' + r1(vv.offsetTop)); this.place(); });
+      this.on(vv, 'scroll', () => { this.log('visualViewport scroll', 'offsetTop ' + r1(vv.offsetTop) + ', pageTop ' + r1(vv.pageTop)); this.place(); });
+    }
+    const f = this.field; const t = () => this.typing;
+    this.on(f, 'focusin', () => { this.log('focusin (the field)'); this.windowOf('opening'); });
+    this.on(f, 'focusout', () => { this.log('focusout (the field)'); this.windowOf('closing'); });
+    this.on(f, 'keydown', (e) => { t().keys++; if (e.key === 'Enter') { t().enter++; this.log('keydown Enter', 'isComposing ' + e.isComposing + ', shiftKey ' + e.shiftKey); } });
+    this.on(f, 'beforeinput', (e) => { const k = e.inputType; t().types[k] = (t().types[k] || 0) + 1; if (k === 'insertLineBreak' || k === 'insertParagraph') this.log('beforeinput ' + k); });
+    this.on(f, 'input', () => { this.grow(); t().maxScrollY = Math.max(t().maxScrollY, win.scrollY); if (vv) t().maxOffsetTop = Math.max(t().maxOffsetTop, vv.offsetTop); });
+    const MO = win.MutationObserver;
+    if (MO) {
+      let kb = this.kbText();
+      const m1 = new MO(() => { const now = this.kbText(); if (now !== kb) { this.log('--keyboard-height changed', kb + ' → ' + now); kb = now; this.place(); } });
+      m1.observe(html, { attributes: true, attributeFilter: ['style', 'class'] });
+      let cls = new Set(Array.from(body.classList));
+      const m2 = new MO(() => {
+        const now = new Set(Array.from(body.classList)); const added = [...now].filter((c) => !cls.has(c)); const gone = [...cls].filter((c) => !now.has(c)); cls = now;
+        if (added.length || gone.length) this.log('body class', (added.length ? '+' + added.join(' +') : '') + (gone.length ? ' −' + gone.join(' −') : ''));
+        if (added.concat(gone).includes('keyboard-animating')) this.place();
+      });
+      m2.observe(body, { attributes: true, attributeFilter: ['class'] });
+      this.off.push(() => { m1.disconnect(); m2.disconnect(); });
+    }
+    const RO = win.ResizeObserver;
+    if (RO) {
+      const app = doc.querySelector('.app-container');
+      const ro = new RO((entries) => { entries.forEach((en) => this.log('resize of ' + (en.target === this.host ? 'this tab' : '.app-container'), 'height ' + r1(en.contentRect.height))); this.place(); });
+      if (app) ro.observe(app); ro.observe(this.host);
+      this.off.push(() => ro.disconnect());
+    }
+    const K = win.Capacitor && win.Capacitor.Plugins && win.Capacitor.Plugins.Keyboard; // read-only listeners, to see which channel tells first
+    if (K && typeof K.addListener === 'function') {
+      names.forEach((n) => {
+        try { const h = K.addListener(n, (info) => this.log('Capacitor Keyboard ' + n, info && info.keyboardHeight !== undefined ? 'keyboardHeight ' + info.keyboardHeight : '')); this.off.push(() => { Promise.resolve(h).then((x) => x && x.remove && x.remove()).catch(() => {}); }); }
+        catch (e) { this.log('Capacitor Keyboard addListener threw', errText(e)); }
+      });
+    }
+  }
+  /** After a focusin or a focusout: the sheet's bottom each frame for 1 s, then at 1.5 s the settled values and the events, to the note. */
+  windowOf(kind) {
+    const win = this.win; const doc = this.doc; const w = { kind, t0: performance.now(), frames: [], mode: this.mode.value }; let last = '';
+    const frame = () => {
+      if (!this.sheet) return;
+      const t = performance.now() - w.t0; const app = doc.querySelector('.app-container');
+      const v = 'sheet bottom ' + r1(this.sheet.getBoundingClientRect().bottom) + ', field bottom ' + r1(this.field.getBoundingClientRect().bottom) + ', .app-container bottom ' + (app ? r1(app.getBoundingClientRect().bottom) : '?') + ', --keyboard-height ' + this.kbText();
+      if (v !== last) { w.frames.push('- ' + Math.round(t) + ' ms: ' + v); last = v; }
+      if (t < 1000) win.requestAnimationFrame(frame);
+    };
+    win.requestAnimationFrame(frame);
+    setTimeout(() => { if (this.sheet) void this.writeWindow(w); }, 1500);
+  }
+  async writeWindow(w) {
+    const after = this.snapshot(); const before = this.down;
+    const events = this.events.filter((e) => e.t >= w.t0 - 50 && e.t <= w.t0 + 1500).map((e) => '- ' + Math.round(e.t - w.t0) + ' ms: ' + e.name + (e.extra ? ' (' + e.extra + ')' : ''));
+    const out = this.plugin.head('3. Keyboard: one ' + w.kind + ' (placement: ' + w.mode + ')');
+    if (w.kind === 'opening') out.push('### Before (keyboard down)', '', ...this.snapLines(before), '');
+    out.push('### Events, ms from the field\'s ' + (w.kind === 'opening' ? 'focusin' : 'focusout'), '', ...(events.length ? events : ['- none']),
+      '', '### Each frame for 1 s (only changes)', '', ...(w.frames.length ? w.frames : ['- no frame ran']),
+      '', '### At 1.5 s (' + (w.kind === 'opening' ? 'keyboard up, settled' : 'keyboard down again') + ')', '', ...this.snapLines(after));
+    if (w.kind === 'opening') out.push('', '### By eye (fill in)', '', '- Gap (+) or overlap (−) between the sheet\'s bottom and the keyboard\'s top, in points: ', '- During the opening, was the sheet behind the keyboard first, then did it jump? ', '- Does anything cover Send (Obsidian\'s toolbar, a native button, the floating bar)? ');
+    else this.down = after;
+    return this.plugin.write(out);
+  }
+  snapshot() {
+    const win = this.win; const doc = this.doc; const html = doc.documentElement; const body = doc.body; const vv = win.visualViewport; const content = this.view.contentEl;
+    const prop = (el, n) => win.getComputedStyle(el).getPropertyValue(n).trim() || '(unset)';
+    const rect = (x) => { const e = typeof x === 'string' ? doc.querySelector(x) : x; if (!e) return null; const b = e.getBoundingClientRect(); return { top: r1(b.top), bottom: r1(b.bottom), height: r1(b.height) }; };
+    const probe = doc.createElement('div');
+    probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top)';
+    body.appendChild(probe); const pcs = win.getComputedStyle(probe); const envBottom = pcs.paddingBottom; const envTop = pcs.paddingTop; probe.remove();
+    return {
+      innerHeight: win.innerHeight, innerWidth: win.innerWidth, scrollY: r1(win.scrollY), docScrollTop: r1(doc.scrollingElement ? doc.scrollingElement.scrollTop : 0),
+      vv: vv ? { height: r1(vv.height), offsetTop: r1(vv.offsetTop), pageTop: r1(vv.pageTop) } : null,
+      kbComputed: this.kbText(), kbInline: html.style.getPropertyValue('--keyboard-height') || '(none)', soft: Platform.mobileSoftKeyboardVisible,
+      classes: ['keyboard-animating', 'has-native-chrome', 'is-mobile', 'is-phone', 'is-tablet', 'is-floating-nav', 'is-ios', 'is-android'].filter((c) => body.classList.contains(c)),
+      envBottom, envTop, safeVar: prop(content, '--safe-area-inset-bottom'), vbs: prop(content, '--view-bottom-spacing'), padB: win.getComputedStyle(content).paddingBottom,
+      navbarH: prop(content, '--navbar-height'), toolbarH: prop(content, '--mobile-toolbar-height'),
+      app: rect('.app-container'), navbar: rect('.mobile-navbar'), toolbar: rect('.mobile-toolbar'), view: rect(this.host), content: rect(content),
+      sheet: rect(this.sheet), sheetStyle: this.sheet.style.bottom + ' / ' + this.sheet.style.height, field: rect(this.field), focused: doc.activeElement === this.field, line: this.line(),
+    };
+  }
+  snapLines(s) {
+    if (!s) return ['- (not taken)'];
+    const R = (x) => (x ? 'top ' + x.top + ', bottom ' + x.bottom + ', height ' + x.height : '(not in the page)');
+    const gap = r1(s.line.line - s.sheet.bottom);
+    return [
+      '- `innerHeight` ' + s.innerHeight + ' (width ' + s.innerWidth + '); `visualViewport` ' + (s.vv ? 'height ' + s.vv.height + ', offsetTop ' + s.vv.offsetTop + ', pageTop ' + s.vv.pageTop : 'absent') + '; `scrollY` ' + s.scrollY + ', `scrollingElement.scrollTop` ' + s.docScrollTop,
+      '- `--keyboard-height` on `<html>`: computed ' + code(s.kbComputed) + ', inline ' + code(s.kbInline) + '; `Platform.mobileSoftKeyboardVisible` ' + code(String(s.soft)),
+      '- Body classes of interest: ' + code(s.classes.join(' ') || '(none)'),
+      '- `env(safe-area-inset-bottom)` ' + code(s.envBottom) + ' (top ' + code(s.envTop) + '); `--safe-area-inset-bottom` ' + code(s.safeVar) + '; `--view-bottom-spacing` ' + code(s.vbs) + '; the tab content\'s `padding-bottom` ' + code(s.padB) + '; `--navbar-height` ' + code(s.navbarH) + '; `--mobile-toolbar-height` ' + code(s.toolbarH),
+      '- `.app-container`: ' + R(s.app) + '; `.mobile-navbar`: ' + R(s.navbar) + '; `.mobile-toolbar`: ' + R(s.toolbar),
+      '- This tab: ' + R(s.view) + '; its content: ' + R(s.content),
+      '- The sheet: ' + R(s.sheet) + ' (style bottom / height ' + code(s.sheetStyle) + '); the field: ' + R(s.field) + '; the field has focus: ' + s.focused,
+      '- The rule\'s line (the keyboard\'s top): ' + s.line.line + ' = min(visual viewport bottom ' + s.line.vvBottom + ', innerHeight − keyboard ' + r1(s.innerHeight - s.line.kb) + '); the sheet\'s bottom is ' + (Math.abs(gap) < 1 ? 'on it' : Math.abs(gap) + ' px ' + (gap > 0 ? 'above it' : '**below it** (behind the keyboard, if the line is right)')),
+    ];
+  }
+  async recordNow() {
+    if (!this.sheet) return;
+    const t = performance.now();
+    const events = this.events.filter((e) => e.t >= t - 5000).map((e) => '- ' + Math.round(e.t - t) + ' ms: ' + e.name + (e.extra ? ' (' + e.extra + ')' : ''));
+    const out = this.plugin.head('3. Keyboard: ' + this.label.value + ' (placement: ' + this.mode.value + ')');
+    out.push('### Now', '', ...this.snapLines(this.snapshot()), '', '### Events in the 5 s before', '', ...(events.length ? events : ['- none']),
+      '', '### By eye (fill in)', '', '- Where the sheet sits against the keyboard, and what covers it: ');
+    return this.plugin.write(out);
+  }
+  async typed() {
+    if (!this.sheet) return;
+    const f = this.field; const t = this.typing; const s = this.snapshot();
+    const other = Object.keys(t.types).filter((k) => k !== 'insertLineBreak' && k !== 'insertParagraph').map((k) => k + ' ' + t.types[k]).join(', ');
+    const out = this.plugin.head('3. Keyboard: typing (Send pressed; nothing was sent anywhere)');
+    out.push('- Lines in the field: ' + (f.value === '' ? 0 : f.value.split('\n').length) + ' (' + f.value.length + ' characters; the text itself is not written).',
+      '- Enter: `keydown` with key "Enter" ' + t.enter + ' time(s); `beforeinput` `insertLineBreak` ' + (t.types.insertLineBreak || 0) + ', `insertParagraph` ' + (t.types.insertParagraph || 0) + '. Other input types: ' + code(other || '(none)') + '. Key presses `keydown` saw: ' + t.keys + '.',
+      '- The field: height ' + s.field.height + ' px; `scrollHeight` ' + f.scrollHeight + ', `clientHeight` ' + f.clientHeight + ' (' + (f.scrollHeight > f.clientHeight + 1 ? 'it scrolls inside, at its six-row cap' : 'all of it shows') + ').',
+      '- Largest pan while typing: `scrollY` ' + r1(t.maxScrollY) + ', `visualViewport.offsetTop` ' + r1(t.maxOffsetTop) + ' (0 and 0: the page never moved).',
+      '', '### Now', '', ...this.snapLines(s),
+      '', '### By eye (fill in)', '', '- Did the caret stay in view on every line? ', '- Did the page or the sheet move while typing? ', '- What the on-screen Enter did (a new line, or something else): ');
+    f.value = ''; this.grow(); this.typing = freshTyping();
+    return this.plugin.write(out);
+  }
+  close() {
+    if (!this.sheet) return;
+    this.off.forEach((f) => { try { f(); } catch (e) { /* gone */ } }); this.off = [];
+    this.sheet.remove(); this.sheet = null; this.events = [];
+    this.host.style.position = this.hostPosition || '';
+  }
+}
+
+// ---------- 4. Camera ----------
+const INPUTS = [ // `multiple` on all four, so only accept and capture differ from the paperclip
+  { id: 'A', label: 'A. The paperclip (the five types)', accept: ACCEPT, capture: null },
+  { id: 'B', label: 'B. The five types + capture', accept: ACCEPT, capture: 'environment' },
+  { id: 'C', label: 'C. image/*', accept: 'image/*', capture: null },
+  { id: 'D', label: 'D. image/* + capture', accept: 'image/*', capture: 'environment' },
+];
+function naturalSize(file, win) { // through an object URL, always freed
+  const url = URL.createObjectURL(file); const img = new win.Image();
+  return new Promise((resolve) => {
+    let t; const done = (v) => { clearTimeout(t); img.onload = img.onerror = null; img.src = ''; URL.revokeObjectURL(url); resolve(v); };
+    t = setTimeout(() => done({ err: 'did not load in 15 s' }), 15000);
+    img.onload = () => done({ w: img.naturalWidth, h: img.naturalHeight });
+    img.onerror = () => done({ err: 'the `<img>` could not show it' });
+    img.src = url;
+  });
+}
+async function factsOf(file, ctx, win) { // never the name, never the bytes
+  const j = judge(file, ctx);
+  const lines = ['- Reported type ' + code(file.type || '(empty)') + ', ' + file.size + ' bytes (' + (file.size / 1e6).toFixed(2) + ' MB). Its name is WebKit\'s fixed `image.jpg`: ' + (file.name === 'image.jpg' ? 'yes' : 'no') + '.',
+    '- As `takeFile` would judge it (Anthropic, ' + ctx.message + ' file(s) already on the message): ' + j.text + '.'];
+  let b = null;
+  try { const buf = await file.arrayBuffer(); b = new Uint8Array(buf); lines.push('- `arrayBuffer()` read ' + buf.byteLength + ' bytes: ' + (buf.byteLength === file.size ? 'the whole file' : '**not the reported size**') + '.'); }
+  catch (e) { lines.push('- `arrayBuffer()` **threw** ' + errText(e) + '.'); }
+  if (b) {
+    const real = sniff(b);
+    lines.push('- Real format from the first bytes: **' + real.name + '**' + (real.mime ? (real.mime === file.type ? ', the same as the reported type' : ', **not the reported type**') : '') + '.');
+    if (real.name === 'JPEG') {
+      const x = readExif(b);
+      lines.push('- EXIF: ' + (!x.found ? 'no EXIF block' : 'Orientation ' + (x.orientation ? ORIENTATION[x.orientation] || String(x.orientation) : '(no tag)') + '; GPS block ' + (x.gps ? (x.gpsPosition ? '**present, with a position**' : 'present, no position') : 'absent') + (x.broken ? ' (the block was cut short)' : '')) + '.');
+    } else if (real.name === 'PNG') lines.push('- EXIF: ' + (pngHasExif(b) ? 'an `eXIf` chunk is present' : 'no `eXIf` chunk') + '.');
+    if (real.mime !== 'application/pdf') {
+      const d = pixelSize(b, real.name); const n = await naturalSize(file, win);
+      const cmp = d && n.w ? (d.w === n.w && d.h === n.h ? ': the same' : d.w === n.h && d.h === n.w ? ': **swapped**, so the `<img>` turned it by its EXIF tag' : ': different') : '';
+      lines.push('- Pixel size the bytes declare: ' + (d ? d.w + ' × ' + d.h : 'not read for this format') + '; the `<img>`\'s natural size: ' + (n.err ? n.err : n.w + ' × ' + n.h) + cmp + '.');
+    }
+  }
+  b = null;
+  return { lines, taken: j.taken };
+}
+
+class CameraProbe {
+  constructor(view) { this.view = view; this.plugin = view.plugin; this.pending = null; }
+  count() { try { return this.view.app.vault.getFiles().length; } catch (e) { return '?'; } }
+  build(el) {
+    const doc = this.view.contentEl.ownerDocument; const win = doc.defaultView || window;
+    for (const spec of INPUTS) {
+      const input = doc.createElement('input'); input.type = 'file'; input.accept = spec.accept; input.multiple = true; input.style.display = 'none';
+      if (spec.capture) input.setAttribute('capture', spec.capture);
+      this.view.contentEl.appendChild(input);
+      el('button', spec.label, el('p')).addEventListener('click', () => { this.pending = { spec, before: this.count(), t0: Date.now(), settled: false }; input.click(); });
+      input.addEventListener('change', () => void this.picked(spec, input, win));
+      input.addEventListener('cancel', () => void this.cancelled(spec));
+    }
+    const back = () => { // back in Obsidian with neither event: written once, after a wait
+      const p = this.pending; if (!p || p.settled || p.waiting) return; p.waiting = true;
+      setTimeout(() => {
+        p.waiting = false; if (this.pending !== p || p.settled) return; p.settled = true; this.pending = null;
+        void this.plugin.write(['', '- Camera input ' + p.spec.id + ', ' + new Date().toISOString() + ': back in Obsidian with **neither `change` nor `cancel`** ' + (Date.now() - p.t0) + ' ms after the press. Nothing was attached.']);
+      }, RETURN_MS);
+    };
+    this.view.registerDomEvent(win, 'focus', back);
+    this.view.registerDomEvent(doc, 'visibilitychange', () => { if (doc.visibilityState === 'visible') back(); });
+  }
+  take(spec) { const p = this.pending && this.pending.spec === spec ? this.pending : { spec, before: this.count(), t0: Date.now() }; p.settled = true; this.pending = null; return p; }
+  async cancelled(spec) {
+    const p = this.take(spec);
+    return this.plugin.write(['', '- Camera input ' + spec.id + ', ' + new Date().toISOString() + ': the input\'s **`cancel`** event fired ' + (Date.now() - p.t0) + ' ms after the press. Nothing was attached; vault files ' + p.before + ' → ' + this.count() + '.']);
+  }
+  async picked(spec, input, win) {
+    const p = this.take(spec); const files = Array.from(input.files || []); input.value = '';
+    const out = this.plugin.head('4. Camera: input ' + spec.label);
+    out.push('- The input: `accept` ' + code(spec.accept) + ', `multiple`, `capture` ' + code(spec.capture || '(none)') + '. `change` fired ' + (Date.now() - p.t0) + ' ms after the press, with ' + files.length + ' file(s).');
+    const ctx = { message: 0, conversation: 0 };
+    for (let i = 0; i < files.length; i++) {
+      const f = await factsOf(files[i], ctx, win);
+      if (f.taken) { ctx.message++; ctx.conversation += files[i].size; }
+      out.push('', '### File ' + (i + 1), '', ...f.lines);
+    }
+    out.push('', '- Vault files: before the press ' + p.before + ', after the pick ' + this.count() + ' (the count a minute later follows as its own line).',
+      '', '### By eye (fill in)', '', '- What the press showed (Photo Library, Take Photo, Choose Files; or the camera at once): ', '- Did iOS ask for camera access? ', '- A size choice (Actual, Large, Medium, Small) anywhere? ', '- Photos › Recents: a new photo after a camera shot? ');
+    await this.plugin.write(out);
+    setTimeout(() => void this.plugin.write(['- Camera input ' + spec.id + ', one minute after the pick at ' + new Date(p.t0).toISOString() + ': vault files ' + this.count() + ' (before the press ' + p.before + ').']), LATER_MS);
+  }
+}
+
+// ---------- the tab ----------
+class CheckView extends ItemView {
+  constructor(leaf, plugin) { super(leaf); this.plugin = plugin; this.keyboard = new KeyboardProbe(this); this.camera = new CameraProbe(this); }
+  getViewType() { return VIEW; }
+  getDisplayText() { return 'Phone check'; }
+  getIcon() { return 'smartphone'; }
+  async run(label, fn) {
+    this.status.textContent = label + ': running…';
+    try { await fn((s) => { this.status.textContent = label + ': ' + s + '…'; }); this.status.textContent = label + ': done, written to the note.'; }
+    catch (e) { this.status.textContent = label + ' failed: ' + errText(e); }
+  }
+  async onOpen() {
+    const root = this.contentEl; const doc = root.ownerDocument;
+    root.replaceChildren(); root.style.padding = '12px';
+    const el = (t, text, parent) => { const n = doc.createElement(t); if (text) n.textContent = text; (parent || root).appendChild(n); return n; };
+    const button = (label, fn, parent) => { const b = el('button', label, parent || el('p')); b.addEventListener('click', () => void this.run(label, fn)); return b; };
+    const field = (label, type, value) => { const p = el('p'); el('label', label + ' ', p); const i = el('input', '', p); i.type = type; i.value = value || ''; i.style.width = '100%'; i.setAttribute('autocomplete', 'off'); i.setAttribute('autocapitalize', 'off'); i.setAttribute('spellcheck', 'false'); return i; };
+    const select = (label, ids) => { const p = el('p'); el('label', label + ' ', p); const s = el('select', '', p); ids.forEach((id) => { const o = el('option', PROVIDERS[id].label, s); o.value = id; }); return s; };
+
+    el('h3', 'Excalimathpad phone check');
+    this.status = el('p', 'Each button adds a dated section to the note "' + NOTE + '". Nothing here changes Excalimathpad.');
+    el('button', 'Open the note', el('p')).addEventListener('click', () => void this.app.workspace.openLinkText(NOTE, '', true));
+
+    el('h4', '1. Network');
+    button('1a. Every provider, invalid key (no cost)', (p) => this.plugin.runNetwork(p));
+    el('p', 'With a real key. It stays in memory: never saved, never written to the note. 1b makes three small paid requests, 1c one longer one.');
+    const provider = select('Provider', Object.keys(PROVIDERS));
+    const base = field('Address', 'text'); const model = field('Model', 'text'); this.key = field('Key', 'password'); const stop = field('Stop after this many pieces', 'number', '12');
+    const fill = () => { const p = PROVIDERS[provider.value]; base.value = p.base; model.value = p.model; };
+    provider.addEventListener('change', fill); fill();
+    const opts = () => ({ provider: provider.value, base: base.value.trim(), model: model.value.trim(), key: this.key.value.trim(), stopAfter: stop.value });
+    button('1b. Streamed answer, Stop, then requestUrl', () => this.plugin.runStream(opts()));
+    const bp = el('p'); const live = doc.createElement('span');
+    button('1c. Start a long answer, then leave Obsidian', () => this.plugin.runBackground(opts(), (n) => { live.textContent = ' ' + n + ' pieces so far'; }), bp);
+    bp.appendChild(live);
+    el('p', '1d sends about 53 MB with each press (an invalid key, so no cost). Use Wi-Fi, or accept that much mobile data.');
+    const large = select('Large Send to', BUILT_IN);
+    const okp = el('p'); const ok = el('input', '', okp); ok.type = 'checkbox'; el('label', ' I am on Wi-Fi, or 53 MB of mobile data is fine', okp);
+    const guard = (fn) => () => { if (!ok.checked) throw new Error('tick the box first'); return fn(); };
+    button('1d. Large Send by fetch', guard(() => this.plugin.runLarge(large.value, 'fetch')));
+    button('1d. Large Send by requestUrl (may stall Obsidian)', guard(() => this.plugin.runLarge(large.value, 'requestUrl')));
+    const typed = field('Typed address', 'text', 'https://openrouter.ai/api/v1');
+    button('1e. Typed address, invalid key', (p) => this.plugin.runTyped(typed.value.trim(), p));
+
+    el('h4', '2. Key store');
+    button('2a. Write and read the canary', () => this.plugin.runStore());
+    button('2b. Clean up this check\'s own entries', () => this.plugin.runCleanup());
+
+    el('h4', '3. Keyboard');
+    el('p', 'A sheet over the bottom of this tab, as the bottom sheet is, with a field that grows. Tap the field: the opening is written 1.5 s later. Tap the sheet\'s text to close the keyboard: the closing is written too.');
+    el('button', 'Show the test sheet', el('p')).addEventListener('click', () => this.keyboard.show());
+
+    el('h4', '4. Camera');
+    el('p', 'Four file inputs, each behind its button. A pick writes what each file is: its type, size, format, orientation and whether a location remains. Never its name or its content.');
+    this.camera.build(el);
+
+    el('h4', 'Last section written');
+    this.out = el('pre'); this.out.style.cssText = 'white-space:pre-wrap;font-size:11px;max-height:40vh;overflow:auto';
+    this.plugin.shown = (text) => { this.out.textContent = text.length > 4000 ? '…' + text.slice(-4000) : text; };
+  }
+  async onClose() { this.keyboard.close(); if (this.key) this.key.value = ''; this.plugin.shown = null; }
+}
