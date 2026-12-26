@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { useWords } from '../text/words.ts'
+import { keyboardTop, onKeyboard } from './keyboard.ts'
 import { BOTTOM_SHEET_CLASS, SHEET_SIDEBAR_CLASS, type SheetPanelTab } from './panelPresses.ts'
 
 /** One tab of the bottom sheet: its trigger's face and name, and what fills it. */
@@ -182,9 +184,10 @@ function nameFits(row: HTMLElement): boolean {
 /**
  * How far the on-screen keyboard reaches into the box that holds `sheet`
  * (`bottom`, px from that box's bottom edge) and how much of the box is left
- * visible above it (`visible`). Read from `visualViewport`, which shrinks when
- * a keyboard covers the page, on each of its resizes and scrolls; where the
- * keyboard resizes the page instead, the box itself shrinks and `bottom` is 0.
+ * visible above it (`visible`), so the sheet's bottom edge is the keyboard's
+ * top (`keyboard.ts`). Where the box ends above the keyboard, `bottom` is 0.
+ * Obsidian shortens the box after the sheet has risen: the new place is drawn
+ * in the same frame (`flushSync`), or the sheet would show a keyboard too high.
  */
 function useKeyboardInset(sheet: HTMLElement | null): { bottom: number; visible: number } {
   const [inset, setInset] = useState({ bottom: 0, visible: 0 })
@@ -192,24 +195,16 @@ function useKeyboardInset(sheet: HTMLElement | null): { bottom: number; visible:
     const holder = sheet?.offsetParent ?? sheet?.parentElement
     const view = sheet?.ownerDocument.defaultView
     if (!holder || !view) return
-    const viewport = view.visualViewport
     const measure = () => {
       const box = holder.getBoundingClientRect()
-      const top = viewport ? viewport.offsetTop : 0
-      const visibleBottom = viewport ? viewport.offsetTop + viewport.height : view.innerHeight
+      const top = view.visualViewport?.offsetTop ?? 0
+      const visibleBottom = keyboardTop(view)
       const bottom = Math.max(0, Math.round(box.bottom - visibleBottom))
       const visible = Math.max(0, Math.round(Math.min(box.bottom, visibleBottom) - Math.max(box.top, top)))
       setInset((now) => (now.bottom === bottom && now.visible === visible ? now : { bottom, visible }))
     }
     measure()
-    viewport?.addEventListener('resize', measure)
-    viewport?.addEventListener('scroll', measure)
-    view.addEventListener('resize', measure)
-    return () => {
-      viewport?.removeEventListener('resize', measure)
-      viewport?.removeEventListener('scroll', measure)
-      view.removeEventListener('resize', measure)
-    }
+    return onKeyboard(view, holder, () => flushSync(measure))
   }, [sheet])
   return inset
 }

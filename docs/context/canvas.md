@@ -270,7 +270,12 @@ the follow rule (0.2.1, #191): it scrolls the canvas the least distance
 that puts a row inside an area less `FOLLOW_MARGIN` (48 px), centring a row
 the area has no room for, with `NEVER`; `visibleArea` is the canvas less
 the Sheet panel where it covers it (floating or docked, at whatever width),
-a phone's bottom sheet and the keyboard (`visualViewport`).
+a phone's bottom sheet and the keyboard. **`keyboard.ts`** (0.15.0, #552, spec section 8, On a
+phone) is the one reading of the on-screen keyboard: `keyboardTop`, the smaller of the visual
+viewport's bottom and `innerHeight` less Obsidian's `--keyboard-height` (`keyboardHeight`), and
+`onKeyboard`, which tells of each change (Obsidian's `keyboardWillShow` and `keyboardWillHide`, the
+variable, the viewport, the window, and the size of the box given). The bottom sheet, `visibleArea`,
+App's follow and the suggestions' side all read it.
 **The bottom sheet** (`BottomSheet.tsx`, M4d, #147): with `phone`,
 `SheetCanvas` draws the panel there instead of Excalidraw's `Sidebar`,
 portalled into `.excalidraw` (Excalidraw's theme, above the overlay), with
@@ -280,8 +285,8 @@ above the tab icons; it carries `SHEET_SIDEBAR_CLASS` and
 `SheetCanvas`; the handle's `sheetPanel`, `showSheetPanel` and
 `toggleSheetPanel`, and the Math settings item, act on it, and it reports
 each change through the slot's `onChange`, as the sidebar does. It sits
-above the on-screen keyboard (how far the visual viewport's bottom falls
-short of its box) at about half the visible height, short while `compact`.
+above the on-screen keyboard (how far `keyboardTop` falls short of its box,
+drawn with `flushSync` as Obsidian shortens that box) at about half the visible height, short while `compact`.
 Its active tab shows its name only if it fits (spec section 8, 0.6.0, #293):
 `nameFits` measures, as the row is laid out and on each of its resizes, the
 name with its icon beside the other tabs at 40 px, and the row takes

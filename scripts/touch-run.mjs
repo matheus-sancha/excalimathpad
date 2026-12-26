@@ -27,7 +27,9 @@
 // phone): a stand-in pill over the view's bottom and `--view-bottom-spacing` on the body; the
 // view ends above it, every tool in Excalidraw's toolbar takes a tap and the bottom sheet sits
 // above it, with the control (no spacing: the pill covers the toolbar) and no inset without
-// Obsidian's `is-mobile`, as on a computer.
+// Obsidian's `is-mobile`, as on a computer. And Obsidian's keyboard (0.15.0, #552), a stand-in for
+// a page that keeps its height: `--keyboard-height`, `keyboardWillShow`, and the app's box shortened
+// 400 ms later; the bottom sheet's bottom is the keyboard's top all along, with a line open and without.
 // The tablet lies on its side (1180 px), where the panel docks; held upright
 // (820 px) it is too narrow to dock, so an edit opens no panel and Math
 // settings opens it floating, with the quick keys (M4e, #198). It
@@ -104,6 +106,30 @@ const page = `<!doctype html>
   new MutationObserver(() => {
     if (document.querySelector('textarea.excalidraw-wysiwyg')) window.__editorSeen = true
   }).observe(document, { childList: true, subtree: true })
+  // Obsidian's keyboard (section 8, On a phone, #552), as its mobile app was measured (#537): the
+  // page keeps its height, \`--keyboard-height\` and \`keyboardWillShow\` come first, and the app's
+  // box is shortened 400 ms later; going down, all of it at once. What each frame painted of
+  // the bottom sheet's bottom is kept until the next call, read after the paint.
+  window.__sheetBottoms = []
+  window.__keyboard = (height) => {
+    const html = document.documentElement
+    const box = document.querySelector('.workspace')
+    const bottoms = (window.__sheetBottoms = [])
+    const shorten = () => (box.style.height = height ? 'calc(100% - ' + height + 'px)' : '')
+    html.style.setProperty('--keyboard-height', height + 'px')
+    const event = new Event(height ? 'keyboardWillShow' : 'keyboardWillHide')
+    event.keyboardHeight = height
+    window.dispatchEvent(event)
+    if (height) setTimeout(shorten, 400)
+    else shorten()
+    const until = performance.now() + 700
+    const painted = () => {
+      const bottom = document.querySelector('.sheet-bottom')?.getBoundingClientRect().bottom
+      if (bottom !== undefined && bottoms.at(-1) !== Math.round(bottom)) bottoms.push(Math.round(bottom))
+      if (performance.now() < until) requestAnimationFrame(() => setTimeout(painted))
+    }
+    requestAnimationFrame(() => setTimeout(painted))
+  }
   // The scene's text elements, from the view's file as the app holds it.
   window.__texts = () => JSON.parse(window.__leaf.view.getViewData()).elements.filter((e) => !e.isDeleted && e.type === 'text').length
 </script>
@@ -267,6 +293,42 @@ try {
         await pause(200)
       }
 
+      // Obsidian's keyboard under the bottom sheet (section 8, On a phone, #552): its bottom edge is
+      // the keyboard's top from the first frames, not once Obsidian's box is shorter, and never
+      // anywhere else on the way; the open line stays above it.
+      const keyboardUpAndDown = async (when) => {
+        const { height } = device.viewport
+        const up = 336
+        const before = await panel().boundingBox()
+        const place = async () => (await tab.locator('[data-anchor-id="calc"]').first().boundingBox()).y
+        const placeBefore = await place()
+        await tab.evaluate((height) => window.__keyboard(height), up)
+        await pause(200)
+        const early = await panel().boundingBox()
+        await pause(700)
+        const late = await panel().boundingBox()
+        const bottoms = await tab.evaluate(() => window.__sheetBottoms)
+        const line = (await field().count()) ? await field().boundingBox() : null
+        const bottom = (box) => Math.round(box.y + box.height)
+        row(
+          `the keyboard rises and the bottom sheet's bottom is its top, before Obsidian's box is shorter and after (${when})`,
+          bottom(early) === height - up && bottom(late) === height - up && Math.round(early.height) === Math.round(late.height) && bottoms.length === 1 && bottoms[0] === height - up,
+          `keyboard top ${height - up}, sheet bottom ${bottom(early)} then ${bottom(late)}, height ${Math.round(early.height)} then ${Math.round(late.height)}, painted ${bottoms.join(', ')}`,
+        )
+        if (line) row('the open line stays above the sheet over the keyboard', line.y >= 0 && line.y + line.height <= late.y, `line ${Math.round(line.y)} to ${Math.round(line.y + line.height)}, sheet top ${Math.round(late.y)}`)
+        await tab.evaluate(() => window.__keyboard(0))
+        await pause(800)
+        const after = await panel().boundingBox()
+        row(`the keyboard goes and the sheet is back where it was (${when})`, bottom(after) === bottom(before) && after.height === before.height, `bottom ${bottom(before)} → ${bottom(after)}`)
+        // The view followed the line up over the keyboard: back to where the later steps tap.
+        const moved = (await place()) - placeBefore
+        if (Math.abs(moved) > 1) {
+          await tab.mouse.move(200, 60)
+          await tab.mouse.wheel(0, moved)
+          await pause()
+        }
+      }
+
       // A double tap on a selected element's line opens it, and Excalidraw adds no label.
       await tap(empty)
       await doubleTap(await pointOf(lineOf('calc', 2)))
@@ -283,6 +345,7 @@ try {
         const sheetTop = (await panel().boundingBox()).y
         const line = await field().boundingBox()
         row('the open line sits above the bottom sheet', line.y + line.height <= sheetTop, `line bottom ${Math.round(line.y + line.height)}, sheet top ${Math.round(sheetTop)}`)
+        await keyboardUpAndDown('with a line open')
       }
 
       // No Math assistant on a phone or a tablet (section 14, 0.7.0: the plugin passes its ports
@@ -326,6 +389,7 @@ try {
         (await field().count()) === 0 && (await panelOpen()) && (await activeTab()) === 'Format' && tall,
         `active: ${await activeTab()}`,
       )
+      if (device.phone) await keyboardUpAndDown('no line open')
       await closePanel()
 
       // The panel open on Variables: an edit switches it to Format, and an end on the canvas puts it back.
