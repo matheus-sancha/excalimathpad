@@ -3,8 +3,8 @@ import type { AppState } from '@excalidraw/excalidraw/types'
 /**
  * Excalidraw's preferences the app remembers (docs/spec-v1.md section 8,
  * Preferences; section 14, The Excalidraw upgrade: the preferences' memory):
- * nine of ☰ → Preferences' twelve, per device and never in the file, as light
- * or dark is. Toggle grid is the sheet file's (Excalidraw saves it with the
+ * nine of ☰ → Preferences' twelve, and how pasted lines land, per device and
+ * never in the file, as light or dark is. Toggle grid is the sheet file's (Excalidraw saves it with the
  * scene), and Zen mode and View mode are never remembered: off at every start.
  *
  * Excalidraw persists none of them for a host, so the app gives them at start
@@ -32,6 +32,8 @@ export interface Preferences {
   isMidpointSnappingEnabled: boolean
   /** Toolbar hints. */
   showHints: boolean
+  /** Text of several lines pasted as one element per line: set from the paste's own toast, not from ☰. */
+  splitOnPaste: boolean
 }
 
 /**
@@ -45,7 +47,7 @@ export interface PreferencesMemory {
   rememberPreferences(preferences: Preferences): void
 }
 
-/** The nine, as Excalidraw's state holds them now. */
+/** The ten, as Excalidraw's state holds them now. */
 export function readPreferences(appState: AppState): Preferences {
   return {
     boxSelectionMode: appState.boxSelectionMode,
@@ -57,6 +59,7 @@ export function readPreferences(appState: AppState): Preferences {
     bindingPreference: appState.bindingPreference,
     isMidpointSnappingEnabled: appState.isMidpointSnappingEnabled,
     showHints: appState.showHints,
+    splitOnPaste: appState.splitOnPaste,
   }
 }
 
@@ -91,6 +94,7 @@ const CHOICES: { [K in keyof Preferences]: readonly Preferences[K][] } = {
   bindingPreference: ['enabled', 'disabled'],
   isMidpointSnappingEnabled: [true, false],
   showHints: [true, false],
+  splitOnPaste: [true, false],
 }
 
 /**

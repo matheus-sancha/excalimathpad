@@ -22,6 +22,8 @@
   capture phase and with a contract test each: Tab's shape switch while a math element is
   selected, and the bucket's click inside one. Print's drawings come from `exportScene`,
   which replaced `exportToSvg`.
+  2026-12-26 (0.16.0; Matheus): the pin moves to the canary `0.18.0-6917251`. It may also move
+  for Excalidraw's newer features, when Matheus asks for them.
 
 ## Context
 

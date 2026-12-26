@@ -6,7 +6,7 @@ model, the terms and the load-bearing rules, and names every module; the behavio
 touches this module, and keep it true in the pull request that changes the module.
 
 **canvas** (`src/canvas/`) — everything that knows Excalidraw, which from `0.8.0` is the
-pinned canary `0.18.0-9fbeaed` (spec section 8, The Excalidraw upgrade; ADR 0001). A sentence
+pinned canary `0.18.0-6917251` (spec section 8, The Excalidraw upgrade; ADR 0001). A sentence
 below that names 0.18.1 says what Excalidraw did there before the upgrade. `SheetCanvas`
 is the official, unforked component; its `onReady` hands out a
 `SheetCanvasHandle`: Excalidraw's imperative API plus `forwardWheel`,
@@ -22,9 +22,11 @@ Excalidraw's AI items. From 0.14.0 (spec section 11a, #489) it marks its
 box `sheet-canvas--export` too, in both homes (`EXPORT_CLASS`), under which the same rule hides
 `EXPORT_HIDDEN` (Copy to clipboard as PNG), and `swallowCopyAsPngKey` stops that item's key
 (`isCopyAsPngKey`: the C key's code with Shift and Alt, the pinned package's `keyTest`) on its box
-in capture; `vaultItems.excalidraw.test.tsx` holds both, with Excalidraw copying as the control (the swallow mocked away, #491). Excalidraw (0.18.1 and the canary) doesn't render its command palette
-unless the host does, so Ctrl+/ and Ctrl+Shift+P open nothing even before a
-vault view swallows them; its own Ctrl+P only shows a toast naming the palette,
+in capture; `vaultItems.excalidraw.test.tsx` holds both, with Excalidraw copying as the control (the swallow mocked away, #491). Excalidraw renders its command palette
+only where the host does: on the web `SheetCommandPalette` (`commandPalette.tsx`, 0.16.0, spec section 8,
+Command palette), drawn when `fileMenu` is set. It adds the app's entries, takes Save to… and Copy as
+PNG out through the public `registerAction`, and turns an opened `imageExport` dialog into Export…. In a
+vault nothing renders it, and the view swallows its keys too; its own Ctrl+P only shows a toast naming the palette,
 and on the web the app takes Ctrl+P first (Print…). After an Open, Excalidraw's
 Undo button can stay lit: `history.clear()` (`sceneFile.ts`) doesn't notify it;
 pressing it undoes nothing and puts it right. With `theme` (a `ThemeMemory`, `theme.ts`) it opens
@@ -53,7 +55,7 @@ items and badge, and the welcome screen.
 Excalidraw also writes the language into the window's `<html lang>` and
 `dir`. **Preferences** (spec section 8, Preferences, #272): ☰ holds
 Excalidraw's `MainMenu.DefaultItems.Preferences` below Language.
-`preferences.ts` names the nine the app remembers (`Preferences`; Tool
+`preferences.ts` names the nine the app remembers, and from `0.16.0` `splitOnPaste` (`Preferences`; Tool
 lock is `activeTool.locked`, Canvas & Shape properties `stats.open`),
 `readPreferences`, `preferencesAppState` (merged into the initial state over
 `restoreAppState(null, null)`'s defaults), `cleanPreferences` for a stored

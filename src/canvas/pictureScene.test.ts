@@ -65,17 +65,17 @@ describe('the rule’s package: the pinned Excalidraw’s own element module', (
  * upgrade that changes the rule must change this copy too, and `picturedElements` with it.
  */
 const PINNED_RULE =
-  'var prepareElementsForExport = (allElements, { selectedElementIds }, exportSelectionOnly) => { ' +
-  'const elements = getNonDeletedElements(allElements); const elementsMap = arrayToMap(elements); ' +
+  'var prepareElementsForExport = (allElements, { selectedElementIds }, exportSelectionOnly, { alreadyCloned = false } = {}) => { ' +
+  'const elements = getNonDeletedElements(allElements); ' +
   'const isExportingSelection = exportSelectionOnly && isSomeElementSelected(elements, { selectedElementIds }); ' +
   'let exportingFrame = null; ' +
   'let exportedElements = isExportingSelection ? getSelectedElements( elements, { selectedElementIds }, { includeBoundTextElement: true } ) : elements; ' +
   'if (isExportingSelection) { const firstElement = exportedElements[0]; ' +
   'if (exportedElements.length === 1 && isFrameLikeElement(firstElement)) { exportingFrame = firstElement; ' +
-  'exportedElements = getElementsOverlappingFrame( elements, firstElement, elementsMap ); ' +
+  'exportedElements = getElementsOverlappingFrame( elements, firstElement, arrayToMap(elements) ); ' +
   '} else if (exportedElements.length > 1) { ' +
   'exportedElements = getSelectedElements( elements, { selectedElementIds }, { includeBoundTextElement: true, includeElementsInFrames: true } ); ' +
-  '} } return { exportingFrame, exportedElements: cloneJSON(exportedElements) }; };'
+  '} } return { exportingFrame, // The export dialog already took a snapshot of the whole drawing. exportedElements: alreadyCloned ? exportedElements : cloneJSON(exportedElements) }; };'
 
 describe('the rule itself: the pinned Excalidraw’s `prepareElementsForExport`', () => {
   it('is the rule `picturedElements` takes step by step, so an upgrade that changes it fails here', () => {

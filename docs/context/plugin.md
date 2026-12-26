@@ -120,7 +120,7 @@ becomes `null`, a `setItem` or `removeItem` a call that does nothing, with
 or without `window.`; the `esm.sh` fallback becomes `about:blank#` and every
 `VITE_APP_*` value (service URLs, the Firebase key) `""`. Any other use of
 `localStorage` is left in the text for the audit to fail on. **`TALLY`**
-counts what each of the nine trims and rewrites found, the build prints it,
+counts what each of the trims and rewrites found (from `0.16.0` nerdamer's decimal.js too), the build prints it,
 and a zero fails the build by name, as do no fonts inlined or no path made
 `local:`. The minimap's worker is never started: it is found by
 `import.meta.url`, which one CommonJS file doesn't have. KaTeX's CSS keeps woff2

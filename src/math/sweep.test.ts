@@ -15,9 +15,9 @@ import { ARGUMENTS, calls } from '../test/sweepCalls.ts'
  * A call that freezes can't be stopped from inside its own thread, so the
  * calls run in a child process (`src/test/sweepChild.ts`): it says which call
  * it starts, and one still running after the limit is stopped with its
- * process, noted, and the sweep goes on from the next call. A call that only
- * reported a long time is run once more alone, so a pause of the machine
- * isn't taken for a slow call.
+ * process, and the sweep goes on from the next call. A call that was stopped
+ * or reported a long time is run once more alone, and that run decides, so a
+ * pause of the machine isn't taken for a slow call.
  */
 
 const LIMIT_MS = 1000
@@ -80,12 +80,13 @@ it('every function a line can call answers or refuses within 1 s, at huge argume
   for (let from = 0; from < all.length; ) {
     const { next, slow, stopped } = await run(from, false)
     again.push(...slow)
-    if (stopped !== null) failed.push(`${all[stopped]}: no answer within ${LIMIT_MS} ms, or the process died`)
+    if (stopped !== null) again.push(stopped)
     from = next
   }
   for (const index of again) {
     const { slow, stopped } = await run(index, true)
-    if (slow.length > 0 || stopped !== null) failed.push(`${all[index]}: over ${LIMIT_MS} ms`)
+    if (stopped !== null) failed.push(`${all[index]}: no answer, or the process died`)
+    else if (slow.length > 0) failed.push(`${all[index]}: over ${LIMIT_MS} ms`)
   }
 
   expect(failed).toEqual([])

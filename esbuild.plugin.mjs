@@ -10,7 +10,7 @@
 // - Trims: Mermaid to Excalidraw, the code editor of its dialog (CodeMirror),
 //   the locales but English and Brazilian Portuguese (☰ → Language, 0.5.0),
 //   font subsetting, math.js's help texts and nerdamer's `buildFunction` are
-//   stubbed; Xiaolai's paths
+//   stubbed; nerdamer shares math.js's decimal.js; Xiaolai's paths
 //   become `local:`, so CJK text uses system fonts; four KaTeX font families
 //   are dropped (`src/overlay/katexFonts.ts`).
 // - Network and storage: the `esm.sh` fallback, excalidraw.com's service URLs
@@ -51,6 +51,14 @@ const NO_HELP_TEXTS = join(root, 'src/math/noHelpTexts.ts')
  */
 const NERDAMER_BUILD = /[\\/]nerdamer[\\/]output[\\/]core[\\/]functions[\\/]build[\\/]index\.js$/
 
+/**
+ * decimal.js, which math.js imports as `decimal.mjs` and nerdamer requires as
+ * `decimal.js`: the same library, bundled twice (about 33 kB each). nerdamer
+ * is given a clone of math.js's copy, with decimal.js's defaults. A clone,
+ * because nerdamer changes the precision of the one it holds.
+ */
+const DECIMAL = join(root, 'node_modules/decimal.js/decimal.mjs')
+
 /** The Excalidraw locales the plugin keeps: the two ☰ → Language offers (`src/canvas/language.ts`). */
 const KEPT_LOCALES = ['en', 'pt-BR']
 
@@ -73,6 +81,7 @@ const TALLY = {
   'font subsetting': 0,
   "math.js's help texts": 0,
   "nerdamer's buildFunction": 0,
+  "nerdamer's own decimal.js": 0,
   'localStorage reads': 0,
   'localStorage writes': 0,
   'the esm.sh font fallback': 0,
@@ -155,6 +164,19 @@ const trims = {
         loader: 'js',
       }
     })
+
+    // nerdamer's decimal.js: a clone of the copy math.js imports.
+    b.onResolve({ filter: /^decimal\.js$/ }, (args) => {
+      if (!/[\\/]nerdamer[\\/]/.test(args.importer)) return undefined
+      TALLY["nerdamer's own decimal.js"]++
+      return { path: 'decimal.js', namespace: 'shared-decimal' }
+    })
+    b.onLoad({ filter: /.*/, namespace: 'shared-decimal' }, () => ({
+      contents: `const Decimal = require(${JSON.stringify(DECIMAL)}).default.clone({ defaults: true })
+        module.exports = Decimal.default = Decimal.Decimal = Decimal`,
+      resolveDir: root,
+      loader: 'js',
+    }))
 
     // KaTeX's CSS lists woff2, woff and ttf for each face; browsers that run
     // Obsidian read woff2, so only it is kept (and inlined), and the four

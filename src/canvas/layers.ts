@@ -4,7 +4,7 @@
  * isolate`), where neither slot sets a z-index, on purpose.
  *
  * Excalidraw (`--zIndex-*` in its packaged `index.css`; the same on 0.18.1 and
- * the canary `0.18.0-9fbeaed`): canvas 1, interactiveCanvas 2, svgLayer 3,
+ * the canary `0.18.0-6917251`): canvas 1, interactiveCanvas 2, svgLayer 3,
  * wysiwyg 3 (its own text editor), canvasButtons 3 (element link buttons),
  * layerUI 4 (toolbar, panels, menus), then eye-dropper, hyperlink, modal,
  * popup, toast above that. The canary adds layers for its own UI: ui-bottom
