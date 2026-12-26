@@ -7652,9 +7652,9 @@ by Matheus, and each answered with the next. From `0.8.0` the plan is the map
 | `0.13.0` | M6 [Offline PWA](#12-offline-pwa), the web app only | Due by Sunday 2027-01-31 | 2027-02-01 to 2027-02-14 |
 | `0.14.0` | [Export](#11a-export) in place of Print…, #488 to #491 under [#221](https://github.com/matheus-sancha/excalimathpad/issues/221), from its map [Spec for 0.14.0: Export, a picture or pages, in place of Print…](https://github.com/matheus-sancha/excalimathpad/issues/477) ([its issue order](#the-test-period) below). Before 1.0.0: its map met the cutoff on 2026-12-06 | Due by Sunday 2027-02-14 | 2027-02-15 to 2027-02-28 |
 | `0.14.1` | [An area](#an-area) for Export's picture, #546, Matheus's finding from `0.14.0`'s hand checks | When its pull request merges | Counted in the week it ships |
-| `0.15.0` | The Math assistant's chat on a phone and a tablet, on its map [Spec for 0.15.0: the Math assistant's chat on a phone and a tablet](https://github.com/matheus-sancha/excalimathpad/issues/532) ([its issue order](#the-test-period) below). Before 1.0.0: its map met the cutoff on 2026-12-25. With it, on every device, a Send that says which earlier labels no longer fit ([#543](https://github.com/matheus-sancha/excalimathpad/issues/543)), and carries the listing after the conversation, so what repeats is billed at the provider's discount ([#544](https://github.com/matheus-sancha/excalimathpad/issues/544)) | Sunday 2027-02-28, a forecast | 2027-03-01 to 2027-03-07 |
-| `0.16.0` | An opening page with hints: Excalidraw's arrows at ☰, the toolbar and `?`, and Math guide and Help, on [the welcome screen](#8-app-chrome). With it, Excalidraw's newer features, from its build of 2026-12-17 ([the Excalidraw upgrade](#the-excalidraw-upgrade)), and the style panel hidden behind a palette button ([App chrome](#8-app-chrome)). Asked for by Matheus on 2026-12-26, to follow `0.15.0`. The last beta | Sunday 2027-03-07, a forecast | 2027-03-08 to 2027-03-14: the quiet week |
-| `1.0.0` | The last beta's code, the documents and the version (#203); the history rewritten and the plugin submitted the same day (#150) | After a quiet week on the last beta; forecast Sunday 2027-03-14 | None |
+| `0.15.0` | The Math assistant's chat on a phone and a tablet, on its map [Spec for 0.15.0: the Math assistant's chat on a phone and a tablet](https://github.com/matheus-sancha/excalimathpad/issues/532) ([its issue order](#the-test-period) below). Before 1.0.0: its map met the cutoff on 2026-12-25. With it, on every device, a Send that says which earlier labels no longer fit ([#543](https://github.com/matheus-sancha/excalimathpad/issues/543)), and carries the listing after the conversation, so what repeats is billed at the provider's discount ([#544](https://github.com/matheus-sancha/excalimathpad/issues/544)) | 2026-12-26, nine weeks before its forecast (Sunday 2027-02-28) | 2026-12-28 to 2027-01-03, shared with `0.16.0` |
+| `0.16.0` | An opening page with hints: Excalidraw's arrows at ☰, the toolbar and `?`, and Math guide and Help, on [the welcome screen](#8-app-chrome). With it, Excalidraw's newer features, from its build of 2026-12-17 ([the Excalidraw upgrade](#the-excalidraw-upgrade)), and the style panel hidden behind a palette button ([App chrome](#8-app-chrome)). Asked for by Matheus on 2026-12-26, to follow `0.15.0`. The last beta | 2026-12-26, the day `0.15.0` was, ten weeks before its forecast (Sunday 2027-03-07) | 2026-12-28 to 2027-01-03: the quiet week, if it stays quiet |
+| `1.0.0` | The last beta's code, the documents and the version (#203); the history rewritten and the plugin submitted the same day (#150) | After a quiet week on the last beta, so not before Sunday 2027-01-03; Matheus hasn't set a date | None |
 
 - **A test week** is Monday to Sunday. It counts when the beta was used on real sheets, by the
   testers or by Matheus on the work laptop, and the week's issue says who. Silence alone is not a
@@ -8070,8 +8070,8 @@ the full hand check's lines inside condition 2, not a condition of its own.
   first sheet opens into the next beta as its own issue, never into the quiet week, and the budgets
   are set again from that build.
 - The test period: the quiet week can pass on Matheus's use alone, so 1.0.0 can be listed without
-  either tester having used the last beta. 1.0.0's forecast is Sunday 2027-03-14, and each fix that
-  restarts the quiet week, and each feature that moves a Sunday, moves it a week.
+  either tester having used the last beta. 1.0.0 can come on Sunday 2027-01-03 at the earliest, and has
+  no date set; each fix that restarts the quiet week moves that a week.
 - The cutoff: the phone chat has no map, so its size and its date are unknown (Export's met the
   cutoff on 2026-12-06, inferred under 10 KB). Size room before the 5,000,000-byte cap is about
   0.2 MB after the library ([the research](research/pre-1.0-features.md)), estimated, so a miss of
@@ -8318,7 +8318,9 @@ Each section above ends with its own tickets.
 - 2026-12-26, [section 16](#16-milestones-and-finish-line), the test period (Matheus): **`0.16.0`
   comes after `0.15.0` and before 1.0.0, and is the last beta.** The agreed last beta was `0.15.0`.
   `0.16.0` is the opening page's hints and a newer Excalidraw, so the quiet week and the full hand
-  check are on it, and 1.0.0's forecast moves one Sunday, from 2027-03-07 to 2027-03-14.
+  check are on it, and 1.0.0's forecast moves one Sunday, from 2027-03-07 to 2027-03-14. Later that
+  day he asked to release `0.16.0` at once, so both forecasts go: its week is the first full one after it,
+  2026-12-28 to 2027-01-03, and 1.0.0 has no date yet.
 
 - 2026-12-26, [section 12a](#12a-obsidian-plugin) and [the Excalidraw upgrade](#the-excalidraw-upgrade)
   (Matheus): **the Excalidraw pin also moves for new features, when he asks for them.** The agreed rule
