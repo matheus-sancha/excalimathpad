@@ -2134,6 +2134,14 @@ command and first ☰ item. From `0.14.0` **Export…** takes Print…'s place i
   para inserir um cálculo"; on touch, section 13's touch hint, which 0.6.0 also builds), and
   Open… (Ctrl+O).
   Excalidraw's own logo and collaboration items are left out.
+- **The welcome screen from `0.16.0`** has the app's purple quill before its name, and under the
+  hint Open…, **Math guide** and **Help** (`?`), which do what ☰'s items do. Three hand-drawn
+  arrows, Excalidraw's own, point at ☰ ("Open, save, export, language, …"), the toolbar ("Pick a
+  tool & draw, or press M for math!"; after a touch press "Pick a tool & start drawing!") and the
+  `?` button ("Shortcuts & help"); the Português is in [section 13](#13-messages). All of it goes
+  when a tool is picked or something is on the sheet, and comes back on an empty sheet. The arrows
+  aren't drawn in Excalidraw's phone layout, nor in a window under 700 px high (Excalidraw's own
+  limit is 780 px, which a laptop at 125% scaling falls under).
 
 ### Add math
 
@@ -3301,7 +3309,9 @@ From M4d, in the plugin. The web app's chrome above is unchanged.
   ([section 11a](#11a-export)).
 - **No file name** beside ☰ and no `document.title`: Obsidian's tab header names the sheet.
 - **The welcome screen** keeps the name and the hint, without Open…. On touch the hint reads
-  "Tap More tools, then Add math, then tap the sheet".
+  "Tap More tools, then Add math, then tap the sheet". From `0.16.0` it has the web's quill, Math
+  guide, Help and three arrows ([App chrome](#8-app-chrome)); ☰'s reads "Export, preferences,
+  language, …", as ☰ has no file items here.
 - **Theme:** Excalimathpad's own light or dark mode, whatever Obsidian's. Dark mode in ☰
   (Alt+Shift+D) switches it, and the choice is remembered in the plugin's `data.json`: every
   sheet tab opened after it opens in that mode, after a restart too. Light until one is chosen.
@@ -5806,6 +5816,9 @@ types math.js writes (`number or Complex`) keeps its names, with `or` as `ou`.
 | A save that fails | `Couldn't save pump-sizing.excalimathpad: <reason>` | `Não foi possível salvar pump-sizing.excalimathpad: <reason>` | M1 |
 | The picker or the file read fails | `Couldn't open the file: <reason>` | `Não foi possível abrir o arquivo: <reason>` | M1 |
 | Hint, one math element selected | `Double-click a line or press Enter to edit` (on touch: `Double-tap a line, or tap Edit in Math settings`, M4d; none on a phone from the Excalidraw upgrade) | `Clique duas vezes em uma linha ou pressione Enter para editar` (no toque: `Toque duas vezes em uma linha, ou toque em Editar em Configurações de cálculo`; nenhuma num celular) | M1 |
+| Welcome screen, the arrow at ☰ | `Open, save, export, language, …` (in a vault: `Export, preferences, language, …`) | `Abrir, salvar, exportar, idioma, …` (num cofre: `Exportar, preferências, idioma, …`) | `0.16.0` |
+| Welcome screen, the arrow at the toolbar | `Pick a tool & draw, or press M for math!` (on touch: `Pick a tool & start drawing!`) | `Escolha uma ferramenta, ou M para cálculo!` (no toque: `Escolha uma ferramenta e desenhe!`) | `0.16.0` |
+| Welcome screen, the arrow at `?` | `Shortcuts & help` | `Atalhos e ajuda` | `0.16.0` |
 | Browser's Print, on the web | `Use Print… from the app's menu`; from `0.14.0` `Use Export… from the app's menu` | `Use Imprimir… no menu do app`; from `0.14.0` `Use Exportar… no menu do app` | M5 |
 | The pages couldn't be built (notice) | `The pages couldn't be built, so nothing was printed.` | `Não foi possível montar as páginas, então nada foi impresso.` | M5 |
 | A new deploy is ready, web app ([Updates](#12-offline-pwa)) | `A new version of Excalimathpad is ready. Reload to use it?` Reload, Later | `Uma nova versão do Excalimathpad está pronta. Recarregar para usá-la?` Recarregar, Mais tarde | M6 |
@@ -7558,6 +7571,7 @@ by Matheus, and each answered with the next. From `0.8.0` the plan is the map
 | `0.14.0` | [Export](#11a-export) in place of Print…, #488 to #491 under [#221](https://github.com/matheus-sancha/excalimathpad/issues/221), from its map [Spec for 0.14.0: Export, a picture or pages, in place of Print…](https://github.com/matheus-sancha/excalimathpad/issues/477) ([its issue order](#the-test-period) below). Before 1.0.0: its map met the cutoff on 2026-12-06 | Due by Sunday 2027-02-14 | 2027-02-15 to 2027-02-28 |
 | `0.14.1` | [An area](#an-area) for Export's picture, #546, Matheus's finding from `0.14.0`'s hand checks | When its pull request merges | Counted in the week it ships |
 | `0.15.0` | The Math assistant's chat on a phone and a tablet, on its map [Spec for 0.15.0: the Math assistant's chat on a phone and a tablet](https://github.com/matheus-sancha/excalimathpad/issues/532) ([its issue order](#the-test-period) below). Before 1.0.0: its map met the cutoff on 2026-12-25. With it, on every device, a Send that says which earlier labels no longer fit ([#543](https://github.com/matheus-sancha/excalimathpad/issues/543)), and carries the listing after the conversation, so what repeats is billed at the provider's discount ([#544](https://github.com/matheus-sancha/excalimathpad/issues/544)). The last beta | Sunday 2027-02-28, a forecast | 2027-03-01 to 2027-03-07: the quiet week |
+| `0.16.0` | An opening page with hints: Excalidraw's arrows at ☰, the toolbar and `?`, and Math guide and Help, on [the welcome screen](#8-app-chrome). Asked for by Matheus on 2026-12-26 | After `0.15.0`; no date yet | Not set |
 | `1.0.0` | The last beta's code, the documents and the version (#203); the history rewritten and the plugin submitted the same day (#150) | After a quiet week on the last beta; forecast Sunday 2027-03-07 | None |
 
 - **A test week** is Monday to Sunday. It counts when the beta was used on real sheets, by the

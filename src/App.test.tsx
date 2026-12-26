@@ -105,6 +105,30 @@ describe('App', () => {
       fireEvent.click(screen.getByText('Open…'))
       await waitFor(() => expect(files.open).toHaveBeenCalled())
     })
+
+    it('points at ☰, the toolbar and ? with the app’s own words, until something is placed (0.16.0)', async () => {
+      renderApp()
+      await ready()
+
+      const hints = [en.welcome.menuHint, en.welcome.toolbarHint, en.welcome.helpHint]
+      for (const hint of hints) expect(await screen.findByText(hint)).toBeInTheDocument()
+
+      fireEvent.click(await addMath())
+      clickOnCanvas({ clientX: 300, clientY: 400 })
+      for (const hint of hints) expect(screen.queryByText(hint)).toBeNull()
+    })
+
+    it('opens the Math guide and Help from the welcome screen (0.16.0)', async () => {
+      renderApp()
+      await ready()
+
+      const items = () => document.querySelector<HTMLElement>('.welcome-screen-menu')!
+      await screen.findByText(en.welcome.hint)
+      fireEvent.click(within(items()).getByText('Help'))
+      await waitFor(() => expect(document.querySelector('.HelpDialog')).not.toBeNull())
+      fireEvent.click(within(items()).getByText(en.menu.mathGuide))
+      expect(await screen.findByRole('dialog', { name: en.menu.mathGuide })).toBeInTheDocument()
+    })
   })
 
   describe('Add math (docs/spec-v1.md section 8)', () => {

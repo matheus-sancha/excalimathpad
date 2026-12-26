@@ -120,6 +120,7 @@ describe('☰ → Language (section 8, Language)', () => {
     expect(screen.getByTestId('build-stamp').title).toBe('Esta versão')
     // The welcome hint, the window title, the name beside ☰ and the browser's Print line.
     expect(screen.getByText(ptBR.welcome.hint)).toBeInTheDocument()
+    expect(screen.getByText(ptBR.welcome.menuHint)).toBeInTheDocument()
     expect(document.title).toBe('Sem título')
     expect(screen.getByTestId('file-name').textContent).toBe('Sem título')
     expect(printLine()).toBe(JSON.stringify('Use Exportar… no menu do app'))
