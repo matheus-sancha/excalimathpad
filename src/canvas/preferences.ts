@@ -3,8 +3,8 @@ import type { AppState } from '@excalidraw/excalidraw/types'
 /**
  * Excalidraw's preferences the app remembers (docs/spec-v1.md section 8,
  * Preferences; section 14, The Excalidraw upgrade: the preferences' memory):
- * nine of ☰ → Preferences' twelve, and how pasted lines land, per device and
- * never in the file, as light or dark is. Toggle grid is the sheet file's (Excalidraw saves it with the
+ * nine of ☰ → Preferences' twelve, how pasted lines land, and whether the
+ * style panel shows, per device and never in the file, as light or dark is. Toggle grid is the sheet file's (Excalidraw saves it with the
  * scene), and Zen mode and View mode are never remembered: off at every start.
  *
  * Excalidraw persists none of them for a host, so the app gives them at start
@@ -34,6 +34,8 @@ export interface Preferences {
   showHints: boolean
   /** Text of several lines pasted as one element per line: set from the paste's own toast, not from ☰. */
   splitOnPaste: boolean
+  /** The style panel, shown or hidden by its palette button (`stylePanel.tsx`): the app's own, not in Excalidraw's state. */
+  stylePanelOpen: boolean
 }
 
 /**
@@ -47,8 +49,8 @@ export interface PreferencesMemory {
   rememberPreferences(preferences: Preferences): void
 }
 
-/** The ten, as Excalidraw's state holds them now. */
-export function readPreferences(appState: AppState): Preferences {
+/** The ten, as Excalidraw's state holds them now, and the app's own. */
+export function readPreferences(appState: AppState, stylePanelOpen: boolean): Preferences {
   return {
     boxSelectionMode: appState.boxSelectionMode,
     inputDevice: appState.inputDevice,
@@ -60,6 +62,7 @@ export function readPreferences(appState: AppState): Preferences {
     isMidpointSnappingEnabled: appState.isMidpointSnappingEnabled,
     showHints: appState.showHints,
     splitOnPaste: appState.splitOnPaste,
+    stylePanelOpen,
   }
 }
 
@@ -72,7 +75,7 @@ export function preferencesAppState(
   preferences: Partial<Preferences>,
   defaults: Pick<AppState, 'activeTool' | 'stats'>,
 ): Partial<AppState> {
-  const { toolLocked, statsOpen, ...flat } = preferences
+  const { toolLocked, statsOpen, stylePanelOpen: _own, ...flat } = preferences
   return {
     ...flat,
     ...(toolLocked !== undefined && { activeTool: { ...defaults.activeTool, locked: toolLocked } }),
@@ -95,6 +98,7 @@ const CHOICES: { [K in keyof Preferences]: readonly Preferences[K][] } = {
   isMidpointSnappingEnabled: [true, false],
   showHints: [true, false],
   splitOnPaste: [true, false],
+  stylePanelOpen: [true, false],
 }
 
 /**

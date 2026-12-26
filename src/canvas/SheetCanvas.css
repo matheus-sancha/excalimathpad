@@ -70,6 +70,58 @@
   display: none;
 }
 
+/* The style panel's buttons (docs/spec-v1.md section 8, Style panel buttons), under the menu
+   button and over the panel. They show only while Excalidraw draws its full panel, and
+   not in Zen mode, where it slides away. */
+.excalidraw .style-panel-buttons {
+  display: flex;
+  gap: 0.25rem;
+  pointer-events: all;
+}
+
+.exc-region-center-left:not(:has(.App-menu__left)) .style-panel-buttons,
+.excalidraw--zen-mode .style-panel-buttons {
+  display: none;
+}
+
+.excalidraw .style-panel-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--lg-button-size);
+  height: var(--lg-button-size);
+  padding: 0;
+  border: none;
+  border-radius: var(--border-radius-lg);
+  background-color: var(--color-surface-low);
+  color: var(--icon-fill-color);
+  box-shadow: 0 0 0 1px var(--color-surface-lowest);
+  cursor: pointer;
+}
+
+.excalidraw .style-panel-button:hover {
+  background-color: var(--button-hover-bg, var(--color-surface-high));
+}
+
+.excalidraw .style-panel-button:focus-visible {
+  box-shadow: 0 0 0 1px var(--color-brand-hover);
+}
+
+.excalidraw .style-panel-button[aria-pressed='true'] {
+  background-color: var(--color-surface-primary-container);
+}
+
+/* Excalidraw's `properties-trigger` rule asks for the button itself under the pointer. */
+.excalidraw .style-panel-button svg {
+  width: var(--lg-icon-size);
+  height: var(--lg-icon-size);
+  pointer-events: none;
+}
+
+[data-style-panel='closed'] .App-menu__left {
+  display: none;
+}
+
 /* The same on a tablet and a phone, where Excalidraw's panel is compact since
    the canary: a row of buttons (`.compact-shape-actions`) whose first two are
    the stroke and background colours, then one that opens the style sections

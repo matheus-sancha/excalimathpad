@@ -37,6 +37,10 @@ export const en = {
     mathSettingsTitle: 'Math settings: variables, problems and settings',
     /** The third item, where the assistant is on (section 13, Math assistant, 0.7.0). */
     assistant: 'Math assistant',
+    /** The palette button's name, and its tooltip each way (section 8, Style panel buttons, 0.16.0). */
+    stylePanel: 'Style panel',
+    stylePanelShow: 'Show the style panel',
+    stylePanelHide: 'Hide the style panel',
     /** The badge's accessible name: the sheet's error count. */
     errors: (count: number) => (count === 1 ? '1 error' : `${count} errors`),
   },

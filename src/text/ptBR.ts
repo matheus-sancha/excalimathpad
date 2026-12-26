@@ -26,6 +26,9 @@ export const ptBR: Words = {
     mathSettings: 'Configurações de cálculo',
     mathSettingsTitle: 'Configurações de cálculo: variáveis, problemas e configurações',
     assistant: 'Assistente de cálculo',
+    stylePanel: 'Painel de estilo',
+    stylePanelShow: 'Mostrar o painel de estilo',
+    stylePanelHide: 'Ocultar o painel de estilo',
     errors: (count) => (count === 1 ? '1 erro' : `${count} erros`),
   },
   welcome: {

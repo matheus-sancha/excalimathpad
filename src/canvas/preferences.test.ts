@@ -23,11 +23,12 @@ const changed: Preferences = {
   isMidpointSnappingEnabled: false,
   showHints: false,
   splitOnPaste: true,
+  stylePanelOpen: true,
 }
 
-describe('the ten preferences (docs/spec-v1.md section 8, Preferences)', () => {
+describe('the eleven preferences (docs/spec-v1.md section 8, Preferences)', () => {
   it('are read where Excalidraw’s entries read them: Tool lock in the active tool, the properties in stats', () => {
-    const read = readPreferences({ ...defaults, ...preferencesAppState(changed, defaults) } as AppState)
+    const read = readPreferences({ ...defaults, ...preferencesAppState(changed, defaults) } as AppState, true)
     expect(read).toEqual(changed)
   })
 
@@ -37,6 +38,8 @@ describe('the ten preferences (docs/spec-v1.md section 8, Preferences)', () => {
       activeTool: { ...defaults.activeTool, locked: true },
       stats: { ...defaults.stats, open: true },
     })
+    // The style panel is the app's own: nothing of it goes into Excalidraw's state.
+    expect(preferencesAppState({ stylePanelOpen: true }, defaults)).toEqual({})
     expect(preferencesAppState({}, defaults)).toEqual({})
   })
 
@@ -64,6 +67,7 @@ describe('the ten preferences (docs/spec-v1.md section 8, Preferences)', () => {
       isMidpointSnappingEnabled: false,
       showHints: false,
       splitOnPaste: true,
+      stylePanelOpen: true,
     })
     expect(cleanPreferences(null)).toEqual({})
     expect(cleanPreferences('overlap')).toEqual({})

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { createPortal } from 'react-dom'
 import { Excalidraw, FONT_FAMILY, MainMenu, Sidebar, WelcomeScreen, restoreAppState, useI18n } from '@excalidraw/excalidraw'
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
-import type { ExcalidrawImperativeAPI, UIOptions } from '@excalidraw/excalidraw/types'
+import type { AppState, ExcalidrawImperativeAPI, UIOptions } from '@excalidraw/excalidraw/types'
 import '@excalidraw/excalidraw/index.css'
 import { startAddMath } from './addMath.ts'
 import { isPlacing } from './placing.ts'
@@ -21,11 +21,13 @@ import {
   preferencesAppState,
   readPreferences,
   samePreferences,
+  type Preferences,
   type PreferencesMemory,
 } from './preferences.ts'
 import { DEFAULT_LANGUAGE, LANGUAGES, isSheetLanguage, type LanguageMemory, type SheetLanguage } from './language.ts'
 import { EXPORT_CLASS, swallowCopyAsPngKey, VAULT_CLASS } from './vaultItems.ts'
 import { SheetCommandPalette } from './commandPalette.tsx'
+import { StylePanelButtons, computerFormFactor } from './stylePanel.tsx'
 import { MathGuide } from '../guide/MathGuide.tsx'
 import { showLanguage, useWords } from '../text/words.ts'
 import './SheetCanvas.css'
@@ -184,7 +186,7 @@ export interface SheetCanvasProps {
    */
   theme?: ThemeMemory
   /**
-   * Where nine of ☰ → Preferences are remembered (section 8, Preferences):
+   * Where nine of ☰ → Preferences, and the style panel, are remembered (section 8, Preferences):
    * the canvas starts with them, and tells the memory each change. Unset, it
    * starts with Excalidraw's own and remembers nothing.
    */
@@ -270,7 +272,7 @@ export function SheetCanvas({
     setPanelWidth(width)
   }, [])
   const uiOptions = useMemo(
-    (): Partial<UIOptions> => ({ canvasActions: CANVAS_ACTIONS, dockedSidebarBreakpoint: docksAbove(panelWidth) }),
+    (): Partial<UIOptions> => ({ canvasActions: CANVAS_ACTIONS, dockedSidebarBreakpoint: docksAbove(panelWidth), getFormFactor: computerFormFactor }),
     [panelWidth],
   )
   // On a phone the panel is the bottom sheet, whose state is held here.
@@ -340,6 +342,9 @@ export function SheetCanvas({
       theme: theme?.rememberedTheme() ?? 'light',
     },
   }))
+
+  // The style panel, hidden until its palette button shows it (section 8, Style panel buttons).
+  const [stylePanelOpen, setStylePanelOpen] = useState(() => preferences?.rememberedPreferences().stylePanelOpen ?? false)
 
   // Excalidraw hands out its API from its own constructor, which can run before
   // this container is attached. So the handle goes out from an effect, once both
@@ -432,17 +437,19 @@ export function SheetCanvas({
     })
   }, [api, theme])
 
-  // Each change of the nine is remembered for the next sheet (section 8, Preferences).
+  // Each change of a preference is remembered for the next sheet (section 8, Preferences).
+  const lastPreferences = useRef<Preferences | null>(null)
   useEffect(() => {
     if (!api || !preferences) return
-    let last = readPreferences(api.getAppState())
-    return api.onChange((_elements, appState) => {
-      const now = readPreferences(appState)
-      if (samePreferences(now, last)) return
-      last = now
-      preferences.rememberPreferences(now)
-    })
-  }, [api, preferences])
+    const remember = (appState: AppState) => {
+      const now = readPreferences(appState, stylePanelOpen)
+      const last = lastPreferences.current
+      lastPreferences.current = now
+      if (last && !samePreferences(now, last)) preferences.rememberPreferences(now)
+    }
+    remember(api.getAppState())
+    return api.onChange((_elements, appState) => remember(appState))
+  }, [api, preferences, stylePanelOpen])
 
   // More tools' button shows placing and the error count while it is closed.
   const errors = sheetPanel?.errors ?? 0
@@ -641,6 +648,9 @@ export function SheetCanvas({
             api={api}
             commands={{ ...fileMenu, addMath: addMathNow, mathSettings: openSheetPanelNow, mathGuide: openMathGuide }}
           />
+        )}
+        {api && root && !phone && (
+          <StylePanelButtons api={api} root={root} open={stylePanelOpen} onOpen={setStylePanelOpen} focusCanvas={focusCanvas} />
         )}
         {sheetPanel && !phone && (
           <Sidebar
