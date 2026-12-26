@@ -536,3 +536,52 @@
   left: calc(-1 * var(--math-view-left, 0px));
   top: calc(-1 * var(--math-view-top, 0px));
 }
+
+/* The welcome screen's quill and name (section 8, App chrome, 0.16.0), in the
+   icon's purple; the rest of the screen keeps Excalidraw's grey. */
+.excalidraw .sheet-welcome__quill {
+  width: 2.75rem;
+  height: 2.75rem;
+  fill: #863bff;
+}
+
+.excalidraw .sheet-welcome__name {
+  color: #3b1a8f;
+}
+
+.excalidraw.theme--dark .sheet-welcome__quill {
+  fill: #b18cff;
+}
+
+.excalidraw.theme--dark .sheet-welcome__name {
+  color: #d9c8ff;
+}
+
+/* Its three hints (0.16.0). Excalidraw hides them, with `!important`, in a window
+   up to 780 px high, which is most laptops' at 125% scaling; they fit down to
+   700 px, so they stay until then. */
+@media (min-height: 700px) {
+  .excalidraw .welcome-screen-decor-hint.welcome-screen-decor {
+    display: flex !important;
+  }
+}
+
+/* In that range the name sits lower, clear of the toolbar's hint. */
+@media (min-height: 700px) and (max-height: 780px) {
+  .excalidraw .welcome-screen-center {
+    top: 4rem;
+  }
+}
+
+/* Room for Português's longer words under the toolbar. */
+.excalidraw .welcome-screen-decor-hint--toolbar .welcome-screen-decor-hint__label {
+  width: 140px;
+}
+
+/* Beside a docked Sheet panel the toolbar's hint comes close: ☰'s takes two lines
+   (Excalidraw's own rule waits for 860 px). */
+@media (max-width: 1200px) {
+  .excalidraw .welcome-screen-decor-hint--menu .welcome-screen-decor-hint__label {
+    max-width: 160px;
+  }
+}

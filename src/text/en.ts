@@ -46,6 +46,14 @@ export const en = {
     /** After a touch press (section 13, In a vault). */
     hintTouch: 'Tap More tools, then Add math, then tap the sheet',
     open: 'Open…',
+    /** The three hints with a hand-drawn arrow (0.16.0): at ☰, on the web and in a vault. */
+    menuHint: 'Open, save, export, language, …',
+    menuHintVault: 'Export, preferences, language, …',
+    /** Under the toolbar, and after a touch press. */
+    toolbarHint: 'Pick a tool & draw, or press M for math!',
+    toolbarHintTouch: 'Pick a tool & start drawing!',
+    /** Over the ? button. */
+    helpHint: 'Shortcuts & help',
   },
   /** The canvas hint for one selected math element (section 13, App), set in CSS `content`. */
   hint: {

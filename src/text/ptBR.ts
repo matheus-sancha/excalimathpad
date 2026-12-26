@@ -32,6 +32,11 @@ export const ptBR: Words = {
     hint: 'Pressione M, ou escolha Adicionar cálculo em Mais ferramentas, e clique na tela para inserir um cálculo',
     hintTouch: 'Toque em Mais ferramentas, depois em Adicionar cálculo, e então toque na folha',
     open: 'Abrir…',
+    menuHint: 'Abrir, salvar, exportar, idioma, …',
+    menuHintVault: 'Exportar, preferências, idioma, …',
+    toolbarHint: 'Escolha uma ferramenta, ou M para cálculo!',
+    toolbarHintTouch: 'Escolha uma ferramenta e desenhe!',
+    helpHint: 'Atalhos e ajuda',
   },
   hint: {
     selected: 'Clique duas vezes em uma linha ou pressione Enter para editar',

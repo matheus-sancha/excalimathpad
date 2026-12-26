@@ -33,6 +33,9 @@ export const MAX_BYTES = 5_000_000
  * Raise one only on purpose, in a commit that says what was added.
  */
 export const BUDGET = {
+  // The opening page's hints (0.16.0) take main.js from 4,973,742 to 4,975,523, 1,781 more: the
+  // quill, Open's icon and the hints' words in both languages. The build plus 5% of the growth,
+  // rounded up, stays 4,976,000; styles.css is 654,922, inside 655,000.
   // Excalidraw's build of 2026-12-17 (0.16.0, 0.18.0-6917251) takes main.js from 4,942,165 (0.15.0,
   // #555) to 4,973,742, 31,577 more: Excalidraw's pie slices, the new right-click menu, PNGs drawn in
   // tiles and its collaboration code, and the web's command palette, whose entries the plugin carries
