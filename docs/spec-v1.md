@@ -2558,10 +2558,10 @@ rule it lives under is in [section 12a](#data-protection), its words in
   - **A camera photo** comes through the paperclip on an iPhone and an iPad, and not on Android
     in `0.15.0` ([Attachments](#math-assistant)).
   - **An `http://` address is refused by iOS and iPadOS themselves** (App Transport Security),
-    whatever Save allows: on an iPhone or an iPad a request reaches only an `https://` address,
-    so a model on the local network or the device can't be used there, and a Send to one fails
-    as "No answer from <host>" (whether iOS exempts a loopback address wasn't tried,
-    [section 17](#17-verify-first)).
+    except a loopback one: on an iPhone or an iPad a request reaches an `https://` address, or
+    `http://localhost` for a model on the device itself
+    ([the hand check](spec-history.md#17-verify-first)). A model on the local network can't be
+    used there without `https://`: a Send to one fails as "No answer from <host>".
 - **On an Obsidian older than 1.11.4** the tab is there and says so (section 13), holds
   nothing else, and the rest of the plugin works as before.
 - **Obsidian gets no new command** in the first slice.
@@ -3128,8 +3128,8 @@ takes no file.
   system keeps the photo it took in Obsidian's own temporary folder until it clears it. On the
   iPad two camera shots were 3.4 and 3.5 MB, inside the cap, and no picture held a GPS location.
   **A photo may be stored sideways** with an EXIF tag that says so (two of the iPad's four picks
-  were): its chip shows it upright, and the provider gets the bytes as they are, so whether the
-  model reads it upright is the provider's doing ([section 17](#17-verify-first)).
+  were): its chip shows it upright, and the provider gets the bytes as they are. The models read
+  one upright in `0.15.0`'s hand check ([the history](spec-history.md#17-verify-first)).
 - **No camera on an Android phone or tablet** in `0.15.0`: the paperclip opens Android's own
   chooser, which offers files and the photo library with these types, and no camera
   ([Not in v1](#math-assistant) below).
@@ -8220,17 +8220,11 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
   and 291732 are still open.
 
 **0.15.0** (the chat on a phone and a tablet, [section 8](#math-assistant); what the device check,
-#537, answered is in [`docs/spec-history.md`](spec-history.md#17-verify-first); these are left for the
-release's hand checks)
+#537, and the release's hand check, #555, answered is in
+[`docs/spec-history.md`](spec-history.md#17-verify-first); these are still open)
 
-- **A Send to OpenAI, Google Gemini and OpenRouter with a real key** from a phone or a tablet: only
-  Anthropic was tried with one. OpenAI's refusal of a wrong key can't be read there, as on a computer.
-- **A photo stored sideways:** whether each provider's model reads it upright from its EXIF tag. If
-  one doesn't, Matheus decides between turning it on the device, a change to "never shrunk, turned or
-  converted", and a line that says so.
 - **A hardware keyboard and the iPad's floating keyboard:** whether `--keyboard-height` stays 0 with
   the first, which Return's rule reads, and what the second reports.
-- **A loopback `http://` address** on iOS, for a model on the device itself.
 - **Obsidian 1.16:** whether a native control covers Send, and whether the keyboard's variable is
   still set.
 - **Android:** its origin, its WebView's `fetch`, its keyboard's Return as `beforeinput` alone, and the
