@@ -8,14 +8,11 @@
  * so they check the form the build was made in. It is a constant of the build: no address,
  * setting or file changes it in a built home.
  *
- * One now: `phoneChat`, the Math assistant on a phone and a tablet (section 14, 0.15.0), from its
- * first ticket (#553) to the one that ships it (#555). The plugin alone reads it, for the ports it
- * passes on Obsidian's mobile app; a computer's chat never does. A later feature's switch joins
- * here with its first ticket.
+ * None now: the formula library left with its switch in 0.12.0 (#394), Export with its in 0.14.0
+ * (#491), the phone chat with its in 0.15.0 (#555). A later feature's switch joins here with its
+ * first ticket.
  */
-export const FEATURES: Readonly<Record<string, { variable: string; define: string }>> = {
-  phoneChat: { variable: 'EXCALIMATHPAD_PHONE_CHAT', define: '__PHONE_CHAT__' },
-}
+export const FEATURES: Readonly<Record<string, { variable: string; define: string }>> = {}
 
 export type Feature = keyof typeof FEATURES
 

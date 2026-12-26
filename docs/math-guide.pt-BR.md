@@ -539,7 +539,7 @@ W_r = b_r * h_r^2 / 6 # módulo de resistência elástico, I_r / (h_r / 2)   →
 | **Constantes** | Toda constante embutida com seu valor, o que ela é e os nomes pelos quais é lida. Um clique insere seu nome |
 | **Fórmulas** | Fórmulas prontas e as suas, para colocar na folha: veja [A aba Fórmulas](#15-a-aba-fórmulas) |
 | **Configurações** | O sistema de unidades (e, para Personalizado, uma unidade por grandeza), Dígitos de 2 a 15, e a Cor dos resultados |
-| **Assistente de cálculo** | Num computador, uma conversa sobre a folha: veja [O Assistente de cálculo](#20-o-assistente-de-cálculo) |
+| **Assistente de cálculo** | Uma conversa sobre a folha: veja [O Assistente de cálculo](#20-o-assistente-de-cálculo) |
 
 - Um salto rola o bloco até a vista, seleciona-o e faz a linha piscar.
 - Um bloco com título é nomeado pelo seu título em Variáveis e Problemas; caso contrário, pela sua posição na folha.
@@ -547,7 +547,7 @@ W_r = b_r * h_r^2 / 6 # módulo de resistência elástico, I_r / (h_r / 2)   →
 - As configurações são salvas no arquivo da folha e não fazem parte do desfazer.
 - **☰ → Idioma**, abaixo do Modo escuro, mostra o app em English ou em Português (Brasil): as ferramentas, os menus e a Ajuda do Excalidraw, este painel, as mensagens e este guia. O cálculo se lê igual nos dois. A escolha fica guardada neste dispositivo, não na folha.
 - O painel tem 320 px de largura. Arraste sua borda esquerda para deixá-lo com qualquer largura de 280 a 480 px; um clique duplo na borda devolve os 320 px. Com a borda em foco, **←** e **→** a movem 16 px e **Home** a devolve. A largura fica guardada neste dispositivo, não na folha.
-- O painel fica encaixado ao lado da folha quando a janela, ou a aba do Obsidian, é mais larga que 640 px mais a largura do painel (960 px com 320 px). Numa mais estreita, ele flutua sobre a folha, fecha com um toque fora dele, e uma edição não o abre: selecione o bloco, abra Configurações de cálculo e pressione **Editar** na aba Formato. Num celular, no Obsidian, ele é uma folha ao longo da parte de baixo, acima do teclado.
+- O painel fica encaixado ao lado da folha quando a janela, ou a aba do Obsidian, é mais larga que 640 px mais a largura do painel (960 px com 320 px). Numa mais estreita, ele flutua sobre a folha, fecha com um toque fora dele, e uma edição não o abre: selecione o bloco, abra Configurações de cálculo e pressione **Editar** na aba Formato. Num celular, no Obsidian, ele é uma folha ao longo da parte de baixo, acima do teclado, mais alta enquanto o Assistente de cálculo aparece; num celular estreito, deslize as abas para o lado para ver as outras.
 
 **Renomear um nome.** Toda fileira de Variáveis termina num ✎. Ele abre um formulário sob a fileira: digite o novo nome, leia as linhas que ele muda e pressione **Renomear** ou Enter (Esc cancela). Ele muda a linha que atribui o nome e todas as linhas abaixo que o usam, até a próxima linha que o atribui de novo; notas, comentários, textos entre aspas, títulos e a unidade depois de `in` ficam como estão.
 
@@ -699,7 +699,7 @@ As mensagens dizem o que está errado em palavras simples, na célula de resulta
 
 ## 20. O Assistente de cálculo
 
-Num computador, a última aba do painel, **Assistente de cálculo**, é uma conversa ao lado da folha. Pergunte se uma fórmula, uma unidade ou uma entrada parece certa, o que uma linha faz, ou como escrever algo neste app, e anexe uma imagem ou um PDF para perguntar sobre ele (abaixo). Ele responde na língua em que você escreve. **Ele só escreve na folha quando você pressiona Inserir ou Aplicar** numa **proposta** que ele fez (abaixo); o resto que ele sugere, você digita ou cola. Ainda não existe num celular ou num tablet.
+A última aba do painel, **Assistente de cálculo**, é uma conversa ao lado da folha; num celular, no Obsidian, é a última aba da folha de baixo. Pergunte se uma fórmula, uma unidade ou uma entrada parece certa, o que uma linha faz, ou como escrever algo neste app, e anexe uma imagem ou um PDF para perguntar sobre ele (abaixo). Ele responde na língua em que você escreve. **Ele só escreve na folha quando você pressiona Inserir ou Aplicar** numa **proposta** que ele fez (abaixo); o resto que ele sugere, você digita ou cola.
 
 **Configurar.** Ele usa a sua própria chave de IA, e até você salvar uma o app não envia nada. Abra a aba (ou Mais ferramentas → **Assistente de cálculo**), escolha um provedor, cole a chave e pressione **Salvar**. **Verificar chave** pergunta ao provedor se ele aceita a chave.
 
@@ -724,7 +724,7 @@ Num computador, a última aba do painel, **Assistente de cálculo**, é uma conv
 - Uma linha que ela aponta é um chip, como "Vazão na tubulação, linha 3": um clique pula para a linha e a faz piscar, como uma linha de Problemas faz.
 - Linhas sugeridas vêm num bloco marcado "não executado pelo app", com um só **Copiar**. **Ctrl+V** numa linha as cola como linhas.
 - Os resultados são os do motor, então ele não refaz as contas. Ele pode errar uma fórmula, uma norma ou um valor: confira esses na fonte.
-- **Enter** envia e **Shift+Enter** começa uma nova linha. **Nova conversa** esvazia a conversa, que nunca é salva: ela dura enquanto a folha está aberta.
+- **Enter** envia e **Shift+Enter** começa uma nova linha. No teclado na tela de um celular ou tablet, Retorno começa uma nova linha e só o botão **Enviar** envia. **Nova conversa** esvazia a conversa, que nunca é salva: ela dura enquanto a folha está aberta.
 
 **Propostas.** Peça uma folha ("Monte uma folha para dimensionar uma bomba", ou o **Monte uma folha para…** da conversa vazia) ou uma correção ("Corrija a linha 4", ou sim quando uma revisão oferece escrever as correções), e a resposta termina numa **proposta**: um cartão com **novos blocos**, **alterações de linha**, ou os dois. **Nada é escrito até você pressionar Inserir ou Aplicar**, e o cartão mostra cada linha antes.
 
@@ -745,7 +745,7 @@ Num computador, a última aba do painel, **Assistente de cálculo**, é uma conv
 
 **Imagens e PDFs.** Uma mensagem pode levar uma foto, uma captura de tela ou um PDF de um cálculo, e o assistente o lê como lê a folha: ele o explica, confere a sua folha com ele, ou o transforma numa folha, como você pedir.
 
-- **Três jeitos de anexar:** o clipe ao lado do campo, que abre a janela Abrir do seu próprio computador (no Obsidian também); **Ctrl+V** no campo, com uma imagem copiada; ou soltar o arquivo em qualquer ponto da aba Assistente de cálculo. Um arquivo solto na folha continua virando uma imagem do Excalidraw.
+- **Três jeitos de anexar:** o clipe ao lado do campo, que abre a janela Abrir do seu próprio computador (no Obsidian também); **Ctrl+V** no campo, com uma imagem copiada; ou soltar o arquivo em qualquer ponto da aba Assistente de cálculo. Num iPhone ou iPad o clipe também oferece **Tirar Foto**, e a foto se chama "Foto da câmera". Um arquivo solto na folha continua virando uma imagem do Excalidraw.
 - **O que ele aceita:** imagens PNG, JPEG, WebP e GIF de até 5 MB e PDFs de até 15 MB, 4 arquivos por mensagem, e 40 MB para todos os arquivos que uma conversa ainda envia. Um arquivo acima de um limite é recusado quando você o anexa, nunca reduzido.
 - **Um PDF vai para Anthropic, OpenAI, Google Gemini e OpenRouter.** Um endereço que você digitou aceita só imagens: anexe imagens das páginas. Um modelo que não lê imagens responde com um erro, que a aba cita.
 - **Cada arquivo é um chip** com um número, e o assistente o chama de "arquivo 1"; o seu provedor nunca recebe o nome do arquivo. Uma mensagem com um arquivo ainda precisa de palavras.

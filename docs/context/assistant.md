@@ -77,11 +77,9 @@ typed address's field shown (#312).
 request API. `plugin/test/requestApis.test.ts` holds that, by whole words over every file's
 text, comments included: so **a comment in `src/` can't spell the browser's request
 function's name** either, outside `src/main.tsx`. `plugin/test/` is left out of the check.
-Where `Platform.isMobile` is true the plugin passes them only with the phone chat's switch on
-(`featureSwitches.ts`, 0.15.0, #553).
 
 **On in every build** since 0.7.0 (#314, which removed the switch #420 had added). The web
-home always passes the ports, and the plugin does on a computer. **App never reads a
+home always passes the ports, and so does the plugin, on a phone and a tablet since 0.15.0 (#555). **App never reads a
 switch:** it shows the assistant where it is handed ports (a fake `assistant` prop in the tests;
 `SheetView`'s `assistant` option, `false` to see a tab without it, in
 `plugin/test/assistant.test.ts`).

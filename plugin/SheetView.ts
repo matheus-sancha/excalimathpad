@@ -67,8 +67,6 @@ export interface SheetViewOptions {
   now?: () => Date
   /** Tests turn the Math assistant off, to see a tab without it; on in every build since 0.7.0. */
   assistant?: boolean
-  /** Tests turn the phone chat off, to see a release build's form until it ships (section 14, 0.15.0). */
-  phoneChat?: boolean
 }
 
 /**
@@ -101,7 +99,6 @@ export class SheetView extends TextFileView {
   private readonly lookbehind: () => boolean
   private readonly now: () => Date
   private readonly assistant: boolean
-  private readonly phoneChat: boolean
   /** The sheet the app hands back once its canvas is up. */
   private sheet: VaultSheet | null = null
   /**
@@ -123,7 +120,6 @@ export class SheetView extends TextFileView {
     this.lookbehind = options.lookbehind ?? hasLookbehind
     this.now = options.now ?? (() => new Date())
     this.assistant = options.assistant ?? true
-    this.phoneChat = options.phoneChat ?? __PHONE_CHAT__
   }
 
   /** The plugin's words now: read at each notice, never kept. */
@@ -347,9 +343,9 @@ export class SheetView extends TextFileView {
         panelMemory: this.memory.panel,
         language: this.memory.language,
         formulas: this.memory.formulas,
-        // The Math assistant (section 8, Math assistant): on a phone or a tablet behind the
-        // phone chat's switch until 0.15.0 ships; unset, App shows no tab and no item.
-        assistant: assistantPorts(this.assistant, Platform.isMobile, this.app, this.phoneChat),
+        // The Math assistant (section 8, Math assistant), on every device since 0.15.0; unset, App
+        // shows no tab and no item.
+        assistant: assistantPorts(this.assistant, this.app),
       }),
     )
   }
