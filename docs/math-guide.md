@@ -539,7 +539,7 @@ W_r = b_r * h_r^2 / 6 # elastic section modulus, I_r / (h_r / 2)   → 83.33 cm�
 | **Constants** | Every built-in constant with its value, what it is and the names it is read by. A click inserts its name |
 | **Formulas** | Ready-made formulas and your own, to place on the sheet: see [The Formulas tab](#15-the-formulas-tab) |
 | **Settings** | The unit system (and for Custom, a unit per kind), Digits from 2 to 15, and the Result colour |
-| **Math assistant** | On a computer, a chat about the sheet: see [The Math assistant](#20-the-math-assistant) |
+| **Math assistant** | A chat about the sheet: see [The Math assistant](#20-the-math-assistant) |
 
 - A jump scrolls the element into view, selects it and flashes the line.
 - An element with a title is named by its title in Variables and Problems; otherwise by its position on the sheet.
@@ -547,7 +547,7 @@ W_r = b_r * h_r^2 / 6 # elastic section modulus, I_r / (h_r / 2)   → 83.33 cm�
 - Settings are saved in the sheet's file and are not part of undo.
 - **☰ → Language**, below Dark mode, shows the app in English or Português (Brasil): Excalidraw's tools, menus and Help, this panel, the messages and this guide. The math reads the same in both. The choice is kept on this device, not in the sheet.
 - The panel is 320 px wide. Drag its left edge to make it anything from 280 to 480 px; a double-click on the edge puts 320 px back. With the edge focused, **←** and **→** move it 16 px and **Home** puts it back. The width is remembered on this device, not in the sheet.
-- The panel docks beside the sheet when the window, or the Obsidian tab, is wider than 640 px plus the panel's width (960 px at 320 px). On a narrower one it floats over the sheet, closes on a press outside it, and an edit doesn't open it: select the element, open Math settings, and press **Edit** in the Format tab. On a phone, in Obsidian, it is a sheet along the bottom, above the keyboard.
+- The panel docks beside the sheet when the window, or the Obsidian tab, is wider than 640 px plus the panel's width (960 px at 320 px). On a narrower one it floats over the sheet, closes on a press outside it, and an edit doesn't open it: select the element, open Math settings, and press **Edit** in the Format tab. On a phone, in Obsidian, it is a sheet along the bottom, above the keyboard, taller while Math assistant shows; on a narrow phone, swipe its tabs sideways for the rest.
 
 **Renaming a name.** Every Variables row ends in a ✎. It opens a form under the row: type the new name, read the lines it changes, and press **Rename** or Enter (Esc cancels). It changes the line that assigns the name and every line below that uses it, up to the next line that assigns it again; notes, comments, texts in quotes, titles and the unit after `in` are left as they are.
 
@@ -699,7 +699,7 @@ Messages say what is wrong in plain words, in the result cell and in the Problem
 
 ## 20. The Math assistant
 
-On a computer, the panel's last tab, **Math assistant**, is a chat beside the sheet. Ask it whether a formula, a unit or an input looks right, what a line does, or how to write something in this app, and attach a picture or a PDF to ask about it (below). It answers in the language you write in. **It writes to the sheet only when you press Insert or Apply** on a **proposal** it made (below); anything else it suggests, you type or paste. It isn't on a phone or a tablet yet.
+The panel's last tab, **Math assistant**, is a chat beside the sheet; on a phone, in Obsidian, it is the last tab of the sheet along the bottom. Ask it whether a formula, a unit or an input looks right, what a line does, or how to write something in this app, and attach a picture or a PDF to ask about it (below). It answers in the language you write in. **It writes to the sheet only when you press Insert or Apply** on a **proposal** it made (below); anything else it suggests, you type or paste.
 
 **Setting it up.** It uses your own AI key, and until you save one the app sends nothing. Open the tab (or More tools → **Math assistant**), choose a provider, paste the key and press **Save**. **Check key** asks the provider whether it takes the key.
 
@@ -724,7 +724,7 @@ On a computer, the panel's last tab, **Math assistant**, is a chat beside the sh
 - A line it points at is a chip, such as "Pipe flow, line 3": a click jumps to the line and flashes it, as a Problems row does.
 - Suggested lines come in a block marked "not run by the app", with one **Copy**. **Ctrl+V** in a line pastes them as lines.
 - The results are the engine's, so it doesn't redo the arithmetic. It can be wrong about a formula, a standard or a value: check those at their source.
-- **Enter** sends and **Shift+Enter** starts a new line. **New chat** empties the conversation, which is never saved: it lasts while the sheet is open.
+- **Enter** sends and **Shift+Enter** starts a new line. On a phone's or a tablet's on-screen keyboard, Return starts a new line and only the **Send** button sends. **New chat** empties the conversation, which is never saved: it lasts while the sheet is open.
 
 **Proposals.** Ask it for a sheet ("Draft a sheet for sizing a pump", or the empty conversation's **Draft a sheet for…**) or for a fix ("Fix line 4", or yes when a review offers to write the fixes), and the answer ends in a **proposal**: one card with **new math elements**, **line changes**, or both. **Nothing is written until you press Insert or Apply**, and the card shows every line first.
 
@@ -745,7 +745,7 @@ On a computer, the panel's last tab, **Math assistant**, is a chat beside the sh
 
 **Pictures and PDFs.** A message can carry a photo, a screenshot or a PDF of a calculation, and the assistant reads it as it reads the sheet: it explains it, checks your sheet against it, or turns it into a sheet, as you ask.
 
-- **Three ways to attach:** the paperclip beside the field, which opens your computer's own Open dialog (in Obsidian too); **Ctrl+V** in the field, with a picture copied; or a drop anywhere on the Math assistant tab. A drop on the sheet is still Excalidraw's image.
+- **Three ways to attach:** the paperclip beside the field, which opens your computer's own Open dialog (in Obsidian too); **Ctrl+V** in the field, with a picture copied; or a drop anywhere on the Math assistant tab. On an iPhone or an iPad the paperclip also offers **Take Photo**, and the photo is named "Camera photo". A drop on the sheet is still Excalidraw's image.
 - **What it takes:** PNG, JPEG, WebP and GIF pictures up to 5 MB and PDFs up to 15 MB, 4 files on a message, and 40 MB for all the files a conversation still sends. A file over a cap is refused when you attach it, never shrunk.
 - **A PDF goes to Anthropic, OpenAI, Google Gemini and OpenRouter.** An address you typed takes pictures only: attach pictures of the pages instead. A model that can't read pictures answers with an error, which the tab quotes.
 - **Each file is a chip** with a number, and the assistant calls it "file 1"; your provider never gets the file's name. A message with a file still needs words.
