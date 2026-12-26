@@ -1552,8 +1552,8 @@ that hovers keeps hover.
 | Several math elements | Opacity, Layers, Align, Actions | Excalidraw's own |
 | Math and drawings | Excalidraw's full panel; opacity reaches the math, other styles only the drawings | Excalidraw's own |
 
-Actions stays whole, including Link. The panel can still cover math at the left of the
-view; that's accepted.
+Actions stays whole, including Link. From `0.16.0` the panel is hidden until its palette button
+shows it ([App chrome](#8-app-chrome)); shown, it can still cover math at the left of the view.
 
 **Where Excalidraw's panel is compact** (a tablet and a phone, from the Excalidraw upgrade):
 it is a row of buttons, and for math alone the row has no stroke or background colour; its
@@ -2122,13 +2122,25 @@ command and first ☰ item. From `0.14.0` **Export…** takes Print…'s place i
   - Opened from a line, it leaves the line, and what was typed is committed.
   - Switch shape and the two colour entries are offered with a math element selected and change nothing on
     it: its rectangle and its style are put back ([Selected math element](#selected-math-element)).
+- **Style panel buttons** (from `0.16.0`, on a computer in both homes), as the Obsidian Excalidraw
+  plugin's tray has them, at the bottom left beside undo and redo:
+  - A **palette** shows and hides Excalidraw's left panel. It shows whenever Excalidraw would draw that
+    panel: with something selected, or a drawing tool chosen. The panel opens at the bottom, just above the
+    palette. It starts hidden, and is remembered as it was left, per device, with the [preferences](#the-excalidraw-upgrade).
+  - **Duplicate** and **Delete** show beside it while something is selected, math too. They are the panel's
+    own two, so each is one undo step.
+  - S and G, Excalidraw's keys for the two colours, show the hidden panel while their colours are open.
+  - A text being edited stays open when the palette is pressed. Zen mode and View mode show no buttons.
+  - A computer's window or tab from 600 to 1180 px, a narrow Obsidian tab, keeps the panel and its buttons.
+    Until `0.16.0` it took Excalidraw's tablet row. A tablet and a phone keep that row
+    ([Selected math element](#selected-math-element)).
 - **File name** beside the ☰ button, with `●` while dirty.
 - **Window title:** the name without its extension, with `●` while dirty: `● pump-sizing`.
   An unsaved sheet reads `● Untitled`. While printing, the title drops the mark, so the PDF is
   named `pump-sizing.pdf`, because Save as PDF names the file from the title.
 - **More tools**, Excalidraw's own dropdown at the end of its toolbar, holds the app's two
-  items under a **Math** heading, below Excalidraw's. The app has no buttons of its own on
-  the canvas. Choosing an item closes the dropdown. From 0.7.0 a third item, **Math
+  items under a **Math** heading, below Excalidraw's. Until `0.16.0`'s style panel
+  buttons, the app had no buttons of its own on the canvas. Choosing an item closes the dropdown. From 0.7.0 a third item, **Math
   assistant**, sits under Math settings, wherever the assistant is on
   ([Math assistant](#math-assistant)). It reads as pressed while the panel shows that tab,
   and Math settings then reads as pressed too, since the panel is open.
@@ -5367,7 +5379,8 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     605,789), and set again by #273 from the build with `main` merged in at `0.7.1`:
     4,436,000 for `main.js` (4,224,654 measured) and 651,000 for `styles.css` (619,068).
     `0.16.0`'s newer Excalidraw is another: 4,976,000 for `main.js` (4,973,742 measured) and
-    655,000 for `styles.css` (654,265).
+    655,000 for `styles.css` (654,265). Its style panel buttons
+    take them to 4,979,000 (4,978,340) and 657,000 (655,995).
     **From 0.7.0** the allowlist (`scripts/plugin-allowlist.json`) has a second list,
     `reached`: exactly the four built-in providers' hosts (`api.anthropic.com`,
     `api.openai.com`, `generativelanguage.googleapis.com`, `openrouter.ai`), each saying by
@@ -6917,6 +6930,11 @@ the six Playwright runs and the bundle audit fail. Each group below is one issue
   Excalidraw's rule for exporting a selection, whose steps are the same and whose text changed. In the
   panel run the docked UI layer now ends at the panel's visible edge, 8 px further right. Every other
   contract held. `appState.splitOnPaste` is remembered beside the nine preferences.
+- **`0.16.0`'s style panel buttons** sit in Excalidraw's public `Region`, bottom-left. Excalidraw can't hide
+  its panel or run an action from outside, so the panel stays drawn, hidden by the app's stylesheet, and
+  Duplicate and Delete press the panel's own buttons, found by their names in the language shown. The public
+  `UIOptions.getFormFactor` gives a computer the desktop's layout where Excalidraw's rule says tablet; a
+  tablet is a device with no hover and a coarse pointer.
 - **`CONTEXT.md`'s Load-bearing list** is rewritten by the issue that changes each entry:
   source writes, the reduced panel and the hint, the docking width, the pop-out bridge, the
   plugin's bundle, and the typings Excalidraw gives as `any`. Its first paragraph and its
@@ -7635,7 +7653,7 @@ by Matheus, and each answered with the next. From `0.8.0` the plan is the map
 | `0.14.0` | [Export](#11a-export) in place of Print…, #488 to #491 under [#221](https://github.com/matheus-sancha/excalimathpad/issues/221), from its map [Spec for 0.14.0: Export, a picture or pages, in place of Print…](https://github.com/matheus-sancha/excalimathpad/issues/477) ([its issue order](#the-test-period) below). Before 1.0.0: its map met the cutoff on 2026-12-06 | Due by Sunday 2027-02-14 | 2027-02-15 to 2027-02-28 |
 | `0.14.1` | [An area](#an-area) for Export's picture, #546, Matheus's finding from `0.14.0`'s hand checks | When its pull request merges | Counted in the week it ships |
 | `0.15.0` | The Math assistant's chat on a phone and a tablet, on its map [Spec for 0.15.0: the Math assistant's chat on a phone and a tablet](https://github.com/matheus-sancha/excalimathpad/issues/532) ([its issue order](#the-test-period) below). Before 1.0.0: its map met the cutoff on 2026-12-25. With it, on every device, a Send that says which earlier labels no longer fit ([#543](https://github.com/matheus-sancha/excalimathpad/issues/543)), and carries the listing after the conversation, so what repeats is billed at the provider's discount ([#544](https://github.com/matheus-sancha/excalimathpad/issues/544)) | Sunday 2027-02-28, a forecast | 2027-03-01 to 2027-03-07 |
-| `0.16.0` | An opening page with hints: Excalidraw's arrows at ☰, the toolbar and `?`, and Math guide and Help, on [the welcome screen](#8-app-chrome). With it, Excalidraw's newer features, from its build of 2026-12-17 ([the Excalidraw upgrade](#the-excalidraw-upgrade)). Asked for by Matheus on 2026-12-26, to follow `0.15.0`. The last beta | Sunday 2027-03-07, a forecast | 2027-03-08 to 2027-03-14: the quiet week |
+| `0.16.0` | An opening page with hints: Excalidraw's arrows at ☰, the toolbar and `?`, and Math guide and Help, on [the welcome screen](#8-app-chrome). With it, Excalidraw's newer features, from its build of 2026-12-17 ([the Excalidraw upgrade](#the-excalidraw-upgrade)), and the style panel hidden behind a palette button ([App chrome](#8-app-chrome)). Asked for by Matheus on 2026-12-26, to follow `0.15.0`. The last beta | Sunday 2027-03-07, a forecast | 2027-03-08 to 2027-03-14: the quiet week |
 | `1.0.0` | The last beta's code, the documents and the version (#203); the history rewritten and the plugin submitted the same day (#150) | After a quiet week on the last beta; forecast Sunday 2027-03-14 | None |
 
 - **A test week** is Monday to Sunday. It counts when the beta was used on real sheets, by the
@@ -8293,6 +8311,10 @@ Each section above ends with its own tickets.
 
 ## Changes since agreed
 
+- 2026-12-26, [App chrome](#8-app-chrome) (Matheus): **on a computer the style panel hides behind a palette
+  button, with Duplicate and Delete beside it.** The agreed rule gave the app no buttons of its own on the
+  canvas and accepted that Excalidraw's left panel can cover math. He wants it hidden as the Obsidian
+  Excalidraw plugin hides it, to free the space. In `0.16.0`.
 - 2026-12-26, [section 16](#16-milestones-and-finish-line), the test period (Matheus): **`0.16.0`
   comes after `0.15.0` and before 1.0.0, and is the last beta.** The agreed last beta was `0.15.0`.
   `0.16.0` is the opening page's hints and a newer Excalidraw, so the quiet week and the full hand

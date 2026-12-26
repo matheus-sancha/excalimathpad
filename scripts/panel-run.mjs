@@ -1850,6 +1850,40 @@ try {
     row('the width survives a reload', s.variable === 416 && docked(s) && Math.abs(s.panel.width - 408) < 0.5, `--right-sidebar-width ${s.variable}`)
   }, { url: '/web/' })
 
+  // The style panel's buttons (section 8, Style panel buttons, 0.16.0), wide and as narrow as an
+  // Obsidian tab: Excalidraw's left panel is hidden until the palette shows it, and stays so.
+  for (const width of [1280, 930]) {
+    await run(`style panel, ${width} px`, width, async ({ tab, row }) => {
+      const shown = (selector) => tab.locator(selector).evaluateAll((all) => all.filter((el) => el.getBoundingClientRect().width > 0).length)
+      const look = async () => ({ panel: await shown('.App-menu__left'), buttons: await shown('.style-panel-button'), strip: await shown('.compact-shape-actions') })
+      const open = async () => {
+        await tab.goto(`${origin}/web/`)
+        await tab.waitForSelector('[data-testid="toolbar-rectangle"]', { timeout: 30_000 })
+        await tab.waitForTimeout(300)
+      }
+      await open()
+      let s = await look()
+      row('nothing selected: no buttons, no panel', s.buttons === 0 && s.panel === 0, JSON.stringify(s))
+      await tab.click('[data-testid="toolbar-rectangle"]')
+      s = await look()
+      row('a drawing tool: the palette alone', s.buttons === 1 && s.panel === 0, JSON.stringify(s))
+      await tab.mouse.move(300, 450)
+      await tab.mouse.down()
+      await tab.mouse.move(400, 520, { steps: 4 })
+      await tab.mouse.up()
+      await tab.waitForTimeout(200)
+      s = await look()
+      row('a shape selected: three buttons, the panel hidden, no tablet row', s.buttons === 3 && s.panel === 0 && s.strip === 0, JSON.stringify(s))
+      await tab.click('.style-panel-button[aria-pressed]')
+      s = await look()
+      row('the palette shows the panel', s.panel === 1 && s.buttons === 3, JSON.stringify(s))
+      await open()
+      await tab.click('[data-testid="toolbar-rectangle"]')
+      s = await look()
+      row('it is still shown after a reload', s.panel === 1, JSON.stringify(s))
+    }, { url: '/web/' })
+  }
+
   // ☰ → Language on the web (section 8, Language, 0.5.0): Português comes
   // from the app's own address when first chosen, and survives a reload.
   await run('web language', 1280, async ({ tab, row }) => {

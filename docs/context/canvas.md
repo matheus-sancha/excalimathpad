@@ -55,13 +55,16 @@ items and badge, and the welcome screen.
 Excalidraw also writes the language into the window's `<html lang>` and
 `dir`. **Preferences** (spec section 8, Preferences, #272): ☰ holds
 Excalidraw's `MainMenu.DefaultItems.Preferences` below Language.
-`preferences.ts` names the nine the app remembers, and from `0.16.0` `splitOnPaste` (`Preferences`; Tool
+`preferences.ts` names the nine the app remembers, and from `0.16.0` `splitOnPaste` and the app's own `stylePanelOpen` (`Preferences`; Tool
 lock is `activeTool.locked`, Canvas & Shape properties `stats.open`),
 `readPreferences`, `preferencesAppState` (merged into the initial state over
 `restoreAppState(null, null)`'s defaults), `cleanPreferences` for a stored
 value, the `PreferencesMemory` port and `storagePreferencesMemory`, the web's;
 with `preferences` the canvas starts with them and tells the memory each
-change. `viewMode.ts` reads View mode (`inViewMode`, `watchViewMode`):
+change. `stylePanel.tsx` (0.16.0, spec section 8, Style panel buttons) is the palette, Duplicate and
+Delete in Excalidraw's `Region`: it keeps `data-style-panel` (`open`, `closed`) on the box, under which
+`SheetCanvas.css` hides `.App-menu__left`, and presses that panel's own two buttons; its
+`computerFormFactor` is `UIOptions.getFormFactor`, so only a touch device gets the tablet's row. `viewMode.ts` reads View mode (`inViewMode`, `watchViewMode`):
 `startPlacing` (`placing.ts`, for every payload) and the vault's image tool
 ask it, and while it is on ☰ shows **Math settings** above Math guide (it opens
 the panel; More tools is gone), and the slot's `viewMode` line (the text
