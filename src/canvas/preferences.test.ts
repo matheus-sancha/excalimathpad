@@ -22,9 +22,10 @@ const changed: Preferences = {
   bindingPreference: 'disabled',
   isMidpointSnappingEnabled: false,
   showHints: false,
+  splitOnPaste: true,
 }
 
-describe('the nine preferences (docs/spec-v1.md section 8, Preferences)', () => {
+describe('the ten preferences (docs/spec-v1.md section 8, Preferences)', () => {
   it('are read where Excalidraw’s entries read them: Tool lock in the active tool, the properties in stats', () => {
     const read = readPreferences({ ...defaults, ...preferencesAppState(changed, defaults) } as AppState)
     expect(read).toEqual(changed)
@@ -62,6 +63,7 @@ describe('the nine preferences (docs/spec-v1.md section 8, Preferences)', () => 
       bindingPreference: 'disabled',
       isMidpointSnappingEnabled: false,
       showHints: false,
+      splitOnPaste: true,
     })
     expect(cleanPreferences(null)).toEqual({})
     expect(cleanPreferences('overlap')).toEqual({})

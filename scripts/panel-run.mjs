@@ -862,8 +862,11 @@ async function run(where, width, act, { data = null, url = '/', height = 800 } =
       for (let step = 1; step <= 8; step += 1) await tab.mouse.move(from + ((target - from) * step) / 8, y + step)
       if (release) await tab.mouse.up()
     },
-    /** Docked: Excalidraw gives the panel its room beside the sheet and offers its dock button. */
-    docked: (s) => s.panel !== null && s.dock && Math.abs(s.layer.width - (s.editor.width - s.variable)) < 1,
+    /**
+     * Docked: Excalidraw gives the panel its room beside the sheet and offers its dock button. Its
+     * UI layer ends at the panel's visible edge, 8 px short of the room the variable reserves.
+     */
+    docked: (s) => s.panel !== null && s.dock && Math.abs(s.layer.width - (s.editor.width - s.variable + 8)) < 1,
     floating: (s) => s.panel !== null && !s.dock && Math.abs(s.layer.width - s.editor.width) < 1,
     saves: () => tab.evaluate(() => window.__saves()),
     dataJson: () => tab.evaluate(() => window.__plugin.dataJson),

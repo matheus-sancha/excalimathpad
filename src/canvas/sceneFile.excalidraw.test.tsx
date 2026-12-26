@@ -7,6 +7,7 @@ import {
 } from '@excalidraw/excalidraw'
 import type { BinaryFileData, DataURL } from '@excalidraw/excalidraw/types'
 import type { FileId } from '@excalidraw/excalidraw/element/types'
+import type { Radians } from '@excalidraw/math'
 import { SheetCanvas } from './SheetCanvas.tsx'
 import { createMathAnchorElements, writeAnchorSource } from './mathAnchor.ts'
 import { loadScene, SAVED_APP_STATE, saveKey, serializeScene } from './sceneFile.ts'
@@ -54,6 +55,24 @@ describe('serializeScene and loadScene on real Excalidraw', () => {
       viewBackgroundColor: '#ffec99',
       gridModeEnabled: true,
     })
+  })
+
+  it('keeps a pie slice (0.16.0)', async () => {
+    const arc = { start: 1 as Radians, sweep: 2 as Radians }
+    const [slice] = convertToExcalidrawElements([{ type: 'ellipse', id: 'pie', x: 500, y: 100, width: 80, height: 80, arc }], {
+      regenerateIds: false,
+    })
+    const first = await mount()
+    act(() => {
+      first.api.updateScene({
+        elements: [...first.api.getSceneElements(), slice],
+        captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+      })
+    })
+
+    const second = await mount()
+    act(() => loadScene(second.api, JSON.parse(serializeScene(first.api))))
+    expect(second.api.getSceneElements().find(({ id }) => id === 'pie')).toMatchObject({ type: 'ellipse', arc })
   })
 
   it('keeps an embedded image and its file, and opening it leaves the sheet clean', async () => {

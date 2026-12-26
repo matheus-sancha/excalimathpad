@@ -433,7 +433,7 @@ export function removeAnchor(api: RemoveApi, anchorId: string): boolean {
  * step if there is none, though `version` still goes up by one. Returns the
  * anchor as the scene now holds it.
  *
- * Excalidraw's store (the canary, `0.18.0-9fbeaed`) keeps a snapshot of what
+ * Excalidraw's store (the canary, `0.18.0-6917251`) keeps a snapshot of what
  * undo has recorded. A change made with no capture stays out of it, and the
  * next captured write of that element would carry it along: a nudge and the
  * line after it as one step. So this captures the anchor first, as it is, with

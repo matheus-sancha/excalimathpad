@@ -14,7 +14,7 @@ import { closeMoreTools } from './moreTools.ts'
  *
  * This relies on behaviour that isn't public API (the tool's
  * `data-testid="toolbar-image"`, and its numeric key). Since the canary
- * (`0.18.0-9fbeaed`) the tool is "Insert image", a menu item of More tools; on
+ * (`0.18.0-6917251`) the tool is "Insert image", a menu item of More tools; on
  * 0.18.1 it was a radio inside a `label.ToolIcon` on the toolbar. So it lives
  * here with its contract tests
  * (`imageTool.excalidraw.test.tsx`), per ADR 0001. Images dropped or pasted on
