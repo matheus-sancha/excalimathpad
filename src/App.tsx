@@ -20,6 +20,7 @@ import { planEntryInsert, planOwnInsert, type EntryInsert, type OwnInsert } from
 import { sheetAround } from './overlay/readingOrder.ts'
 import type { FormulaEntry } from './math/formulas.ts'
 import { FOLLOW_MARGIN, jumpToAnchor, scrollIntoArea, showAnchors, visibleArea } from './canvas/selection.ts'
+import { onKeyboard } from './canvas/keyboard.ts'
 import { mathReady } from './overlay/katex.ts'
 import { caretRow } from './overlay/caretRow.ts'
 import {
@@ -673,14 +674,8 @@ function Sheet({
   useEffect(() => {
     if (!phone || !editing || !canvas) return
     const view = canvas.root.ownerDocument.defaultView
-    const viewport = view?.visualViewport
-    const clear = () => followCaret(canvas, true)
-    viewport?.addEventListener('resize', clear)
-    view?.addEventListener('resize', clear)
-    return () => {
-      viewport?.removeEventListener('resize', clear)
-      view?.removeEventListener('resize', clear)
-    }
+    if (!view) return
+    return onKeyboard(view, canvas.root, () => followCaret(canvas, true))
   }, [phone, editing, canvas])
 
   // The one math element selected, alone: the Format tab's Edit opens it, as Enter does, and

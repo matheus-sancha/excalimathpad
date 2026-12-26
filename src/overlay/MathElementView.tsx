@@ -44,6 +44,7 @@ import { GEAR } from './useSheetGestures.ts'
 import { readPlot, type PlotClause } from '../math/plotLine.ts'
 import { hasText, pastedLines, TITLE_LINE, type LineEdit, type LineMove } from './lineEdit.ts'
 import { listGoesAbove, type Suggested, type Suggestion } from './suggest.ts'
+import { keyboardTop, onKeyboard } from '../canvas/keyboard.ts'
 import { BOTTOM_SHEET_CLASS, isLineField } from '../canvas/panelPresses.ts'
 import { sceneToStage, type Viewport } from './viewport.ts'
 import { caretPlace, caretRow } from './caretRow.ts'
@@ -1302,10 +1303,8 @@ function LineField({
       const row = caretPlace(field, caret)
       setListRow((now) => (now?.top === row?.top && now?.bottom === row?.bottom ? now : row && { top: row.top, bottom: row.bottom }))
       const box = caretRow(field, Infinity)
-      const viewport = view.visualViewport
       const sheet = field.closest('.app-shell__stage')?.querySelector(`.${BOTTOM_SHEET_CLASS}`)
-      const visibleTop = viewport ? viewport.offsetTop : 0
-      const viewBottom = viewport ? viewport.offsetTop + viewport.height : view.innerHeight
+      const visibleTop = view.visualViewport?.offsetTop ?? 0
       const sheetTop = sheet ? sheet.getBoundingClientRect().top : Infinity
       setListAbove(
         listGoesAbove({
@@ -1313,13 +1312,12 @@ function LineField({
           fieldBottom: box.bottom,
           listHeight: shown.getBoundingClientRect().height,
           visibleTop,
-          visibleBottom: Math.min(viewBottom, sheetTop),
+          visibleBottom: Math.min(keyboardTop(view), sheetTop),
         }),
       )
     }
     place()
-    view.visualViewport?.addEventListener('resize', place)
-    return () => view.visualViewport?.removeEventListener('resize', place)
+    return onKeyboard(view, field.closest('.app-shell__stage') ?? field, place)
   }, [list, fieldRef])
   const refresh = (field: HTMLTextAreaElement) => {
     if (accepting.current || !offers) return setList(null)

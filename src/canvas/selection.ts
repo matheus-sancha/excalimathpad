@@ -1,5 +1,6 @@
 import { CaptureUpdateAction } from '@excalidraw/excalidraw'
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
+import { keyboardTop } from './keyboard.ts'
 import { SHEET_SIDEBAR_CLASS } from './panelPresses.ts'
 
 /**
@@ -99,8 +100,7 @@ function leastShift(from: number, to: number, low: number, high: number, margin:
  * The visible area (section 4, While editing a line): the canvas less the
  * Sheet panel where it covers the canvas's right (floating, and docked too:
  * Excalidraw draws its docked sidebar over the canvas) and, with `phone`, the
- * bottom sheet; and less the on-screen keyboard, which is where the visual
- * viewport ends.
+ * bottom sheet; and less the on-screen keyboard (`keyboardTop`).
  */
 export function visibleArea(root: HTMLElement, phone: boolean): Box {
   const { left, top, right, bottom } = root.getBoundingClientRect()
@@ -110,7 +110,7 @@ export function visibleArea(root: HTMLElement, phone: boolean): Box {
     if (phone) area.bottom = Math.min(area.bottom, panel.top)
     else if (panel.left > area.left) area.right = Math.min(area.right, panel.left)
   }
-  const viewport = root.ownerDocument.defaultView?.visualViewport
-  if (viewport) area.bottom = Math.min(area.bottom, viewport.offsetTop + viewport.height)
+  const view = root.ownerDocument.defaultView
+  if (view) area.bottom = Math.min(area.bottom, keyboardTop(view))
   return area
 }

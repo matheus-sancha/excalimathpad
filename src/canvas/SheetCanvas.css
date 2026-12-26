@@ -358,7 +358,7 @@
 
 /* The Sheet panel on a phone (section 8, On a phone, M4d): a sheet across the
    bottom of the view, above the overlay and Excalidraw's own bottom bar, just
-   above the on-screen keyboard (`bottom`, set inline from visualViewport). About
+   above the on-screen keyboard (`bottom`, set inline from `keyboardTop`). About
    half of what the keyboard leaves visible (`--sheet-visible`); while a line is
    open, short: the quick keys, the tab icons and a few rows, scrolling inside.
    Since the canary Excalidraw's bottom bar has a layer of its own

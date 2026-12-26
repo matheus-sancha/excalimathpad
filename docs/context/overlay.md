@@ -39,7 +39,7 @@ the constants' descriptions), which `MathOverlay` builds again from
 `useWords()` when the language changes; `MathOverlay` builds the sources for the open line and
 `LineField` draws the list and takes its keys (Tab, ↓ ↑, Enter, Esc), and
 opens it above the field (`listGoesAbove`, M4d) when below it the on-screen
-keyboard (`visualViewport`) or a phone's bottom sheet would cover it; after
+keyboard (`keyboardTop`) or a phone's bottom sheet would cover it; after
 `@` it holds the format words, and on a clause at the start of a line, a
 comment's, the comment words and never `if` (M4d);
 `UnitField` (the field and list, one of the overlay's
