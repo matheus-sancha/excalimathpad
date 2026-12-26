@@ -4,7 +4,8 @@ import { DEFAULT_DISPLAY } from '../math/evaluate.ts'
 import { en } from '../text/en.ts'
 import { ptBR } from '../text/ptBR.ts'
 import { showLanguage } from '../text/words.ts'
-import { AssistantTab } from './AssistantTab.tsx'
+import { sentName } from './attachments.ts'
+import { AssistantTab, type Device } from './AssistantTab.tsx'
 import { QUIET_MS } from './answerWords.ts'
 import { createConversation, type Conversation } from './conversation.ts'
 import { fakeRequest, type Sent } from './fixtures/load.ts'
@@ -64,11 +65,11 @@ interface Drawn {
   store: ReturnType<typeof sessionSetupStore>
 }
 
-function draw(request: AssistantRequest, { setup = {}, now }: { setup?: Partial<Setup>; now?: SheetNow } = {}): Drawn {
+function draw(request: AssistantRequest, { setup = {}, now, device }: { setup?: Partial<Setup>; now?: SheetNow; device?: Device } = {}): Drawn {
   const sheet = fakeSheet(now)
   const conversation = createConversation()
   const store = storeWith(setup)
-  render(<AssistantTab ports={{ request, store }} conversation={conversation} sheet={sheet} />)
+  render(<AssistantTab ports={{ request, store }} device={device} conversation={conversation} sheet={sheet} />)
   return { sheet, conversation, store }
 }
 
@@ -559,13 +560,13 @@ describe("the answer's form", () => {
 /** The list as a phone's bottom sheet lays it out (section 8, On a phone, 0.15.0): 100 px of a longer one. */
 describe('the newest message in view, where the list scrolls by itself', () => {
   it('follows an answer, leaves a reader who scrolled back, and shows a new message', async () => {
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(100)
     const { conversation } = draw(
       (_address, { signal }) =>
         new Promise((_, reject) => signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')))),
     )
     const list = screen.getByTestId('assistant-list')
     let length = 400
-    Object.defineProperty(list, 'clientHeight', { value: 100 })
     Object.defineProperty(list, 'scrollHeight', { get: () => length })
     expect(list.scrollTop).toBe(0)
 
@@ -585,5 +586,75 @@ describe('the newest message in view, where the list scrolls by itself', () => {
     fireEvent.click(button(w.send))
     await waitFor(() => expect(list.scrollTop).toBe(700))
     act(() => conversation.stop())
+  })
+})
+
+/** On a phone and a tablet (section 8, The conversation and Attachments; section 13, 0.15.0, #554). */
+describe('the field on a phone and a tablet', () => {
+  const never: AssistantRequest = () => new Promise(() => {})
+  const keyboard = (up: boolean) => act(() => void window.dispatchEvent(new Event(up ? 'keyboardWillShow' : 'keyboardWillHide')))
+  const enter = () => fireEvent.keyDown(field(), { key: 'Enter' })
+  const lineBreak = () =>
+    act(() => void field().dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertLineBreak', bubbles: true, cancelable: true })))
+  afterEach(() => keyboard(false))
+
+  it.each(['phone', 'tablet'] as const)('on a %s Return is a line with the on-screen keyboard up, and Enter sends with it down', async (device) => {
+    const { conversation } = draw(never, { device })
+    typeIn('How long is it?')
+    expect(field()).toHaveAttribute('enterkeyhint', 'enter')
+    expect(screen.getByText(w.fieldHint)).toBeInTheDocument()
+
+    keyboard(true)
+    expect(screen.getByText(w.fieldHintMobile)).toBeInTheDocument()
+    // Not prevented: the browser adds the line, and nothing is sent.
+    expect(enter()).toBe(true)
+    expect(conversation.state().entries).toHaveLength(0)
+
+    keyboard(false)
+    expect(screen.getByText(w.fieldHint)).toBeInTheDocument()
+    expect(enter()).toBe(false)
+    await waitFor(() => expect(conversation.state().entries).not.toHaveLength(0))
+  })
+
+  it('a line break with no Enter key adds one line at the caret, and one after an Enter key is the browser’s', () => {
+    const { conversation } = draw(never, { device: 'phone' })
+    typeIn('ab')
+    keyboard(true)
+    field().setSelectionRange(1, 1)
+    lineBreak()
+    expect(field().value).toBe('a\nb')
+    expect(conversation.state().draft).toBe('a\nb')
+    expect(field().selectionStart).toBe(2)
+
+    enter()
+    lineBreak()
+    expect(field().value).toBe('a\nb')
+    expect(conversation.state().entries).toHaveLength(0)
+  })
+
+  it('a computer keeps its keys and its line, whatever the window says', async () => {
+    const { conversation } = draw(never)
+    keyboard(true)
+    expect(field()).not.toHaveAttribute('enterkeyhint')
+    expect(field().rows).toBe(3)
+    expect(screen.getByText(w.fieldHint)).toBeInTheDocument()
+    typeIn('How long is it?')
+    expect(enter()).toBe(false)
+    await waitFor(() => expect(conversation.state().entries).not.toHaveLength(0))
+  })
+
+  it.each([
+    ['phone', w.files.camera],
+    ['tablet', w.files.camera],
+    ['desktop', 'image.jpg'],
+  ] as const)('a camera photo picked on a %s is named %s, and sent under its number', async (device, name) => {
+    const { conversation } = draw(never, { device })
+    const photo = new File([new Uint8Array(2_000)], 'image.jpg', { type: 'image/jpeg' })
+    fireEvent.change(screen.getByTestId('assistant-picker'), { target: { files: [photo] } })
+    await waitFor(() => expect(conversation.state().attached).toHaveLength(1))
+    const [file] = conversation.state().attached
+    expect(file.name).toBe(name)
+    expect(sentName(file.number, file.kind)).toBe('file-1.jpg')
+    expect(screen.getByTestId('assistant-file')).toHaveTextContent(name)
   })
 })

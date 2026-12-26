@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { keyboardHeight, keyboardTop, onKeyboard } from './keyboard.ts'
+import { keyboardHeight, keyboardTop, onKeyboard, onScreenKeyboard } from './keyboard.ts'
 
 const root = document.documentElement
 const keyboard = (height: string | null) => {
@@ -72,5 +72,26 @@ describe('onKeyboard', () => {
     stop()
     for (const change of changes) expect(await told(change)).toBe(0)
     expect(await told(() => keyboard('0px'))).toBe(0)
+  })
+})
+
+describe('onScreenKeyboard', () => {
+  it('is up by either of Obsidian’s two words on it, and down once both have gone', async () => {
+    const said: boolean[] = []
+    const stop = onScreenKeyboard(window, (up) => said.push(up))
+    expect(said).toEqual([false])
+
+    window.dispatchEvent(new Event('keyboardWillShow'))
+    expect(said.at(-1)).toBe(true)
+    keyboard('336px')
+    window.dispatchEvent(new Event('keyboardWillHide'))
+    expect(said.at(-1)).toBe(true)
+    keyboard('0px')
+    await vi.waitFor(() => expect(said.at(-1)).toBe(false))
+
+    stop()
+    const { length } = said
+    window.dispatchEvent(new Event('keyboardWillShow'))
+    expect(said).toHaveLength(length)
   })
 })

@@ -1170,6 +1170,8 @@ export const ptBR: Words = {
       notUrl: 'Isto não é um endereço.',
       notHttps:
         'O endereço deve começar com https://. http:// só é permitido para este computador (localhost, 127.0.0.1 ou [::1]).',
+      notHttpsMobile:
+        'O endereço deve começar com https://. http:// só é permitido para este dispositivo (localhost, 127.0.0.1 ou [::1]).',
       credentials: 'O endereço não pode conter nome de usuário nem senha.',
       keySpaces: 'Uma chave não pode ter espaços nem quebras de linha.',
       noModel: 'Digite o nome do modelo, ou pressione Mostrar modelos.',
@@ -1192,6 +1194,8 @@ export const ptBR: Words = {
       'Guardada somente neste navegador. Qualquer pessoa que use este perfil do navegador pode enviar com ela; remova-a ao sair de um computador compartilhado.',
     keptVault:
       'Guardada somente neste dispositivo, no chaveiro do Obsidian. Qualquer pessoa que use este Obsidian, e outros plugins nele, pode lê-la; remova-a ao sair de um computador compartilhado.',
+    keptMobile:
+      'Guardada somente neste dispositivo, no chaveiro do Obsidian. Qualquer pessoa que use o Obsidian nele, e outros plugins nele (antes do Obsidian 1.16.1, em qualquer cofre nele), pode lê-la; remova-a antes de emprestar ou repassar este dispositivo.',
     confidential: (host: string) =>
       `Cada envio entrega a ${host} a sua folha inteira e os arquivos que você anexa. Envie somente o que você tem permissão de compartilhar com um serviço de IA externo.`,
     change: (host: string) => `Trocar o provedor? A chave salva para ${host} será esquecida.`,
@@ -1224,6 +1228,7 @@ export const ptBR: Words = {
     suggestedDraft: 'Monte uma folha para…',
     placeholder: 'Pergunte sobre esta folha',
     fieldHint: 'Enter envia · Shift+Enter começa uma nova linha',
+    fieldHintMobile: 'Retorno começa uma nova linha · Toque em Enviar para enviar',
     send: 'Enviar',
     stop: 'Parar',
     newChat: 'Nova conversa',
@@ -1264,6 +1269,7 @@ export const ptBR: Words = {
       attach: 'Anexar uma imagem ou um PDF',
       dropHere: 'Solte uma imagem ou um PDF aqui',
       pasted: 'Imagem colada',
+      camera: 'Foto da câmera',
       chip: (number: number, name: string, size: number) => `${number} · ${name} · ${fileSize(size, 'pt-BR')}`,
       remove: 'Remover',
       tooBig: (name: string, size: number, most: number, picture: boolean) =>
