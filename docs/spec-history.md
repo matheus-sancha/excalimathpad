@@ -945,6 +945,14 @@ The items with a recorded result. Those still open are in
   together, with no note of which providers or which model on the device. So a photo is still never
   turned. OpenAI's refusal of a wrong key can't be read there, as on a computer.
 
+**The newer Excalidraw, the style panel buttons and the opening page** (`0.16.0`, spec section 8)
+
+- In Obsidian itself: `0.16.0`'s hand check, the release checklist's Excalidraw line
+  ([section 12a](spec-v1.md#releases)) and the palette, Duplicate and Delete buttons. **Passed
+  (2026-12-26):** by Matheus's word, all of it, on the work laptop, the iPhone (iOS 27.4) and the iPad
+  (iPadOS 27.2), with no notes per step. Android wasn't tried, and the Math assistant's chat was
+  last checked by hand on `0.15.0`.
+
 ## 18. Decision index
 
 | Ticket | Fed sections |
