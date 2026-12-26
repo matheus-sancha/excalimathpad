@@ -35,9 +35,11 @@ export interface SetupCardProps {
   request: AssistantRequest
   /** In Obsidian: where the key is kept differs. */
   vault: boolean
+  /** On a phone or a tablet, where the words name the device and not a computer (section 13, 0.15.0). */
+  mobile?: boolean
 }
 
-export function SetupCard({ keeper, request, vault }: SetupCardProps) {
+export function SetupCard({ keeper, request, vault, mobile = false }: SetupCardProps) {
   const w = useWords().assistant
   const { setup, session, removed } = useSyncExternalStore(keeper.subscribe, keeper.state)
 
@@ -324,7 +326,7 @@ export function SetupCard({ keeper, request, vault }: SetupCardProps) {
         {PROPOSAL_PARTS.elements && provider !== 'other' && <li>{w.costDrafted}</li>}
         <li>{w.costFiles}</li>
         {host && <li>{w.keeps(host)}</li>}
-        <li>{vault ? w.keptVault : w.keptWeb}</li>
+        <li>{mobile ? w.keptMobile : vault ? w.keptVault : w.keptWeb}</li>
         {host && <li>{w.confidential(host)}</li>}
       </ul>
 
@@ -335,7 +337,7 @@ export function SetupCard({ keeper, request, vault }: SetupCardProps) {
       )}
       {refusal && (
         <p className="assistant-card__problem" role="alert">
-          {w.refused[refusal]}
+          {mobile && refusal === 'notHttps' ? w.refused.notHttpsMobile : w.refused[refusal]}
         </p>
       )}
 

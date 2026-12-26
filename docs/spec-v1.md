@@ -7390,6 +7390,12 @@ found in [`phone-chat-device-check.md`](research/phone-chat-device-check.md).
   nothing of its own to scroll, so nothing changes there. `main.js` is 4,938,112 bytes with the
   switch off, 1,297 more, with an interim step to 4,939,000. The touch run's chat pass walks the
   setup card, the confirm, a long answer and a line opened under the chat, against a stand-in.
+- **As built (#554).** App hands the chat its `device`. `onScreenKeyboard` (`src/canvas/keyboard.ts`)
+  says whether Obsidian reports a keyboard. After an Enter key the browser adds Return's line; a
+  `beforeinput` `insertLineBreak` with no Enter key before it is the field's own to add. The field
+  grows on a phone only; a tablet keeps the computer's three rows. The camera photo is renamed
+  as it is attached, in the language shown then, as a pasted picture is. `main.js` is 4,941,194 bytes
+  with the switch off, 3,082 more, with an interim step to 4,942,000.
 - **The Math guide,** both languages, with the last issue: the Math assistant section loses "On a
   computer" and "It isn't on a phone or a tablet yet.", and gains where the tab is on a phone,
   Return and Send, and the camera photo; the phone's place in the Sheet panel's lines names the

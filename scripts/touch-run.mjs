@@ -57,6 +57,7 @@
 // phone as Android and as iOS, at 320 px, and on the tablet, the chat opened from More tools. The
 // setup card and the first request's confirm fit with nothing cut; on a phone the sheet is 85% of
 // what the keyboard leaves, with it up and down, a long answer's end and the field are in view,
+// Return adds a line and the field stops growing at six rows (#554),
 // and a line opened while the chat shows brings back the short sheet until it closes. The
 // provider is a stand-in: Playwright answers its host, and nothing leaves the machine.
 //
@@ -1267,11 +1268,13 @@ try {
       }, device.platform)
     }
     const hosts = []
+    const bodies = []
     await context.route((url) => url.origin !== origin && url.protocol.startsWith('http'), async (route) => {
       const request = route.request()
       hosts.push(new URL(request.url()).host)
       const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*, x-api-key, content-type, anthropic-version, anthropic-dangerous-direct-browser-access' }
       if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
+      bodies.push(request.postData() ?? '')
       return route.fulfill({ status: 200, headers: { ...headers, 'content-type': 'text/event-stream' }, body: LONG_ANSWER })
     })
     const tab = await context.newPage()
@@ -1369,8 +1372,43 @@ try {
         await pause(900)
         const again = await seen()
         row('the answer’s end stays in view over the field, the keyboard up, down and up again', [over, under, again].every((s) => s.scrolls && s.end <= 1 && s.field), JSON.stringify([over, under, again]))
+        // Return adds a line with the keyboard up (#554): eight, the field stopping at six rows, and Send sends them.
+        const field = tab.locator('.assistant-chat__field')
+        const shape = () =>
+          tab.evaluate(() => {
+            const box = (s) => document.querySelector(s).getBoundingClientRect()
+            return { field: Math.round(box('.assistant-chat__field').height), tabs: Math.round(box('.sheet-bottom__tabs').top), sheet: Math.round(box('.sheet-bottom').height), hint: document.querySelector('.assistant-chat__hint').textContent }
+          })
+        await field.focus()
+        const shapes = [await shape()]
+        const sentBefore = bodies.length
+        for (let index = 1; index <= 8; index += 1) {
+          if (index > 1) await tab.keyboard.press('Enter')
+          await tab.keyboard.type(`line ${index}`)
+          await pause(60)
+          shapes.push(await shape())
+        }
+        const typed = Array.from({ length: 8 }, (_, index) => `line ${index + 1}`).join('\n')
+        const heights = shapes.map((s) => s.field)
+        const still = shapes.every((s) => s.tabs === shapes[0].tabs && s.sheet === shapes[0].sheet)
+        const caretSeen = await field.evaluate((box) => box.scrollHeight - box.scrollTop - box.clientHeight <= 1)
+        row(
+          'Return adds a line and sends nothing; the field grows to six rows and stops, the tab row still',
+          (await field.inputValue()) === typed && bodies.length === sentBefore && heights[0] === heights[1] && [2, 3, 4, 5, 6].every((n) => heights[n] > heights[n - 1]) && heights[6] === heights[7] && heights[7] === heights[8] && still && caretSeen && shapes[0].hint.startsWith('Return starts a new line'),
+          `${heights.join(', ')} px, tab row at ${shapes.map((s) => s.tabs).join(', ')}, ${shapes[0].hint}`,
+        )
+        const seenTyping = await seen()
+        await tapOn('.assistant-chat__compose .is-primary')
+        await pause(600)
+        const emptied = await shape()
+        row('Send sends the eight lines, and the field is one row again', bodies.length === sentBefore + 1 && bodies.at(-1).includes(JSON.stringify(typed).slice(1, -1)) && emptied.field === heights[0] && seenTyping.end <= 1 && (await seen()).end <= 1, `${bodies.length - sentBefore} sent, ${emptied.field} px`)
         await tab.evaluate(() => window.__keyboard(0))
         await pause(800)
+        await field.focus()
+        await tab.keyboard.type('With a hardware keyboard')
+        await tab.keyboard.press('Enter')
+        await pause(600)
+        row('with no on-screen keyboard Enter sends', bodies.length === sentBefore + 2 && (await field.inputValue()) === '' && (await shape()).hint.startsWith('Enter sends'), `${bodies.length - sentBefore} sent, ${(await shape()).hint}`)
 
         // A line opened while the chat shows: the sheet is put away, the line brought near the top, the chat opened again.
         await tapOn('.sheet-bottom__close')

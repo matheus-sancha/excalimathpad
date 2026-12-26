@@ -1310,6 +1310,9 @@ export const en = {
       notUrl: "This isn't an address.",
       notHttps:
         'The address must start with https://. http:// is allowed only for this computer (localhost, 127.0.0.1 or [::1]).',
+      /** The same on a phone or a tablet. */
+      notHttpsMobile:
+        'The address must start with https://. http:// is allowed only for this device (localhost, 127.0.0.1 or [::1]).',
       credentials: "The address can't hold a user name or a password.",
       keySpaces: "A key can't have spaces or line breaks inside.",
       noModel: "Type the model's name, or press Show models.",
@@ -1331,11 +1334,13 @@ export const en = {
     /** Under each provider's cost line, from the third slice (section 8, Attachments). */
     costFiles: 'A picture or a PDF costs more, and goes again with every later message until you take it off.',
     keeps: (host: string) => `${host} keeps what you send under its own terms.`,
-    /** Where the key is kept, on the web and in the plugin. */
+    /** Where the key is kept, on the web and in the plugin, on a computer and on a phone or a tablet. */
     keptWeb:
       'Kept in this browser only. Anyone using this browser profile can send with it; remove it when you leave a shared computer.',
     keptVault:
       "Kept on this device only, in Obsidian's keychain. Anyone using this Obsidian, and other plugins in it, can read it; remove it when you leave a shared computer.",
+    keptMobile:
+      "Kept on this device only, in Obsidian's keychain. Anyone using Obsidian on it, and other plugins in it (before Obsidian 1.16.1, in any vault on it), can read it; remove it before you lend or pass on this device.",
     confidential: (host: string) =>
       `Each Send gives ${host} your whole sheet and the files you attach. Send only what you're allowed to share with an outside AI service.`,
     /** Another provider chosen while a key is saved. */
@@ -1376,6 +1381,8 @@ export const en = {
     suggestedDraft: 'Draft a sheet for…',
     placeholder: 'Ask about this sheet',
     fieldHint: 'Enter sends · Shift+Enter starts a new line',
+    /** The same with a phone's or a tablet's on-screen keyboard up. */
+    fieldHintMobile: 'Return starts a new line · Tap Send to send',
     send: 'Send',
     stop: 'Stop',
     newChat: 'New chat',
@@ -1434,6 +1441,8 @@ export const en = {
       dropHere: 'Drop a picture or a PDF here',
       /** A pasted picture's name. */
       pasted: 'Pasted picture',
+      /** An iPhone's or an iPad's camera photo, which the system names `image.jpg`. */
+      camera: 'Camera photo',
       /** A chip: its number, its name and its size. */
       chip: (number: number, name: string, size: number) => `${number} · ${name} · ${fileSize(size, 'en')}`,
       /** A chip's ✕ before Send. */

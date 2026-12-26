@@ -712,3 +712,14 @@
 .sheet-bottom .assistant-file__remove {
   min-width: 40px;
 }
+
+/* The field grows by what it holds (`useGrowingField`): one row, a finger's 40 px, up to six, then
+   it scrolls inside itself. */
+.excalidraw .sheet-bottom .assistant-chat textarea.assistant-chat__field {
+  min-height: 40px;
+  max-height: calc(6 * 1.4em + 20px);
+  padding-block: 9px;
+  line-height: 1.4;
+  overflow-y: auto;
+  resize: none;
+}
