@@ -2111,7 +2111,17 @@ command and first ☰ item. From `0.14.0` **Export…** takes Print…'s place i
   **Math guide** sits just above Excalidraw's Help ([Math guide](#math-guide)). From 0.5.0 a
   **Language** row sits just below Dark mode ([Language](#language)). From the Excalidraw
   upgrade **Preferences** sits below Language, and **Math settings** shows above Math guide
-  while View mode is on ([The Excalidraw upgrade](#the-excalidraw-upgrade)).
+  while View mode is on ([The Excalidraw upgrade](#the-excalidraw-upgrade)). From `0.16.0`
+  **Command palette** sits above Find on canvas.
+- **Command palette** (from `0.16.0`, the web only; a vault has Obsidian's): Excalidraw's own, on Ctrl+/ or
+  Ctrl+Shift+P, a search over every command.
+  - The app's entries come first, under Excalimathpad: Add math, Math settings, Math guide, Open…, Save,
+    Save as… and Export…. View mode doesn't list Add math.
+  - Two of Excalidraw's are taken out, since they would lose the math: Save to…, whose file has no sheet
+    in it, and Copy to clipboard as PNG. Its Export image… opens Export… ([section 11a](#11a-export)).
+  - Opened from a line, it leaves the line, and what was typed is committed.
+  - Switch shape and the two colour entries are offered with a math element selected and change nothing on
+    it: its rectangle and its style are put back ([Selected math element](#selected-math-element)).
 - **File name** beside the ☰ button, with `●` while dirty.
 - **Window title:** the name without its extension, with `●` while dirty: `● pump-sizing`.
   An unsaved sheet reads `● Untitled`. While printing, the title drops the mark, so the PDF is
@@ -2526,6 +2536,7 @@ published. In both homes it adds, as Excalidraw has them:
   split it into one element per line. The choice holds for later pastes, and is remembered per device
   as the nine preferences are. A phone shows no such message and always pastes one element. In an open
   math line a paste is the line's, as before.
+- **The command palette,** on the web ([App chrome](#8-app-chrome)).
 - **Elbow arrows** can end inside a shape, with Alt held. **Tools fold into More tools** one by one as the
   editor narrows. **Text** is laid out on the canvas as it is while typed.
 - **More of Excalidraw's own text is in Português:** its preferences and tool names among it. What is
@@ -5345,8 +5356,8 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     in (4,100,000 for `main.js`, 3,904,270 measured, and 637,000 for `styles.css`,
     605,789), and set again by #273 from the build with `main` merged in at `0.7.1`:
     4,436,000 for `main.js` (4,224,654 measured) and 651,000 for `styles.css` (619,068).
-    `0.16.0`'s newer Excalidraw is another: 4,969,000 for `main.js` (4,967,193 measured) and
-    655,000 for `styles.css` (653,264).
+    `0.16.0`'s newer Excalidraw is another: 4,971,000 for `main.js` (4,969,632 measured) and
+    655,000 for `styles.css` (654,080).
     **From 0.7.0** the allowlist (`scripts/plugin-allowlist.json`) has a second list,
     `reached`: exactly the four built-in providers' hosts (`api.anthropic.com`,
     `api.openai.com`, `generativelanguage.googleapis.com`, `openrouter.ai`), each saying by
@@ -5450,9 +5461,11 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   Export was behind its switch, CI then built again with it on and ran the print run in that
   form, so the picture's rows ran on every pull request (Matheus asked for this on 2026-12-21;
   the build that deploys stays the release form). Since #491 that step builds the release form
-  again, so it repeats `check`'s print run until it is dropped. The switches are
+  again, and since #553 it builds the plugin with the phone chat on and runs the touch run in that
+  form, until #555 drops it. The switches are
   listed in `featureSwitches.ts`; each later feature joins as its first ticket merges. It holds
-  none.
+  one, `phoneChat` (`EXCALIMATHPAD_PHONE_CHAT`, `__PHONE_CHAT__`; [section 14](#14-engineering-constraints),
+  0.15.0), from #553 until #555 ships it.
   A switch also leaves its feature's Math guide section out of the build
   ([Math guide](#math-guide)), as any guide section written before its feature ships is: the
   section is named in `SWITCHED_SECTIONS` (`src/guide/markdown.ts`), by the feature's name, and a
@@ -7408,8 +7421,17 @@ found in [`phone-chat-device-check.md`](research/phone-chat-device-check.md).
   iOS.
 - **Off until it is proved.** `phoneChat` in `featureSwitches.ts` keeps the ports from a phone and a
   tablet in a release build until the last issue removes it; a computer's chat never reads it.
-- **Size.** The cap leaves 63,000 bytes after #543; `BUDGET` is raised once, by the last issue, by
-  the measured growth and the earlier features' rule.
+- **Size.** The cap leaves 63,000 bytes after #543; `BUDGET` is set by the last issue, by
+  the measured growth and the earlier features' rule. Until then each issue that passes it takes an
+  interim step, as Export's did.
+- **As built (#553).** `assistantPorts(on, mobile, app, phoneChat)` reads the switch only where
+  `mobile` is true. The bottom sheet is `is-tall` while the chat's tab shows and no line is open;
+  its tab row scrolls by itself and `showActive` moves only the row. On the bottom sheet the chat
+  fills the sheet, and its list scrolls by itself over the field and follows its newest message
+  unless the reader has scrolled back (`useNewestInView`); in the computer's panel the list has
+  nothing of its own to scroll, so nothing changes there. `main.js` is 4,938,112 bytes with the
+  switch off, 1,297 more, with an interim step to 4,939,000. The touch run's chat pass walks the
+  setup card, the confirm, a long answer and a line opened under the chat, against a stand-in.
 - **The Math guide,** both languages, with the last issue: the Math assistant section loses "On a
   computer" and "It isn't on a phone or a tablet yet.", and gains where the tab is on a phone,
   Return and Send, and the camera photo; the phone's place in the Sheet panel's lines names the

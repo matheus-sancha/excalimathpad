@@ -73,17 +73,25 @@ in a vault. The panel run holds the card at 280 and 320 px, in English and Portu
 typed address's field shown (#312).
 
 **Where the ports come from.** `src/main.tsx` (the web) and `plugin/assistant.ts`
-(`assistantPorts(on, mobile)`, called by `SheetView`) are the only two files that name a
+(`assistantPorts`, called by `SheetView`) are the only two files that name a
 request API. `plugin/test/requestApis.test.ts` holds that, by whole words over every file's
 text, comments included: so **a comment in `src/` can't spell the browser's request
 function's name** either, outside `src/main.tsx`. `plugin/test/` is left out of the check.
-The plugin passes no ports when `Platform.isMobile` is true.
+Where `Platform.isMobile` is true the plugin passes them only with the phone chat's switch on
+(`featureSwitches.ts`, 0.15.0, #553).
 
 **On in every build** since 0.7.0 (#314, which removed the switch #420 had added). The web
-home always passes the ports, and the plugin passes them on a computer only. **App never reads a
+home always passes the ports, and the plugin does on a computer. **App never reads a
 switch:** it shows the assistant where it is handed ports (a fake `assistant` prop in the tests;
 `SheetView`'s `assistant` option, `false` to see a tab without it, in
 `plugin/test/assistant.test.ts`).
+
+**On a phone's bottom sheet** (section 8, On a phone, 0.15.0, #553) the chat fills the sheet, by the
+`.sheet-bottom` rules at the end of `AssistantTab.css`: the list takes what the rest leaves and
+scrolls by itself, the field stays at the bottom, buttons are 40 px, and what still doesn't fit (the
+setup card, a confirm) scrolls inside the sheet. `useNewestInView` (`Chat.tsx`) keeps the list at its
+newest message as an answer arrives and the sheet changes height, unless the reader has scrolled
+back. In the computer's panel the tab scrolls as one, so it does nothing there.
 
 **The tab** (`AssistantTab.tsx`). App fills the Sheet panel's `assistant` slot with it,
 inside a tab boundary, when it has ports; the canvas draws the tab's trigger (a speech

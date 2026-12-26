@@ -73,7 +73,7 @@ and then `git reset --hard` (this discards uncommitted changes).
 | `npm test` | Run the tests once with Vitest (jsdom) |
 | `npm run test:watch` | Run the tests in watch mode |
 | `npm run typecheck` | Run the TypeScript project build, with no output files |
-| `npm run check` | Run lint, the tests, both builds, the plugin audit, the blocked run, the pop-out run, the touch run, the follow run, the panel run and the print run. **This is what CI runs, so run it before you push.** Every Playwright run checks Export… there, since 0.14.0 has no switch. CI's later step that builds with `EXCALIMATHPAD_EXPORT=on` and runs the print run again (added while Export had its switch) now repeats the same build, and can be dropped |
+| `npm run check` | Run lint, the tests, both builds, the plugin audit, the blocked run, the pop-out run, the touch run, the follow run, the panel run and the print run. **This is what CI runs, so run it before you push.** Every Playwright run checks Export… there, since 0.14.0 has no switch. CI's later step builds the plugin with `EXCALIMATHPAD_PHONE_CHAT=on` and runs the touch run again, until 0.15.0's phone chat loses its switch |
 
 ### Typical workflow
 

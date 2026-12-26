@@ -34,10 +34,10 @@
 // (820 px) it is too narrow to dock, so an edit opens no panel and Math
 // settings opens it floating, with the quick keys (M4e, #198). It
 // runs in Chromium, so it covers neither WebKit nor a real on-screen keyboard:
-// those are the device checklist's (CONTRIBUTING.md). From 0.7.0 it also sees
-// no Math assistant tab or item on every device (six tabs, or seven in a build with
-// the formula library on, section 8a, #413): the plugin passes the
-// assistant's ports only on a computer. It fails on any check
+// those are the device checklist's (CONTRIBUTING.md). It also sees the Math
+// assistant as the build has it (`featureSwitches.ts`, `phoneChat`, 0.15.0, #553): with the
+// switch off, seven tabs and no Math assistant tab or item on any device; with it on, the
+// eighth tab and the item. It fails on any check
 // that doesn't hold, and on any page error.
 //
 // Then the Português pass (0.6.0, #293; section 8, Sheet panel, and section
@@ -47,26 +47,40 @@
 // turn: every tab stays a 40 px target inside the row, clear of Close, and the
 // active one's name shows only whole, else its icon alone (the name shows at
 // 412 px where it fits; with seven tabs none fits at 360 px, and at 320 px the
-// bar drops its frame so seven 40 px tabs and Close fit, section 8a). The Format tab's link keeps its arrow on its last
+// bar drops its frame so seven 40 px tabs and Close fit, section 8a; with eight, the row
+// scrolls sideways there, by a finger, and the active tab is in view). The Format tab's link keeps its arrow on its last
 // word's line, a rule's note keeps its condition on one line, and Settings →
 // Custom's options are whole in their selects. It presses by class, role and
 // position, never by English text, and prints the time it adds.
 //
+// Then, with the phone chat on, the chat pass (section 8, On a phone and a tablet; #553): on the
+// phone as Android and as iOS, at 320 px, and on the tablet, the chat opened from More tools. The
+// setup card and the first request's confirm fit with nothing cut; on a phone the sheet is 85% of
+// what the keyboard leaves, with it up and down, a long answer's end and the field are in view,
+// and a line opened while the chat shows brings back the short sheet until it closes. The
+// provider is a stand-in: Playwright answers its host, and nothing leaves the machine.
+//
 // Run: `node scripts/touch-run.mjs` (`npm run test:touch`), after
 // `npm run build:plugin`. TOUCH_RUN_ONLY=<name> runs only the passes whose
-// name starts with it (`phone/android`, `phone pt-BR`).
+// name starts with it (`phone/android`, `phone pt-BR`, `chat`).
 
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { chromium, dist, REQUIRE_SHIM, serve } from './plugin-page.mjs'
+import { featuresOn } from '../featureSwitches.ts'
 
-/** On a phone or a tablet the bottom sheet has seven tabs: no Math assistant, the Formulas tab (section 8a). */
-const TAB_COUNT = 7
-const COUNT = 'seven'
-/** Where the bottom sheet shows a name that fits: 412 px with seven tabs (360 px held six). */
-const NAMED_AT = 412
+/** Whether the build under test has the Math assistant on a phone and a tablet (0.15.0, #553). */
+const PHONE_CHAT = featuresOn(process.env, true).phoneChat
+/** The panel's tabs on a phone or a tablet: seven (section 8a), and the Math assistant with the phone chat on. */
+const TAB_COUNT = PHONE_CHAT ? 8 : 7
+const COUNT = PHONE_CHAT ? 'eight' : 'seven'
+const WITH_CHAT = PHONE_CHAT ? 'the Math assistant' : 'no Math assistant'
+/** Where the bottom sheet shows a name that fits: 412 px with seven tabs (360 px held six), 440 px with eight. */
+const NAMED_AT = PHONE_CHAT ? 440 : 412
 /** The bar drops its frame below this width: the tabs at 40 px and Close, inside the frame. */
 const TIGHT = TAB_COUNT * 40 + 66
+/** Narrower than the tabs at 40 px and Close, the row scrolls sideways. */
+const SCROLLS = TAB_COUNT * 40 + 40
 
 const FILE = 'Calcs/touch.excalimathpad'
 
@@ -89,6 +103,7 @@ const page = `<!doctype html>
     // Obsidian marks a phone's or a tablet's body so (section 8, On a phone).
     document.body.classList.add('is-mobile', phone ? 'is-phone' : 'is-tablet')
     const app = new FakeObsidian.App()
+    window.__app = app
     app.vault.add(${JSON.stringify(FILE)}, sheet)
     const plugin = new module.exports.default(app, manifest)
     plugin.dataJson = data
@@ -166,6 +181,18 @@ const DEVICES = [
   { name: 'tablet', os: 'android', viewport: { width: 1180, height: 820 }, upright: { width: 820, height: 1180 }, phone: false },
   { name: 'tablet', os: 'ios', viewport: { width: 1180, height: 820 }, upright: { width: 820, height: 1180 }, phone: false, platform: 'iPad' },
 ]
+
+/** The stand-in provider's one answer, an Anthropic stream longer than any phone's sheet. */
+const LONG_ANSWER = [
+  ['message_start', { message: { id: 'msg_run', type: 'message', role: 'assistant', content: [], model: 'stand-in', stop_reason: null, usage: { input_tokens: 1, output_tokens: 1 } } }],
+  ['content_block_start', { index: 0, content_block: { type: 'text', text: '' } }],
+  ...Array.from({ length: 30 }, (_, index) => ['content_block_delta', { index: 0, delta: { type: 'text_delta', text: `Paragraph ${index + 1} of the answer about the pipe on this sheet.\n\n` } }]),
+  ['content_block_stop', { index: 0 }],
+  ['message_delta', { delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 1 } }],
+  ['message_stop', {}],
+]
+  .map(([type, data]) => `event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`)
+  .join('')
 
 const browser = await chromium.launch()
 const manifest = JSON.parse(await readFile(join(dist, 'manifest.json'), 'utf8'))
@@ -348,11 +375,10 @@ try {
         await keyboardUpAndDown('with a line open')
       }
 
-      // No Math assistant on a phone or a tablet (section 14, 0.7.0: the plugin passes its ports
-      // only on a computer): six tabs, Formulas a seventh with the library on (section 8a), and no item in More tools.
+      // The Math assistant only with the phone chat on (section 14, 0.15.0): the last tab, and its item in More tools.
       const count = await tab.evaluate(() => document.querySelectorAll('.sheet-sidebar .sheet-tab, .sheet-bottom .sheet-tab').length)
-      const assistant = await tab.evaluate(() => !!document.querySelector('.assistant-tab, [data-testid="assistant-tab"]'))
-      row(`the panel has ${COUNT} tabs and no Math assistant`, count === TAB_COUNT && !assistant, `${count} tabs`)
+      const lastTab = await tab.evaluate(() => [...document.querySelectorAll('.sheet-sidebar .sheet-tab')].at(-1)?.getAttribute('title'))
+      row(`the panel has ${COUNT} tabs and ${WITH_CHAT}`, count === TAB_COUNT && (lastTab === 'Math assistant') === PHONE_CHAT, `${count} tabs, the last ${lastTab}`)
 
       // The quick keys: above the tab icons, typing at the caret and keeping the line, each one Ctrl+Z step.
       const keys = await tab.locator('.sheet-quick-keys').boundingBox()
@@ -395,7 +421,7 @@ try {
       // The panel open on Variables: an edit switches it to Format, and an end on the canvas puts it back.
       await tap(await pointOf(lineOf('calc', 1)))
       await mathSettings()
-      row('More tools has Math settings and no Math assistant', moreTools.includes('Math settings') && !moreTools.includes('Math assistant'), moreTools.join(', '))
+      row(`More tools has Math settings and ${WITH_CHAT}`, moreTools.includes('Math settings') && moreTools.includes('Math assistant') === PHONE_CHAT, moreTools.join(', '))
       await tabTo('Variables')
       const opened = await activeTab()
       await doubleTap(await pointOf(lineOf('calc', 2)))
@@ -1059,9 +1085,9 @@ try {
   }
 
   // The Português pass (0.6.0, #293): the bottom sheet's fit rules where they are at risk.
-  // With the formula library (seven tabs) no name fits at 360 px: a 412 px phone shows one.
+  // With seven tabs or eight no name fits at 360 px: a wider phone (NAMED_AT) shows one.
   const widths = [['pt-BR', 360], ['pt-BR', 320], ['en', 320]]
-  for (const [language, width] of [['pt-BR', 412], ...widths]) {
+  for (const [language, width] of [['pt-BR', NAMED_AT], ...widths]) {
     const where = `phone ${language} ${width}`
     if (ONLY && !where.startsWith(ONLY)) continue
     const began = Date.now()
@@ -1131,7 +1157,24 @@ try {
 
       // Each tab in turn, by its place: 40 px targets inside the row, clear of Close, the active name whole or not shown.
       const named = []
+      const scrolls = width < SCROLLS
+      const rowScroll = () => tab.evaluate(() => Math.round(document.querySelector('.sheet-bottom__tabs').scrollLeft))
       for (let index = 0; index < TAB_COUNT; index += 1) {
+        const target = await pointOf(`.sheet-bottom .sheet-tab >> nth=${index}`, 1000)
+        const close = await tab.locator('.sheet-bottom__close').boundingBox()
+        if (target.x > close.x) {
+          // Past the row's edge: a finger's swipe brings it, and ✕ stays where it was.
+          const from = await rowScroll()
+          const touch = await context.newCDPSession(tab)
+          const finger = (type, x) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: target.y }] })
+          await finger('touchStart', 240)
+          for (const x of [220, 190, 160, 130, 100]) await finger('touchMove', x)
+          await finger('touchEnd')
+          await touch.detach()
+          await pause()
+          const stays = await tab.locator('.sheet-bottom__close').boundingBox()
+          row(`a swipe on the tab row brings tab ${index + 1}, and Close stays`, scrolls && (await rowScroll()) > from && stays.x === close.x, `scrolled ${from} → ${await rowScroll()}`)
+        }
         await tap(await pointOf(`.sheet-bottom .sheet-tab >> nth=${index}`, 1000))
         const bar = await tab.evaluate(() => {
           const box = (e) => e.getBoundingClientRect()
@@ -1148,27 +1191,41 @@ try {
             name: active.getAttribute('title'),
             shown,
             whole: !shown || (text.left >= box(active).left - 0.5 && text.right <= box(active).right + 0.5),
-            fits: tabs.every((t) => box(t).width >= 39.5 && box(t).left >= row.left - 0.5 && box(t).right <= row.right + 0.5),
+            wide: tabs.every((t) => box(t).width >= 39.5),
+            inside: tabs.every((t) => box(t).left >= row.left - 0.5 && box(t).right <= row.right + 0.5),
+            seen: box(active).left >= row.left - 0.5 && box(active).right <= row.right + 0.5,
+            over: list.scrollWidth - list.clientWidth,
             clear: row.right <= box(document.querySelector('.sheet-bottom__close')).left + 0.5,
             widths: tabs.map((t) => Math.round(box(t).width)),
           }
         })
         if (bar.shown) named.push(bar.name)
-        row(`tab ${index + 1}, ${bar.name}: the row fits, and its name shows whole or not at all`, bar.fits && bar.clear && bar.whole, `${bar.shown ? 'named' : 'icon only'}; ${bar.widths.join(', ')} px`)
+        const placed = scrolls ? bar.over > 0 && bar.seen : bar.over <= 0 && bar.inside
+        row(`tab ${index + 1}, ${bar.name}: the row ${scrolls ? 'scrolls with the tab in view' : 'fits'}, and its name shows whole or not at all`, bar.wide && placed && bar.clear && bar.whole, `${bar.shown ? 'named' : 'icon only'}; ${bar.widths.join(', ')} px`)
       }
       if (width === NAMED_AT) row(`at ${NAMED_AT} px a name that fits shows`, named.length > 0, `named: ${named.join(', ')}`)
-      // The tabs at 40 px and Close need TIGHT px (306 for six, 346 for seven) inside the frame: narrower, it goes (section 8a).
+      if (scrolls) {
+        // The app's own change of tab scrolls the row too: Format, from the last tab.
+        const left = await rowScroll()
+        await tab.locator('.sheet-bottom .sheet-tab').first().evaluate((first) => first.click())
+        await pause()
+        row('a change of tab scrolls the row back to it', left > 0 && (await rowScroll()) === 0, `scrolled ${left} → ${await rowScroll()}`)
+      }
+      // The tabs at 40 px and Close need TIGHT px (346 for seven, 386 for eight) inside the frame: narrower, it goes (section 8a).
       const frame = await tab.evaluate(() => {
         const bar = document.querySelector('.sheet-bottom__bar')
         const style = getComputedStyle(bar)
         return { tight: bar.classList.contains('is-tight'), padding: style.paddingLeft, close: document.querySelector('.sheet-bottom__close').getBoundingClientRect().width }
       })
       row(
-        width < TIGHT ? `the bar drops its frame, so ${COUNT} 40 px tabs and Close fit` : 'the bar keeps its frame',
+        width < TIGHT ? `the bar drops its frame, so ${COUNT} 40 px tabs and Close ${scrolls ? 'keep their size' : 'fit'}` : 'the bar keeps its frame',
         frame.tight === width < TIGHT && frame.close >= 39.5,
         `${frame.tight ? 'no frame' : 'framed'}, padding ${frame.padding}, Close ${Math.round(frame.close)} px`,
       )
 
+      // The Settings tab, the seventh: the last, or the Math assistant's neighbour.
+      await tab.locator('.sheet-bottom .sheet-tab').nth(6).evaluate((settings) => settings.click())
+      await pause()
       // Settings → Custom: each kind's default option whole in its select (its units only, 0.6.0).
       await tab.locator('.sheet-bottom .sheet-settings select').first().selectOption('custom')
       await pause()
@@ -1191,6 +1248,164 @@ try {
       timings.push({ where, ms: Date.now() - began })
     }
   }
+
+  // The chat pass (0.15.0, #553; section 8, On a phone and a tablet).
+  const CHATS = [
+    { name: 'phone/android', viewport: { width: 390, height: 844 }, phone: true },
+    { name: 'phone/ios', viewport: { width: 390, height: 844 }, phone: true, platform: 'iPhone' },
+    { name: 'phone 320', viewport: { width: 320, height: 640 }, phone: true },
+    { name: 'tablet', viewport: { width: 1180, height: 820 }, phone: false },
+  ]
+  for (const device of PHONE_CHAT ? CHATS : []) {
+    const where = `chat ${device.name}`
+    if (ONLY && !where.startsWith(ONLY)) continue
+    const row = (check, ok, detail = '') => results.push({ where, check, ok, detail })
+    const context = await browser.newContext({ viewport: device.viewport, hasTouch: true, isMobile: true })
+    if (device.platform) {
+      await context.addInitScript((platform) => {
+        Object.defineProperty(navigator, 'platform', { get: () => platform })
+      }, device.platform)
+    }
+    const hosts = []
+    await context.route((url) => url.origin !== origin && url.protocol.startsWith('http'), async (route) => {
+      const request = route.request()
+      hosts.push(new URL(request.url()).host)
+      const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*, x-api-key, content-type, anthropic-version, anthropic-dangerous-direct-browser-access' }
+      if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
+      return route.fulfill({ status: 200, headers: { ...headers, 'content-type': 'text/event-stream' }, body: LONG_ANSWER })
+    })
+    const tab = await context.newPage()
+    tab.on('pageerror', (error) => errors.push(`${where}: ${error.message}`))
+    try {
+      await tab.goto(`${origin}/`)
+      await tab.evaluate(([text, m, phone]) => window.__start(text, m, phone), [sheet, manifest, device.phone])
+      await tab.waitForSelector('[data-anchor-id="calc"] .katex', { timeout: 30_000 })
+      const pause = (ms = 400) => tab.waitForTimeout(ms)
+      const tapOn = async (selector) => {
+        const box = await tab.locator(selector).first().boundingBox()
+        if (!box) throw new Error(`nothing drawn at ${selector}`)
+        await tab.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+        await pause()
+      }
+      const chatItem = async () => {
+        await tapOn('[data-testid="toolbar-more-tools"], .App-toolbar__extra-tools-trigger')
+        await tapOn('.dropdown-menu-item:has-text("Math assistant")')
+      }
+      /** What reaches past the tab's sides: nothing is cut (a line of source scrolls in its own box). */
+      const cut = () =>
+        tab.evaluate(() => {
+          const body = document.querySelector('.assistant-tab')
+          const side = body.getBoundingClientRect()
+          return [...body.querySelectorAll('*')]
+            .filter((e) => {
+              const box = e.getBoundingClientRect()
+              return box.width > 0 && !e.closest('pre, .assistant-code__source') && (box.left < side.left - 0.5 || box.right > side.right + 0.5)
+            })
+            .map((e) => e.className || e.tagName)
+        })
+      const active = () => tab.evaluate(() => document.querySelector('.sheet-sidebar .sheet-tab[data-state="active"]')?.getAttribute('title'))
+      /** The sheet's height over what is visible, and where its bottom is. */
+      const sheetNow = async () => {
+        const box = await tab.locator('.sheet-bottom').boundingBox()
+        return { height: Math.round(box.height), bottom: Math.round(box.y + box.height) }
+      }
+      const { height } = device.viewport
+      const UP = 260
+
+      await chatItem()
+      await tab.waitForSelector('.assistant-card', { timeout: 10_000 })
+      row('More tools opens the chat’s tab, with the setup card', (await active()) === 'Math assistant')
+      row('the setup card fits, nothing cut', (await cut()).length === 0, (await cut()).join(', '))
+      if (device.phone) {
+        const down = await sheetNow()
+        const visible = await tab.evaluate(() => parseFloat(document.querySelector('.sheet-bottom').style.getPropertyValue('--sheet-visible')))
+        const inView = await tab.evaluate(() => {
+          const row = document.querySelector('.sheet-bottom__tabs').getBoundingClientRect()
+          const tab = document.querySelector('.sheet-bottom .sheet-tab[data-state="active"]').getBoundingClientRect()
+          return tab.left >= row.left - 0.5 && tab.right <= row.right + 0.5
+        })
+        row('the chat’s sheet is tall, 85% of what is visible, its tab in view', Math.abs(down.height - visible * 0.85) <= 1 && down.bottom === height && inView, `${down.height} of ${visible} px`)
+        await tab.evaluate((up) => window.__keyboard(up), UP)
+        await pause(900)
+        const up = await sheetNow()
+        row('with the keyboard up it is 85% of what is above it, its bottom the keyboard’s top', Math.abs(up.height - (visible - UP) * 0.85) <= 1 && up.bottom === height - UP, `${up.height} px, to ${up.bottom}`)
+        const save = tab.locator('.assistant-card__button.is-primary')
+        await save.scrollIntoViewIfNeeded()
+        const box = await save.boundingBox()
+        row('the setup card scrolls inside the sheet, to its Save', box.y + box.height <= up.bottom && box.height >= 40, `Save to ${Math.round(box.y + box.height)}`)
+      }
+
+      // A setup, and a first Send: the confirm, then an answer longer than the sheet.
+      await tab.locator('.assistant-card input[type="password"]').fill('sk-touch-run')
+      await tab.locator('.assistant-card__button.is-primary').click()
+      await tab.waitForSelector('.assistant-chat__field', { timeout: 10_000 })
+      await tab.locator('.assistant-chat__field').fill('How long is the pipe?')
+      await tab.locator('.assistant-chat__compose .is-primary').click()
+      await tab.waitForSelector('[data-testid="assistant-first-request"]', { timeout: 10_000 })
+      const confirm = tab.locator('[data-testid="assistant-first-request"] .is-primary')
+      await confirm.scrollIntoViewIfNeeded()
+      row('the first request’s confirm fits, nothing cut, and asked nobody yet', (await cut()).length === 0 && hosts.length === 0, [...(await cut()), ...hosts].join(', '))
+      await confirm.click()
+      await tab.waitForSelector('[data-testid="assistant-answer"][data-state="answer"]', { timeout: 15_000 })
+      await pause()
+      row('the answer comes from the provider’s host only', hosts.length > 0 && hosts.every((host) => host === 'api.anthropic.com'), [...new Set(hosts)].join(', '))
+      if (device.phone) {
+        const seen = () =>
+          tab.evaluate(() => {
+            const box = (s) => document.querySelector(s).getBoundingClientRect()
+            const list = document.querySelector('.assistant-chat__list')
+            const content = box('.sheet-bottom__content')
+            return {
+              scrolls: list.scrollHeight > list.clientHeight,
+              end: Math.round(list.scrollHeight - list.scrollTop - list.clientHeight),
+              field: box('.assistant-chat__field').bottom <= content.bottom + 0.5 && box('.assistant-chat__field').top >= content.top - 0.5,
+            }
+          })
+        const over = await seen()
+        await tab.evaluate(() => window.__keyboard(0))
+        await pause(800)
+        const under = await seen()
+        await tab.evaluate((up) => window.__keyboard(up), UP)
+        await pause(900)
+        const again = await seen()
+        row('the answer’s end stays in view over the field, the keyboard up, down and up again', [over, under, again].every((s) => s.scrolls && s.end <= 1 && s.field), JSON.stringify([over, under, again]))
+        await tab.evaluate(() => window.__keyboard(0))
+        await pause(800)
+
+        // A line opened while the chat shows: the sheet is put away, the line brought near the top, the chat opened again.
+        await tapOn('.sheet-bottom__close')
+        const line = '[data-anchor-id="calc"] [data-line="2"]'
+        const y = (await tab.locator(line).boundingBox()).y
+        await tab.mouse.move(200, 300)
+        await tab.mouse.wheel(0, y - 62)
+        await pause()
+        await chatItem()
+        const tall = await sheetNow()
+        const at = await tab.locator(line).boundingBox()
+        for (const wait of [60, 700]) {
+          await tab.touchscreen.tap(at.x + 18, at.y + at.height / 2)
+          await pause(wait)
+        }
+        const open = (await tab.locator('textarea.math-element__field').count()) === 1
+        const short = await sheetNow()
+        const kept = await active()
+        await tab.keyboard.press('Escape')
+        await pause()
+        const back = await sheetNow()
+        row(
+          'a line opened while the chat shows keeps the chat and shortens the sheet until it closes',
+          open && kept === 'Math assistant' && short.height <= 241 && short.height < tall.height && back.height === tall.height && (await active()) === 'Math assistant',
+          `line open: ${open}, ${tall.height} → ${short.height} → ${back.height} px, tab: ${kept}`,
+        )
+      }
+      if (process.env.TOUCH_RUN_SHOTS) await tab.screenshot({ path: join(process.env.TOUCH_RUN_SHOTS, `${where.replaceAll(/[ /]/g, '-')}-end.png`) })
+    } catch (error) {
+      errors.push(`${where}: the run didn't finish: ${error.message.split('\n')[0]}`)
+      if (process.env.TOUCH_RUN_SHOTS) await tab.screenshot({ path: join(process.env.TOUCH_RUN_SHOTS, `${where.replaceAll(/[ /]/g, '-')}.png`) }).catch(() => {})
+    } finally {
+      await context.close()
+    }
+  }
 } finally {
   await browser.close()
   server.close()
@@ -1207,4 +1422,4 @@ if (failed.length || errors.length || results.length === 0) {
   process.exit(1)
 }
 for (const { where, ms } of timings) console.log(`${where}: the Português pass took ${(ms / 1000).toFixed(1)} s`)
-console.log(`Touch run passed: a phone and a tablet, as Android and as iOS, edit by touch, with ${COUNT} tabs and no Math assistant; the bottom sheet in Português.`)
+console.log(`Touch run passed: a phone and a tablet, as Android and as iOS, edit by touch, with ${COUNT} tabs and ${WITH_CHAT}; the bottom sheet in Português.`)

@@ -53,6 +53,6 @@ before reading the code.
 ## Checks
 
 `npm run check` is what CI runs: lint, the tests, both builds, the bundle audit and the eight
-Playwright runs. CI's later step, which builds with `EXCALIMATHPAD_EXPORT=on` and runs the print
-run again, repeats the same build since Export lost its switch (0.14.0). `npm test` alone is the
+Playwright runs. CI's later step builds the plugin with `EXCALIMATHPAD_PHONE_CHAT=on` and runs the
+touch run again, until 0.15.0's phone chat loses its switch (#555). `npm test` alone is the
 quick loop.

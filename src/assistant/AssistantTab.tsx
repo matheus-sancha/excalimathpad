@@ -33,7 +33,7 @@ export interface AssistantTabProps {
 export type DropTo = (attach: ((files: readonly FileLike[]) => void) | null) => void
 
 /**
- * The Math assistant's tab (docs/spec-v1.md section 8, Math assistant): the seventh of the
+ * The Math assistant's tab (docs/spec-v1.md section 8, Math assistant): the last of the
  * Sheet panel, whose frame, heading and tab the canvas draws. With no setup saved it holds
  * the setup card; with one, the conversation, whose field gives way to the card when the key
  * button opens it or the key is removed. Where the home has no store (an Obsidian older than

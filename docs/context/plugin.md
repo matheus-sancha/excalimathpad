@@ -142,12 +142,12 @@ entry with why. `BUDGET` is set from the upgrade's build with `main` merged in
 Data protection; section 14, 0.7.0, #306 and #307; [assistant](assistant.md)): the one file
 of `plugin/` that names a request API or Obsidian's secret storage
 (`test/requestApis.test.ts`, which also holds that Obsidian's own request function is named
-nowhere). `assistantPorts(on, mobile, app)` gives the ports only when the build-time switch
-is on and the device is a computer; `SheetView` calls it with `__ASSISTANT__` (or its
-`assistant` option, for tests), `Platform.isMobile` and its `app`, and passes the result as
-App's `assistant` prop. **The switch is on since #312,** so a built plugin on a computer has
-the seventh tab and its More tools item, and on a phone or a tablet neither (the touch run
-sees six tabs); the network-blocked run opens the tab and types in the card with nothing
+nowhere). `assistantPorts(on, mobile, app, phoneChat)` gives the ports, the same on every device:
+always on a computer, and on a phone or a tablet only with the phone chat's switch on
+(`__PHONE_CHAT__`, off in a release build until #555; 0.15.0, #553). `SheetView` calls it with its
+`assistant` option (true but for tests), `Platform.isMobile`, its `app` and its `phoneChat` option
+(the switch but for tests), and passes the result as App's `assistant` prop. The touch run sees both
+forms: no tab and no item with the switch off, the eighth tab and the item with it on; the network-blocked run opens the tab and types in the card with nothing
 saved, and the assistant run walks the rule against a stand-in provider. **The setup's store** is one entry, `excalimathpad-assistant`
 (`SETUP_ENTRY`), in `App#secretStorage`: the one thing the plugin keeps outside the vault.
 It is made, and the storage named, only inside `if (requireApiVersion('1.11.4'))`, which is

@@ -25,6 +25,7 @@ import {
 } from './preferences.ts'
 import { DEFAULT_LANGUAGE, LANGUAGES, isSheetLanguage, type LanguageMemory, type SheetLanguage } from './language.ts'
 import { EXPORT_CLASS, swallowCopyAsPngKey, VAULT_CLASS } from './vaultItems.ts'
+import { SheetCommandPalette } from './commandPalette.tsx'
 import { MathGuide } from '../guide/MathGuide.tsx'
 import { showLanguage, useWords } from '../text/words.ts'
 import './SheetCanvas.css'
@@ -108,8 +109,8 @@ export interface SheetPanelSlot {
   /** The formula library (section 8a, The Formulas tab): the tab after Constants. */
   formulas?: ReactNode
   /**
-   * The Math assistant (section 8, Math assistant, 0.7.0): the seventh tab and
-   * its More tools item. Unset, there is neither.
+   * The Math assistant (section 8, Math assistant, 0.7.0): the last tab, on a
+   * phone the bottom sheet's too (0.15.0), and its More tools item. Unset, there is neither.
    */
   assistant?: ReactNode
   /**
@@ -477,6 +478,13 @@ export function SheetCanvas({
     else api.toggleSidebar({ name: SHEET_PANEL, tab: lastTab.current, force: true })
   }, [api, phone, showBottom])
 
+  // The palette's Add math: placing starts once the palette's dialog has gone, as its item does.
+  const addMathNow = useCallback(() => {
+    if (!api) return
+    startAddMath(api)
+    focusCanvas()
+  }, [api, focusCanvas])
+
   // A key on a focused entry of Excalidraw's menus never reaches its shortcuts.
   useEffect(() => (root ? keepMenuKeys(root) : undefined), [root])
 
@@ -507,8 +515,7 @@ export function SheetCanvas({
           constants: sheetPanel.constants,
           formulas: sheetPanel.formulas,
           settings: sheetPanel.settings,
-          // Never on a phone's bottom sheet (section 8, Math assistant, Its place).
-          assistant: phone ? undefined : sheetPanel.assistant,
+          assistant: sheetPanel.assistant,
         }[tab]
         return content ? [[tab, content] as const] : []
       })
@@ -595,18 +602,19 @@ export function SheetCanvas({
                   </MoreToolsItem>
                 </div>
               )}
-              {sheetPanel?.assistant && !phone && (
+              {sheetPanel?.assistant && (
                 // The third item (section 8, App chrome, 0.7.0): it opens the panel on
                 // Math assistant, or closes the panel when that tab is the one showing.
                 <div className="math-tools__trigger sidebar-trigger">
                   <MoreToolsItem
                     icon={<TabIcon tab="assistant" />}
                     label={words.tools.assistant}
-                    pressed={isShowing(appState.openSidebar, 'assistant')}
+                    pressed={phone ? bottom.open && bottom.tab === 'assistant' : isShowing(appState.openSidebar, 'assistant')}
                     title={words.tools.assistant}
                     onSelect={() => {
                       closeMoreTools(root)
-                      if (isShowing(api.getAppState().openSidebar, 'assistant')) api.toggleSidebar({ name: SHEET_PANEL, force: false })
+                      if (phone) showBottom({ open: !(bottomRef.current.open && bottomRef.current.tab === 'assistant'), tab: 'assistant' })
+                      else if (isShowing(api.getAppState().openSidebar, 'assistant')) api.toggleSidebar({ name: SHEET_PANEL, force: false })
                       else api.toggleSidebar({ name: SHEET_PANEL, tab: 'assistant', force: true })
                     }}
                   />
@@ -627,6 +635,13 @@ export function SheetCanvas({
         />
         <SheetWelcome fileMenu={fileMenu} touch={touch} />
         <LanguageShown onShown={followLanguage} />
+        {/* The web's only (section 8, Command palette): in a vault the palette is Obsidian's. */}
+        {api && fileMenu && (
+          <SheetCommandPalette
+            api={api}
+            commands={{ ...fileMenu, addMath: addMathNow, mathSettings: openSheetPanelNow, mathGuide: openMathGuide }}
+          />
+        )}
         {sheetPanel && !phone && (
           <Sidebar
             name={SHEET_PANEL}
@@ -892,6 +907,7 @@ function SheetMenu({
           <MainMenu.Separator />
         </>
       )}
+      {fileMenu && <MainMenu.DefaultItems.CommandPalette />}
       <MainMenu.DefaultItems.SearchMenu />
       {onMathSettings && (
         <MainMenu.Item onSelect={onMathSettings} data-testid="math-settings-item">

@@ -22,9 +22,11 @@ Excalidraw's AI items. From 0.14.0 (spec section 11a, #489) it marks its
 box `sheet-canvas--export` too, in both homes (`EXPORT_CLASS`), under which the same rule hides
 `EXPORT_HIDDEN` (Copy to clipboard as PNG), and `swallowCopyAsPngKey` stops that item's key
 (`isCopyAsPngKey`: the C key's code with Shift and Alt, the pinned package's `keyTest`) on its box
-in capture; `vaultItems.excalidraw.test.tsx` holds both, with Excalidraw copying as the control (the swallow mocked away, #491). Excalidraw (0.18.1 and the canary) doesn't render its command palette
-unless the host does, so Ctrl+/ and Ctrl+Shift+P open nothing even before a
-vault view swallows them; its own Ctrl+P only shows a toast naming the palette,
+in capture; `vaultItems.excalidraw.test.tsx` holds both, with Excalidraw copying as the control (the swallow mocked away, #491). Excalidraw renders its command palette
+only where the host does: on the web `SheetCommandPalette` (`commandPalette.tsx`, 0.16.0, spec section 8,
+Command palette), drawn when `fileMenu` is set. It adds the app's entries, takes Save to… and Copy as
+PNG out through the public `registerAction`, and turns an opened `imageExport` dialog into Export…. In a
+vault nothing renders it, and the view swallows its keys too; its own Ctrl+P only shows a toast naming the palette,
 and on the web the app takes Ctrl+P first (Print…). After an Open, Excalidraw's
 Undo button can stay lit: `history.clear()` (`sceneFile.ts`) doesn't notify it;
 pressing it undoes nothing and puts it right. With `theme` (a `ThemeMemory`, `theme.ts`) it opens
@@ -286,15 +288,18 @@ above the tab icons; it carries `SHEET_SIDEBAR_CLASS` and
 `toggleSheetPanel`, and the Math settings item, act on it, and it reports
 each change through the slot's `onChange`, as the sidebar does. It sits
 above the on-screen keyboard (how far `keyboardTop` falls short of its box,
-drawn with `flushSync` as Obsidian shortens that box) at about half the visible height, short while `compact`.
+drawn with `flushSync` as Obsidian shortens that box) at about half the visible height, short while
+`compact`, and 85% of it while the Math assistant's tab shows with no line open (`is-tall`, 0.15.0, #553).
 Its active tab shows its name only if it fits (spec section 8, 0.6.0, #293):
 `nameFits` measures, as the row is laid out and on each of its resizes, the
 name with its icon beside the other tabs at 40 px, and the row takes
 `is-icons` when it doesn't fit, so the pill is its icon alone. On a sheet too
-narrow for every tab at 40 px and ✕ inside the bar's frame (seven tabs below
-346 px, spec section 8a), `tight` gives the bar `is-tight`, which drops its
+narrow for every tab at 40 px and ✕ inside the bar's frame (eight tabs below
+386 px, seven below 346 px, spec section 8a), `tight` gives the bar `is-tight`, which drops its
 padding, gap and the row's border (`FRAME` mirrors them in `SheetCanvas.css`);
-it reads the sheet's own width, which the frame doesn't change. Its region,
+it reads the sheet's own width, which the frame doesn't change. Where they don't fit
+without it either (eight below 360 px), the row scrolls sideways beside ✕, and
+`showActive` brings the active tab into view, moving the row only. Its region,
 tab row and ✕ are named by `panel.region`, `panel.tabList` and `panel.close`.
 On a phone the slot's `offer` (0.5.0, #262: a rename's offer, as App draws it)
 sits above the quick keys, at the very top. The sidebar takes `quickKeys` too, above its tab triggers. `moreTools.ts` finds the open dropdown
@@ -345,8 +350,8 @@ listing itself is [assistant](assistant.md)'s.
 **The Math assistant's tab and item** (spec section 8, 0.7.0, #306;
 [assistant](assistant.md)): `SHEET_PANEL_TABS` ends in `assistant`, and a tab is drawn only
 when its slot of `SheetPanelSlot` is filled, so the seventh tab is there only where App
-fills `assistant` (never on a phone's bottom sheet). With it, More tools gets a third item
+fills `assistant`, on a phone's bottom sheet too (0.15.0). With it, More tools gets a third item
 under Math settings, in the same `sidebar-trigger` wrapper: it opens the panel on that tab
-(`toggleSidebar` with `force: true`), or closes the panel when that tab is the one showing,
+(`toggleSidebar` with `force: true`; `showBottom` on a phone), or closes the panel when that tab is the one showing,
 and reads as pressed while it shows. Its icon is `TabIcon`'s speech bubble. Math settings
 still opens the tab last shown, the assistant's included.
