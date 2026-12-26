@@ -35,25 +35,23 @@
 // settings opens it floating, with the quick keys (M4e, #198). It
 // runs in Chromium, so it covers neither WebKit nor a real on-screen keyboard:
 // those are the device checklist's (CONTRIBUTING.md). It also sees the Math
-// assistant as the build has it (`featureSwitches.ts`, `phoneChat`, 0.15.0, #553): with the
-// switch off, seven tabs and no Math assistant tab or item on any device; with it on, the
-// eighth tab and the item. It fails on any check
+// assistant's tab, the eighth, and its item on every device (0.15.0). It fails on any check
 // that doesn't hold, and on any page error.
 //
 // Then the Português pass (0.6.0, #293; section 8, Sheet panel, and section
 // 14, 0.6.0): the phone as Android, its language Português in data.json, at
-// 412, 360 and 320 px, and in English at 320 px, where every name once ran out of
+// 440, 360 and 320 px, and in English at 320 px, where every name once ran out of
 // its pill. With a line open, each of the bottom sheet's tabs is shown in
 // turn: every tab stays a 40 px target inside the row, clear of Close, and the
 // active one's name shows only whole, else its icon alone (the name shows at
-// 412 px where it fits; with seven tabs none fits at 360 px, and at 320 px the
-// bar drops its frame so seven 40 px tabs and Close fit, section 8a; with eight, the row
-// scrolls sideways there, by a finger, and the active tab is in view). The Format tab's link keeps its arrow on its last
+// 440 px where it fits; none fits at 360 px, where the bar drops its frame so eight 40 px
+// tabs and Close fit, section 8a; at 320 px the row
+// scrolls sideways, by a finger, and the active tab is in view). The Format tab's link keeps its arrow on its last
 // word's line, a rule's note keeps its condition on one line, and Settings →
 // Custom's options are whole in their selects. It presses by class, role and
 // position, never by English text, and prints the time it adds.
 //
-// Then, with the phone chat on, the chat pass (section 8, On a phone and a tablet; #553): on the
+// Then the chat pass (section 8, On a phone and a tablet; #553): on the
 // phone as Android and as iOS, at 320 px, and on the tablet, the chat opened from More tools. The
 // setup card and the first request's confirm fit with nothing cut; on a phone the sheet is 85% of
 // what the keyboard leaves, with it up and down, a long answer's end and the field are in view,
@@ -68,16 +66,12 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { chromium, dist, REQUIRE_SHIM, serve } from './plugin-page.mjs'
-import { featuresOn } from '../featureSwitches.ts'
 
-/** Whether the build under test has the Math assistant on a phone and a tablet (0.15.0, #553). */
-const PHONE_CHAT = featuresOn(process.env, true).phoneChat
-/** The panel's tabs on a phone or a tablet: seven (section 8a), and the Math assistant with the phone chat on. */
-const TAB_COUNT = PHONE_CHAT ? 8 : 7
-const COUNT = PHONE_CHAT ? 'eight' : 'seven'
-const WITH_CHAT = PHONE_CHAT ? 'the Math assistant' : 'no Math assistant'
-/** Where the bottom sheet shows a name that fits: 412 px with seven tabs (360 px held six), 440 px with eight. */
-const NAMED_AT = PHONE_CHAT ? 440 : 412
+/** The panel's tabs on a phone or a tablet: the computer's eight, the Math assistant last (0.15.0). */
+const TAB_COUNT = 8
+const COUNT = 'eight'
+/** Where the bottom sheet shows a name that fits: 440 px with eight tabs. */
+const NAMED_AT = 440
 /** The bar drops its frame below this width: the tabs at 40 px and Close, inside the frame. */
 const TIGHT = TAB_COUNT * 40 + 66
 /** Narrower than the tabs at 40 px and Close, the row scrolls sideways. */
@@ -376,10 +370,10 @@ try {
         await keyboardUpAndDown('with a line open')
       }
 
-      // The Math assistant only with the phone chat on (section 14, 0.15.0): the last tab, and its item in More tools.
+      // The Math assistant (section 14, 0.15.0): the last tab, and its item in More tools.
       const count = await tab.evaluate(() => document.querySelectorAll('.sheet-sidebar .sheet-tab, .sheet-bottom .sheet-tab').length)
       const lastTab = await tab.evaluate(() => [...document.querySelectorAll('.sheet-sidebar .sheet-tab')].at(-1)?.getAttribute('title'))
-      row(`the panel has ${COUNT} tabs and ${WITH_CHAT}`, count === TAB_COUNT && (lastTab === 'Math assistant') === PHONE_CHAT, `${count} tabs, the last ${lastTab}`)
+      row(`the panel has ${COUNT} tabs, the Math assistant last`, count === TAB_COUNT && lastTab === 'Math assistant', `${count} tabs, the last ${lastTab}`)
 
       // The quick keys: above the tab icons, typing at the caret and keeping the line, each one Ctrl+Z step.
       const keys = await tab.locator('.sheet-quick-keys').boundingBox()
@@ -422,7 +416,7 @@ try {
       // The panel open on Variables: an edit switches it to Format, and an end on the canvas puts it back.
       await tap(await pointOf(lineOf('calc', 1)))
       await mathSettings()
-      row(`More tools has Math settings and ${WITH_CHAT}`, moreTools.includes('Math settings') && moreTools.includes('Math assistant') === PHONE_CHAT, moreTools.join(', '))
+      row('More tools has Math settings and the Math assistant', moreTools.includes('Math settings') && moreTools.includes('Math assistant'), moreTools.join(', '))
       await tabTo('Variables')
       const opened = await activeTab()
       await doubleTap(await pointOf(lineOf('calc', 2)))
@@ -1086,7 +1080,7 @@ try {
   }
 
   // The Português pass (0.6.0, #293): the bottom sheet's fit rules where they are at risk.
-  // With seven tabs or eight no name fits at 360 px: a wider phone (NAMED_AT) shows one.
+  // No name fits at 360 px: a wider phone (NAMED_AT) shows one.
   const widths = [['pt-BR', 360], ['pt-BR', 320], ['en', 320]]
   for (const [language, width] of [['pt-BR', NAMED_AT], ...widths]) {
     const where = `phone ${language} ${width}`
@@ -1212,7 +1206,7 @@ try {
         await pause()
         row('a change of tab scrolls the row back to it', left > 0 && (await rowScroll()) === 0, `scrolled ${left} → ${await rowScroll()}`)
       }
-      // The tabs at 40 px and Close need TIGHT px (346 for seven, 386 for eight) inside the frame: narrower, it goes (section 8a).
+      // The tabs at 40 px and Close need TIGHT px (386) inside the frame: narrower, it goes (section 8a).
       const frame = await tab.evaluate(() => {
         const bar = document.querySelector('.sheet-bottom__bar')
         const style = getComputedStyle(bar)
@@ -1257,7 +1251,7 @@ try {
     { name: 'phone 320', viewport: { width: 320, height: 640 }, phone: true },
     { name: 'tablet', viewport: { width: 1180, height: 820 }, phone: false },
   ]
-  for (const device of PHONE_CHAT ? CHATS : []) {
+  for (const device of CHATS) {
     const where = `chat ${device.name}`
     if (ONLY && !where.startsWith(ONLY)) continue
     const row = (check, ok, detail = '') => results.push({ where, check, ok, detail })
@@ -1460,4 +1454,4 @@ if (failed.length || errors.length || results.length === 0) {
   process.exit(1)
 }
 for (const { where, ms } of timings) console.log(`${where}: the Português pass took ${(ms / 1000).toFixed(1)} s`)
-console.log(`Touch run passed: a phone and a tablet, as Android and as iOS, edit by touch, with ${COUNT} tabs and ${WITH_CHAT}; the bottom sheet in Português.`)
+console.log(`Touch run passed: a phone and a tablet, as Android and as iOS, edit by touch, with ${COUNT} tabs and the Math assistant; the bottom sheet in Português.`)
