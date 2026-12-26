@@ -5,7 +5,8 @@ import { useWords } from '../text/words.ts'
 
 /**
  * The style panel's three buttons on a computer (docs/spec-v1.md section 8, Style panel buttons,
- * 0.16.0), as the Obsidian Excalidraw plugin's tray has them: a palette that shows and hides
+ * 0.16.0), as the Obsidian Excalidraw plugin's tray has them, at the bottom beside undo and redo: a
+ * palette that shows and hides
  * Excalidraw's left panel, Duplicate and Delete.
  *
  * Excalidraw has no way to hide that panel or to run an action from outside. So the panel stays
@@ -70,8 +71,8 @@ export function StylePanelButtons({ api, root, open, onOpen, focusCanvas }: Styl
   const duplicate = t('labels.duplicateSelection')
   const remove = t('labels.delete')
   return (
-    <Region area="center-left">
-      <Region.Item order={-1} mobile="hide" className="style-panel-item">
+    <Region area="bottom-left">
+      <Region.Item mobile="hide">
         <div className="style-panel-buttons">
           <button
             type="button"

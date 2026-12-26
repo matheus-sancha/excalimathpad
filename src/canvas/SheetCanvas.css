@@ -70,8 +70,8 @@
   display: none;
 }
 
-/* The style panel's buttons (docs/spec-v1.md section 8, Style panel buttons), under the menu
-   button and over the panel. They show only while Excalidraw draws its full panel, and
+/* The style panel's buttons (docs/spec-v1.md section 8, Style panel buttons), at the bottom
+   beside undo and redo. They show only while Excalidraw draws its full panel, and
    not in Zen mode, where it slides away. */
 .excalidraw .style-panel-buttons {
   display: flex;
@@ -79,7 +79,7 @@
   pointer-events: all;
 }
 
-.exc-region-center-left:not(:has(.App-menu__left)) .style-panel-buttons,
+.exc-regions:not(:has(.App-menu__left)) .style-panel-buttons,
 .excalidraw--zen-mode .style-panel-buttons {
   display: none;
 }
@@ -120,6 +120,11 @@
 
 [data-style-panel='closed'] .App-menu__left {
   display: none;
+}
+
+/* Shown, the panel stands at the bottom, over the palette that opened it. */
+.excalidraw .exc-region-center-left:has(.App-menu__left) {
+  margin-top: auto;
 }
 
 /* The same on a tablet and a phone, where Excalidraw's panel is compact since

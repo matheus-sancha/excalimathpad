@@ -2123,10 +2123,10 @@ command and first ☰ item. From `0.14.0` **Export…** takes Print…'s place i
   - Switch shape and the two colour entries are offered with a math element selected and change nothing on
     it: its rectangle and its style are put back ([Selected math element](#selected-math-element)).
 - **Style panel buttons** (from `0.16.0`, on a computer in both homes), as the Obsidian Excalidraw
-  plugin's tray has them, in a row under ☰:
+  plugin's tray has them, at the bottom left beside undo and redo:
   - A **palette** shows and hides Excalidraw's left panel. It shows whenever Excalidraw would draw that
-    panel: with something selected, or a drawing tool chosen. The panel starts hidden, and is remembered as
-    it was left, per device, with the [preferences](#the-excalidraw-upgrade).
+    panel: with something selected, or a drawing tool chosen. The panel opens at the bottom, just above the
+    palette. It starts hidden, and is remembered as it was left, per device, with the [preferences](#the-excalidraw-upgrade).
   - **Duplicate** and **Delete** show beside it while something is selected, math too. They are the panel's
     own two, so each is one undo step.
   - S and G, Excalidraw's keys for the two colours, show the hidden panel while their colours are open.
@@ -6917,7 +6917,7 @@ the six Playwright runs and the bundle audit fail. Each group below is one issue
   Excalidraw's rule for exporting a selection, whose steps are the same and whose text changed. In the
   panel run the docked UI layer now ends at the panel's visible edge, 8 px further right. Every other
   contract held. `appState.splitOnPaste` is remembered beside the nine preferences.
-- **`0.16.0`'s style panel buttons** sit in Excalidraw's public `Region`, center-left. Excalidraw can't hide
+- **`0.16.0`'s style panel buttons** sit in Excalidraw's public `Region`, bottom-left. Excalidraw can't hide
   its panel or run an action from outside, so the panel stays drawn, hidden by the app's stylesheet, and
   Duplicate and Delete press the panel's own buttons, found by their names in the language shown. The public
   `UIOptions.getFormFactor` gives a computer the desktop's layout where Excalidraw's rule says tablet; a
