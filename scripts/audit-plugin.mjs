@@ -35,7 +35,9 @@ export const MAX_BYTES = 5_000_000
 export const BUDGET = {
   // The phone chat's first ticket (0.15.0, #553) takes main.js to 4,938,112 with its switch off,
   // 1,297 more than #552's: the taller sheet, the tab row that scrolls and the list that follows its
-  // newest message. An interim step, 4,939,000; #555, which ships it, sets the measured one.
+  // newest message. #554 takes it to 4,941,194, 3,082 more: Return, the growing field, the camera
+  // photo's name and the device's words. An interim step, 4,942,000; #555, which ships it, sets the
+  // measured one.
   // The labels that drifted (with 0.15.0, #543) take main.js from 4,933,642 (0.14.1) to 4,936,374,
   // 2,732 more: the rows after the listing and the instructions' sentence. The build plus 5% of the
   // growth, rounded up: 4,937,000, which leaves 63,000 bytes under the cap for the phone chat.
@@ -53,7 +55,7 @@ export const BUDGET = {
   // up: 4,931,000, which leaves 69,000 bytes under the cap for the phone chat. styles.css is 629,131.
   // Before it, the formula library's measured raise (0.12.0, #394) set 4,921,000 from its build,
   // 4,911,374.
-  'main.js': 4_939_000,
+  'main.js': 4_942_000,
   'styles.css': 651_000,
 }
 

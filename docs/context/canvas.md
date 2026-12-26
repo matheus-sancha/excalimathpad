@@ -275,7 +275,8 @@ phone) is the one reading of the on-screen keyboard: `keyboardTop`, the smaller 
 viewport's bottom and `innerHeight` less Obsidian's `--keyboard-height` (`keyboardHeight`), and
 `onKeyboard`, which tells of each change (Obsidian's `keyboardWillShow` and `keyboardWillHide`, the
 variable, the viewport, the window, and the size of the box given). The bottom sheet, `visibleArea`,
-App's follow and the suggestions' side all read it.
+App's follow and the suggestions' side all read it. `onScreenKeyboard` (#554) tells whether Obsidian
+reports a keyboard at all, for the Math assistant's Return.
 **The bottom sheet** (`BottomSheet.tsx`, M4d, #147): with `phone`,
 `SheetCanvas` draws the panel there instead of Excalidraw's `Sidebar`,
 portalled into `.excalidraw` (Excalidraw's theme, above the overlay), with

@@ -1202,6 +1202,7 @@ function Sheet({
                 <AssistantTab
                   ports={assistant}
                   vault={vault !== undefined}
+                  device={vault?.device}
                   conversation={conversation}
                   sheet={assistantSheet ?? undefined}
                 />,

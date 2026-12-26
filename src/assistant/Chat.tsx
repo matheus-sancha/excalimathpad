@@ -9,10 +9,12 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
+  type RefObject,
 } from 'react'
 import { useWords, type Words } from '../text/words.ts'
 import { ACCEPT, attachFiles, sentName, type FileLike, type Refusal } from './attachments.ts'
-import type { DropTo } from './AssistantTab.tsx'
+import { onScreenKeyboard } from '../canvas/keyboard.ts'
+import type { Device, DropTo } from './AssistantTab.tsx'
 import { goingFiles, type Answer, type Attachment, type Conversation, type Entry, type SendWith, type SentFile, type SentWith } from './conversation.ts'
 import { failureLines, QUIET_MS } from './answerWords.ts'
 import { AnswerText } from './AnswerText.tsx'
@@ -54,7 +56,12 @@ export interface ChatProps {
    * null with attachments off: no paperclip, no picture taken by a paste, no chips.
    */
   dropTo?: DropTo | null
+  /** What the plugin runs on (`AssistantTabProps.device`); unset, a computer. */
+  device?: Device
 }
+
+/** The one name every photo taken with an iPhone's or an iPad's camera arrives under. */
+const CAMERA_FILE = 'image.jpg'
 
 /** A chat button: never takes the keyboard, so a line stays open under it. */
 const keep = (event: MouseEvent) => event.preventDefault()
@@ -77,7 +84,7 @@ function refusalWords(refusal: Refusal, w: Words['assistant']['files'], host: st
   }
 }
 
-export function Chat({ conversation, sheet, setup, keeper, request, onKey, composer, dropTo = null }: ChatProps) {
+export function Chat({ conversation, sheet, setup, keeper, request, onKey, composer, dropTo = null, device = 'desktop' }: ChatProps) {
   const words = useWords()
   const w = words.assistant
   const state = useSyncExternalStore(conversation.subscribe, conversation.state)
@@ -87,6 +94,10 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
   const [opened, setOpened] = useState(false)
   const [refusal, setRefusal] = useState<string | null>(null)
   const field = useRef<HTMLTextAreaElement>(null)
+  const mobile = device !== 'desktop'
+  const returnAddsLine = useOnScreenKeyboard(mobile)
+  useLineBreakAlone(field, returnAddsLine, conversation.setDraft)
+  useGrowingField(field, device === 'phone' && !composer, draft)
   const gate = useHostGate(keeper.confirmHost)
   const host = hostOfSetup(setup)
 
@@ -98,7 +109,8 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
   const [viewing, setViewing] = useState<number | null>(null)
   const attach = (files: readonly FileLike[]) => {
     if (files.length === 0) return
-    void attachFiles(files, { context: conversation.takeContext, attach: conversation.attach }, pdfOf(setup)).then((refusals) =>
+    const named = mobile ? files.map((file) => (file.name === CAMERA_FILE ? renamed(file, w.files.camera) : file)) : files
+    void attachFiles(named, { context: conversation.takeContext, attach: conversation.attach }, pdfOf(setup)).then((refusals) =>
       setRefused(refusals.map((refusal) => refusalWords(refusal, w.files, host))),
     )
   }
@@ -118,7 +130,7 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
     const pictures = Array.from(data.files).filter(({ type }) => type.startsWith('image/'))
     if (pictures.length === 0) return
     event.preventDefault()
-    attach(pictures.map((file): FileLike => ({ name: w.files.pasted, type: file.type, size: file.size, arrayBuffer: () => file.arrayBuffer() })))
+    attach(pictures.map((file) => renamed(file, w.files.pasted)))
   }
   const going = goingFiles(state)
   const files = going.length > 0 ? { count: going.length, size: going.reduce((total, { size }) => total + size, 0) } : null
@@ -229,7 +241,7 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
     if (event.key === 'Escape') {
       event.preventDefault()
       conversation.stop()
-    } else if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+    } else if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && !returnAddsLine) {
       event.preventDefault()
       send(draft, false)
     }
@@ -386,7 +398,8 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
               className="assistant-chat__field"
               aria-label={w.placeholder}
               placeholder={w.placeholder}
-              rows={3}
+              rows={device === 'phone' ? 1 : 3}
+              enterKeyHint={mobile ? 'enter' : undefined}
               value={draft}
               spellCheck
               onChange={(event) => conversation.setDraft(event.target.value)}
@@ -442,7 +455,7 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
               </button>
             )}
           </div>
-          <p className="assistant-chat__hint">{w.fieldHint}</p>
+          <p className="assistant-chat__hint">{returnAddsLine ? w.fieldHintMobile : w.fieldHint}</p>
         </>
       )}
     </div>
@@ -462,12 +475,18 @@ function useNewestInView(entries: readonly Entry[]) {
   useLayoutEffect(() => {
     const box = list.current
     if (!box) return
+    // A new height moves the list by itself: the observer below answers it, not the reader.
+    let height = box.clientHeight
     const onScroll = () => {
+      if (box.clientHeight !== height) return
       following.current = box.scrollHeight - box.scrollTop - box.clientHeight < NEWEST_NEAR
     }
     box.addEventListener('scroll', onScroll, { passive: true })
     const Observer = box.ownerDocument.defaultView?.ResizeObserver
-    const observer = Observer && new Observer(() => toNewest(box, following.current && count.current > 0))
+    const observer = Observer && new Observer(() => {
+      height = box.clientHeight
+      toNewest(box, following.current && count.current > 0)
+    })
     observer?.observe(box)
     return () => {
       box.removeEventListener('scroll', onScroll)
@@ -480,6 +499,81 @@ function useNewestInView(entries: readonly Entry[]) {
     if (list.current) toNewest(list.current, following.current && entries.length > 0)
   }, [entries])
   return list
+}
+
+/** `file` under another name, its bytes as they are. */
+const renamed = (file: FileLike, name: string): FileLike => ({
+  name,
+  type: file.type,
+  size: file.size,
+  arrayBuffer: () => file.arrayBuffer(),
+})
+
+/**
+ * Whether Return adds a line (section 8, The conversation, 0.15.0): on a phone or a tablet while
+ * Obsidian reports an on-screen keyboard. With a hardware keyboard, Enter sends as on a computer.
+ */
+function useOnScreenKeyboard(mobile: boolean): boolean {
+  const [up, setUp] = useState(false)
+  useEffect(() => (mobile ? onScreenKeyboard(window, setUp) : undefined), [mobile])
+  return mobile && up
+}
+
+/**
+ * Android's Return may reach the field only as `beforeinput` `insertLineBreak`, with no Enter key:
+ * the field adds that line itself. After an Enter key the browser adds it, and this leaves it alone.
+ */
+function useLineBreakAlone(field: RefObject<HTMLTextAreaElement | null>, on: boolean, setDraft: (text: string) => void) {
+  useEffect(() => {
+    if (!on) return
+    let enter = false
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.target === field.current) enter = event.type === 'keydown' && event.key === 'Enter'
+    }
+    const onBeforeInput = (event: InputEvent) => {
+      const box = field.current
+      if (!box || event.target !== box || event.inputType !== 'insertLineBreak' || enter) return
+      event.preventDefault()
+      box.setRangeText('\n', box.selectionStart, box.selectionEnd, 'end')
+      setDraft(box.value)
+      if (box.selectionEnd === box.value.length) box.scrollTop = box.scrollHeight
+    }
+    // On the window: the field goes and comes back with the setup card, and is found as it is now.
+    window.addEventListener('keydown', onKey, true)
+    window.addEventListener('keyup', onKey, true)
+    window.addEventListener('beforeinput', onBeforeInput, true)
+    return () => {
+      window.removeEventListener('keydown', onKey, true)
+      window.removeEventListener('keyup', onKey, true)
+      window.removeEventListener('beforeinput', onBeforeInput, true)
+    }
+  }, [field, on, setDraft])
+}
+
+/**
+ * On a phone the field is as tall as what it holds, from one row to the six its CSS stops at
+ * (section 8, On a phone, 0.15.0), by its own `scrollHeight`: older iOS has no `field-sizing`.
+ * Its row keeps its height while the field is measured, so the list above never moves for it.
+ */
+function useGrowingField(field: RefObject<HTMLTextAreaElement | null>, on: boolean, draft: string) {
+  useLayoutEffect(() => {
+    if (!on) return
+    const fit = () => {
+      const box = field.current
+      const row = box?.parentElement
+      if (!box || !row) return
+      const { scrollTop } = box
+      row.style.height = `${row.offsetHeight}px`
+      box.style.removeProperty('height')
+      box.style.height = `${box.scrollHeight + box.offsetHeight - box.clientHeight}px`
+      row.style.removeProperty('height')
+      box.scrollTop = box.selectionEnd === box.value.length ? box.scrollHeight : scrollTop
+    }
+    fit()
+    // Turned on its side, the phone wraps the text elsewhere.
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [field, on, draft])
 }
 
 /** How near its end (px) the list still counts as following the newest message. */

@@ -93,6 +93,14 @@ setup card, a confirm) scrolls inside the sheet. `useNewestInView` (`Chat.tsx`) 
 newest message as an answer arrives and the sheet changes height, unless the reader has scrolled
 back. In the computer's panel the tab scrolls as one, so it does nothing there.
 
+**On a phone and a tablet** (0.15.0, #554) App passes `device` (`vault.device`) to the tab, the card
+and the chat. While Obsidian reports an on-screen keyboard (canvas's `onScreenKeyboard`), Return adds
+a line and only Send sends (`useOnScreenKeyboard`), Android's `insertLineBreak` with no Enter key
+included (`useLineBreakAlone`), and the line under the field is `fieldHintMobile`. On a phone
+`useGrowingField` sizes the field by its `scrollHeight`, from one row to the six its CSS stops at. A
+file named `image.jpg` is attached as `files.camera`. The card's words are `keptMobile` and
+`notHttpsMobile`.
+
 **The tab** (`AssistantTab.tsx`). App fills the Sheet panel's `assistant` slot with it,
 inside a tab boundary, when it has ports; the canvas draws the tab's trigger (a speech
 bubble), its heading and the More tools item ([canvas](canvas.md)), and App keeps the chat

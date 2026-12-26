@@ -98,6 +98,16 @@ describe('the card, with no setup saved', () => {
     expect(lines()[4]).toBe(w.keptVault)
   })
 
+  it.each(['phone', 'tablet'] as const)('on a %s, says so of the device, and names it where http:// is refused', (device) => {
+    render(<AssistantTab ports={ports()} vault device={device} />)
+    expect(lines()[4]).toBe(w.keptMobile)
+    pick('other')
+    type(address()!, 'http://192.168.1.20:11434/v1')
+    fireEvent.change(model(), { target: { value: 'local' } })
+    fireEvent.click(button(w.save))
+    expect(screen.getByRole('alert')).toHaveTextContent(w.refused.notHttpsMobile)
+  })
+
   it('the eye shows the key, to check a paste, and hides it again', () => {
     render(<AssistantTab ports={ports()} />)
     type(key()!, CANARY)

@@ -16,6 +16,11 @@ export interface AssistantTabProps {
   /** In Obsidian, where the card's words on the key's place differ (section 13). */
   vault?: boolean
   /**
+   * What the plugin runs on: on a phone or a tablet the words, Return and a camera photo's name
+   * differ, and on a phone the field grows (section 8, On a phone and a tablet, 0.15.0). Unset, a computer.
+   */
+  device?: Device
+  /**
    * The open sheet's conversation, held above the tab (section 14, 0.7.0), and the sheet it
    * reads. Without them the tab holds the setup card only.
    */
@@ -29,6 +34,8 @@ export interface AssistantTabProps {
   attachments?: boolean
 }
 
+export type Device = 'desktop' | 'phone' | 'tablet'
+
 /** Where a drop on the tab goes: the chat hands its attach while it is drawn, and null when it goes. */
 export type DropTo = (attach: ((files: readonly FileLike[]) => void) | null) => void
 
@@ -41,7 +48,7 @@ export type DropTo = (attach: ((files: readonly FileLike[]) => void) | null) => 
  * off the canvas (`keepDrops`), with or without a setup, and hands it to the chat when there
  * is one.
  */
-export function AssistantTab({ ports, vault = false, conversation, sheet, attachments = true }: AssistantTabProps) {
+export function AssistantTab({ ports, vault = false, device = 'desktop', conversation, sheet, attachments = true }: AssistantTabProps) {
   const words = useWords().assistant
   const body = useRef<HTMLDivElement>(null)
   const dropTo = useRef<((files: readonly FileLike[]) => void) | null>(null)
@@ -62,6 +69,7 @@ export function AssistantTab({ ports, vault = false, conversation, sheet, attach
           store={ports.store}
           request={ports.request}
           vault={vault}
+          device={device}
           conversation={conversation}
           sheet={sheet}
           dropTo={attachments ? (attach) => void (dropTo.current = attach) : null}
@@ -82,6 +90,7 @@ function Inside({
   store,
   request,
   vault,
+  device,
   conversation,
   sheet,
   dropTo,
@@ -89,6 +98,7 @@ function Inside({
   store: SetupStore
   request: AssistantPorts['request']
   vault: boolean
+  device: Device
   conversation?: Conversation
   sheet?: AssistantSheet
   dropTo: DropTo | null
@@ -96,7 +106,7 @@ function Inside({
   const keeper = setupKeeper(store)
   const { setup } = useSyncExternalStore(keeper.subscribe, keeper.state)
   const [card, setCard] = useState(false)
-  const setupCard = <SetupCard keeper={keeper} request={request} vault={vault} />
+  const setupCard = <SetupCard keeper={keeper} request={request} vault={vault} mobile={device !== 'desktop'} />
   if (!conversation || !sheet || !setup) return setupCard
   return (
     <Chat
@@ -108,6 +118,7 @@ function Inside({
       onKey={() => setCard(!card)}
       composer={card || !canSend(setup) ? setupCard : undefined}
       dropTo={dropTo}
+      device={device}
     />
   )
 }
