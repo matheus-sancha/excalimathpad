@@ -53,3 +53,32 @@ export function onKeyboard(view: Window & typeof globalThis, box: Element, liste
     size?.disconnect()
   }
 }
+
+/**
+ * Tells `listener` whether Obsidian reports an on-screen keyboard, at once and
+ * on each change (section 8, The conversation, 0.15.0): its height above 0, or
+ * `keyboardWillShow` with no `keyboardWillHide` after it. A hardware keyboard,
+ * and any browser, reports none. Returns what stops it.
+ */
+export function onScreenKeyboard(view: Window & typeof globalThis, listener: (up: boolean) => void): () => void {
+  let shown = false
+  const read = () => listener(shown || keyboardHeight(view) > 0)
+  const show = () => {
+    shown = true
+    read()
+  }
+  const hide = () => {
+    shown = false
+    read()
+  }
+  view.addEventListener('keyboardWillShow', show)
+  view.addEventListener('keyboardWillHide', hide)
+  const style = new view.MutationObserver(read)
+  style.observe(view.document.documentElement, { attributes: true, attributeFilter: ['style'] })
+  read()
+  return () => {
+    view.removeEventListener('keyboardWillShow', show)
+    view.removeEventListener('keyboardWillHide', hide)
+    style.disconnect()
+  }
+}

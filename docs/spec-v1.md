@@ -5356,8 +5356,8 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     in (4,100,000 for `main.js`, 3,904,270 measured, and 637,000 for `styles.css`,
     605,789), and set again by #273 from the build with `main` merged in at `0.7.1`:
     4,436,000 for `main.js` (4,224,654 measured) and 651,000 for `styles.css` (619,068).
-    `0.16.0`'s newer Excalidraw is another: 4,971,000 for `main.js` (4,969,632 measured) and
-    655,000 for `styles.css` (654,080).
+    `0.16.0`'s newer Excalidraw is another: 4,975,000 for `main.js` (4,972,771 measured) and
+    655,000 for `styles.css` (654,265).
     **From 0.7.0** the allowlist (`scripts/plugin-allowlist.json`) has a second list,
     `reached`: exactly the four built-in providers' hosts (`api.anthropic.com`,
     `api.openai.com`, `generativelanguage.googleapis.com`, `openrouter.ai`), each saying by
@@ -7432,6 +7432,12 @@ found in [`phone-chat-device-check.md`](research/phone-chat-device-check.md).
   nothing of its own to scroll, so nothing changes there. `main.js` is 4,938,112 bytes with the
   switch off, 1,297 more, with an interim step to 4,939,000. The touch run's chat pass walks the
   setup card, the confirm, a long answer and a line opened under the chat, against a stand-in.
+- **As built (#554).** App hands the chat its `device`. `onScreenKeyboard` (`src/canvas/keyboard.ts`)
+  says whether Obsidian reports a keyboard. After an Enter key the browser adds Return's line; a
+  `beforeinput` `insertLineBreak` with no Enter key before it is the field's own to add. The field
+  grows on a phone only; a tablet keeps the computer's three rows. The camera photo is renamed
+  as it is attached, in the language shown then, as a pasted picture is. `main.js` is 4,941,194 bytes
+  with the switch off, 3,082 more, with an interim step to 4,942,000.
 - **The Math guide,** both languages, with the last issue: the Math assistant section loses "On a
   computer" and "It isn't on a phone or a tablet yet.", and gains where the tab is on a phone,
   Return and Send, and the camera photo; the phone's place in the Sheet panel's lines names the

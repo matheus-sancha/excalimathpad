@@ -36,12 +36,14 @@ export const BUDGET = {
   // Excalidraw's build of 2026-12-17 (0.16.0, 0.18.0-6917251) takes main.js from 4,936,374 (0.14.1 with
   // #543) to 4,967,193, 30,819 more: 66,917 of Excalidraw's (pie slices, the new right-click menu, PNGs
   // drawn in tiles, its collaboration code), less 36,098 for nerdamer sharing math.js's decimal.js.
-  // styles.css goes to 653,264. With #553 merged in and the web's command palette, whose entries the
-  // plugin carries unused, they are 4,969,632 and 654,080. main.js's budget is that plus 5% of the
-  // growth, rounded up; it keeps 29,000 bytes under the cap.
+  // styles.css goes to 653,264. With #553 and #554 merged in and the web's command palette, whose entries the
+  // plugin carries unused, they are 4,972,771 and 654,265. main.js's budget is that plus 5% of the
+  // growth, rounded up; it keeps 25,000 bytes under the cap.
   // The phone chat's first ticket (0.15.0, #553) takes main.js to 4,938,112 with its switch off,
   // 1,297 more than #552's: the taller sheet, the tab row that scrolls and the list that follows its
-  // newest message. An interim step, 4,939,000; #555, which ships it, sets the measured one.
+  // newest message. #554 takes it to 4,941,194, 3,082 more: Return, the growing field, the camera
+  // photo's name and the device's words. An interim step, 4,942,000; #555, which ships it, sets the
+  // measured one.
   // The labels that drifted (with 0.15.0, #543) take main.js from 4,933,642 (0.14.1) to 4,936,374,
   // 2,732 more: the rows after the listing and the instructions' sentence. The build plus 5% of the
   // growth, rounded up: 4,937,000, which leaves 63,000 bytes under the cap for the phone chat.
@@ -59,7 +61,7 @@ export const BUDGET = {
   // up: 4,931,000, which leaves 69,000 bytes under the cap for the phone chat. styles.css is 629,131.
   // Before it, the formula library's measured raise (0.12.0, #394) set 4,921,000 from its build,
   // 4,911,374.
-  'main.js': 4_971_000,
+  'main.js': 4_975_000,
   'styles.css': 655_000,
 }
 
