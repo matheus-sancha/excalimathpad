@@ -8,8 +8,9 @@ import { setupText } from '../../src/assistant/setup.ts'
 
 /**
  * The Math assistant's ports in a vault (docs/spec-v1.md section 14, 0.7.0):
- * passed only in a build with the switch on, and never on a phone or a
- * tablet, where there is then no tab and no More tools item.
+ * passed only in a build with the switch on, and on a phone or a tablet only
+ * with the phone chat's switch on too (0.15.0, #553); without them there is no
+ * tab and no More tools item.
  */
 const PUMP = 'Calcs/pump-sizing.excalimathpad'
 const open: WorkspaceLeaf[] = []
@@ -23,12 +24,20 @@ afterEach(async () => {
 })
 
 describe('the ports the view passes', () => {
-  it('are none with the switch off, and none on a phone or a tablet', () => {
+  it('are none with the switch off, and none on a phone or a tablet with the phone chat’s off', () => {
     const app = new App()
-    expect(assistantPorts(false, false, app as never)).toBeUndefined()
-    expect(assistantPorts(false, true, app as never)).toBeUndefined()
-    expect(assistantPorts(true, true, app as never)).toBeUndefined()
+    expect(assistantPorts(false, false, app as never, true)).toBeUndefined()
+    expect(assistantPorts(false, true, app as never, true)).toBeUndefined()
+    expect(assistantPorts(true, true, app as never, false)).toBeUndefined()
     expect(app.secretStorage.calls).toEqual([])
+  })
+
+  it('are the computer’s on a phone or a tablet with the phone chat on, and a computer never reads that switch', () => {
+    const app = new App()
+    const computer = assistantPorts(true, false, app as never, false)!
+    const mobile = assistantPorts(true, true, app as never, true)!
+    expect(mobile.store).toBe(computer.store)
+    expect(mobile.request).toBeTypeOf('function')
   })
 
   it('with the switch on, on a computer: a request through the window’s own fetch, as it was asked', async () => {
@@ -97,7 +106,7 @@ describe('the setup’s store in a vault', () => {
 
 describe('the Math assistant in a sheet tab', () => {
   let vault: Awaited<ReturnType<typeof vaultWith>>
-  async function openPump(assistant: boolean | undefined) {
+  async function openPump(assistant: boolean | undefined, phoneChat?: boolean) {
     vault = await vaultWith({ [PUMP]: pumpSheet() })
     const memory = {
       panel: { rememberedOpen: () => null, rememberOpen: () => {}, rememberedWidth: () => null, rememberWidth: () => {}, rememberedFormulaGroups: () => null, rememberFormulaGroups: () => {} },
@@ -106,7 +115,7 @@ describe('the Math assistant in a sheet tab', () => {
       preferences: { rememberedPreferences: () => ({}), rememberPreferences: () => {} },
     }
     if (assistant !== undefined) {
-      vault.app.views.set(VIEW_TYPE, (leaf) => new SheetView(leaf as never, memory, { assistant }) as never)
+      vault.app.views.set(VIEW_TYPE, (leaf) => new SheetView(leaf as never, memory, { assistant, phoneChat }) as never)
     }
     const leaf = await act(() => vault.open(PUMP))
     open.push(leaf)
@@ -128,10 +137,19 @@ describe('the Math assistant in a sheet tab', () => {
     expect(await openPump(true)).toEqual(['Add math', 'Math settings', 'Math assistant'])
   })
 
-  it('has none on a tablet, switch on or not', async () => {
+  it('has none on a tablet with the phone chat’s switch off, as in a release build', async () => {
     Platform.isMobile = true
     Platform.isTablet = true
-    expect(await openPump(true)).toEqual(['Add math', 'Math settings'])
+    expect(await openPump(true, false)).toEqual(['Add math', 'Math settings'])
+  })
+
+  it('has its item and its tab on a tablet with the phone chat on, and an old Obsidian says it needs 1.11.4 there too', async () => {
+    Platform.isMobile = true
+    Platform.isTablet = true
+    obsidian.apiVersion = '1.11.3'
+    expect(await openPump(true, true)).toEqual(['Add math', 'Math settings', 'Math assistant'])
+    expect(await openTab()).toHaveTextContent(/^The Math assistant needs Obsidian 1\.11\.4 or later\.$/)
+    expect(vault.app.secretStorage.calls).toEqual([])
   })
 
   /** The tab, opened from its More tools item. */

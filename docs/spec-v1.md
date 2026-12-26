@@ -1,7 +1,7 @@
 # Excalimathpad v1 spec
 
 **Status:** agreed 2026-11-03 · living · v1's milestones M1 to M5 are built, and the betas
-`0.5.0` to `0.15.0`, one feature each, come before 1.0.0 ([the test period](#the-test-period)): v1 is done when the
+`0.5.0` to `0.16.0`, one feature each, come before 1.0.0 ([the test period](#the-test-period)): v1 is done when the
 finish line's four conditions hold and 1.0.0 is published ([section 16](#the-finish-line)). From 1.0.0, "v1" in this file's name is a name, not a
 status: this stays the living spec, at this path and with these section numbers
 
@@ -5433,9 +5433,11 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   Export was behind its switch, CI then built again with it on and ran the print run in that
   form, so the picture's rows ran on every pull request (Matheus asked for this on 2026-12-21;
   the build that deploys stays the release form). Since #491 that step builds the release form
-  again, so it repeats `check`'s print run until it is dropped. The switches are
+  again, and since #553 it builds the plugin with the phone chat on and runs the touch run in that
+  form, until #555 drops it. The switches are
   listed in `featureSwitches.ts`; each later feature joins as its first ticket merges. It holds
-  none.
+  one, `phoneChat` (`EXCALIMATHPAD_PHONE_CHAT`, `__PHONE_CHAT__`; [section 14](#14-engineering-constraints),
+  0.15.0), from #553 until #555 ships it.
   A switch also leaves its feature's Math guide section out of the build
   ([Math guide](#math-guide)), as any guide section written before its feature ships is: the
   section is named in `SWITCHED_SECTIONS` (`src/guide/markdown.ts`), by the feature's name, and a
@@ -5530,7 +5532,7 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
 - **To 1.0.0** (M4e; the road changed on 2026-11-20 and on 2026-11-28): `0.2.1` is a fix release
   (#179 and #191). M4e ships as the beta `0.3.0` through BRAT and M5 follows (both are built, and out
   as `0.4.0`). Then come the betas of [the test period](#the-test-period), one feature each: `0.4.1`,
-  `0.5.0` and so on to `0.15.0`, the last beta (or an earlier one, by the cutoff), and after a quiet
+  `0.5.0` and so on to `0.16.0`, the last beta (or an earlier one, by the cutoff), and after a quiet
   test week on it `1.0.0`, still the version submitted to the community list ([Listing](#listing)).
   Nothing is submitted before the finish line holds. A
   sheet saved by `0.3.0` or later is format 2, which `0.2.x` refuses
@@ -7390,8 +7392,17 @@ found in [`phone-chat-device-check.md`](research/phone-chat-device-check.md).
   iOS.
 - **Off until it is proved.** `phoneChat` in `featureSwitches.ts` keeps the ports from a phone and a
   tablet in a release build until the last issue removes it; a computer's chat never reads it.
-- **Size.** The cap leaves 63,000 bytes after #543; `BUDGET` is raised once, by the last issue, by
-  the measured growth and the earlier features' rule.
+- **Size.** The cap leaves 63,000 bytes after #543; `BUDGET` is set by the last issue, by
+  the measured growth and the earlier features' rule. Until then each issue that passes it takes an
+  interim step, as Export's did.
+- **As built (#553).** `assistantPorts(on, mobile, app, phoneChat)` reads the switch only where
+  `mobile` is true. The bottom sheet is `is-tall` while the chat's tab shows and no line is open;
+  its tab row scrolls by itself and `showActive` moves only the row. On the bottom sheet the chat
+  fills the sheet, and its list scrolls by itself over the field and follows its newest message
+  unless the reader has scrolled back (`useNewestInView`); in the computer's panel the list has
+  nothing of its own to scroll, so nothing changes there. `main.js` is 4,938,112 bytes with the
+  switch off, 1,297 more, with an interim step to 4,939,000. The touch run's chat pass walks the
+  setup card, the confirm, a long answer and a line opened under the chat, against a stand-in.
 - **The Math guide,** both languages, with the last issue: the Math assistant section loses "On a
   computer" and "It isn't on a phone or a tablet yet.", and gains where the tab is on a phone,
   Return and Send, and the camera photo; the phone's place in the Sheet panel's lines names the
@@ -7444,9 +7455,9 @@ Decided in: [acceptance](https://github.com/matheus-sancha/excalimathpad/issues/
 v1 is built in nine milestones, each usable on a real sheet, with a saved typeset sheet first. The existing
 spike is M0, done. M4e and M5 were out together as the beta `0.4.0`, and M1 to M5 are built. M6 is
 the beta `0.13.0` (changed on 2026-11-28; it was after 1.0.0). From 2026-11-20 betas come before
-**1.0.0**, which is v1 done: `0.5.0` to `0.15.0`, one feature each, go to the testers first
+**1.0.0**, which is v1 done: `0.5.0` to `0.16.0`, one feature each, go to the testers first
 ([The test period](#the-test-period)), and 1.0.0 follows a quiet test week on the last of them
-([The finish line](#the-finish-line)). The last beta is `0.15.0`, the chat on a phone and a tablet,
+([The finish line](#the-finish-line)). The last beta is `0.16.0`, the opening page and the newer Excalidraw,
 or an earlier one if the cutoff moves Export or the phone chat to after 1.0.0. No beta is a
 milestone or has a milestone's name.
 
@@ -7516,7 +7527,7 @@ second issue starts with the Obsidian check that decides its route ([section 17]
 **To 1.0.0** (#203; the road changed on 2026-11-20 and on 2026-11-28): the budgets per plugin file
 were set from the build (3,574,000 bytes for `main.js` and 584,000 for `styles.css`,
 [Data protection](#data-protection)), and each feature's ticket raises them and says why. The betas
-of [the test period](#the-test-period) come next: `0.5.0` to `0.15.0`, the last beta, or an earlier
+of [the test period](#the-test-period) come next: `0.5.0` to `0.16.0`, the last beta, or an earlier
 one if the cutoff moves Export or the phone chat to after 1.0.0. In the quiet test week on the last
 beta, Matheus runs the full hand check, reads start-up ([section 12a](#releases)) and prepares the
 listing ([Listing](#listing)). When that week has been quiet, `1.0.0` is released: the last beta's
@@ -7570,9 +7581,9 @@ by Matheus, and each answered with the next. From `0.8.0` the plan is the map
 | `0.13.0` | M6 [Offline PWA](#12-offline-pwa), the web app only | Due by Sunday 2027-01-31 | 2027-02-01 to 2027-02-14 |
 | `0.14.0` | [Export](#11a-export) in place of Print…, #488 to #491 under [#221](https://github.com/matheus-sancha/excalimathpad/issues/221), from its map [Spec for 0.14.0: Export, a picture or pages, in place of Print…](https://github.com/matheus-sancha/excalimathpad/issues/477) ([its issue order](#the-test-period) below). Before 1.0.0: its map met the cutoff on 2026-12-06 | Due by Sunday 2027-02-14 | 2027-02-15 to 2027-02-28 |
 | `0.14.1` | [An area](#an-area) for Export's picture, #546, Matheus's finding from `0.14.0`'s hand checks | When its pull request merges | Counted in the week it ships |
-| `0.15.0` | The Math assistant's chat on a phone and a tablet, on its map [Spec for 0.15.0: the Math assistant's chat on a phone and a tablet](https://github.com/matheus-sancha/excalimathpad/issues/532) ([its issue order](#the-test-period) below). Before 1.0.0: its map met the cutoff on 2026-12-25. With it, on every device, a Send that says which earlier labels no longer fit ([#543](https://github.com/matheus-sancha/excalimathpad/issues/543)), and carries the listing after the conversation, so what repeats is billed at the provider's discount ([#544](https://github.com/matheus-sancha/excalimathpad/issues/544)). The last beta | Sunday 2027-02-28, a forecast | 2027-03-01 to 2027-03-07: the quiet week |
-| `0.16.0` | An opening page with hints: Excalidraw's arrows at ☰, the toolbar and `?`, and Math guide and Help, on [the welcome screen](#8-app-chrome). Asked for by Matheus on 2026-12-26 | After `0.15.0`; no date yet | Not set |
-| `1.0.0` | The last beta's code, the documents and the version (#203); the history rewritten and the plugin submitted the same day (#150) | After a quiet week on the last beta; forecast Sunday 2027-03-07 | None |
+| `0.15.0` | The Math assistant's chat on a phone and a tablet, on its map [Spec for 0.15.0: the Math assistant's chat on a phone and a tablet](https://github.com/matheus-sancha/excalimathpad/issues/532) ([its issue order](#the-test-period) below). Before 1.0.0: its map met the cutoff on 2026-12-25. With it, on every device, a Send that says which earlier labels no longer fit ([#543](https://github.com/matheus-sancha/excalimathpad/issues/543)), and carries the listing after the conversation, so what repeats is billed at the provider's discount ([#544](https://github.com/matheus-sancha/excalimathpad/issues/544)) | Sunday 2027-02-28, a forecast | 2027-03-01 to 2027-03-07 |
+| `0.16.0` | An opening page with hints: Excalidraw's arrows at ☰, the toolbar and `?`, and Math guide and Help, on [the welcome screen](#8-app-chrome). With it, a newer Excalidraw. Asked for by Matheus on 2026-12-26, to follow `0.15.0`. The last beta | Sunday 2027-03-07, a forecast | 2027-03-08 to 2027-03-14: the quiet week |
+| `1.0.0` | The last beta's code, the documents and the version (#203); the history rewritten and the plugin submitted the same day (#150) | After a quiet week on the last beta; forecast Sunday 2027-03-14 | None |
 
 - **A test week** is Monday to Sunday. It counts when the beta was used on real sheets, by the
   testers or by Matheus on the work laptop, and the week's issue says who. Silence alone is not a
@@ -7988,7 +7999,7 @@ the full hand check's lines inside condition 2, not a condition of its own.
   first sheet opens into the next beta as its own issue, never into the quiet week, and the budgets
   are set again from that build.
 - The test period: the quiet week can pass on Matheus's use alone, so 1.0.0 can be listed without
-  either tester having used the last beta. 1.0.0's forecast is Sunday 2027-03-07, and each fix that
+  either tester having used the last beta. 1.0.0's forecast is Sunday 2027-03-14, and each fix that
   restarts the quiet week, and each feature that moves a Sunday, moves it a week.
 - The cutoff: the phone chat has no map, so its size and its date are unknown (Export's met the
   cutoff on 2026-12-06, inferred under 10 KB). Size room before the 5,000,000-byte cap is about
@@ -8234,6 +8245,11 @@ The table of the tickets this spec came from, and the sections each fed, is in [
 Each section above ends with its own tickets.
 
 ## Changes since agreed
+
+- 2026-12-26, [section 16](#16-milestones-and-finish-line), the test period (Matheus): **`0.16.0`
+  comes after `0.15.0` and before 1.0.0, and is the last beta.** The agreed last beta was `0.15.0`.
+  `0.16.0` is the opening page's hints and a newer Excalidraw, so the quiet week and the full hand
+  check are on it, and 1.0.0's forecast moves one Sunday, from 2027-03-07 to 2027-03-14.
 
 - 2026-12-24, [section 8](#math-assistant), What a Send carries (Matheus, from an architecture
   review on 2026-12-23; #544): **the listing goes after the conversation, with the new message.**

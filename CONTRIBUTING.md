@@ -73,7 +73,7 @@ and then `git reset --hard` (this discards uncommitted changes).
 | `npm test` | Run the tests once with Vitest (jsdom) |
 | `npm run test:watch` | Run the tests in watch mode |
 | `npm run typecheck` | Run the TypeScript project build, with no output files |
-| `npm run check` | Run lint, the tests, both builds, the plugin audit, the blocked run, the pop-out run, the touch run, the follow run, the panel run and the print run. **This is what CI runs, so run it before you push.** Every Playwright run checks Export… there, since 0.14.0 has no switch. CI's later step that builds with `EXCALIMATHPAD_EXPORT=on` and runs the print run again (added while Export had its switch) now repeats the same build, and can be dropped |
+| `npm run check` | Run lint, the tests, both builds, the plugin audit, the blocked run, the pop-out run, the touch run, the follow run, the panel run and the print run. **This is what CI runs, so run it before you push.** Every Playwright run checks Export… there, since 0.14.0 has no switch. CI's later step builds the plugin with `EXCALIMATHPAD_PHONE_CHAT=on` and runs the touch run again, until 0.15.0's phone chat loses its switch |
 
 ### Typical workflow
 
@@ -250,7 +250,7 @@ The web app and the Obsidian plugin share **one version**, from `package.json` (
 - **`main.js` is never committed.** It is built in the workflow and attached to the release.
 - **The plugin's stamp** in the ☰ menu is its version (`0.1.0`); the web app's stamp stays the commit and date.
 - **Betas** are installed through [BRAT](https://github.com/TfTHacker/obsidian42-brat) from this repository until the plugin is listed. Fixes ship as patches of the beta they fix (`0.1.x`, `0.4.1`, `0.6.x`).
-- **To 1.0.0.** `0.2.1` is a fix release. M4e ships as the beta `0.3.0` through BRAT and M5 follows (both are built, and out as `0.4.0`). Then come the betas of the test period ([spec section 16](docs/spec-v1.md#the-test-period)), one feature each: `0.4.1`, `0.5.0` and so on to `0.15.0`, the last beta (or an earlier one, by the cutoff), and after a quiet test week on it `1.0.0`, the version submitted to the community list. A sheet saved by `0.3.0` or later is format 2, which `0.2.x` refuses, and one saved by `0.8.0` or later (the Excalidraw upgrade) is format 3, which `0.7.x` and earlier refuse, so every device takes the beta before one of them saves a sheet.
+- **To 1.0.0.** `0.2.1` is a fix release. M4e ships as the beta `0.3.0` through BRAT and M5 follows (both are built, and out as `0.4.0`). Then come the betas of the test period ([spec section 16](docs/spec-v1.md#the-test-period)), one feature each: `0.4.1`, `0.5.0` and so on to `0.16.0`, the last beta (or an earlier one, by the cutoff), and after a quiet test week on it `1.0.0`, the version submitted to the community list. A sheet saved by `0.3.0` or later is format 2, which `0.2.x` refuses, and one saved by `0.8.0` or later (the Excalidraw upgrade) is format 3, which `0.7.x` and earlier refuse, so every device takes the beta before one of them saves a sheet.
 - **Start-up.** The plugin's own figure in Obsidian's startup-time view is read on the work laptop and recorded on one phone, on `0.6.0` and in every feature beta's hand check, with the figure in its release notes. The first reading over 150 ms puts loading the app only when the first sheet opens into the next beta as its own issue, never into the quiet week.
 
 **Before Publish,** tick the draft's checklist. It is this list, kept in `.github/release-checklist.md`:
@@ -287,7 +287,7 @@ The web app and the Obsidian plugin share **one version**, from `package.json` (
 
 ## Roadmap
 
-v1 is built in milestones ([spec section 16](docs/spec-v1.md#16-milestones-and-finish-line)). M1 to M5 are built; the betas `0.6.0` to `0.15.0`, one feature each, come next ([the test period](docs/spec-v1.md#the-test-period)), then `1.0.0`, submitted to Obsidian's community list, and v1 is done when its checks below have passed and it is published. The web app targets Chrome and Edge on desktop; the plugin targets Obsidian 1.7.2 or later.
+v1 is built in milestones ([spec section 16](docs/spec-v1.md#16-milestones-and-finish-line)). M1 to M5 are built; the betas `0.6.0` to `0.16.0`, one feature each, come next ([the test period](docs/spec-v1.md#the-test-period)), then `1.0.0`, submitted to Obsidian's community list, and v1 is done when its checks below have passed and it is published. The web app targets Chrome and Edge on desktop; the plugin targets Obsidian 1.7.2 or later.
 
 - [x] **M0 Spike.** Live recalculation across math elements.
 - [x] **M1 Keepable sheet.** Typeset lines, line-by-line editing, undo, save and open, recovery copy.
