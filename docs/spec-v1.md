@@ -8220,8 +8220,8 @@ M1 to M5, is in [`docs/spec-history.md`](spec-history.md#17-verify-first), with 
   and 291732 are still open.
 
 **0.15.0** (the chat on a phone and a tablet, [section 8](#math-assistant); what the device check,
-#537, answered is in [`docs/spec-history.md`](spec-history.md#17-verify-first); these are left for the
-release's hand checks)
+#537, and the release's hand check, #555, answered is in
+[`docs/spec-history.md`](spec-history.md#17-verify-first); these are still open)
 
 - **A Send to OpenAI, Google Gemini and OpenRouter with a real key** from a phone or a tablet: only
   Anthropic was tried with one. OpenAI's refusal of a wrong key can't be read there, as on a computer.

@@ -934,6 +934,10 @@ The items with a recorded result. Those still open are in
   [#537](https://github.com/matheus-sancha/excalimathpad/issues/537),
   [what it found](research/phone-chat-device-check.md)):** measured on an iPad with a throwaway
   plugin; the iPhone's run, and the iPad's restart and backgrounding, by Matheus's word.
+- The built chat on the iPhone and the iPad with a real key: `0.15.0`'s phone chat check, word for
+  word in spec section 12a (Releases). **Passed (2026-12-26,
+  [#555](https://github.com/matheus-sancha/excalimathpad/issues/555)):** by Matheus's word ("Checks
+  went fine!"), with no notes per device or per step. What it doesn't show stays in section 17.
 
 ## 18. Decision index
 
