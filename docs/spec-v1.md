@@ -6485,9 +6485,9 @@ Evidence: [`obsidian-plugin.md`](research/obsidian-plugin.md).
     lists, through `evaluateSheet`, under `v = 1:10000`, `m = identity(100)` and `w = 1:100`
     (6,669 calls, about 25 s). The calls run in a child process, since a call that freezes
     can't be stopped from inside its own thread: the child says which call it starts, and one
-    still running after 1 s is stopped with its process and fails the test, as one that runs
-    the process out of memory does. A call that only reported more than 1 s is run once more
-    alone. Node runs the child's TypeScript as it is, so `src/math/` keeps to syntax Node can
+    still running after 1 s is stopped with its process. A call that was stopped, ran the
+    process out of memory or reported more than 1 s is run once more alone, and fails the test
+    if it does so again, so a pause of the machine isn't taken for a slow call. Node runs the child's TypeScript as it is, so `src/math/` keeps to syntax Node can
     strip (no `enum`, no parameter properties).
   - **Before the limit,** 42 functions failed it: the builders and the functions of the
     list above, and the slow calls bounded below.
