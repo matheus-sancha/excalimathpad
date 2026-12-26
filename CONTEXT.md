@@ -244,7 +244,7 @@ and everything downstream recalculates. Engine: math.js, client-side.
 
 ## Load-bearing
 
-- **Excalidraw is wrapped, never forked or patched** ([ADR 0001](docs/adr/0001-wrap-excalidraw-unforked.md)). Pinned: `0.18.0-9fbeaed`.
+- **Excalidraw is wrapped, never forked or patched** ([ADR 0001](docs/adr/0001-wrap-excalidraw-unforked.md)). Pinned: `0.18.0-6917251`.
   Math lives outside it, in the overlay and side panel. Reaching into
   Excalidraw internals or patching `node_modules` breaks upgrades.
 - **Every ancestor of the canvas has a definite height** (`src/index.css`,

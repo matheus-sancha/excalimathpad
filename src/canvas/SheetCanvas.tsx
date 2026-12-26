@@ -25,6 +25,7 @@ import {
 } from './preferences.ts'
 import { DEFAULT_LANGUAGE, LANGUAGES, isSheetLanguage, type LanguageMemory, type SheetLanguage } from './language.ts'
 import { EXPORT_CLASS, swallowCopyAsPngKey, VAULT_CLASS } from './vaultItems.ts'
+import { SheetCommandPalette } from './commandPalette.tsx'
 import { MathGuide } from '../guide/MathGuide.tsx'
 import { showLanguage, useWords } from '../text/words.ts'
 import './SheetCanvas.css'
@@ -477,6 +478,13 @@ export function SheetCanvas({
     else api.toggleSidebar({ name: SHEET_PANEL, tab: lastTab.current, force: true })
   }, [api, phone, showBottom])
 
+  // The palette's Add math: placing starts once the palette's dialog has gone, as its item does.
+  const addMathNow = useCallback(() => {
+    if (!api) return
+    startAddMath(api)
+    focusCanvas()
+  }, [api, focusCanvas])
+
   // A key on a focused entry of Excalidraw's menus never reaches its shortcuts.
   useEffect(() => (root ? keepMenuKeys(root) : undefined), [root])
 
@@ -627,6 +635,13 @@ export function SheetCanvas({
         />
         <SheetWelcome fileMenu={fileMenu} touch={touch} />
         <LanguageShown onShown={followLanguage} />
+        {/* The web's only (section 8, Command palette): in a vault the palette is Obsidian's. */}
+        {api && fileMenu && (
+          <SheetCommandPalette
+            api={api}
+            commands={{ ...fileMenu, addMath: addMathNow, mathSettings: openSheetPanelNow, mathGuide: openMathGuide }}
+          />
+        )}
         {sheetPanel && !phone && (
           <Sidebar
             name={SHEET_PANEL}
@@ -892,6 +907,7 @@ function SheetMenu({
           <MainMenu.Separator />
         </>
       )}
+      {fileMenu && <MainMenu.DefaultItems.CommandPalette />}
       <MainMenu.DefaultItems.SearchMenu />
       {onMathSettings && (
         <MainMenu.Item onSelect={onMathSettings} data-testid="math-settings-item">

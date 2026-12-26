@@ -33,6 +33,11 @@ export const MAX_BYTES = 5_000_000
  * Raise one only on purpose, in a commit that says what was added.
  */
 export const BUDGET = {
+  // Excalidraw's build of 2026-12-17 (0.16.0, 0.18.0-6917251) takes main.js from 4,942,165 (0.15.0,
+  // #555) to 4,973,742, 31,577 more: Excalidraw's pie slices, the new right-click menu, PNGs drawn in
+  // tiles and its collaboration code, and the web's command palette, whose entries the plugin carries
+  // unused, less 36,098 for nerdamer sharing math.js's decimal.js. The build plus 5% of the growth,
+  // rounded up: 4,976,000, which leaves 24,000 bytes under the cap. styles.css is 654,265.
   // The phone chat's one measured raise (0.15.0, #555), replacing both interim steps (#553's 4,939,000
   // and #554's 4,942,000): with its switch gone, the release build takes main.js from 4,936,374
   // (after #543) to 4,942,165, 5,791 more: the keyboard's top (#552, 441), the taller sheet, the tab
@@ -57,8 +62,8 @@ export const BUDGET = {
   // up: 4,931,000, which leaves 69,000 bytes under the cap for the phone chat. styles.css is 629,131.
   // Before it, the formula library's measured raise (0.12.0, #394) set 4,921,000 from its build,
   // 4,911,374.
-  'main.js': 4_943_000,
-  'styles.css': 651_000,
+  'main.js': 4_976_000,
+  'styles.css': 655_000,
 }
 
 /**

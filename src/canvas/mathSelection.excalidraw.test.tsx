@@ -9,7 +9,7 @@ import { clickOnCanvas } from '../test/gestures.ts'
 
 /**
  * The reduced panel and the hint (docs/spec-v1.md sections 4 and 14) rest on
- * Excalidraw's own DOM (the canary, `0.18.0-9fbeaed`), which isn't public API. jsdom doesn't apply the
+ * Excalidraw's own DOM (the canary, `0.18.0-6917251`), which isn't public API. jsdom doesn't apply the
  * stylesheet, so these pin what `SheetCanvas.css` relies on: the order of the
  * panel's children, the one class among them, and where the hint's text is.
  * An upgrade that moves them fails here.

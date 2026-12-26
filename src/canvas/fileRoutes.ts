@@ -45,7 +45,7 @@ export function fileKeyRoute(event: KeyboardEvent): KeyRoute | null {
     case 'o':
       return event.shiftKey ? null : 'open'
     case 'p':
-      // Ctrl+Shift+P is Excalidraw's command palette, which it doesn't draw (CONTEXT.md, Incidental).
+      // Ctrl+Shift+P is Excalidraw's command palette (section 8, Command palette).
       return event.shiftKey ? null : 'print'
     case 'e':
       // Excalidraw's image export, which drops the sheet's block: the app's Export… instead.

@@ -162,7 +162,7 @@ export async function loadPictureFonts(
 ): Promise<void> {
   const texts = elements.filter((element): element is ExcalidrawTextElement => element.type === 'text')
   if (!fonts || texts.length === 0) return
-  const families = new Set<number>(texts.map((text) => text.fontFamily))
+  const families = new Set<ExcalidrawTextElement['fontFamily']>(texts.map((text) => text.fontFamily))
   const characters = texts.map((text) => text.originalText).join('')
   const loads: Promise<unknown>[] = []
   for (const [family, { fontFaces }] of Fonts.registered) {
