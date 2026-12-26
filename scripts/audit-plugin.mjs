@@ -33,17 +33,18 @@ export const MAX_BYTES = 5_000_000
  * Raise one only on purpose, in a commit that says what was added.
  */
 export const BUDGET = {
-  // Excalidraw's build of 2026-12-17 (0.16.0, 0.18.0-6917251) takes main.js from 4,936,374 (0.14.1 with
-  // #543) to 4,967,193, 30,819 more: 66,917 of Excalidraw's (pie slices, the new right-click menu, PNGs
-  // drawn in tiles, its collaboration code), less 36,098 for nerdamer sharing math.js's decimal.js.
-  // styles.css goes to 653,264. With #553 and #554 merged in and the web's command palette, whose entries the
-  // plugin carries unused, they are 4,972,771 and 654,265. main.js's budget is that plus 5% of the
-  // growth, rounded up; it keeps 25,000 bytes under the cap.
-  // The phone chat's first ticket (0.15.0, #553) takes main.js to 4,938,112 with its switch off,
-  // 1,297 more than #552's: the taller sheet, the tab row that scrolls and the list that follows its
-  // newest message. #554 takes it to 4,941,194, 3,082 more: Return, the growing field, the camera
-  // photo's name and the device's words. An interim step, 4,942,000; #555, which ships it, sets the
-  // measured one.
+  // Excalidraw's build of 2026-12-17 (0.16.0, 0.18.0-6917251) takes main.js from 4,942,165 (0.15.0,
+  // #555) to 4,973,742, 31,577 more: Excalidraw's pie slices, the new right-click menu, PNGs drawn in
+  // tiles and its collaboration code, and the web's command palette, whose entries the plugin carries
+  // unused, less 36,098 for nerdamer sharing math.js's decimal.js. The build plus 5% of the growth,
+  // rounded up: 4,976,000, which leaves 24,000 bytes under the cap. styles.css is 654,265.
+  // The phone chat's one measured raise (0.15.0, #555), replacing both interim steps (#553's 4,939,000
+  // and #554's 4,942,000): with its switch gone, the release build takes main.js from 4,936,374
+  // (after #543) to 4,942,165, 5,791 more: the keyboard's top (#552, 441), the taller sheet, the tab
+  // row that scrolls and the list that follows its newest message (#553, 1,297), Return, the growing
+  // field and the device's words (#554, 3,082), and the two Math guides' lines, less the switch
+  // (#555, 971). The build plus 5% of the growth, rounded up: 4,943,000, which leaves 57,000 bytes
+  // under the cap. styles.css is 632,059.
   // The labels that drifted (with 0.15.0, #543) take main.js from 4,933,642 (0.14.1) to 4,936,374,
   // 2,732 more: the rows after the listing and the instructions' sentence. The build plus 5% of the
   // growth, rounded up: 4,937,000, which leaves 63,000 bytes under the cap for the phone chat.
@@ -61,7 +62,7 @@ export const BUDGET = {
   // up: 4,931,000, which leaves 69,000 bytes under the cap for the phone chat. styles.css is 629,131.
   // Before it, the formula library's measured raise (0.12.0, #394) set 4,921,000 from its build,
   // 4,911,374.
-  'main.js': 4_975_000,
+  'main.js': 4_976_000,
   'styles.css': 655_000,
 }
 

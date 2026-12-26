@@ -5356,7 +5356,7 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     in (4,100,000 for `main.js`, 3,904,270 measured, and 637,000 for `styles.css`,
     605,789), and set again by #273 from the build with `main` merged in at `0.7.1`:
     4,436,000 for `main.js` (4,224,654 measured) and 651,000 for `styles.css` (619,068).
-    `0.16.0`'s newer Excalidraw is another: 4,975,000 for `main.js` (4,972,771 measured) and
+    `0.16.0`'s newer Excalidraw is another: 4,976,000 for `main.js` (4,973,742 measured) and
     655,000 for `styles.css` (654,265).
     **From 0.7.0** the allowlist (`scripts/plugin-allowlist.json`) has a second list,
     `reached`: exactly the four built-in providers' hosts (`api.anthropic.com`,
@@ -5461,11 +5461,10 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   Export was behind its switch, CI then built again with it on and ran the print run in that
   form, so the picture's rows ran on every pull request (Matheus asked for this on 2026-12-21;
   the build that deploys stays the release form). Since #491 that step builds the release form
-  again, and since #553 it builds the plugin with the phone chat on and runs the touch run in that
-  form, until #555 drops it. The switches are
+  again, and from #553 to #555 it built the plugin with the phone chat on and ran the touch run in
+  that form; #555 dropped it. The switches are
   listed in `featureSwitches.ts`; each later feature joins as its first ticket merges. It holds
-  one, `phoneChat` (`EXCALIMATHPAD_PHONE_CHAT`, `__PHONE_CHAT__`; [section 14](#14-engineering-constraints),
-  0.15.0), from #553 until #555 ships it.
+  none.
   A switch also leaves its feature's Math guide section out of the build
   ([Math guide](#math-guide)), as any guide section written before its feature ships is: the
   section is named in `SWITCHED_SECTIONS` (`src/guide/markdown.ts`), by the feature's name, and a
@@ -5477,7 +5476,9 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   it in `0.11.0`, the formula library one, with its guide section, from #413 until #394 shipped
   it in `0.12.0`, and Export one, `export` (`EXCALIMATHPAD_EXPORT`, `__EXPORT__`;
   [section 11a](#11a-export)), for the whole swap and with no guide section, from #488 until #491
-  shipped it in `0.14.0`.
+  shipped it in `0.14.0`, and the phone chat one, `phoneChat` (`EXCALIMATHPAD_PHONE_CHAT`,
+  `__PHONE_CHAT__`; [section 14](#14-engineering-constraints), 0.15.0), with no guide section, from
+  #553 until #555 shipped it.
 - **Before Publish,** Matheus ticks the draft's checklist, kept also in `CONTRIBUTING.md`: install
   the three files in a test vault (by hand or with BRAT), open a sheet, type a line and see its
   result, close and reopen, repeat on one phone or tablet, and (M4e) run the odd-values probe
@@ -7419,8 +7420,8 @@ found in [`phone-chat-device-check.md`](research/phone-chat-device-check.md).
   tab row still, Return adding a line with the stand-in's keyboard up and Enter sending with
   it down, the eighth tab, and the tab row scrolling at 320 px with ✕ in place, as Android and as
   iOS.
-- **Off until it is proved.** `phoneChat` in `featureSwitches.ts` keeps the ports from a phone and a
-  tablet in a release build until the last issue removes it; a computer's chat never reads it.
+- **Off until it is proved.** `phoneChat` in `featureSwitches.ts` kept the ports from a phone and a
+  tablet in a release build until the last issue, #555, removed it; a computer's chat never read it.
 - **Size.** The cap leaves 63,000 bytes after #543; `BUDGET` is set by the last issue, by
   the measured growth and the earlier features' rule. Until then each issue that passes it takes an
   interim step, as Export's did.
@@ -7438,6 +7439,10 @@ found in [`phone-chat-device-check.md`](research/phone-chat-device-check.md).
   grows on a phone only; a tablet keeps the computer's three rows. The camera photo is renamed
   as it is attached, in the language shown then, as a pasted picture is. `main.js` is 4,941,194 bytes
   with the switch off, 3,082 more, with an interim step to 4,942,000.
+- **As built (#555).** The switch is gone: `assistantPorts(on, app)` is the same on every device, and
+  the touch run has one form, with eight tabs. `main.js` goes from 4,936,374 (after #543) to
+  4,942,165, 5,791 more, and its budget to 4,943,000 (the build plus 5% of the growth, rounded up),
+  which replaces both interim steps and leaves 57,000 bytes under the cap.
 - **The Math guide,** both languages, with the last issue: the Math assistant section loses "On a
   computer" and "It isn't on a phone or a tablet yet.", and gains where the tab is on a phone,
   Return and Send, and the camera photo; the phone's place in the Sheet panel's lines names the

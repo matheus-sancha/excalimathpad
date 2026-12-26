@@ -8,9 +8,8 @@ import { setupText } from '../../src/assistant/setup.ts'
 
 /**
  * The Math assistant's ports in a vault (docs/spec-v1.md section 14, 0.7.0):
- * passed only in a build with the switch on, and on a phone or a tablet only
- * with the phone chat's switch on too (0.15.0, #553); without them there is no
- * tab and no More tools item.
+ * passed on every device since 0.15.0 (#555), a phone and a tablet included;
+ * without them there is no tab and no More tools item.
  */
 const PUMP = 'Calcs/pump-sizing.excalimathpad'
 const open: WorkspaceLeaf[] = []
@@ -24,27 +23,17 @@ afterEach(async () => {
 })
 
 describe('the ports the view passes', () => {
-  it('are none with the switch off, and none on a phone or a tablet with the phone chat’s off', () => {
+  it('are none only where the assistant is off', () => {
     const app = new App()
-    expect(assistantPorts(false, false, app as never, true)).toBeUndefined()
-    expect(assistantPorts(false, true, app as never, true)).toBeUndefined()
-    expect(assistantPorts(true, true, app as never, false)).toBeUndefined()
+    expect(assistantPorts(false, app as never)).toBeUndefined()
     expect(app.secretStorage.calls).toEqual([])
   })
 
-  it('are the computer’s on a phone or a tablet with the phone chat on, and a computer never reads that switch', () => {
-    const app = new App()
-    const computer = assistantPorts(true, false, app as never, false)!
-    const mobile = assistantPorts(true, true, app as never, true)!
-    expect(mobile.store).toBe(computer.store)
-    expect(mobile.request).toBeTypeOf('function')
-  })
-
-  it('with the switch on, on a computer: a request through the window’s own fetch, as it was asked', async () => {
+  it('a request through the window’s own fetch, as it was asked', async () => {
     const answer = new Response('data: [DONE]\n\n', { status: 200 })
     const fetched = vi.fn<typeof window.fetch>(() => Promise.resolve(answer))
     vi.stubGlobal('fetch', fetched)
-    const ports = assistantPorts(true, false, new App() as never)!
+    const ports = assistantPorts(true, new App() as never)!
     // Nothing is asked for by making the ports.
     expect(fetched).not.toHaveBeenCalled()
 
@@ -63,7 +52,7 @@ describe('the ports the view passes', () => {
 describe('the setup’s store in a vault', () => {
   it('is one entry, excalimathpad-assistant, in Obsidian’s secret storage', () => {
     const app = new App()
-    const store = assistantPorts(true, false, app as never)!.store!
+    const store = assistantPorts(true, app as never)!.store!
     // Making the ports reads and writes nothing.
     expect(app.secretStorage.calls).toEqual([])
     expect(store.read()).toBeNull()
@@ -75,7 +64,7 @@ describe('the setup’s store in a vault', () => {
 
   it('has no delete: Forget this setup writes the entry empty, which reads as no setup', () => {
     const app = new App()
-    const store = assistantPorts(true, false, app as never)!.store!
+    const store = assistantPorts(true, app as never)!.store!
     store.write('{"provider":"anthropic"}')
     store.remove()
     expect([...app.secretStorage.secrets]).toEqual([['excalimathpad-assistant', '']])
@@ -84,13 +73,13 @@ describe('the setup’s store in a vault', () => {
 
   it('is the same store for every sheet tab of one Obsidian, and another for another', () => {
     const app = new App()
-    expect(assistantPorts(true, false, app as never)!.store).toBe(assistantPorts(true, false, app as never)!.store)
-    expect(assistantPorts(true, false, new App() as never)!.store).not.toBe(assistantPorts(true, false, app as never)!.store)
+    expect(assistantPorts(true, app as never)!.store).toBe(assistantPorts(true, app as never)!.store)
+    expect(assistantPorts(true, new App() as never)!.store).not.toBe(assistantPorts(true, app as never)!.store)
   })
 
   it('lets the storage’s own error through, for the card to say', () => {
     const app = new App()
-    const store = assistantPorts(true, false, app as never)!.store!
+    const store = assistantPorts(true, app as never)!.store!
     app.secretStorage.failNext = new Error('The keychain is locked')
     expect(() => store.write('{}')).toThrow('The keychain is locked')
   })
@@ -98,7 +87,7 @@ describe('the setup’s store in a vault', () => {
   it('on an Obsidian older than 1.11.4 there is no store, and the storage is never called', () => {
     obsidian.apiVersion = '1.11.3'
     const app = new App()
-    const ports = assistantPorts(true, false, app as never)!
+    const ports = assistantPorts(true, app as never)!
     expect(ports.store).toBeNull()
     expect(app.secretStorage.calls).toEqual([])
   })
@@ -106,7 +95,7 @@ describe('the setup’s store in a vault', () => {
 
 describe('the Math assistant in a sheet tab', () => {
   let vault: Awaited<ReturnType<typeof vaultWith>>
-  async function openPump(assistant: boolean | undefined, phoneChat?: boolean) {
+  async function openPump(assistant: boolean | undefined) {
     vault = await vaultWith({ [PUMP]: pumpSheet() })
     const memory = {
       panel: { rememberedOpen: () => null, rememberOpen: () => {}, rememberedWidth: () => null, rememberWidth: () => {}, rememberedFormulaGroups: () => null, rememberFormulaGroups: () => {} },
@@ -115,7 +104,7 @@ describe('the Math assistant in a sheet tab', () => {
       preferences: { rememberedPreferences: () => ({}), rememberPreferences: () => {} },
     }
     if (assistant !== undefined) {
-      vault.app.views.set(VIEW_TYPE, (leaf) => new SheetView(leaf as never, memory, { assistant, phoneChat }) as never)
+      vault.app.views.set(VIEW_TYPE, (leaf) => new SheetView(leaf as never, memory, { assistant }) as never)
     }
     const leaf = await act(() => vault.open(PUMP))
     open.push(leaf)
@@ -137,17 +126,11 @@ describe('the Math assistant in a sheet tab', () => {
     expect(await openPump(true)).toEqual(['Add math', 'Math settings', 'Math assistant'])
   })
 
-  it('has none on a tablet with the phone chat’s switch off, as in a release build', async () => {
-    Platform.isMobile = true
-    Platform.isTablet = true
-    expect(await openPump(true, false)).toEqual(['Add math', 'Math settings'])
-  })
-
-  it('has its item and its tab on a tablet with the phone chat on, and an old Obsidian says it needs 1.11.4 there too', async () => {
+  it('has its item and its tab on a tablet, and an old Obsidian says it needs 1.11.4 there too', async () => {
     Platform.isMobile = true
     Platform.isTablet = true
     obsidian.apiVersion = '1.11.3'
-    expect(await openPump(true, true)).toEqual(['Add math', 'Math settings', 'Math assistant'])
+    expect(await openPump(undefined)).toEqual(['Add math', 'Math settings', 'Math assistant'])
     expect(await openTab()).toHaveTextContent(/^The Math assistant needs Obsidian 1\.11\.4 or later\.$/)
     expect(vault.app.secretStorage.calls).toEqual([])
   })
