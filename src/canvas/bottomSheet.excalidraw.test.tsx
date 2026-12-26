@@ -96,4 +96,36 @@ describe('the bottom sheet', () => {
     expect(isInSheetPanel(screen.getByRole('tab', { name: /Format/ }))).toBe(true)
     expect(screen.getByRole('tab', { name: /Problems/ })).toHaveTextContent('2')
   })
+
+  it('has the Math assistant as its last tab, tall while it shows, and short again while a line is open', async () => {
+    const { canvas, rerender } = await mount({ settings: <p>Settings here</p>, assistant: <p>Assistant here</p> })
+    act(() => canvas.showSheetPanel({ open: true, tab: 'settings' }))
+    await waitFor(() => expect(sheet()).not.toBeNull())
+    expect(screen.getAllByRole('tab').at(-1)).toHaveAttribute('title', 'Math assistant')
+    expect(sheet()).not.toHaveClass('is-tall')
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Math assistant' }))
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('Assistant here')
+    expect(sheet()).toHaveClass('is-tall')
+
+    rerender({ settings: <p>Settings here</p>, assistant: <p>Assistant here</p>, compact: true })
+    expect(sheet()).toHaveClass('is-compact')
+    expect(sheet()).not.toHaveClass('is-tall')
+  })
+
+  it('opens and closes on the Math assistant from its More tools item', async () => {
+    const { canvas } = await mount({ assistant: <p>Assistant here</p> })
+    const press = async () => {
+      fireEvent.click(await screen.findByTitle('More tools'))
+      fireEvent.click(await screen.findByRole('button', { name: /^Math assistant/ }))
+    }
+
+    await press()
+    expect(canvas.sheetPanel()).toEqual({ open: true, tab: 'assistant' })
+    act(() => canvas.showSheetPanel({ open: true, tab: 'format' }))
+    await press()
+    expect(canvas.sheetPanel()).toEqual({ open: true, tab: 'assistant' })
+    await press()
+    expect(canvas.sheetPanel()).toEqual({ open: false, tab: 'assistant' })
+  })
 })

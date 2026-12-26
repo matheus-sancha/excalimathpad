@@ -555,3 +555,35 @@ describe("the answer's form", () => {
     expect(screen.getByText(w.sentWithEmpty).tagName).toBe('P')
   })
 })
+
+/** The list as a phone's bottom sheet lays it out (section 8, On a phone, 0.15.0): 100 px of a longer one. */
+describe('the newest message in view, where the list scrolls by itself', () => {
+  it('follows an answer, leaves a reader who scrolled back, and shows a new message', async () => {
+    const { conversation } = draw(
+      (_address, { signal }) =>
+        new Promise((_, reject) => signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')))),
+    )
+    const list = screen.getByTestId('assistant-list')
+    let length = 400
+    Object.defineProperty(list, 'clientHeight', { value: 100 })
+    Object.defineProperty(list, 'scrollHeight', { get: () => length })
+    expect(list.scrollTop).toBe(0)
+
+    typeIn('How long is it?')
+    fireEvent.click(button(w.send))
+    await waitFor(() => expect(list.scrollTop).toBe(400))
+
+    list.scrollTop = 40
+    fireEvent.scroll(list)
+    length = 500
+    act(() => conversation.stop())
+    await screen.findByRole('button', { name: w.send })
+    expect(list.scrollTop).toBe(40)
+
+    length = 700
+    typeIn('And now?')
+    fireEvent.click(button(w.send))
+    await waitFor(() => expect(list.scrollTop).toBe(700))
+    act(() => conversation.stop())
+  })
+})

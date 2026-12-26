@@ -32,16 +32,16 @@ jobs:
           path: dist
           if-no-files-found: error
           retention-days: 7
-      # The picture's rows of the print run, in a build with Export's switch on
-      # (docs/spec-v1.md section 12a, Releases; section 14, 0.14.0: Export,
-      # Tests), which Matheus asked for on 2026-12-21. They come after the
-      # upload, so the build that deploys stays the release form `check` made.
-      - run: npm run build
+      # The touch run in a build with the phone chat's switch on
+      # (docs/spec-v1.md section 12a, Releases; section 14, 0.15.0), until
+      # #555 removes the switch. It comes after the upload, so the build that
+      # deploys stays the release form `check` made.
+      - run: npm run build:plugin
         env:
-          EXCALIMATHPAD_EXPORT: 'on'
-      - run: npm run test:print
+          EXCALIMATHPAD_PHONE_CHAT: 'on'
+      - run: npm run test:touch
         env:
-          EXCALIMATHPAD_EXPORT: 'on'
+          EXCALIMATHPAD_PHONE_CHAT: 'on'
 
   # The hosted build (docs/spec-v1.md section 12): a push to `main` that
   # passed the check publishes its `dist/` to Cloudflare Pages. A pull request
