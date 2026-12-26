@@ -9,12 +9,18 @@ import type { AssistantPorts, SetupStore } from '../src/assistant/ports.ts'
  * arrives; Obsidian's own request function gives an answer only once it is
  * whole, so it is named nowhere (ADR 0008).
  *
- * The view passes the ports only when the build-time switch is on and the
- * device is a computer: on a phone or a tablet there is no Math assistant tab
- * and no More tools item, as there is no Print… there.
+ * The ports are the same on every device. On Obsidian's mobile app (`mobile`)
+ * they are passed only while the phone chat's switch is on (`phoneChat`;
+ * section 14, 0.15.0): without them there is no Math assistant tab and no More
+ * tools item. A computer never reads that switch.
  */
-export function assistantPorts(on: boolean, mobile: boolean, app: App): AssistantPorts | undefined {
-  if (!on || mobile) return undefined
+export function assistantPorts(
+  on: boolean,
+  mobile: boolean,
+  app: App,
+  phoneChat: boolean = __PHONE_CHAT__,
+): AssistantPorts | undefined {
+  if (!on || (mobile && !phoneChat)) return undefined
   return {
     request: (address, init) => window.fetch(address, init),
     store: secretStore(app),

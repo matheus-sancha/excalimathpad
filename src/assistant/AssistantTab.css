@@ -672,3 +672,43 @@
   object-fit: contain;
   border-radius: 6px;
 }
+
+/* On a phone's bottom sheet (section 8, On a phone, 0.15.0). The chat fills the sheet: the list
+   takes what the rest leaves and scrolls by itself, the field stays at the bottom. What doesn't
+   fit even so (the setup card, a confirm) scrolls inside the sheet. */
+.sheet-bottom .assistant-tab {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.sheet-bottom .assistant-chat {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.sheet-bottom .assistant-chat > * {
+  flex-shrink: 0;
+}
+
+.sheet-bottom .assistant-chat > .assistant-chat__list {
+  flex: 1 1 0;
+  min-height: 5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Buttons and fields for a finger are at least 40 px. */
+.sheet-bottom .assistant-card__button,
+.sheet-bottom .assistant-code__copy,
+.sheet-bottom .assistant-file__goes,
+.sheet-bottom .assistant-file__remove,
+.sheet-bottom .assistant-card select,
+.sheet-bottom .assistant-card input:not([type='checkbox'], [type='radio']) {
+  min-height: 40px;
+}
+
+.sheet-bottom .assistant-card__button,
+.sheet-bottom .assistant-file__remove {
+  min-width: 40px;
+}

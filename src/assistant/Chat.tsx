@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -235,6 +236,7 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
   }
 
   const last = entries.at(-1)
+  const list = useNewestInView(entries)
   return (
     <div className="assistant-chat">
       <div className="assistant-chat__header">
@@ -257,7 +259,7 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
         </button>
       </div>
 
-      <div className="assistant-chat__list" data-testid="assistant-list">
+      <div ref={list} className="assistant-chat__list" data-testid="assistant-list">
         {entries.length === 0 ? (
           <div className="assistant-chat__empty">
             <p>{w.emptyAbout}</p>
@@ -445,6 +447,46 @@ export function Chat({ conversation, sheet, setup, keeper, request, onKey, compo
       )}
     </div>
   )
+}
+
+/**
+ * Keeps the newest message in view where the list scrolls by itself, on a phone's bottom sheet
+ * (section 8, On a phone, 0.15.0): as an answer arrives and as the sheet changes its height,
+ * unless the reader has scrolled back; a new message shows either way. In the computer's panel
+ * the tab scrolls as one, the list has nothing to scroll, and this does nothing.
+ */
+function useNewestInView(entries: readonly Entry[]) {
+  const list = useRef<HTMLDivElement>(null)
+  const following = useRef(true)
+  const count = useRef(entries.length)
+  useLayoutEffect(() => {
+    const box = list.current
+    if (!box) return
+    const onScroll = () => {
+      following.current = box.scrollHeight - box.scrollTop - box.clientHeight < NEWEST_NEAR
+    }
+    box.addEventListener('scroll', onScroll, { passive: true })
+    const Observer = box.ownerDocument.defaultView?.ResizeObserver
+    const observer = Observer && new Observer(() => toNewest(box, following.current && count.current > 0))
+    observer?.observe(box)
+    return () => {
+      box.removeEventListener('scroll', onScroll)
+      observer?.disconnect()
+    }
+  }, [])
+  useLayoutEffect(() => {
+    if (entries.length !== count.current) following.current = true
+    count.current = entries.length
+    if (list.current) toNewest(list.current, following.current && entries.length > 0)
+  }, [entries])
+  return list
+}
+
+/** How near its end (px) the list still counts as following the newest message. */
+const NEWEST_NEAR = 24
+
+function toNewest(list: HTMLElement, follow: boolean): void {
+  if (follow && list.scrollHeight > list.clientHeight) list.scrollTop = list.scrollHeight
 }
 
 /** Re-draws once `at` has passed, so the waiting line's hint shows by itself. Nothing else happens then. */

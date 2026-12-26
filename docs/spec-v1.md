@@ -5423,9 +5423,11 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   Export was behind its switch, CI then built again with it on and ran the print run in that
   form, so the picture's rows ran on every pull request (Matheus asked for this on 2026-12-21;
   the build that deploys stays the release form). Since #491 that step builds the release form
-  again, so it repeats `check`'s print run until it is dropped. The switches are
+  again, and since #553 it builds the plugin with the phone chat on and runs the touch run in that
+  form, until #555 drops it. The switches are
   listed in `featureSwitches.ts`; each later feature joins as its first ticket merges. It holds
-  none.
+  one, `phoneChat` (`EXCALIMATHPAD_PHONE_CHAT`, `__PHONE_CHAT__`; [section 14](#14-engineering-constraints),
+  0.15.0), from #553 until #555 ships it.
   A switch also leaves its feature's Math guide section out of the build
   ([Math guide](#math-guide)), as any guide section written before its feature ships is: the
   section is named in `SWITCHED_SECTIONS` (`src/guide/markdown.ts`), by the feature's name, and a
@@ -7377,8 +7379,17 @@ found in [`phone-chat-device-check.md`](research/phone-chat-device-check.md).
   iOS.
 - **Off until it is proved.** `phoneChat` in `featureSwitches.ts` keeps the ports from a phone and a
   tablet in a release build until the last issue removes it; a computer's chat never reads it.
-- **Size.** The cap leaves 63,000 bytes after #543; `BUDGET` is raised once, by the last issue, by
-  the measured growth and the earlier features' rule.
+- **Size.** The cap leaves 63,000 bytes after #543; `BUDGET` is set by the last issue, by
+  the measured growth and the earlier features' rule. Until then each issue that passes it takes an
+  interim step, as Export's did.
+- **As built (#553).** `assistantPorts(on, mobile, app, phoneChat)` reads the switch only where
+  `mobile` is true. The bottom sheet is `is-tall` while the chat's tab shows and no line is open;
+  its tab row scrolls by itself and `showActive` moves only the row. On the bottom sheet the chat
+  fills the sheet, and its list scrolls by itself over the field and follows its newest message
+  unless the reader has scrolled back (`useNewestInView`); in the computer's panel the list has
+  nothing of its own to scroll, so nothing changes there. `main.js` is 4,938,112 bytes with the
+  switch off, 1,297 more, with an interim step to 4,939,000. The touch run's chat pass walks the
+  setup card, the confirm, a long answer and a line opened under the chat, against a stand-in.
 - **The Math guide,** both languages, with the last issue: the Math assistant section loses "On a
   computer" and "It isn't on a phone or a tablet yet.", and gains where the tab is on a phone,
   Return and Send, and the camera photo; the phone's place in the Sheet panel's lines names the

@@ -19,7 +19,8 @@ export interface BottomSheetTab {
  * with the same tabs and the same contents. It sits just above the on-screen
  * keyboard (`useKeyboardInset`). While a line is open (`compact`) it is short:
  * the quick keys, the tab icons and a few rows of the tab, which scroll inside
- * it; otherwise it takes about half the view.
+ * it; otherwise it takes about half the view, and most of it while the Math
+ * assistant's tab shows (`is-tall`, 0.15.0).
  *
  * It carries the panel's class, so a press in it is never the canvas's and
  * never takes focus (`panelPresses.ts`), and its keys never reach
@@ -30,10 +31,12 @@ export interface BottomSheetTab {
  * the other icons and Close leave in the row, measured as it is laid out
  * (`nameFits`); otherwise it shows its icon alone, like the others, and every
  * tab stays a 40 px target. Where the bar is too narrow for every tab at
- * 40 px and Close inside its frame (seven tabs on a 320 px phone, from the
- * formula library release), it drops the frame (`is-tight`): no side padding,
- * no gap, no pill padding or border, so the tabs stay 40 px and Close stays
- * (`tight`). Its words are the text table's (`panel`).
+ * 40 px and Close inside its frame (eight tabs below 386 px), it drops the
+ * frame (`is-tight`): no side padding, no gap, no pill padding or border, so
+ * the tabs stay 40 px and Close stays (`tight`). Where they don't fit without
+ * it either (eight below 360 px), the row scrolls sideways beside Close, and
+ * the active tab is brought into view (`showActive`). Its words are the text
+ * table's (`panel`).
  */
 export function BottomSheet({
   tabs,
@@ -73,7 +76,10 @@ export function BottomSheet({
   useLayoutEffect(() => {
     const tabRow = row.current
     if (!tabRow) return
-    const measure = () => setNamed(nameFits(tabRow))
+    const measure = () => {
+      setNamed(nameFits(tabRow))
+      showActive(tabRow)
+    }
     measure()
     const Observer = tabRow.ownerDocument.defaultView?.ResizeObserver
     if (!Observer) return
@@ -81,10 +87,15 @@ export function BottomSheet({
     observer.observe(tabRow)
     return () => observer.disconnect()
   }, [shown?.tab, shown?.name, tabs.length])
+  // Again once the frame has gone or the name has, which move the tabs.
+  useLayoutEffect(() => {
+    if (row.current) showActive(row.current)
+  }, [narrow, named])
+  const tall = shown?.tab === 'assistant' && !compact
   return (
     <div
       ref={setBox}
-      className={`${SHEET_SIDEBAR_CLASS} ${BOTTOM_SHEET_CLASS}${compact ? ' is-compact' : ''}`}
+      className={`${SHEET_SIDEBAR_CLASS} ${BOTTOM_SHEET_CLASS}${compact ? ' is-compact' : ''}${tall ? ' is-tall' : ''}`}
       role="region"
       aria-label={panel.region}
       style={{ bottom, '--sheet-visible': `${visible}px` } as CSSProperties}
@@ -150,12 +161,26 @@ const CLOSE = 40
 
 /**
  * Whether a sheet `width` px wide is too narrow for `count` tabs at 40 px and
- * Close inside the bar's frame (section 8a, The Formulas tab: seven tabs and ✕
- * in 320 px). Read from the sheet's own width, which the frame doesn't change,
+ * Close inside the bar's frame (section 8a, The Formulas tab: eight tabs and ✕
+ * below 386 px). Read from the sheet's own width, which the frame doesn't change,
  * so dropping the frame never undoes itself. A sheet not laid out (jsdom) keeps it.
  */
 function tight(width: number, count: number): boolean {
   return width > 0 && width < count * TAB_LEAST + CLOSE + FRAME
+}
+
+/**
+ * Scrolls a tab row that is wider than its place by the least that shows the
+ * active tab whole (section 8, On a phone, 0.15.0). Only the row moves: the
+ * browser's own `scrollIntoView` may scroll what is around it too.
+ */
+function showActive(row: HTMLElement): void {
+  const active = row.querySelector<HTMLElement>('.sheet-tab[data-state="active"]')
+  if (!active || row.scrollWidth <= row.clientWidth) return
+  const box = row.getBoundingClientRect()
+  const tab = active.getBoundingClientRect()
+  if (tab.left < box.left) row.scrollLeft -= box.left - tab.left
+  else if (tab.right > box.right) row.scrollLeft += tab.right - box.right
 }
 
 /**

@@ -286,15 +286,18 @@ above the tab icons; it carries `SHEET_SIDEBAR_CLASS` and
 `toggleSheetPanel`, and the Math settings item, act on it, and it reports
 each change through the slot's `onChange`, as the sidebar does. It sits
 above the on-screen keyboard (how far `keyboardTop` falls short of its box,
-drawn with `flushSync` as Obsidian shortens that box) at about half the visible height, short while `compact`.
+drawn with `flushSync` as Obsidian shortens that box) at about half the visible height, short while
+`compact`, and 85% of it while the Math assistant's tab shows with no line open (`is-tall`, 0.15.0, #553).
 Its active tab shows its name only if it fits (spec section 8, 0.6.0, #293):
 `nameFits` measures, as the row is laid out and on each of its resizes, the
 name with its icon beside the other tabs at 40 px, and the row takes
 `is-icons` when it doesn't fit, so the pill is its icon alone. On a sheet too
-narrow for every tab at 40 px and ✕ inside the bar's frame (seven tabs below
-346 px, spec section 8a), `tight` gives the bar `is-tight`, which drops its
+narrow for every tab at 40 px and ✕ inside the bar's frame (eight tabs below
+386 px, seven below 346 px, spec section 8a), `tight` gives the bar `is-tight`, which drops its
 padding, gap and the row's border (`FRAME` mirrors them in `SheetCanvas.css`);
-it reads the sheet's own width, which the frame doesn't change. Its region,
+it reads the sheet's own width, which the frame doesn't change. Where they don't fit
+without it either (eight below 360 px), the row scrolls sideways beside ✕, and
+`showActive` brings the active tab into view, moving the row only. Its region,
 tab row and ✕ are named by `panel.region`, `panel.tabList` and `panel.close`.
 On a phone the slot's `offer` (0.5.0, #262: a rename's offer, as App draws it)
 sits above the quick keys, at the very top. The sidebar takes `quickKeys` too, above its tab triggers. `moreTools.ts` finds the open dropdown
@@ -345,8 +348,8 @@ listing itself is [assistant](assistant.md)'s.
 **The Math assistant's tab and item** (spec section 8, 0.7.0, #306;
 [assistant](assistant.md)): `SHEET_PANEL_TABS` ends in `assistant`, and a tab is drawn only
 when its slot of `SheetPanelSlot` is filled, so the seventh tab is there only where App
-fills `assistant` (never on a phone's bottom sheet). With it, More tools gets a third item
+fills `assistant`, on a phone's bottom sheet too (0.15.0). With it, More tools gets a third item
 under Math settings, in the same `sidebar-trigger` wrapper: it opens the panel on that tab
-(`toggleSidebar` with `force: true`), or closes the panel when that tab is the one showing,
+(`toggleSidebar` with `force: true`; `showBottom` on a phone), or closes the panel when that tab is the one showing,
 and reads as pressed while it shows. Its icon is `TabIcon`'s speech bubble. Math settings
 still opens the tab last shown, the assistant's included.
