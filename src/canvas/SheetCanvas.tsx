@@ -625,7 +625,7 @@ export function SheetCanvas({
           language={langCode}
           onLanguage={chooseLanguage}
         />
-        <SheetWelcome fileMenu={fileMenu} touch={touch} />
+        <SheetWelcome fileMenu={fileMenu} touch={touch} onMathGuide={openMathGuide} />
         <LanguageShown onShown={followLanguage} />
         {sheetPanel && !phone && (
           <Sidebar
@@ -817,27 +817,56 @@ function SettingsIcon() {
 }
 
 /**
- * Excalidraw's welcome screen, shown on an empty sheet: the app's name, the
- * hint for Add math (naming the taps after a touch press, section 13), and
- * Open… (docs/spec-v1.md section 8). Excalidraw's own logo and collaboration
- * items are left out.
+ * Excalidraw's welcome screen, shown on an empty sheet (section 8, App chrome):
+ * the app's quill and name, the hint for placing math, the ways on (Open… on
+ * the web, Math guide, Help), and from 0.16.0 Excalidraw's three hints with
+ * their hand-drawn arrows, in the app's words. Excalidraw draws the arrows only
+ * in its computer layout, and hides them itself in a window too low for them.
  */
-function SheetWelcome({ fileMenu, touch }: { fileMenu?: FileMenu; touch: boolean }) {
-  const { welcome } = useWords()
+function SheetWelcome({ fileMenu, touch, onMathGuide }: { fileMenu?: FileMenu; touch: boolean; onMathGuide: () => void }) {
+  const { welcome, menu } = useWords()
   return (
     <WelcomeScreen>
+      <WelcomeScreen.Hints.MenuHint>{fileMenu ? welcome.menuHint : welcome.menuHintVault}</WelcomeScreen.Hints.MenuHint>
+      <WelcomeScreen.Hints.ToolbarHint>{touch ? welcome.toolbarHintTouch : welcome.toolbarHint}</WelcomeScreen.Hints.ToolbarHint>
+      <WelcomeScreen.Hints.HelpHint>{welcome.helpHint}</WelcomeScreen.Hints.HelpHint>
       <WelcomeScreen.Center>
-        <WelcomeScreen.Center.Logo>Excalimathpad</WelcomeScreen.Center.Logo>
+        <WelcomeScreen.Center.Logo>
+          <QuillIcon />
+          <span className="sheet-welcome__name">Excalimathpad</span>
+        </WelcomeScreen.Center.Logo>
         <WelcomeScreen.Center.Heading>{touch ? welcome.hintTouch : welcome.hint}</WelcomeScreen.Center.Heading>
-        {fileMenu && (
-          <WelcomeScreen.Center.Menu>
-            <WelcomeScreen.Center.MenuItem onSelect={fileMenu.open} shortcut="Ctrl+O">
+        <WelcomeScreen.Center.Menu>
+          {fileMenu && (
+            <WelcomeScreen.Center.MenuItem onSelect={fileMenu.open} shortcut="Ctrl+O" icon={<OpenIcon />}>
               {welcome.open}
             </WelcomeScreen.Center.MenuItem>
-          </WelcomeScreen.Center.Menu>
-        )}
+          )}
+          <WelcomeScreen.Center.MenuItem onSelect={onMathGuide} icon={<GuideIcon />} data-testid="welcome-math-guide">
+            {menu.mathGuide}
+          </WelcomeScreen.Center.MenuItem>
+          <WelcomeScreen.Center.MenuItemHelp />
+        </WelcomeScreen.Center.Menu>
       </WelcomeScreen.Center>
     </WelcomeScreen>
+  )
+}
+
+/** The app icon's quill (`public/favicon.svg`), in one flat colour (`SheetCanvas.css`). */
+function QuillIcon() {
+  return (
+    <svg className="sheet-welcome__quill" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
+      <path d="M142 325C106 296 112 246 130 212L162 274L138 197C147 175 161 154 178 134L222 180L193 118C262 50 366 12 464 30C466 104 414 172 352 228L228 260L334 245C282 298 220 346 160 338Q250 190 374 84Q226 172 142 325ZM138 332L160 346C141 377 124 407 110 436L62 480L82 419C98 389 117 360 138 332Z" />
+    </svg>
+  )
+}
+
+/** A folder, in the stroke of Excalidraw's own icons. */
+function OpenIcon() {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M2.5 15V5A1.7 1.7 0 0 1 4.2 3.3H7.5L10 5.8H15.8A1.7 1.7 0 0 1 17.5 7.5V15A1.7 1.7 0 0 1 15.8 16.7H4.2A1.7 1.7 0 0 1 2.5 15Z" />
+    </svg>
   )
 }
 

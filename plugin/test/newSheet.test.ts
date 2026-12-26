@@ -49,6 +49,9 @@ describe('the command, the ribbon and the folder menu', () => {
     expect(lastLeaf().view).toBeInstanceOf(SheetView)
     expect((lastLeaf().view as unknown as SheetView).file?.path).toBe('Untitled.excalimathpad')
     expect(await screen.findByText(en.welcome.hint, {}, { timeout: 10_000 })).toBeInTheDocument()
+    // ☰ has no file items here, so its hint names none, and there is no Open… (0.16.0).
+    expect(screen.getByText(en.welcome.menuHintVault)).toBeInTheDocument()
+    expect(screen.queryByText(en.welcome.open)).toBeNull()
   })
 
   it('names the next ones Untitled 1, Untitled 2…, never over a file', async () => {

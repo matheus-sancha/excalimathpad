@@ -33,6 +33,9 @@ export const MAX_BYTES = 5_000_000
  * Raise one only on purpose, in a commit that says what was added.
  */
 export const BUDGET = {
+  // The opening page's hints (0.16.0) take main.js from 4,942,165 to 4,943,946, 1,781 more: the
+  // quill, Open's icon and the hints' words in both languages. The build plus 5% of the growth,
+  // rounded up: 4,945,000.
   // The phone chat's one measured raise (0.15.0, #555), replacing both interim steps (#553's 4,939,000
   // and #554's 4,942,000): with its switch gone, the release build takes main.js from 4,936,374
   // (after #543) to 4,942,165, 5,791 more: the keyboard's top (#552, 441), the taller sheet, the tab
@@ -57,7 +60,7 @@ export const BUDGET = {
   // up: 4,931,000, which leaves 69,000 bytes under the cap for the phone chat. styles.css is 629,131.
   // Before it, the formula library's measured raise (0.12.0, #394) set 4,921,000 from its build,
   // 4,911,374.
-  'main.js': 4_943_000,
+  'main.js': 4_945_000,
   'styles.css': 651_000,
 }
 

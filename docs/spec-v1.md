@@ -1,7 +1,7 @@
 # Excalimathpad v1 spec
 
 **Status:** agreed 2026-11-03 · living · v1's milestones M1 to M5 are built, and the betas
-`0.5.0` to `0.15.0`, one feature each, come before 1.0.0 ([the test period](#the-test-period)): v1 is done when the
+`0.5.0` to `0.16.0`, one feature each, come before 1.0.0 ([the test period](#the-test-period)): v1 is done when the
 finish line's four conditions hold and 1.0.0 is published ([section 16](#the-finish-line)). From 1.0.0, "v1" in this file's name is a name, not a
 status: this stays the living spec, at this path and with these section numbers
 
@@ -2134,6 +2134,14 @@ command and first ☰ item. From `0.14.0` **Export…** takes Print…'s place i
   para inserir um cálculo"; on touch, section 13's touch hint, which 0.6.0 also builds), and
   Open… (Ctrl+O).
   Excalidraw's own logo and collaboration items are left out.
+- **The welcome screen from `0.16.0`** has the app's purple quill before its name, and under the
+  hint Open…, **Math guide** and **Help** (`?`), which do what ☰'s items do. Three hand-drawn
+  arrows, Excalidraw's own, point at ☰ ("Open, save, export, language, …"), the toolbar ("Pick a
+  tool & draw, or press M for math!"; after a touch press "Pick a tool & start drawing!") and the
+  `?` button ("Shortcuts & help"); the Português is in [section 13](#13-messages). All of it goes
+  when a tool is picked or something is on the sheet, and comes back on an empty sheet. The arrows
+  aren't drawn in Excalidraw's phone layout, nor in a window under 700 px high (Excalidraw's own
+  limit is 780 px, which a laptop at 125% scaling falls under).
 
 ### Add math
 
@@ -3301,7 +3309,9 @@ From M4d, in the plugin. The web app's chrome above is unchanged.
   ([section 11a](#11a-export)).
 - **No file name** beside ☰ and no `document.title`: Obsidian's tab header names the sheet.
 - **The welcome screen** keeps the name and the hint, without Open…. On touch the hint reads
-  "Tap More tools, then Add math, then tap the sheet".
+  "Tap More tools, then Add math, then tap the sheet". From `0.16.0` it has the web's quill, Math
+  guide, Help and three arrows ([App chrome](#8-app-chrome)); ☰'s reads "Export, preferences,
+  language, …", as ☰ has no file items here.
 - **Theme:** Excalimathpad's own light or dark mode, whatever Obsidian's. Dark mode in ☰
   (Alt+Shift+D) switches it, and the choice is remembered in the plugin's `data.json`: every
   sheet tab opened after it opens in that mode, after a restart too. Light until one is chosen.
@@ -5523,7 +5533,7 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
 - **To 1.0.0** (M4e; the road changed on 2026-11-20 and on 2026-11-28): `0.2.1` is a fix release
   (#179 and #191). M4e ships as the beta `0.3.0` through BRAT and M5 follows (both are built, and out
   as `0.4.0`). Then come the betas of [the test period](#the-test-period), one feature each: `0.4.1`,
-  `0.5.0` and so on to `0.15.0`, the last beta (or an earlier one, by the cutoff), and after a quiet
+  `0.5.0` and so on to `0.16.0`, the last beta (or an earlier one, by the cutoff), and after a quiet
   test week on it `1.0.0`, still the version submitted to the community list ([Listing](#listing)).
   Nothing is submitted before the finish line holds. A
   sheet saved by `0.3.0` or later is format 2, which `0.2.x` refuses
@@ -5809,6 +5819,9 @@ types math.js writes (`number or Complex`) keeps its names, with `or` as `ou`.
 | A save that fails | `Couldn't save pump-sizing.excalimathpad: <reason>` | `Não foi possível salvar pump-sizing.excalimathpad: <reason>` | M1 |
 | The picker or the file read fails | `Couldn't open the file: <reason>` | `Não foi possível abrir o arquivo: <reason>` | M1 |
 | Hint, one math element selected | `Double-click a line or press Enter to edit` (on touch: `Double-tap a line, or tap Edit in Math settings`, M4d; none on a phone from the Excalidraw upgrade) | `Clique duas vezes em uma linha ou pressione Enter para editar` (no toque: `Toque duas vezes em uma linha, ou toque em Editar em Configurações de cálculo`; nenhuma num celular) | M1 |
+| Welcome screen, the arrow at ☰ | `Open, save, export, language, …` (in a vault: `Export, preferences, language, …`) | `Abrir, salvar, exportar, idioma, …` (num cofre: `Exportar, preferências, idioma, …`) | `0.16.0` |
+| Welcome screen, the arrow at the toolbar | `Pick a tool & draw, or press M for math!` (on touch: `Pick a tool & start drawing!`) | `Escolha uma ferramenta, ou M para cálculo!` (no toque: `Escolha uma ferramenta e desenhe!`) | `0.16.0` |
+| Welcome screen, the arrow at `?` | `Shortcuts & help` | `Atalhos e ajuda` | `0.16.0` |
 | Browser's Print, on the web | `Use Print… from the app's menu`; from `0.14.0` `Use Export… from the app's menu` | `Use Imprimir… no menu do app`; from `0.14.0` `Use Exportar… no menu do app` | M5 |
 | The pages couldn't be built (notice) | `The pages couldn't be built, so nothing was printed.` | `Não foi possível montar as páginas, então nada foi impresso.` | M5 |
 | A new deploy is ready, web app ([Updates](#12-offline-pwa)) | `A new version of Excalimathpad is ready. Reload to use it?` Reload, Later | `Uma nova versão do Excalimathpad está pronta. Recarregar para usá-la?` Recarregar, Mais tarde | M6 |
@@ -7453,9 +7466,9 @@ Decided in: [acceptance](https://github.com/matheus-sancha/excalimathpad/issues/
 v1 is built in nine milestones, each usable on a real sheet, with a saved typeset sheet first. The existing
 spike is M0, done. M4e and M5 were out together as the beta `0.4.0`, and M1 to M5 are built. M6 is
 the beta `0.13.0` (changed on 2026-11-28; it was after 1.0.0). From 2026-11-20 betas come before
-**1.0.0**, which is v1 done: `0.5.0` to `0.15.0`, one feature each, go to the testers first
+**1.0.0**, which is v1 done: `0.5.0` to `0.16.0`, one feature each, go to the testers first
 ([The test period](#the-test-period)), and 1.0.0 follows a quiet test week on the last of them
-([The finish line](#the-finish-line)). The last beta is `0.15.0`, the chat on a phone and a tablet,
+([The finish line](#the-finish-line)). The last beta is `0.16.0`, the opening page and the newer Excalidraw,
 or an earlier one if the cutoff moves Export or the phone chat to after 1.0.0. No beta is a
 milestone or has a milestone's name.
 
@@ -7525,7 +7538,7 @@ second issue starts with the Obsidian check that decides its route ([section 17]
 **To 1.0.0** (#203; the road changed on 2026-11-20 and on 2026-11-28): the budgets per plugin file
 were set from the build (3,574,000 bytes for `main.js` and 584,000 for `styles.css`,
 [Data protection](#data-protection)), and each feature's ticket raises them and says why. The betas
-of [the test period](#the-test-period) come next: `0.5.0` to `0.15.0`, the last beta, or an earlier
+of [the test period](#the-test-period) come next: `0.5.0` to `0.16.0`, the last beta, or an earlier
 one if the cutoff moves Export or the phone chat to after 1.0.0. In the quiet test week on the last
 beta, Matheus runs the full hand check, reads start-up ([section 12a](#releases)) and prepares the
 listing ([Listing](#listing)). When that week has been quiet, `1.0.0` is released: the last beta's
@@ -7579,8 +7592,9 @@ by Matheus, and each answered with the next. From `0.8.0` the plan is the map
 | `0.13.0` | M6 [Offline PWA](#12-offline-pwa), the web app only | Due by Sunday 2027-01-31 | 2027-02-01 to 2027-02-14 |
 | `0.14.0` | [Export](#11a-export) in place of Print…, #488 to #491 under [#221](https://github.com/matheus-sancha/excalimathpad/issues/221), from its map [Spec for 0.14.0: Export, a picture or pages, in place of Print…](https://github.com/matheus-sancha/excalimathpad/issues/477) ([its issue order](#the-test-period) below). Before 1.0.0: its map met the cutoff on 2026-12-06 | Due by Sunday 2027-02-14 | 2027-02-15 to 2027-02-28 |
 | `0.14.1` | [An area](#an-area) for Export's picture, #546, Matheus's finding from `0.14.0`'s hand checks | When its pull request merges | Counted in the week it ships |
-| `0.15.0` | The Math assistant's chat on a phone and a tablet, on its map [Spec for 0.15.0: the Math assistant's chat on a phone and a tablet](https://github.com/matheus-sancha/excalimathpad/issues/532) ([its issue order](#the-test-period) below). Before 1.0.0: its map met the cutoff on 2026-12-25. With it, on every device, a Send that says which earlier labels no longer fit ([#543](https://github.com/matheus-sancha/excalimathpad/issues/543)), and carries the listing after the conversation, so what repeats is billed at the provider's discount ([#544](https://github.com/matheus-sancha/excalimathpad/issues/544)). The last beta | Sunday 2027-02-28, a forecast | 2027-03-01 to 2027-03-07: the quiet week |
-| `1.0.0` | The last beta's code, the documents and the version (#203); the history rewritten and the plugin submitted the same day (#150) | After a quiet week on the last beta; forecast Sunday 2027-03-07 | None |
+| `0.15.0` | The Math assistant's chat on a phone and a tablet, on its map [Spec for 0.15.0: the Math assistant's chat on a phone and a tablet](https://github.com/matheus-sancha/excalimathpad/issues/532) ([its issue order](#the-test-period) below). Before 1.0.0: its map met the cutoff on 2026-12-25. With it, on every device, a Send that says which earlier labels no longer fit ([#543](https://github.com/matheus-sancha/excalimathpad/issues/543)), and carries the listing after the conversation, so what repeats is billed at the provider's discount ([#544](https://github.com/matheus-sancha/excalimathpad/issues/544)) | Sunday 2027-02-28, a forecast | 2027-03-01 to 2027-03-07 |
+| `0.16.0` | An opening page with hints: Excalidraw's arrows at ☰, the toolbar and `?`, and Math guide and Help, on [the welcome screen](#8-app-chrome). With it, a newer Excalidraw. Asked for by Matheus on 2026-12-26, to follow `0.15.0`. The last beta | Sunday 2027-03-07, a forecast | 2027-03-08 to 2027-03-14: the quiet week |
+| `1.0.0` | The last beta's code, the documents and the version (#203); the history rewritten and the plugin submitted the same day (#150) | After a quiet week on the last beta; forecast Sunday 2027-03-14 | None |
 
 - **A test week** is Monday to Sunday. It counts when the beta was used on real sheets, by the
   testers or by Matheus on the work laptop, and the week's issue says who. Silence alone is not a
@@ -7996,7 +8010,7 @@ the full hand check's lines inside condition 2, not a condition of its own.
   first sheet opens into the next beta as its own issue, never into the quiet week, and the budgets
   are set again from that build.
 - The test period: the quiet week can pass on Matheus's use alone, so 1.0.0 can be listed without
-  either tester having used the last beta. 1.0.0's forecast is Sunday 2027-03-07, and each fix that
+  either tester having used the last beta. 1.0.0's forecast is Sunday 2027-03-14, and each fix that
   restarts the quiet week, and each feature that moves a Sunday, moves it a week.
 - The cutoff: the phone chat has no map, so its size and its date are unknown (Export's met the
   cutoff on 2026-12-06, inferred under 10 KB). Size room before the 5,000,000-byte cap is about
@@ -8242,6 +8256,11 @@ The table of the tickets this spec came from, and the sections each fed, is in [
 Each section above ends with its own tickets.
 
 ## Changes since agreed
+
+- 2026-12-26, [section 16](#16-milestones-and-finish-line), the test period (Matheus): **`0.16.0`
+  comes after `0.15.0` and before 1.0.0, and is the last beta.** The agreed last beta was `0.15.0`.
+  `0.16.0` is the opening page's hints and a newer Excalidraw, so the quiet week and the full hand
+  check are on it, and 1.0.0's forecast moves one Sunday, from 2027-03-07 to 2027-03-14.
 
 - 2026-12-24, [section 8](#math-assistant), What a Send carries (Matheus, from an architecture
   review on 2026-12-23; #544): **the listing goes after the conversation, with the new message.**
