@@ -938,6 +938,12 @@ The items with a recorded result. Those still open are in
   word in spec section 12a (Releases). **Passed (2026-12-26,
   [#555](https://github.com/matheus-sancha/excalimathpad/issues/555)):** by Matheus's word ("Checks
   went fine!"), with no notes per device or per step. What it doesn't show stays in section 17.
+- With it, the three questions the device check left: a Send with a real key to each other provider
+  in use (OpenAI, Google Gemini, OpenRouter); a photo stored sideways, read upright by the model from
+  its EXIF tag; and a loopback `http://localhost` address on iOS. **Passed (2026-12-26,
+  [#555](https://github.com/matheus-sancha/excalimathpad/issues/555)):** by Matheus's word, all three
+  together, with no note of which providers or which model on the device. So a photo is still never
+  turned. OpenAI's refusal of a wrong key can't be read there, as on a computer.
 
 ## 18. Decision index
 
