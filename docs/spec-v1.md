@@ -1,7 +1,7 @@
 # Excalimathpad v1 spec
 
 **Status:** agreed 2026-11-03 · living · v1's milestones M1 to M5 are built, and the betas
-`0.5.0` to `0.15.0`, one feature each, come before 1.0.0 ([the test period](#the-test-period)): v1 is done when the
+`0.5.0` to `0.16.0`, one feature each, come before 1.0.0 ([the test period](#the-test-period)): v1 is done when the
 finish line's four conditions hold and 1.0.0 is published ([section 16](#the-finish-line)). From 1.0.0, "v1" in this file's name is a name, not a
 status: this stays the living spec, at this path and with these section numbers
 
@@ -2439,8 +2439,8 @@ canary was seen to do is in
   only), then the **Math** heading with Add math and Math settings, as today.
 - **The new keys are the sheet's,** as Excalidraw's other keys are, and in an open line
   they are typed: N, B, Shift+X, Q, Alt+Z, Alt+R, Alt+S, Alt+/ and Ctrl+'.
-- **Under Português,** Sticky note, Draw to shape and Bucket fill show in English: the
-  canary's Portuguese has no text for them.
+- **Under Português,** Sticky note, Draw to shape and Bucket fill showed in English until
+  `0.16.0`, whose Excalidraw has Portuguese for them.
 
 **With a math element.** The rules of [section 4](#gestures) stand; these are added:
 
@@ -2513,6 +2513,28 @@ arrows, Home, End) do anything there.
   | Toggle grid | In the sheet file, as today: Excalidraw saves it with the scene |
 
 - A change of preference is no undo step and, the grid apart, never makes a sheet dirty.
+
+**From `0.16.0`** the app is on Excalidraw's build of 2026-12-17, `0.18.0-6917251`, the newest one
+published. In both homes it adds, as Excalidraw has them:
+
+- **Pie slices.** Right-click an ellipse → Convert to pie slice. Dragging a side of the slice sets
+  or turns it, Ctrl+D makes the pie's next slice, and Canvas & Shape properties give Sweep and Start as
+  numbers. A slice is a drawing. A math element's menu has no such item.
+- **A new right-click menu,** with icons and an Arrange submenu. What the app hides stays hidden
+  ([Inside an Obsidian tab](#inside-an-obsidian-tab), [Export](#11a-export)).
+- **Pasting text of several lines on the canvas** makes one text element, with a message that offers to
+  split it into one element per line. The choice holds for later pastes, and is remembered per device
+  as the nine preferences are. A phone shows no such message and always pastes one element. In an open
+  math line a paste is the line's, as before.
+- **Elbow arrows** can end inside a shape, with Alt held. **Tools fold into More tools** one by one as the
+  editor narrows. **Text** is laid out on the canvas as it is while typed.
+- **More of Excalidraw's own text is in Português:** its preferences and tool names among it. What is
+  new in that build shows in English.
+- **Not taken:** Excalidraw's Google Fonts, which it offers only to an app that turns them on, because the
+  browser would then ask Google's servers for the files; its new export dialog, since
+  [Export…](#11a-export) is the app's; and what it added for live collaboration, which the app has none of.
+- **The file stays at format 3.** A slice is an ellipse with one more property. An older build draws the
+  whole ellipse but keeps the property when it saves, so nothing is lost.
 
 ### Math assistant
 
@@ -5075,6 +5097,8 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   Brazilian Portuguese (`pt-BR`, about 22 kB on 0.18.1), for [Language](#language); every
   other locale stays stubbed. It fits `main.js`'s budget as it stands: 3,447,773 bytes with it,
   23,822 more, against 3,574,000, so the budget isn't raised (#263).
+  From `0.16.0` nerdamer is given a clone of math.js's copy of decimal.js in place of its own
+  second copy (36,098 bytes less); a clone, because nerdamer changes the precision of the one it holds.
   From 0.6.0 `main.js` also carries the app's Portuguese text table and the Portuguese
   guide (about 8,200 words; an estimated 60 to 90 kB, not measured); the build prints its size against the
   budget, and a raise is made on purpose in the commit that needs it, saying by how much.
@@ -5090,9 +5114,10 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   40,000 more and the third 30,000, each raised the same way
   ([section 14](#14-engineering-constraints)).
 - **The Excalidraw package is pinned** from [the upgrade](#the-excalidraw-upgrade):
-  `"@excalidraw/excalidraw": "0.18.0-9fbeaed"`, exact, with no caret. It moves only twice: to
-  a newer canary when a bug that blocks the app is fixed there, in a commit that names the
-  bug; and to Excalidraw's next release that holds the five items, as an issue of its own.
+  `"@excalidraw/excalidraw": "0.18.0-6917251"` (`0.18.0-9fbeaed` until `0.16.0`), exact, with no
+  caret. It moves to a newer canary when a bug that blocks the app is fixed there, in a commit that
+  names the bug, or when Matheus asks for Excalidraw's newer features, as `0.16.0` did; and to
+  Excalidraw's next release that holds the five items, as an issue of its own.
   The plugin's trims and rewrites are redone against that build's text.
 - **Scripts:** `build:web` (`vite build` → `dist/`), `build:plugin` (→ `dist-plugin/`: `main.js`,
   `styles.css`, a copy of `manifest.json`), and `build` runs `tsc -b` and both, so
@@ -5184,7 +5209,7 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   Report this error, the console or a message. No IndexedDB, `localStorage` or
   `App#saveLocalStorage`. Everything else is as before: sheets in their files; the plugin's
   memory (the panel's open or closed state, light or dark, from 0.5.0 the language and, from
-  the Excalidraw upgrade, nine preferences) in `data.json` through `loadData`/`saveData`.
+  the Excalidraw upgrade, nine preferences, and from `0.16.0` how pasted lines land) in `data.json` through `loadData`/`saveData`.
   The canary's own two uses of `localStorage` (a setting of its properties panel, and its
   feature flags) are taken out of the plugin's bundle, as its other storage is: in every
   package of Excalidraw's, a read finds nothing stored and a write does nothing.
@@ -5320,6 +5345,8 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     in (4,100,000 for `main.js`, 3,904,270 measured, and 637,000 for `styles.css`,
     605,789), and set again by #273 from the build with `main` merged in at `0.7.1`:
     4,436,000 for `main.js` (4,224,654 measured) and 651,000 for `styles.css` (619,068).
+    `0.16.0`'s newer Excalidraw is another: 4,969,000 for `main.js` (4,967,193 measured) and
+    655,000 for `styles.css` (653,264).
     **From 0.7.0** the allowlist (`scripts/plugin-allowlist.json`) has a second list,
     `reached`: exactly the four built-in providers' hosts (`api.anthropic.com`,
     `api.openai.com`, `generativelanguage.googleapis.com`, `openrouter.ai`), each saying by
@@ -6859,6 +6886,10 @@ the six Playwright runs and the bundle audit fail. Each group below is one issue
   afterwards: a sticky note saved and reopened, Tab twice on a math element, the bucket
   inside one, the lasso and Enter, M in View mode, and the preferences after a restart. So
   the next move of the pin fails CI if one of them changes.
+- **`0.16.0`'s move of the pin,** to `0.18.0-6917251`: of 3,895 unit tests one failed, the copy of
+  Excalidraw's rule for exporting a selection, whose steps are the same and whose text changed. In the
+  panel run the docked UI layer now ends at the panel's visible edge, 8 px further right. Every other
+  contract held. `appState.splitOnPaste` is remembered beside the nine preferences.
 - **`CONTEXT.md`'s Load-bearing list** is rewritten by the issue that changes each entry:
   source writes, the reduced panel and the hint, the docking width, the pop-out bridge, the
   plugin's bundle, and the typings Excalidraw gives as `any`. Its first paragraph and its
@@ -7431,10 +7462,10 @@ Decided in: [acceptance](https://github.com/matheus-sancha/excalimathpad/issues/
 v1 is built in nine milestones, each usable on a real sheet, with a saved typeset sheet first. The existing
 spike is M0, done. M4e and M5 were out together as the beta `0.4.0`, and M1 to M5 are built. M6 is
 the beta `0.13.0` (changed on 2026-11-28; it was after 1.0.0). From 2026-11-20 betas come before
-**1.0.0**, which is v1 done: `0.5.0` to `0.15.0`, one feature each, go to the testers first
+**1.0.0**, which is v1 done: `0.5.0` to `0.16.0`, one feature each, go to the testers first
 ([The test period](#the-test-period)), and 1.0.0 follows a quiet test week on the last of them
-([The finish line](#the-finish-line)). The last beta is `0.15.0`, the chat on a phone and a tablet,
-or an earlier one if the cutoff moves Export or the phone chat to after 1.0.0. No beta is a
+([The finish line](#the-finish-line)). The last beta is `0.16.0`, Excalidraw's newer features
+(asked for on 2026-12-26; until then it was `0.15.0`, the chat on a phone and a tablet), or an earlier one if the cutoff moves Export or the phone chat to after 1.0.0. No beta is a
 milestone or has a milestone's name.
 
 | Milestone | What it lets Matheus do | Sections |
@@ -7557,7 +7588,8 @@ by Matheus, and each answered with the next. From `0.8.0` the plan is the map
 | `0.13.0` | M6 [Offline PWA](#12-offline-pwa), the web app only | Due by Sunday 2027-01-31 | 2027-02-01 to 2027-02-14 |
 | `0.14.0` | [Export](#11a-export) in place of Print…, #488 to #491 under [#221](https://github.com/matheus-sancha/excalimathpad/issues/221), from its map [Spec for 0.14.0: Export, a picture or pages, in place of Print…](https://github.com/matheus-sancha/excalimathpad/issues/477) ([its issue order](#the-test-period) below). Before 1.0.0: its map met the cutoff on 2026-12-06 | Due by Sunday 2027-02-14 | 2027-02-15 to 2027-02-28 |
 | `0.14.1` | [An area](#an-area) for Export's picture, #546, Matheus's finding from `0.14.0`'s hand checks | When its pull request merges | Counted in the week it ships |
-| `0.15.0` | The Math assistant's chat on a phone and a tablet, on its map [Spec for 0.15.0: the Math assistant's chat on a phone and a tablet](https://github.com/matheus-sancha/excalimathpad/issues/532) ([its issue order](#the-test-period) below). Before 1.0.0: its map met the cutoff on 2026-12-25. With it, on every device, a Send that says which earlier labels no longer fit ([#543](https://github.com/matheus-sancha/excalimathpad/issues/543)), and carries the listing after the conversation, so what repeats is billed at the provider's discount ([#544](https://github.com/matheus-sancha/excalimathpad/issues/544)). The last beta | Sunday 2027-02-28, a forecast | 2027-03-01 to 2027-03-07: the quiet week |
+| `0.15.0` | The Math assistant's chat on a phone and a tablet, on its map [Spec for 0.15.0: the Math assistant's chat on a phone and a tablet](https://github.com/matheus-sancha/excalimathpad/issues/532) ([its issue order](#the-test-period) below). Before 1.0.0: its map met the cutoff on 2026-12-25. With it, on every device, a Send that says which earlier labels no longer fit ([#543](https://github.com/matheus-sancha/excalimathpad/issues/543)), and carries the listing after the conversation, so what repeats is billed at the provider's discount ([#544](https://github.com/matheus-sancha/excalimathpad/issues/544)) | Sunday 2027-02-28, a forecast | 2027-03-01 to 2027-03-07: the quiet week |
+| `0.16.0` | Excalidraw's newer features, from its build of 2026-12-17 ([the Excalidraw upgrade](#the-excalidraw-upgrade)), asked for by Matheus on 2026-12-26 | After `0.15.0` | Not set |
 | `1.0.0` | The last beta's code, the documents and the version (#203); the history rewritten and the plugin submitted the same day (#150) | After a quiet week on the last beta; forecast Sunday 2027-03-07 | None |
 
 - **A test week** is Monday to Sunday. It counts when the beta was used on real sheets, by the
@@ -8220,6 +8252,11 @@ The table of the tickets this spec came from, and the sections each fed, is in [
 Each section above ends with its own tickets.
 
 ## Changes since agreed
+
+- 2026-12-26, [section 12a](#12a-obsidian-plugin) and [the Excalidraw upgrade](#the-excalidraw-upgrade)
+  (Matheus): **the Excalidraw pin also moves for new features, when he asks for them.** The agreed rule
+  moved it only for a bug that blocks the app or to Excalidraw's next release. No release has come since,
+  and he wants the app to have Excalidraw's newer features. `0.16.0` moves it to `0.18.0-6917251`.
 
 - 2026-12-24, [section 8](#math-assistant), What a Send carries (Matheus, from an architecture
   review on 2026-12-23; #544): **the listing goes after the conversation, with the new message.**

@@ -7,7 +7,7 @@ import { mountCanvas } from '../test/mount.tsx'
 
 /**
  * Contracts with Excalidraw's image tool (ADR 0001; docs/spec-v1.md section
- * 12a, Reach), on the canary `0.18.0-9fbeaed`: it is the menu item
+ * 12a, Reach), on the canary `0.18.0-6917251`: it is the menu item
  * `[data-testid="toolbar-image"]` of More tools, a click on it or the key 9
  * starts the tool and its file picker, and the takeover stops both before
  * Excalidraw hears them. An upgrade

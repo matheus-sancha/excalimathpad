@@ -6,7 +6,7 @@ model, the terms and the load-bearing rules, and names every module; the behavio
 touches this module, and keep it true in the pull request that changes the module.
 
 **canvas** (`src/canvas/`) — everything that knows Excalidraw, which from `0.8.0` is the
-pinned canary `0.18.0-9fbeaed` (spec section 8, The Excalidraw upgrade; ADR 0001). A sentence
+pinned canary `0.18.0-6917251` (spec section 8, The Excalidraw upgrade; ADR 0001). A sentence
 below that names 0.18.1 says what Excalidraw did there before the upgrade. `SheetCanvas`
 is the official, unforked component; its `onReady` hands out a
 `SheetCanvasHandle`: Excalidraw's imperative API plus `forwardWheel`,
@@ -53,7 +53,7 @@ items and badge, and the welcome screen.
 Excalidraw also writes the language into the window's `<html lang>` and
 `dir`. **Preferences** (spec section 8, Preferences, #272): ☰ holds
 Excalidraw's `MainMenu.DefaultItems.Preferences` below Language.
-`preferences.ts` names the nine the app remembers (`Preferences`; Tool
+`preferences.ts` names the nine the app remembers, and from `0.16.0` `splitOnPaste` (`Preferences`; Tool
 lock is `activeTool.locked`, Canvas & Shape properties `stats.open`),
 `readPreferences`, `preferencesAppState` (merged into the initial state over
 `restoreAppState(null, null)`'s defaults), `cleanPreferences` for a stored
