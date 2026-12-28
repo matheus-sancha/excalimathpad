@@ -379,7 +379,7 @@ U = I_load * R in V @bold @text-red @yellow # check
   format (`@blod`, `@text-purple`) is an error on the line, and the line's value still
   reaches the lines below.
 - The clause starts at the first `@` outside a string and runs to the note. An `@` in a
-  string or in a note is left alone.
+  string or in a note is left alone; one in the middle of the code (`x = 1 @bold + 2`) is the line's format error.
 - **Joined words**: several words joined by `+` with no spaces are one word,
   `@bold+underline` meaning `@bold @underline`. A property named twice in one joined word
   keeps the last. A part that isn't a format (`@text-red+blod`) is the line's error.
@@ -658,10 +658,11 @@ Decided in: [solve](https://github.com/matheus-sancha/excalimathpad/issues/19),
 - `in <unit>`, plot clauses and the format clause don't show when typeset. They show in source. The
   `in` on a symbols line is the one exception ([section 9a](#the-symbols-line)).
 - **Format:** a line's bold, underline and highlight apply to its whole row: equation, result and
-  note. The highlight is a soft band behind the row, in one of five colours that keep the text
-  readable, in the dark theme too. On a table or plot line it covers the line's own row, not what
-  draws under it. A line that doesn't parse shows no format. The underline is a line drawn in each
-  cell's background, since a text decoration doesn't reach KaTeX's boxes, and it takes no room. Text
+  note. Bold is weight 700 on KaTeX's glyphs, and a bold row is 1 px taller than a plain one. The
+  highlight is a soft band behind the row, in one of five colours that keep the text readable, in
+  the dark theme too. On a table or plot line it covers the line's own row, not what draws under it.
+  A line that doesn't parse shows no format. The underline is a line drawn in each cell's
+  background, since a text decoration doesn't reach KaTeX's boxes, and it takes no room. Text
   colours and rules are under [Colours and rules](#colours-and-rules).
 - **Dark theme:** in Excalidraw's dark theme the math takes the canvas's own filter, so it
   darkens exactly as drawings do. Print stays light.
@@ -1278,9 +1279,10 @@ reads. It adds no grammar.
 **Groups, top to bottom:**
 
 1. **Greek:** the 24 lowercase letters except omicron; the variants `varepsilon`, `vartheta`,
-   `varpi`, `varrho`, `varsigma`, `varphi` on a second row; the 11 capitals unlike Latin
-   (Γ Δ Θ Λ Ξ Π Σ Υ Φ Ψ Ω). A button shows ρ and inserts `rho`. The letters that are also
-   constants (π, σ, τ, φ, α) carry a small dot: "also the constant …; a sheet may take the name".
+   `varpi`, `varrho`, `varsigma`, `varphi` on a second row; the 11 capitals unlike Latin (Γ Δ Θ Λ Ξ
+   Π Σ Υ Φ Ψ Ω). A button shows ρ and inserts `rho`. The letters that are also constants (π, σ, τ,
+   φ, α), read from the [constants](#constants) list, carry a small dot: "also the constant …; a
+   sheet may take the name".
 2. **Operators:** `+` `−` (`-`) `·` (`*`) `÷` (`/`) `x²` (`^2`) `xⁿ` (`^`) `√` (`sqrt`)
    `∛` (`cbrt`) `ⁿ√` (`nthRoot`) `|x|` (`abs`) `n!` `( )` `[ ]` `<` `>` `≤` (`<=`) `≥` (`>=`).
 3. **Functions:** the function suggestions, in their order ([While editing a line](#while-editing-a-line)).
@@ -1493,9 +1495,9 @@ that hovers keeps hover.
   another line of the element moves the edit; a tap outside or a drag leaves; Enter on the
   on-screen keyboard splits the line; a tap on empty canvas deselects. Hiding the
   keyboard doesn't leave the line; a tap in the field brings it back.
-- **Add math** is ∑ Add math under More tools, then a tap to place. From the formula library
-  release, tapping any tool in Excalidraw's toolbar while placing cancels it, and Place on sheet
-  places by a tap too ([section 8a](#placing-an-entry)).
+- **Add math** is ∑ Add math under More tools, then a tap to place. Tapping any tool in Excalidraw's
+  toolbar while placing cancels it, and Place on sheet places by a tap too ([section
+  8a](#placing-an-entry)).
 - **A rename** starts from the ✎ on a Variables row, as on a computer, and its offer
   is a row at the top of the bottom sheet ([Renaming a name](#renaming-a-name)).
 - **A tap shows a tip** where hover would: a gutter `●` or `⚠` (when shown), a table's red
@@ -1607,7 +1609,7 @@ on a text is the line's error.
   back to sheet units.
 - **A chosen unit has no mark:** it looks like any other result. Whether a result
   has one is read from its line (`in m/min`) and from the open slot, whose list has Sheet
-  units on top. 
+  units on top.
 - **Stored** at the end of the line's source as `in <unit>`. Choosing from the slot is
   one line commit and doesn't put the line in source.
 - **Accepts** a unit expression with no number: `bar`, `kN/m^2`, `L/minute`. An unknown
@@ -2079,13 +2081,15 @@ Excalidraw's own UI slots.
                                                     Math assistant
 ```
 
-- **☰ menu:** Open… (Ctrl+O), Save (Ctrl+S), Save as… (Ctrl+Shift+S) and **Export…** (Ctrl+Shift+E) at the top; Ctrl+P
-  goes straight to the pages ([section 11a](#11a-export)). Excalidraw's own Open, Save to… and Export image… are
-  removed. Its other items stay: Find on canvas, Help, Reset the canvas, dark mode, canvas background. **Command
-  palette** sits above Find on canvas, **Math guide** just above Excalidraw's Help ([Math guide](#math-guide)), a
-  **Language** row just below Dark mode ([Language](#language)) and **Preferences** below Language. **Math settings**
-  shows above Math guide while View mode is on ([The Excalidraw upgrade](#the-excalidraw-upgrade)). The menu's last
-  line is the [build stamp](#hosted-build), which is text, not an item.
+- **☰ menu:** Open… (Ctrl+O), Save (Ctrl+S), Save as… (Ctrl+Shift+S) and **Export…** (Ctrl+Shift+E)
+  at the top; Ctrl+P goes straight to the pages ([section 11a](#11a-export)). Excalidraw's own Open,
+  Save to… and Export image… are removed. Its other items stay: Find on canvas, Help, Reset the
+  canvas, dark mode, canvas background. **Command palette** sits above Find on canvas, **Math
+  guide** just above Excalidraw's Help ([Math guide](#math-guide)), a **Language** row just below
+  Dark mode ([Language](#language)) and **Preferences** below Language, both above Canvas
+  background. **Math settings** shows above Math guide while View mode is on ([The Excalidraw
+  upgrade](#the-excalidraw-upgrade)). The menu's last line is the [build stamp](#hosted-build),
+  which is text, not an item.
 - **Command palette** (the web only; a vault has Obsidian's): Excalidraw's own, on Ctrl+/ or
   Ctrl+Shift+P, a search over every command.
   - The app's entries come first, under Excalimathpad: Add math, Math settings, Math guide, Open…, Save,
@@ -2142,7 +2146,7 @@ click on the canvas places the element there, selected, with its first line open
 typing. It can be placed on top of an existing element. **Esc** before clicking cancels.
 Placing isn't in the scene and isn't an undo step until the click.
 
-- The ghost box is the new element's box, with its top-left at the pointer, where the
+- The ghost box is the new element's box, with its top-left at the pointer at any zoom, where the
   click puts it.
 - **M works from any tool,** like Excalidraw's own letter shortcuts, unless Excalidraw is
   busy (its text or line editor, a shape being drawn, a menu or dialog open) or a field
@@ -2180,8 +2184,8 @@ assistant [the chat](#math-assistant).
   default; 920 to 1120 px across the drag range). The 640 px is the room
   Excalidraw's toolbar needs. That one value is passed to Excalidraw as
   `UIOptions.dockedSidebarBreakpoint` and used for the app's own decisions, and follows the
-  width as it is dragged. At or below it the panel floats over the sheet, and closes after a jump and on a
-  press outside.
+  width as it is dragged. At or below it the panel floats over the sheet, and closes after a jump, on a
+  press outside and on **Esc**. A jump leaves the sheet as it was.
 - **An edit opens the panel on Format only when the panel docks,** or is already open. On an
   editor too narrow to dock, an edit opens nothing: the user opens the panel from Math
   settings to format.
@@ -2309,7 +2313,7 @@ Excalidraw's Help). It is the same on the web, offline and in a vault, and makes
 
 For Excalidraw's own text and the app's, in both homes.
 
-- **☰ → Language** (Idioma) is a row just below Dark mode, with two choices: **English** and
+- **☰ → Language** (Idioma) is a row just below Dark mode and above Canvas background, with two choices: **English** and
   **Português (Brasil)**, each written in its own language. On a phone it is in the same menu,
   in Excalidraw's bottom bar. The Settings tab stays the sheet's settings only.
 - **Excalidraw's own text** follows it: its toolbar and tool names, its menus and its own
@@ -3928,6 +3932,9 @@ f_d = f(Re_d, eps/D)
   tolerance, so it fails at the iteration cap.
 - **A missing guess is the line's error,** which names the unknown to write: the first free name in the equation,
   or `x` if there is none.
+- **What a message quotes:** a units mismatch quotes the guess as typed (`guess Q = Q_d: …`); no root shows
+  the guess's value (`no root near Q = 15 L/s`). The span searched shows its unit once, after the high end, in the
+  guess's unit (`searched 0.9 .. 240 L/s`).
 - **Result:** the value only, on the calling line, in its display unit or the unit system.
 
 ### Failure
@@ -4447,11 +4454,12 @@ with one column per argument, headed by its expression and unit.
 
 - **Every row shows,** on screen and in print. A table is as tall as its rows. Long lists are
   for plots.
-- **Units:** each column shows in its argument's display unit, else in the one the unit system picks for the
-  column's largest value, so a column has one unit. Cells hold the number only. An
-  argument can carry its own: `table(Q_s in L/s, H_s in m)`. The unit in a column header is a
-  unit slot, whose list shows the column's first value in each unit; picking one there writes `in <unit>` onto that
-  argument alone, as one undo step.
+- **Units:** each column shows in its argument's display unit, else in that of the line that defined
+  its list, else in the one the unit system picks for the column's largest value, so a column has
+  one unit. Cells hold the number only. An argument can carry its own:
+  `table(Q_s in L/s, H_s in m)`. The unit in a column header is a unit slot, whose list shows the
+  column's first value in each unit; picking one there writes `in <unit>` onto that argument alone,
+  as one undo step.
 - **Numbers** keep trailing zeros ([section 5](#numbers)). A column is a whole-number one when every number in it
   reads whole after rounding to Digits.
 - **Failed points** in a column the table works out itself (`r(Q_s)`) are the table line's error too
@@ -4500,11 +4508,12 @@ plot(dx, dy), circle T_p / 2, title "True position"
 | `circle r`, `circle (x0, y0) r` | A circle of radius `r` in the axes' units, centred on the origin or on (x0, y0). An outline, not filled, drawn as one shape from no list. `r` is any expression giving one positive value of the axes' kind. Can repeat. A circle gives the chart equal scales, with no way to turn that off |
 | `equal` | Both axes take one scale, so a unit of x is as long as a unit of y. Needs x and y of the same kind |
 
-- **A point's label** is plain text: `(0.08, −0.05) mm`, each number to the sheet's Digits, the
-  unit once when both share it and after each number when they differ. It sits right of its
-  dot, or left of it when the right has no room, with a halo in the chart's background colour
-  so a line under it doesn't cut through the text. It stays inside the chart, up or down too: a
-  point at the frame's top or bottom keeps its label inside the frame.
+- **A point's label** is plain text: `(0.08, −0.05) mm`, each number to the sheet's Digits with a
+  true minus sign (−), as the tick numbers have, the unit once when both share it and after each
+  number when they differ. It sits right of its dot, or left of it when the right has no room, with
+  a halo in the chart's background colour so a line under it doesn't cut through the text. It stays
+  inside the chart, up or down too: a point at the frame's top or bottom keeps its label inside the
+  frame.
 - **A single value's axis** (the two-value form) takes the one unit the value carries, as it was
   typed (`dx = 0.08 mm` gives `dx [mm]`, where the unit system would show µm); an argument's own
   `in` still wins, and a value with no single unit (`kg m/s^2`) takes the unit system.
@@ -4521,7 +4530,7 @@ plot(dx, dy), circle T_p / 2, title "True position"
   No pass or fail colour. With `labels direct` the curves are named at their ends and the legend
   keeps the points' and circles' rows.
 - **Nothing drawn runs past the chart,** on any plot. The app sets all four margins, sized for the
-  tick numbers, the titles and a mark's label A mark's label is centred on its guide and slides in
+  tick numbers, the titles and a mark's label. A mark's label is centred on its guide and slides in
   from an edge that would cut it. Curves, a curve's points and circles are cut at the frame where a
   typed range leaves them out. Each linear axis shows at least three tick numbers.
 - **Equal scales on a log axis** don't apply: the ranges fit as they would without them.
@@ -4535,11 +4544,11 @@ plot(dx, dy), circle T_p / 2, title "True position"
 - **Arguments follow `table()`:** x must be a list; lists of different lengths are an error; a
   single-value y draws a horizontal line; at least one y is required.
 - **One kind per plot.** Mixed kinds on y are an error on the line. Same kind in different units
-  isn't: series that disagree take the first series' unit.
+  isn't: series that disagree take the first series' unit, chosen as a table column's is.
 - **Axes:** titles are automatic: x from its argument and unit (`Q_s [L/s]`), y from the series
   and shared unit (`H_s, H_p [m]`). Each axis uses its arguments' display units, else the unit
   system. An argument can carry its own: `plot(Q_s in L/s, Hs(Q_s) in m)`. Ticks use the chart's
-  own round values; a mark's value uses Digits.
+  own round values; a mark's label is its expression and its value in x's unit, to Digits.
 - **Series are named by their argument** as typed (`Hs(Q_s)`), in the legend and in the y axis's title.
 - **Colours:** a fixed order of eight, Excalidraw's blue first.
 - **Reading order:** the line evaluates where it is, so a mark must be defined above it.
@@ -4974,7 +4983,7 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   isn't found fails it too.
 - **The Math assistant's ports**: `plugin/assistant.ts` is the one file of `plugin/`
   that names a request API or Obsidian's secret storage, and `src/main.tsx` the one file of
-  `src/` that names a request API ([section 14](#14-engineering-constraints)). 
+  `src/` that names a request API ([section 14](#14-engineering-constraints)).
 - **The Excalidraw package is pinned** from [the upgrade](#the-excalidraw-upgrade):
   `"@excalidraw/excalidraw": "0.18.0-6917251"`, exact, with no caret. It moves to a newer canary
   when a bug that blocks the app is fixed there, in a commit that names the bug, or when Matheus
@@ -5006,11 +5015,12 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
 "ALL my data is protected" is Matheus's identity in public, and every user's vault.
 
 - **Network only for the Math assistant, only on a press,** in both homes. For everything else the
-  rule is "No network, ever": Excalidraw's embeds, Browse libraries, the `esm.sh` fallback and
-  excalidraw.com's Firebase config (the `AIza…` key) are removed or stripped; Xiaolai is `local:`. A
-  link on an element opens the browser when clicked. The plugin turns embeds off with
+  plugin's rule is "No network, ever": Excalidraw's embeds, Browse libraries, the `esm.sh` fallback
+  and excalidraw.com's Firebase config (the `AIza…` key) are removed or stripped; Xiaolai is
+  `local:`. A link on an element opens the browser when clicked. The plugin turns embeds off with
   `validateEmbeddable={false}`. It is why the testers' Web Embed and live collaboration are refused
-  in the plugin ([section 1](#1-what-v1-is-and-what-it-isnt)).
+  in the plugin ([section 1](#1-what-v1-is-and-what-it-isnt)). The web app loads its own files, and
+  keeps embeds: one you add loads from its own site.
   - **Not set up on this device:** no request, ever. "Set up" means a
     provider is saved in the Math assistant's tab ([section 8](#math-assistant)). It is not
     "a key": a local model needs no key.
@@ -5175,14 +5185,15 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   - **Bundle audit** over `dist-plugin/`: exactly three files; each at most 5,000,000 bytes (both
     sizes printed); the manifest version equals `package.json`'s; and no `./fonts/` path, `esm.sh`,
     `AIza`, `indexedDB`, `localStorage`, `new Function`, `<style>`/`<link>` creation outside React
-    DOM's and Radix's own library code, or `http(s)://` host missing from a committed allowlist (XML
-    namespaces, licence comments, Excalidraw's Help links and its embed patterns, each with why it
-    can't load). A name that holds one of those words and is no use of it passes only if the
-    allowlist gives it, with why: one does, `localStorageQuotaExceeded`, the name of a message of
-    Excalidraw's. **A budget per file** stands beside that cap: `BUDGET` in
-    `scripts/audit-plugin.mjs`, 4,979,000 bytes for `main.js` (4,978,340 measured) and 657,000 for
-    `styles.css` (655,995) in `0.16.0`. The audit prints each size with its budget; a file over the
-    cap is reported against the cap only. Going over fails `npm run check` with, for example,
+    DOM's and Radix's own library code, each site known by a word near it, or `http(s)://` host
+    missing from a committed allowlist (XML namespaces, licence comments, Excalidraw's Help links
+    and its embed patterns, each with why it can't load). A name that holds one of those words and
+    is no use of it passes only if the allowlist gives it, with why: one does,
+    `localStorageQuotaExceeded`, the name of a message of Excalidraw's. **A budget per file** stands
+    beside that cap: `BUDGET` in `scripts/audit-plugin.mjs`, 4,979,000 bytes for `main.js`
+    (4,978,340 measured) and 657,000 for `styles.css` (655,995) in `0.16.0`. The audit prints each
+    size with its budget; a file over the cap is reported against the cap only. Going over fails
+    `npm run check` with, for example,
     `main.js is 3,512,004 bytes, over its budget of 3,500,000. If the growth is meant, raise BUDGET and say why.`
     - **Raising a budget is a deliberate line** in a commit that says what was added. The issue that releases a feature
       raises it to the measured build plus 5% of the feature's growth, rounded up to the next 1,000 bytes.
@@ -5987,9 +5998,9 @@ Engineer's design gate. Tested on Excalidraw 0.18.1, math.js 15.2 and Chromium.
 - **Number format:** `math.format(value, { precision: d, notation: 'auto', lowerExp: -3, upperExp: d })`
   gives the cell forms, and padding the mantissa keeps table zeros. `toPrecision` isn't a substitute.
   ([numbers](https://github.com/matheus-sancha/excalimathpad/issues/30))
-- **Results typeset from `math.format`'s text.** `simplify()` gave a different prefix. From the
-  symbols release a formula result is typeset from its node through `lineTex`, and the bridge to
-  nerdamer runs on the main thread with no worker ([section 9a](#how-it-is-built)).
+- **Results typeset from `math.format`'s text.** `simplify()` gave a different prefix. A formula
+  result is typeset from its node through `lineTex`, and the bridge to nerdamer runs on the main
+  thread with no worker ([section 9a](#how-it-is-built)).
   ([typesetting](https://github.com/matheus-sancha/excalimathpad/issues/13))
 - **The custom `toTex` handler** covers math.js's upright-parameter bug, and a name's output starts with
   a space (`\cdotv` breaks KaTeX). KaTeX is a direct dependency, loaded lazily.
@@ -6028,7 +6039,7 @@ Engineer's design gate. Tested on Excalidraw 0.18.1, math.js 15.2 and Chromium.
   the panel didn't change keeps its exact `text`. As built (#145): `FormatRule.words`, `writeRules` over
   `RuleRow`s (a row keeping its `text`, or written by `ruleText` in the order text, highlight, bold,
   underline); each rule carries its `start` and `end` in the line. Each rule's live state is
-  `SheetLine.ruleStates`. A comment line's clause reads joined words too. From M4e (#197) the list
+  `SheetLine.ruleStates`. A comment line's clause reads joined words too. The list (#197)
   writes through `pressRules`, into the stored clause, and + Add rule's row is `newRule`.
 - **A comment's format (M4d):** the comment split stays first. A line whose code is only a clause, with
   text after the `#`, is read as a formatted comment line; ADR 0005 is amended.
@@ -6060,10 +6071,10 @@ Engineer's design gate. Tested on Excalidraw 0.18.1, math.js 15.2 and Chromium.
     the anchor, so `writeAnchorSource` finds nothing pending and a line commit after size writes stays one step.
     The overlay measures in `useAnchorSizes` and writes through the session's `keepClean`; a write waits while
     `sizeWritesWait` (in `anchorSize.ts`) reads Excalidraw as mid-gesture or in one of its editors.
-  - From M4c (#100): where the snap-back runs today, a handle's dragged width is kept as `customData.width`
-    and only its height is put back. The stored width and Excalidraw's resize must land in one undo step,
-    and the contract test "Resize handles can be let go of and put back" changes with it.
-  - From M4c (#95): a title's format is `customData.titleFormat`, written under the same rules as a title.
+  - A handle's dragged width is kept as `customData.width` and only its height is put back (#100). The stored
+    width and Excalidraw's resize must land in one undo step (the contract test "Resize handles set the chosen
+    width").
+  - A title's format is `customData.titleFormat` (#95), written under the same rules as a title.
 - **Add math:** select the new element in the same `updateScene`, or undo takes two steps when something
   was selected before. ([gestures](https://github.com/matheus-sancha/excalimathpad/issues/28))
 - **The line field only takes what the user typed.** Setting its value while typing clears its browser
@@ -6153,11 +6164,12 @@ Engineer's design gate. Tested on Excalidraw 0.18.1, math.js 15.2 and Chromium.
     and the deselect in one `IMMEDIATELY` write, after the same pending-change record a source write makes.
 - **Anything in `src/canvas/` only:** runtime imports of Excalidraw, `exportToSvg`, and the `.excalidraw`
   focus query.
-- **In the plugin (M4d)** the keys and pointer listeners registered on `document` and `window` today
-  (`canvasEvents.ts`, `FileChrome`, `useFileRoutes`) are bound to the view's own container and document
-  instead, and `useFileRoutes` isn't installed. The core-key pass-through list is a tested constant
-  (`src/canvas/vaultKeys.ts`), heard on the view's container in the capture phase: a core key Obsidian's
-  keymap marked `defaultPrevented` stops there, the swallowed ones always do. Built in #137.
+- **In the plugin (M4d)** the keys and pointer listeners the web app registers on `document` and
+  `window` (`canvasEvents.ts`, `FileChrome`, `useFileRoutes`) are bound to the view's own container
+  and document instead, and `useFileRoutes` isn't installed. The core-key pass-through list is a
+  tested constant (`src/canvas/vaultKeys.ts`), heard on the view's container in the capture phase: a
+  core key Obsidian's keymap marked `defaultPrevented` stops there, the swallowed ones always do.
+  Built in #137.
 - **The pop-out bridge (M4d, #137).** In an Obsidian pop-out window the plugin's code runs in the main
   window, so the unforked Excalidraw's `window` and `document` listeners (its drags, its outside clicks,
   copy, cut and paste, `keyup`) and its dialogs (`document.body`) are the main window's: without help a drag
@@ -6183,7 +6195,7 @@ Evidence: [`excalidraw-gestures.md`](research/excalidraw-gestures.md).
 | No built-in shortcut for M | M leaves the tool unchanged when not intercepted | #45, `addMath.excalidraw.test.tsx` |
 | `.excalidraw` takes focus | Enter works after leaving an edit | #43, `gestures.excalidraw.test.tsx` |
 | A `NEVER` write updates the captured copy | A line commit after size writes is one step (control: an uncaptured size change is a second step) | #44, `anchorSize.excalidraw.test.tsx` |
-| Resize handles set the chosen width | From M4c (#110): a width drag stores `customData.width`, keeps the top and height, and is one undo step with Excalidraw's resize; below the floor it goes back to automatic; a height-only drag snaps back (control: without it, the anchor resizes) | #44, #110, `anchorSize.excalidraw.test.tsx` |
+| Resize handles set the chosen width | A width drag stores `customData.width`, keeps the top and height, and is one undo step with Excalidraw's resize; below the floor it goes back to automatic; a height-only drag snaps back (control: without it, the anchor resizes) | #44, #110, `anchorSize.excalidraw.test.tsx` |
 | `sizeWritesWait`'s app-state flags | Set while a shape is drawn, an element dragged, a handle held or the text editor open; clear afterwards | #44, `anchorSize.excalidraw.test.tsx` |
 | The dark theme is `--theme-filter` | The overlay's filter is one of the package's `--theme-filter` values | #44, `layers.test.ts` |
 | Order of the panel's children in `.panelColumn` | The reduced panel hides what comes before Opacity | #46, `mathSelection.excalidraw.test.tsx` |
@@ -6241,7 +6253,7 @@ Evidence: [`offline-pwa.md`](research/offline-pwa.md).
 **Plugin** (M4d)
 
 - Mount `<App>` in the view's `contentEl`. The view's `getViewData()` is the existing serialiser, and
-  `setViewData(data, clear)` today's open. A write follows `saveKey`, not every `onChange`.
+  `setViewData(data, clear)` the existing open. A write follows `saveKey`, not every `onChange`.
 - `fileManager.getNewFileParent` gives the folder for a new sheet; `onRename` keeps the tab.
 - Excalidraw's run-time font URLs are strings in its code, not imports: the build rewrites them, and the
   audit fails on any `./fonts/` left.
@@ -6330,7 +6342,7 @@ Evidence: [`obsidian-plugin.md`](research/obsidian-plugin.md).
 - **`source` and `formats` in one write:** a nested object in `customData` adds an empty undo
   step, so `formats` is a string, as `titleFormat` is (`writeAnchorSource`,
   `mathAnchor.excalidraw.test.tsx`). **Whatever changes the number of an element's lines
-  writes both** (today only Enter and Backspace-join, in `src/overlay/lineEdit.ts`); a write
+  writes both** (Enter and Backspace-join, in `src/overlay/lineEdit.ts`); a write
   that keeps every line in its place (a unit slot, a plot's settings) may leave `formats` out.
 - **The engine reads one line:** a line's text and its stored clause are joined into the line
   as it would have been typed (`withFormat`, `src/math/lineForm.ts`) before anything reads
@@ -6752,7 +6764,7 @@ working key while this was specified.
     third slice, below).
 - **The fixed start of every request is the same bytes each time:** the instructions, then
   the Math guide, unchanged between messages, so a provider's prefix caching applies on
-  both adapters. From `0.15.0` the conversation so far follows it, also unchanged, and the
+  both adapters. The conversation so far follows it, also unchanged, and the
   listing is the first text part of the last user message, before its files and its text:
   - **Chat Completions'** system message is the instructions and the guide. Its providers
     discount a repeated start by themselves.
@@ -6788,7 +6800,7 @@ working key while this was specified.
   elements to the text, its counts and **the map**: for each label, its anchor (or text
   element), its line index and the line's text as sent. The map is kept per Send and never
   sent. The cap, 200,000, counts the listing's characters as JavaScript's `length` does.
-  From `0.15.0` a second pure function adds the rows for the labels that no longer fit, from the
+  A second pure function adds the rows for the labels that no longer fit, from the
   conversation's maps and the listing's map now, before the cap is counted.
 - **The conversation is held outside the tab's content:** Excalidraw's sidebar removes a
   tab's content while another tab shows, so the conversation and a half-written answer live
@@ -7179,7 +7191,7 @@ found in [`phone-chat-device-check.md`](research/phone-chat-device-check.md).
   differently. Obsidian's `--keyboard-height` (an inline style on `<html>`) and its
   `keyboardWillShow` and `keyboardWillHide` (on `window`) are in neither its API nor its
   documentation; Obsidian's own Importer and other plugins read them so on Obsidian 1.15.
-- **The touch run gets a stand-in for Obsidian's model** beside today's shrinking page: a page
+- **The touch run gets a stand-in for Obsidian's model** beside the shrinking page: a page
   that keeps its height, `--keyboard-height` set on `<html>` with `keyboardWillShow` sent, and the
   app's box shortened about 400 ms later. It sees the bottom sheet's bottom at the keyboard's top
   before the box shrinks and after, the chat's sheet tall, the field growing to its cap with the
