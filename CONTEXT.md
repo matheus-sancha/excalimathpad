@@ -6,7 +6,7 @@ a Vite + React + TypeScript app that builds to static files; there is no
 server. v1 target: for anyone, built around Matheus's own engineering work;
 free and best effort. M4d adds an Obsidian community plugin built from this
 source (`docs/spec-v1.md` section 12a, ADR 0006): **one source, two builds**.
-M1 to M5 are out, with beta 0.7.1 and the Math assistant; 0.8.0 moved to Excalidraw's canary; then a beta per feature to 1.0.0 (spec 16): symbols in 0.11.0, formula library in 0.12.0.
+M1 to M6 are out, in betas of one feature each to 0.16.0, the last before 1.0.0 (spec 16).
 
 This file holds the model, the terms, the load-bearing rules and where things
 are. It is read by every build session, so it has a budget
@@ -500,9 +500,9 @@ and everything downstream recalculates. Engine: math.js, client-side.
   names the file.
 - Where the Sheet panel floats (an editor at or below its docking width), it
   covers Excalidraw's More tools; its ✕ closes it.
-- The plugin's `main.js` is about 4.2 MB and `styles.css` 0.62 MB; the audit
-  fails either over its budget (`BUDGET`, about 5% above, #203, #269, #273) or above
-  5,000,000 bytes, Obsidian Sync Standard's cap.
+- The plugin's `main.js` is about 4.98 MB and `styles.css` 0.66 MB; the audit
+  fails either over its budget (`BUDGET`, #564) or above 5,000,000 bytes,
+  Obsidian Sync Standard's cap, which is also `main.js`'s budget.
 - Excalidraw listens on the global `document` (copy, cut, paste, `keyup`,
   pointer moves and ups, scroll and others) and `window` (resize, blur, focus,
   message, unload) itself. The plugin's own code adds none
