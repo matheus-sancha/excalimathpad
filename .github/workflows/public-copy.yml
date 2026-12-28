@@ -49,11 +49,21 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.22.2'
-      - uses: actions/checkout@v4
-        with:
-          repository: ${{ vars.PUBLIC_REPOSITORY }}
-          ssh-key: ${{ secrets.PUBLIC_DEPLOY_KEY }}
-          path: public-copy
+      # Cloned by hand, not with actions/checkout, which fails on an empty
+      # repository. It starts empty, so that its first commit is the bot's too.
+      - name: Clone the public repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLIC_DEPLOY_KEY: ${{ secrets.PUBLIC_DEPLOY_KEY }}
+          PUBLIC_REPOSITORY: ${{ vars.PUBLIC_REPOSITORY }}
+        run: |
+          key="$RUNNER_TEMP/public-key"
+          hosts="$RUNNER_TEMP/public-hosts"
+          (umask 077; printf '%s\n' "$PUBLIC_DEPLOY_KEY" | tr -d '\r' > "$key")
+          gh api meta --jq '.ssh_keys[] | "github.com " + .' > "$hosts"
+          echo "GIT_SSH_COMMAND=ssh -i $key -o IdentitiesOnly=yes -o UserKnownHostsFile=$hosts" >> "$GITHUB_ENV"
+          export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o UserKnownHostsFile=$hosts"
+          git -c init.defaultBranch=main clone "git@github.com:$PUBLIC_REPOSITORY.git" public-copy
       - run: node scripts/public-copy.mjs public-copy
       # The commit is the Actions bot's, so it carries nobody's address. Its
       # message never quotes this repository's commits, which name people.
@@ -68,7 +78,7 @@ jobs:
           git diff --cached --quiet || git commit --quiet -m "${VERSION:-Update the source and the documents}"
           if [ -n "$VERSION" ]; then
             git tag "$VERSION"
-            git push --atomic origin HEAD "refs/tags/$VERSION"
+            git push --atomic origin HEAD:refs/heads/main "refs/tags/$VERSION"
           else
-            git push origin HEAD
+            git push origin HEAD:refs/heads/main
           fi
