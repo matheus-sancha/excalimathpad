@@ -390,7 +390,7 @@ U = I_load * R in V @bold @text-red @yellow # check
 nothing after a `#` is read: `# call me @home` stays plain text, and every comment saved before M4d
 reads as before. The clause is stored beside the line like any other format, below.
 
-**Where a line's format lives**. A line's format, its words and its rules, is not part
+**Where a line's format lives.** A line's format, its words and its rules, is not part
 of the line's text. It is saved beside the line ([section 7](#the-file)) and shown and changed
 in the [Format tab](#format-tab). The open line's field shows the math and the note only. This
 holds for a math line and a comment line alike.
@@ -639,13 +639,11 @@ Decided in: [solve](https://github.com/matheus-sancha/excalimathpad/issues/19),
 - **Note column:** one per element, right of the result column, in the same text
   style as a comment line. A plain input's empty result cell keeps its note in line
   with the others.
-- **Comment line:** plain literal text from the row's left edge, ignoring the
-  columns. A comment longer than the element is wide wraps onto more rows, so it never
-  sticks out past the results and notes. No typeset math or `##` headings. A
-  comment line takes its [format](#3-sheet-lines-every-form): bold, italic off, underline,
-  size S/L/XL (13, 20, 26 px; M stays 15 px), a text colour and a highlight that fills its
-  row. Its line height keeps the ratio 1.6 to its size. Underline may be a plain text
-  decoration, since a comment has no KaTeX.
+- **Comment line:** plain literal text from the row's left edge, ignoring the columns. A comment
+  longer than the element is wide wraps onto more rows, so it never sticks out past the results and
+  notes. No typeset math or `##` headings. A comment line takes its
+  [format](#3-sheet-lines-every-form), a highlight filling its row. Its line height keeps the ratio
+  1.6 to its size. Underline may be a plain text decoration, since a comment has no KaTeX.
 - **Title:** optional. An element with a title shows it in a **header** at the top of its
   box, above the lines: plain text on one line, with a thin rule under it. It is
   never evaluated and takes no typeset math. With no format of its own it is bold, black,
@@ -768,7 +766,7 @@ scroll, a zoom or a scene change. The press still reaches Excalidraw, which sele
 stays clear of the Sheet panel and is screen only: never in the scene, the file or print. A solve's details, a
 list's summary and a failed point use the same tip.
 
-**A warning at rest**. An element's `⚠` marks show while any of its lines or its
+**A warning at rest.** An element's `⚠` marks show while any of its lines or its
 title is open, and are hidden otherwise. Being selected is not being edited. While an
 edit is open, other elements keep theirs hidden, even when the edit causes a warning
 there.
@@ -909,7 +907,7 @@ the element.
 - **The math is always drawn on its box**
   ([#191](https://github.com/matheus-sancha/excalimathpad/issues/191)): nothing but the canvas's own
   pan and zoom moves it. The overlay can't be scrolled by the browser.
-- **The view follows the caret**. When a line or the title opens, on Enter, on ↑ and
+- **The view follows the caret.** When a line or the title opens, on Enter, on ↑ and
   ↓, and while typing, if the caret's row isn't wholly inside the visible area less a 48 px
   margin, the canvas scrolls the least distance that puts it there: up, down or sideways.
   Otherwise nothing moves. There is no zoom change, no undo step, no animation, and no scroll
@@ -936,7 +934,7 @@ the element.
   **Enter** go to the first line, and Esc or a click outside leave. The title keeps what was typed,
   trimmed; an empty one removes the header.
 - **Backspace** at the start joins the line to the one above.
-- **The field wraps**. A line longer than the wrap width continues on the next row of the field, and
+- **The field wraps.** A line longer than the wrap width continues on the next row of the field, and
   the element grows taller, not wider. The wrap width is the element's [chosen width](#chosen-width)
   when it has one. With none, it is the space from the element's left edge to the visible area's
   right edge less the 48 px margin, measured when the line opens and kept until it closes (a pan or
@@ -1514,12 +1512,10 @@ that hovers keeps hover.
   Symbols tab's rules, one Ctrl+Z step each: `_ ^ ) ,` tight, `= * / ..` spaced, the quotes a
   pair with the caret between. `(` wraps a selection and otherwise types only itself, since
   `)` is its own key.
-- **The canvas hint** for one selected math element reads "Double-tap a line, or tap Edit in
-  Math settings" after a touch press, and the desktop wording again after a mouse or pen press
-  ([Selected math element](#selected-math-element)). A phone has no
-  canvas hint, for math or for anything else: Excalidraw's hint is part of its toolbar, which
-  its phone layout doesn't draw. The Format tab's own hint says the same there ("Double-tap a
-  line, or tap Edit"). A tablet and a computer keep the canvas hint.
+- **The canvas hint** for one selected math element names the taps after a touch press ([Selected
+  math element](#selected-math-element)). A phone has no canvas hint, for math or for anything else:
+  Excalidraw's hint is part of its toolbar, which its phone layout doesn't draw. The [Format
+  tab](#format-tab)'s own hint says the same there.
 
 ### Selected math element
 
@@ -2342,20 +2338,13 @@ For Excalidraw's own text and the app's, in both homes.
   Obsidian gives (`<reason>`), in the language it arrives in; the text Copy details puts on
   the clipboard ([section 4](#unexpected-failures)); the guide's build errors, the console and
   command ids; the README, the listing and the issue forms.
-- **Forms that change with the language:** the app's own grouped numbers (`10,000` in English,
-  `10 000` in Português with a narrow no-break space, in a limit's message and on plot ticks); file
-  names written at creation (`Sem título.excalimathpad`, `<name> (conflito …)`, [section
+- **Forms that change with the language:** the app's own grouped numbers ([section 5](#numbers));
+  file names written at creation (`Sem título.excalimathpad`, `<name> (conflito …)`, [section
   7](#a-sheet-in-a-vault)); the save picker's file type (`Folha do Excalimathpad`); the browser's
   own Print line (`Use Exportar… no menu do app`); a saved picture's untitled name
-  (`Sem título.png`); the print footer's `de` (the date stays ISO). Keys stay the same and only
-  their names translate (`Negrito (Ctrl+B)`), and key names are written as the keyboard prints them
-  (Ctrl, Shift, Alt, Enter, Esc, Tab, Delete, ↑ ↓), as Excalidraw's pt-BR writes them. A language
-  never changes what a key does.
-- **No Portuguese text is built from English pieces.** Each kind carries its article in the
-  table (`um comprimento`, `uma potência`, `uma vazão volumétrica`), every count has a singular
-  and a plural form (`1 linha`, `6 linhas`), and the plugin's paper notice words the stored
-  `portrait`/`landscape` and `A4`/`Letter` through the table (`retrato`, `paisagem`, `A4`,
-  `Carta`).
+  (`Sem título.png`); the print footer's `de` (the date stays ISO). A language never changes what a
+  key does, and only a key's name in a label translates ([section 13](#13-messages), Key names).
+- **No Portuguese text is built from English pieces** ([section 13](#13-messages), Counts).
 - **English until chosen,** as Dark mode is light until chosen. Nothing reads the browser's
   or Obsidian's language.
 - **Remembered per device and never in the file:** browser storage on the web, beside the
@@ -2690,7 +2679,7 @@ one, the key button in the tab's header opens the same card. From top to bottom:
   message, files included. Taking a file off, or putting it back, changes the start from there on.
 - **Earlier messages and answers all go with each Send, as their text,** exactly as the list
   shows them, stopped and cut-short answers included. Older listings never go again.
-- **Labels that no longer fit are said**. A label is a position, so after an
+- **Labels that no longer fit are said.** A label is a position, so after an
   element or a line is added, moved or deleted, a label in an earlier message may name another
   line in the listing that goes now. After the listing's last line and a blank line, the Send
   then carries one row for each such label, in English marks like the listing's:
@@ -3297,8 +3286,7 @@ In the plugin, where this differs from the web app's chrome above.
 - **Hidden in the plugin:** Web Embed and Mermaid to Excalidraw in More tools, with the Generate
   heading over them; Browse libraries (the library keeps the session's items); Copy to clipboard as
   SVG; Excalidraw's command palette, whose keys (Ctrl+/, Ctrl+Shift+P) are swallowed. Hidden in both
-  homes: Excalidraw's own AI items, Text to diagram and Magic frame, so the Math assistant is the
-  only AI in the app (Mermaid to Excalidraw stays on the web), and Copy to clipboard as PNG
+  homes: Excalidraw's own AI items ([section 12a](#data-protection)) and Copy to clipboard as PNG
   ([section 11a](#the-chooser)).
 - **The vault image picker** takes the place of Excalidraw's image tool, which opens the operating system's file
   picker: the tool's item and its key 9 are stopped before Excalidraw hears them. It lists the vault's PNG, JPEG,
@@ -3707,12 +3695,11 @@ block's input lines with one `symbols` line.
   the sheet, and neither marks the sheet dirty. **To change an entry's lines,** the user places it,
   edits it on the sheet, and saves it again with Replace: the sheet stays the only place math is
   edited.
-- **Save as sheet…** writes an ordinary `.excalimathpad` sheet with one titled element per entry, each with
-  its grouped drawings: through the Save picker or a download on the web, as a new sheet in the
-  vault in the plugin (within its reach, [Data protection](#data-protection)). It opens in either
-  home, and it is how a library is handed to someone else. It was named **Export** until
-  2026-12-06, when ☰'s Export… took that word ([section 11a](#11a-export)); it is built with the
-  new name from the start, with no switch.
+- **Save as sheet…** writes an ordinary `.excalimathpad` sheet with one titled element per entry,
+  each with its grouped drawings: through the Save picker or a download on the web, as a new sheet
+  in the vault in the plugin (within its reach, [Data protection](#data-protection)). It opens in
+  either home, and it is how a library is handed to someone else. It isn't named Export, which is
+  ☰'s ([section 11a](#11a-export)).
   - **Its name is `My formulas.excalimathpad`** (`Minhas fórmulas.excalimathpad` under Português:
     the language when it is saved names it). On the web it is the name the Save picker suggests, or the
     download's.
@@ -3780,29 +3767,13 @@ block's input lines with one `symbols` line.
 
 ### The release
 
-- **One release carries the whole library:** the 42 entries with their figures and keywords, My
-  formulas, and the tab exactly as above. It is the beta `0.12.0`, due Sunday 2027-01-24, with a
-  test week of its own. It ships with no other feature, and after the symbols release, so it carries
-  what joins the two ([Placing an entry](#placing-an-entry)) ([The test period](#the-test-period)).
-- **It waits for the book check of all 42 entries and figures** ([The book check](#the-book-check)).
-  The rest can be built and merged before then, but none of it reaches a user until the last check
-  passes. The check is done per batch, as each group of entries and figures merges, with all 42
-  passed by Sunday 2027-01-17; one unchecked on 2027-01-24 moves the release a week.
-- **Size:** the entries, their words, about 80 to 100 kB of SVGs (estimated) and the storage code
-  land in **one measured raise of `BUDGET`**, in the release's issue, as [section 12a](#releases)
-  says. About 0.4 MB is left under the 5,000,000-byte cap after the Excalidraw upgrade and
-  nerdamer, shared with M6, Export and the phone chat. **A ticket built before then that
-  takes `main.js` over `BUDGET` raises it by an interim step,** to the next 5,000 bytes above what it
-  measures, said so beside the number, so its pull request passes `npm run check`; the release's
-  raise is still measured from the whole bundle and replaces every interim step (the Formulas tab,
-  [#373](https://github.com/matheus-sancha/excalimathpad/issues/373): 3,591,620 to 3,596,714 bytes,
-  `BUDGET` 3,600,000).
-- **Measured** (2026-12-14, [#394](https://github.com/matheus-sancha/excalimathpad/issues/394)): the
-  library build takes `main.js` from 4,729,215 bytes to 4,911,374, 182,159 more, the 42
-  figures 64,390 bytes of it; `styles.css` is unchanged at 627,194. `BUDGET` is 4,921,000, the build
-  plus 5% of the growth, which leaves **79,000 bytes under the cap** for Export and the phone chat,
-  less than the ~0.2 MB [section 11a](#11a-export) counts on, so the issue that maps the phone chat
-  weighs it.
+- **One release carried the whole library,** `0.12.0`: the 42 entries with their figures and keywords, My
+  formulas, and the tab exactly as above, with what joins it to symbols ([Placing an entry](#placing-an-entry)). Its
+  dates and its book check by batches are in [the test period](#the-test-period).
+- **It waited for the book check of all 42 entries and figures** ([The book check](#the-book-check)).
+- **Size** (2026-12-14, [#394](https://github.com/matheus-sancha/excalimathpad/issues/394)): the
+  library build took `main.js` from 4,729,215 bytes to 4,911,374, 182,159 more, the 42
+  figures 64,390 bytes of it, and `BUDGET` to 4,921,000, by [the budget's rule](#data-protection).
 
 ### Not in the library release
 
@@ -4313,14 +4284,8 @@ error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
 - **Messages are codes** ([ADR 0007](adr/0007-engine-returns-message-codes.md)). Each new message has
   its row in [section 13](#13-messages).
 - **Size.** `nerdamer/core` adds about 0.41 MB to the plugin's `main.js`: 414,578 bytes in the real
-  build, and 401,535 bytes when stubbed, measured on its own. The release's issue raises `BUDGET` by
-  the measured growth, as [section 12a](#releases) says. **A ticket built before then that takes
-  `main.js` over `BUDGET` raises it by an interim step,** to the next 5,000 bytes above what it
-  measures, said so beside the number, so its pull request passes `npm run check`, as in the
-  [formula library release](#the-release). The release's raise is still measured from the whole
-  bundle and replaces every interim step. With the Excalidraw upgrade, `main.js` is
-  about 4.6 MB of the 5,000,000-byte cap, and the formula library, Export and the phone chat take
-  from the same room.
+  build, and 401,535 bytes when stubbed, measured on its own. `BUDGET` was raised by [the budget's
+  rule](#data-protection).
 
 ### Not in this release
 
@@ -4387,7 +4352,7 @@ n = 1 .. 10
 - A negative step counts down. A zero step, or one pointing away from the end, is an error.
   More than 10,000 points is an error.
 
-**math.js's own range and builders take the same limit**. Matrices stay an undocumented
+**math.js's own range and builders take the same limit.** Matrices stay an undocumented
 passthrough of math.js: small ones (`inv`, `det`, `cross`, `sum(1:100)`) work as they did.
 
 - `a:b`, `a:step:b` and every math.js function that takes a size or a count (`zeros`, `ones`,
@@ -5053,24 +5018,19 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     one: not opening a sheet or the tab, not typing, not saving the setup, not an answer (no
     image loads, no link is fetched), and no retry the user didn't press (Try again is a
     press). **Stop** cancels the request in flight.
-  - **A Send may hold one repair turn:** when the answer proposes lines
-    and the engine refuses one or warns about it, the app asks once more, to the same host,
-    with what the Send carried, the first answer and the proposal as the engine read it
-    ([section 8](#math-assistant)). It is part of the Send the user pressed, the list says
-    it is happening, Stop cancels it, and there is never a second. It is the one request
-    the app makes without a press of its own.
+  - **A Send may hold one repair turn** ([section 8](#math-assistant), The check), to the same host.
+    It is part of the Send the user pressed, and there is never a second. It is the one request the
+    app makes without a press of its own.
   - **To the one host** of this device's setup, and nowhere else. The first request to a host
     this device hasn't confirmed asks once, naming the host, whichever of the three buttons
     made it. This holds for every host, the four built-ins included. Cancel sends nothing,
     and the host isn't confirmed.
-  - **What Send carries:** the model's name, the key in its header, the fixed instructions,
-    the Math guide, the sheet's listing as it is at Send, the conversation so far and the
-    message ([section 8](#math-assistant)). Show models and Check key carry the key only.
-    Never the sheet file's name or path, ids, the sheet's images, drawings, another note or
+  - **What Send carries:** the model's name, the key in its header, and what [section
+    8](#math-assistant) lists under What a Send carries. Show models and Check key carry the key
+    only. Never the sheet file's name or path, ids, the sheet's images, drawings, another note or
     the device's setup.
-  - **Send also carries the attachments** of the conversation that
-    still go: each file's bytes, unchanged, under a fixed name by number (`file-1.png`).
-    Never a file's own name or path, and never a file nobody attached. A file goes only
+  - **Send also carries the attachments** that still go ([section 8](#math-assistant), What goes,
+    and when). Never a file's own name or path, and never a file nobody attached. A file goes only
     with a Send; attaching one makes no request.
   - **What the provider also sees:** the device's IP address and the browser's own headers
     (`Origin`, `User-Agent`), as with any web request.
@@ -5097,8 +5057,8 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     answer cut short does, with Try again: nothing is retried by itself.
   - **Still never:** telemetry; an account, server, proxy or key of ours; a request in the
     background; a timer or a retry of ours.
-  - **Excalidraw's own AI items are off in both homes** (`aiEnabled={false}`), so the Math
-    assistant is the only AI in the app.
+  - **Excalidraw's own AI items,** Text to diagram and Magic frame, **are off in both homes**
+    (`aiEnabled={false}`), so the Math assistant is the only AI in the app. Mermaid to Excalidraw stays on the web.
 - **Storage only in the vault, with one exception:** the Math assistant's setup (provider, address,
   model, key, confirmed hosts), one entry `excalimathpad-assistant` in `App#secretStorage`, on this
   device only, from Obsidian 1.11.4. It is never written to `data.json`, the sheet, Copy details,
@@ -5513,12 +5473,13 @@ foi abortada`).
 
 - **Counts** have a singular and a plural form in both languages (`1 linha`, `6 linhas`;
   `1 de 30 pontos falhou`, `2 de 30 pontos falharam`), and a kind carries its article
-  (`H_s é um comprimento, P é uma potência`). No message is built from English pieces.
-- **Key names** are written as the keyboard prints them (Ctrl, Shift, Alt, Enter, Esc, Tab,
-  Delete, ↑ ↓), and a key's name in a label translates while the key stays (`Negrito (Ctrl+B)`,
-  `Editar (Enter)`, `Fechar (Esc)`).
-- **Grouped numbers** in the app's own words are `10,000` in English and `10 000` in
-  Português, with a narrow no-break space.
+  (`H_s é um comprimento, P é uma potência`, `uma vazão volumétrica`). No message is built from
+  English pieces: the plugin's paper notice too words the stored `portrait`/`landscape` and
+  `A4`/`Letter` through the table (`retrato`, `paisagem`, `A4`, `Carta`).
+- **Key names** are written as the keyboard prints them (Ctrl, Shift, Alt, Enter, Esc, Tab, Delete,
+  ↑ ↓), as Excalidraw's pt-BR writes them, and a key's name in a label translates while the key
+  stays (`Negrito (Ctrl+B)`, `Editar (Enter)`, `Fechar (Esc)`).
+- **Grouped numbers** in the app's own words are [section 5](#numbers)'s.
 
 **math.js's own errors.** An error math.js words reaches the line as math.js writes it, after
 the app's prefix (`in k(1 s): …`). In Português, the known ones are matched by pattern and
@@ -7082,12 +7043,8 @@ iPhone and an iPad.
 - **Ctrl+Shift+E** is already taken in `src/canvas/fileRoutes.ts`; it opens the chooser. Ctrl+P
   keeps going to `printSheet`.
 - **Size.** The picture path is inferred under 10 KB of `main.js` (the probe build was 6,606 bytes
-  over its commit, with a panel and three variants), out of the ~0.2 MB Export shares with the
-  phone chat. The issue that turns Export on measures the growth and raises `BUDGET` by the
-  earlier features' rule ([section 12a](#data-protection)). **An issue before it that takes
-  `main.js` over `BUDGET` raises it by an interim step,** to the next 5,000 bytes above what it
-  measures, said so beside the number, as in [section 9a](#how-it-is-built); the release's raise
-  replaces every interim step.
+  over its commit, with a panel and three variants), out of the ~0.2 MB Export shared with the phone
+  chat. `BUDGET` is raised by [the budget's rule](#data-protection), its interim step included.
 - **Tests,** each in CI:
   - The region and the scale, by unit test: every rule of [What a picture holds](#what-a-picture-holds),
     a selection's bound text, frame, group, arrow and locked element, the whole sheet, the empty
@@ -7809,9 +7766,8 @@ has ended, and `1.0.0` is published.
    whose code 1.0.0 is.
 3. Matheus has used it for one real calculation other than the pump sheet. **Met:** the true-position
    sheet, built on his work laptop on 2026-11-15.
-4. The test period has ended: one [test week](#the-test-period) on the last beta, used on real
-   sheets by the testers or by Matheus, brought no new bug that gives a wrong result, loses work or
-   stops a sheet from opening, and none of those is open from any beta.
+4. The test period has ended: one [test week](#the-test-period) on the last beta counted, and was a
+   [quiet week](#the-test-period).
 
 Until 2026-11-15 the second condition was "The installed PWA opens a `.excalimathpad` file and works
 offline". The Obsidian plugin is now the home that works offline. M6 is `0.13.0` from 2026-11-28,
@@ -7839,10 +7795,8 @@ the full hand check's lines inside condition 2, not a condition of its own.
 - M5's route in Obsidian rests on the system dialog honouring `@page`, unverified until #81's first step.
 - Whether the overlay fix of `0.2.1` is what Matheus saw as the chart "spilling out of its box" is not
   confirmed until he looks again.
-- The plugin's start-up figure isn't recorded yet. It is read on `0.6.0` and in every feature beta's
-  hand check ([Start-up](#releases)). The first reading over 150 ms puts loading the app only when the
-  first sheet opens into the next beta as its own issue, never into the quiet week, and the budgets
-  are set again from that build.
+- The plugin's start-up figure isn't recorded yet. When it is read, and what a reading over 150 ms
+  does, is in [section 12a](#releases), Start-up.
 - The test period: the quiet week can pass on Matheus's use alone, so 1.0.0 can be listed without
   either tester having used the last beta. 1.0.0 can come on Sunday 2027-01-03 at the earliest, and has
   no date set; each fix that restarts the quiet week moves that a week.

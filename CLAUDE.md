@@ -11,7 +11,7 @@ Read these, and no more, before starting an issue:
    line per module.
 2. **The spec sections the issue names,** in [`docs/spec-v1.md`](docs/spec-v1.md). Find a
    section by its heading (`## 7. File and save`, `### Sheet panel`) and read that section,
-   not the file: the whole spec is about 70,000 tokens. If the spec and an issue differ, the
+   not the file: the whole spec is about 160,000 tokens. If the spec and an issue differ, the
    spec wins.
 3. **`docs/context/<module>.md` for each module the issue touches:**
    [app](docs/context/app.md), [canvas](docs/context/canvas.md), [math](docs/context/math.md),
