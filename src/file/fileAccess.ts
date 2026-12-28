@@ -29,12 +29,28 @@ export interface SavedFile {
 export interface FileAccess {
   /** Null when the user cancels the picker. */
   open(): Promise<PickedFile | null>
-  /** Writes back to a file. Throws with a readable message when that fails. */
-  save(handle: SheetFileHandle, text: string): Promise<void>
+  /**
+   * Writes back to a file. `onDisk` is the `fingerprint` the file must still have: false when it
+   * has changed, and nothing is written; null writes over whatever is there. Throws with a
+   * readable message when the write fails.
+   */
+  save(handle: SheetFileHandle, text: string, onDisk: string | null): Promise<boolean>
   /** Asks for a new file. Null when the user cancels. */
   saveAs(suggestedName: string, text: string): Promise<SavedFile | null>
   /** Reads a file again from its handle, as it is on disk now. */
   read(handle: SheetFileHandle): Promise<PickedFile>
+}
+
+/** A short text that differs for two files that differ (FNV-1a, twice): whether a file is as it was read. */
+export function fingerprint(text: string): string {
+  let a = 0x811c9dc5
+  let b = 0x1000193
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i)
+    a = Math.imul(a ^ code, 0x1000193)
+    b = Math.imul(b ^ code, 0x85ebca6b)
+  }
+  return [text.length, a >>> 0, b >>> 0].join('-')
 }
 
 /**
@@ -108,8 +124,15 @@ function fileSystemAccess(picker: PickerWindow): FileAccess {
       if (!handle) return null
       return readHandle(handle)
     },
-    async save(handle, text) {
-      await writeHandle(handle as WritableHandle, text)
+    async save(handle, text, onDisk) {
+      const file = handle as WritableHandle
+      await allowWriting(file)
+      if (onDisk !== null) {
+        const now = await textNow(file)
+        if (now !== null && fingerprint(now) !== onDisk) return false
+      }
+      await writeHandle(file, text)
+      return true
     },
     read: readHandle,
     async saveAs(suggestedName, text) {
@@ -159,12 +182,26 @@ export async function readHandle(handle: SheetFileHandle): Promise<PickedFile> {
   return { name: file.name, text: await file.text(), handle }
 }
 
-async function writeHandle(handle: WritableHandle, data: string | Blob) {
+/** The file's text as it is on disk; null when the file is gone, which a save writes again. */
+async function textNow(handle: WritableHandle): Promise<string | null> {
+  try {
+    return (await readHandle(handle)).text
+  } catch (error) {
+    if ((error as { name?: string } | null)?.name === 'NotFoundError') return null
+    throw error
+  }
+}
+
+async function allowWriting(handle: WritableHandle) {
   // A handle restored from the recovery copy starts without write permission.
   if (handle.queryPermission && (await handle.queryPermission({ mode: 'readwrite' })) !== 'granted') {
     const granted = await handle.requestPermission?.({ mode: 'readwrite' })
     if (granted !== 'granted') throw new Error(words().dialogs.reasons.writeRefused)
   }
+}
+
+async function writeHandle(handle: WritableHandle, data: string | Blob) {
+  await allowWriting(handle)
   const writable = await handle.createWritable()
   await writable.write(data)
   await writable.close()

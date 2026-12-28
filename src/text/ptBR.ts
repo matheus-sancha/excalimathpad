@@ -1045,6 +1045,8 @@ export const ptBR: Words = {
     restore: (name) =>
       name ? `Restaurar as alterações não salvas de ${name}?` : 'Restaurar as alterações não salvas de uma folha sem título?',
     saveChanges: (name) => `Salvar as alterações em ${name}?`,
+    fileChanged: (name) => `${name} mudou no disco desde que esta folha o leu. Sobrescrever?`,
+    overwrite: 'Sobrescrever',
     restoreButton: 'Restaurar',
     discard: 'Descartar',
     save: 'Salvar',

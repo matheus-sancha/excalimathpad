@@ -306,8 +306,8 @@ async function recoveryCopy(tab) {
       new Promise((resolve) => {
         const request = indexedDB.open('excalimathpad')
         request.onsuccess = () => {
-          const get = request.result.transaction('recovery', 'readonly').objectStore('recovery').get('current')
-          get.onsuccess = () => resolve(get.result?.text ?? null)
+          const get = request.result.transaction('recovery', 'readonly').objectStore('recovery').getAll()
+          get.onsuccess = () => resolve(get.result.at(-1)?.text ?? null)
           get.onerror = () => resolve(null)
         }
         request.onerror = () => resolve(null)
