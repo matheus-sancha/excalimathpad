@@ -60,9 +60,10 @@ representative at an online or offline event.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported privately to the project maintainer,
-[matheus-sancha on GitHub](https://github.com/matheus-sancha). Please do not
-report conduct issues in a public issue. All complaints will be reviewed and
+reported privately to the project maintainer, through GitHub's
+[private report form](https://github.com/MS-Engineering-Labs/excalimathpad/security/advisories/new),
+the same one [SECURITY.md](SECURITY.md) uses. Please do not report conduct
+issues in a public issue. All complaints will be reviewed and
 investigated promptly and fairly.
 
 All project maintainers are obligated to respect the privacy and security of the

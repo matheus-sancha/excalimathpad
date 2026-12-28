@@ -4,13 +4,13 @@ The second sheet v1 is judged on (the **true-position sheet**, from M4e): a hole
 position tolerance, RFS, to ASME Y14.5. The sheet takes the hole's measured
 deviation from its true position, works out the diameter of the zone it sits in,
 says `Pass` or `Fail` against the tolerance, and draws the point inside the
-tolerance circle. It is the sheet Matheus built on his work laptop on
-2026-11-15, as it reads once M4e is built.
+tolerance circle. It was first built for real
+work on 2026-11-15, and reads here as it does once M4e is built.
 
 - Inputs in mm. The deviations `dx` and `dy` are from the true position; the
   tolerance `T_p` is a diameter, so the circle on the chart has radius `T_p / 2`.
 - There is no script: the values are worked by hand below.
-- Behaviour is in [`docs/spec-v1.md`](../spec-v1.md), section 15. The sheet is
+- Behaviour is in the spec (`docs/spec-v1.md`), section 15. The sheet is
   also a worked example in the Math guide (section 10, Plots).
 
 ## Pass bar

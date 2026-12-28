@@ -11,7 +11,7 @@ suction at that crossing: NPSH available against NPSH required, `OK` or
 - [`pump-sizing.py`](pump-sizing.py) is the reference calc. It uses plain floats
   and no math.js, so it checks the app independently. Run it with
   `python pump-sizing.py`.
-- Behaviour is in [`docs/spec-v1.md`](../spec-v1.md). Which milestone checks what
+- Behaviour is in the spec (`docs/spec-v1.md`). Which milestone checks what
   is in its section 16.
 
 ## Pass bar

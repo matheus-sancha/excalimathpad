@@ -7,6 +7,9 @@ name: Release
 # the commit and tag to `main` together and drafts a GitHub release with the
 # plugin's three files and the pre-publish checklist. Matheus publishes it.
 #
+# Once the repository has the variable PUBLIC_REPOSITORY, the release is drafted
+# there instead, by public-copy.yml, and the checklist is this run's summary.
+#
 # Nothing reaches `main` unless the check passed, and no release is drafted
 # unless the push landed. A push made with this run's token starts no other
 # workflow, so CI and the hosted deploy don't run for the release commit; the
@@ -33,6 +36,8 @@ jobs:
   release:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.push.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -59,8 +64,15 @@ jobs:
       # The build the check makes is the one attached: its stamp is the new version.
       - run: npm run check
       - name: Push the commit and tag to main
-        run: git push --atomic origin HEAD:refs/heads/main "refs/tags/$VERSION"
+        id: push
+        run: |
+          git push --atomic origin HEAD:refs/heads/main "refs/tags/$VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Show the checklist, for the release drafted in the public repository
+        if: vars.PUBLIC_REPOSITORY != ''
+        run: cat .github/release-checklist.md >> "$GITHUB_STEP_SUMMARY"
       - name: Draft the release
+        if: vars.PUBLIC_REPOSITORY == ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -68,3 +80,14 @@ jobs:
             dist-plugin/main.js dist-plugin/manifest.json dist-plugin/styles.css \
             --draft --verify-tag --title "$VERSION" \
             --notes-file .github/release-checklist.md --generate-notes
+
+  public:
+    needs: release
+    if: vars.PUBLIC_REPOSITORY != ''
+    uses: ./.github/workflows/public-copy.yml
+    permissions:
+      contents: read
+    with:
+      version: ${{ needs.release.outputs.version }}
+    secrets:
+      PUBLIC_DEPLOY_KEY: ${{ secrets.PUBLIC_DEPLOY_KEY }}
