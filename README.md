@@ -37,7 +37,7 @@ Two complete worked examples are the [pump-sizing sheet](docs/acceptance/pump-si
 
 **In Obsidian:**
 
-- **No network requests until you set up the Math assistant.** Until then, the plugin loads nothing from the internet and sends nothing to it. Every font is inside the plugin, embeds are off, and a link on the sheet opens your browser only when you click it.
+- **No network requests until you set up the Math assistant.** Until then, the plugin loads nothing from the internet and sends nothing to it. Every font is inside the plugin, embeds are off, a sheet keeps only the pictures it contains, and a link on the sheet opens your browser only when you click it.
 - **The Math assistant, if you set it up,** sends to one place: the AI provider you choose in its tab, at the address shown there, with your own key.
   - **When:** only when you press Send, Show models or Check key. The first time it sends to an address on this device, it asks you. When the assistant proposes lines for your sheet and Excalimathpad's own check finds an error in them, that Send asks the provider once more to fix them. Never twice.
   - **What Send gives the provider:** your message, the conversation so far, your whole sheet as text (lines, results and the sheet's texts; never images, drawings, the file's name or any other note) and the Math guide. And the pictures and PDFs you attached in this conversation, each with every message until you take it off. They are sent as they are, without their file names, and are never saved in your vault. Show models and Check key send only your key. The provider also sees your IP address, as any website does.
@@ -46,7 +46,7 @@ Two complete worked examples are the [pump-sizing sheet](docs/acceptance/pump-si
   - **Cost:** each message costs money, billed by your provider.
 - **Your key stays on this device,** in Obsidian's keychain. It is never in your vault, `data.json`, a sheet or a synced file, and a new device asks for it again. Anyone using this Obsidian, and other plugins in it, can read it; remove it when you leave a shared computer. The Math assistant needs Obsidian 1.11.4 or later. On a phone or a tablet it is in the system's keychain, and until Obsidian 1.16.1 every vault on that device shares it, so plugins in your other vaults can read it too. A phone restored from an encrypted backup may bring it along, and on an iPhone or an iPad it stays after Obsidian is deleted: press Forget this setup first.
 - **No telemetry and no account.** Excalimathpad has no server; nothing goes to us.
-- **Nothing outside your vault.** Your sheets are files in the vault. The plugin's own memory (whether the panel is open, its width, and light or dark) is in its `data.json`, through Obsidian.
+- **Nothing outside your vault.** Your sheets are files in the vault. The plugin's own memory (My formulas, whether the panel is open, its width, and light or dark) is in its `data.json`, through Obsidian.
 - **It reads only what you open.** The plugin reads only the sheet open in its tab, an image you pick to place on it and a file you attach to a message, which it reads only to send it. It writes only that sheet, its `data.json`, the new sheets you create, a conflict copy when sync changes a sheet you are editing and a picture you save with Export. It never lists, renames or deletes another note.
 
 **In the browser:**
@@ -55,8 +55,8 @@ Two complete worked examples are the [pump-sizing sheet](docs/acceptance/pump-si
 - The web app also loads its own files from its address, Excalidraw's drawing fonts included. Nothing of a sheet goes with those requests. To work offline, the browser keeps a copy of those files, and nothing of your sheets.
 - A picture or a PDF you attach to a message is held in this tab's memory until the conversation ends, and sent only with a Send. It is never saved in the browser or in a sheet.
 - Your Math assistant setup, key included, is kept in this browser's local storage, in this profile only. Anyone using this browser profile can send with it; remove it when you leave a shared computer.
-- Your sheets save as files on your own disk. While a sheet has unsaved changes, the browser keeps a recovery copy of it, one for each window, in its own IndexedDB, on your computer. Whether the Sheet panel is open, and its width, are kept in the browser's local storage.
-- An embed you add to a sheet, such as a YouTube video, loads from its own site, as in Excalidraw.
+- Your sheets save as files on your own disk. While a sheet has unsaved changes, the browser keeps a recovery copy of it, one for each window, in its own IndexedDB, on your computer. My formulas is in the same IndexedDB, in this browser profile only. Whether the Sheet panel is open, and its width, are kept in the browser's local storage.
+- An embed on a sheet, such as a YouTube video, loads from its own site, as in Excalidraw. A post from X or Reddit isn't embedded: its address is shown. A sheet keeps only the pictures it contains, so nothing else on it is loaded from another site.
 
 ## Support
 

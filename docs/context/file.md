@@ -17,7 +17,8 @@ clause untouched. `readSheet` runs it on a format 1 file and on a drawing
 with no block, so every open path migrates in memory: the session's Open…, a
 dropped file, the recovery copy and a kept sheet, and the vault's first read
 and an outside change (`plugin/SheetView.ts`). Nothing is written by an open:
-the clean mark is taken from the loaded scene. The session's state carries the settings, and
+the clean mark is taken from the loaded scene. For a scene that Excalidraw can't restore or draw
+(`isRestorable`) `readSheet` answers `not-a-sheet`, so nothing of the open sheet is replaced. The session's state carries the settings, and
 `setSettings` changes them. `sheetSession.ts` is the deep module: save, save as, open,
 startup with the recovery offers, one at a time until one is restored, the clean mark and the recovery copy, over
 ports (scene, file access, recovery store, dialogs, line), so it knows no
@@ -47,7 +48,7 @@ index, a remove's Undo, which gives Keep both's name to a title taken meanwhile;
 `StoreResult` with the reason it failed; `renameRefusal` is the check before a rename), built over
 one kept list by `listedFormulaStore` in both homes; `OwnFormula` is a titled math element's
 `title`, `titleFormat`, `source` and `formats` as `customData` holds them, and from #388 its
-`drawings` (canvas's `OwnDrawing`, kept as they are; one that can't be read is dropped, an entry
+`drawings` (canvas's `OwnDrawing`, kept as they are; one that can't be read, or that a sheet doesn't keep, is dropped, an entry
 from before has no key; `drawingCount` leaves out bound text); `keptBothTitle` names Keep
 both's copy ("Bolt preload (2)", then "(3)"), and `lineCount` an own row's count.
 `formulasSheet.ts` (#389) is Save as sheet…: `formulasSheet(entries, text)` gives the file's name

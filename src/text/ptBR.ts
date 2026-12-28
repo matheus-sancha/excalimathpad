@@ -31,6 +31,11 @@ export const ptBR: Words = {
     stylePanelHide: 'Ocultar o painel de estilo',
     errors: (count) => (count === 1 ? '1 erro' : `${count} erros`),
   },
+  canvas: {
+    pictureLeftOut: 'Uma imagem ficou de fora, pois era só um endereço na web. Copie a própria imagem e depois cole-a.',
+    partLeftOut: 'Uma parte ficou de fora: uma folha guarda só desenhos, cálculos e as imagens que ela contém.',
+    linkNotOpened: 'Este link não foi aberto. Uma folha abre links que começam com http:// ou https://.',
+  },
   welcome: {
     hint: 'Pressione M, ou escolha Adicionar cálculo em Mais ferramentas, e clique na tela para inserir um cálculo',
     hintTouch: 'Toque em Mais ferramentas, depois em Adicionar cálculo, e então toque na folha',

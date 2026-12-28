@@ -3,6 +3,7 @@ import 'vitest-canvas-mock'
 import { cleanup } from '@testing-library/react'
 import { afterEach } from 'vitest'
 import { loadKatex } from '../overlay/katex.ts'
+import { DataTransferStub, DragEventStub } from './dataTransfer.ts'
 import { installRowLayout } from './gestures.ts'
 import { ResizeObserverStub } from './layout.ts'
 
@@ -27,6 +28,12 @@ if (!window.matchMedia) {
 // load (src/test/layout.ts).
 if (!('ResizeObserver' in globalThis)) {
   Object.defineProperty(globalThis, 'ResizeObserver', { value: ResizeObserverStub })
+}
+
+// A drop the app sends on to Excalidraw (src/canvas/sheetDrop.ts) is made by the page's window.
+if (!('DataTransfer' in globalThis)) {
+  Object.defineProperty(globalThis, 'DataTransfer', { value: DataTransferStub })
+  Object.defineProperty(globalThis, 'DragEvent', { value: DragEventStub })
 }
 
 // Fonts: Excalidraw registers its font faces on mount. Loading them is the

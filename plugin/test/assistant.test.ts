@@ -29,7 +29,7 @@ describe('the ports the view passes', () => {
     expect(app.secretStorage.calls).toEqual([])
   })
 
-  it('a request through the window’s own fetch, as it was asked', async () => {
+  it('a request through the window’s own fetch, as it was asked, that follows no redirect', async () => {
     const answer = new Response('data: [DONE]\n\n', { status: 200 })
     const fetched = vi.fn<typeof window.fetch>(() => Promise.resolve(answer))
     vi.stubGlobal('fetch', fetched)
@@ -40,7 +40,7 @@ describe('the ports the view passes', () => {
     const { signal } = new AbortController()
     const init = { method: 'POST' as const, headers: { authorization: 'Bearer canary' }, body: '{}', signal }
     await expect(ports.request('https://api.example.com/v1/chat/completions', init)).resolves.toBe(answer)
-    expect(fetched.mock.calls).toEqual([['https://api.example.com/v1/chat/completions', init]])
+    expect(fetched.mock.calls).toEqual([['https://api.example.com/v1/chat/completions', { ...init, redirect: 'error' }]])
     vi.unstubAllGlobals()
   })
 })

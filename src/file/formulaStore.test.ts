@@ -88,6 +88,8 @@ describe('the rest', () => {
     const [kept] = await store.list()
     expect(kept.drawings).toEqual(drawings)
     expect(drawingCount(kept)).toBe(2)
+    // A drawing a sheet doesn't keep (section 7) is dropped as it is read, wherever the entry came from.
+    expect(ownFormulasOf([{ ...entry('Page'), drawings: [...drawings, { id: 'p', type: 'iframe', x: 0, y: 0 }] }])![0].drawings).toEqual(drawings)
     // An entry saved before drawings, or with none that can be read, has no key at all.
     expect(ownFormulasOf([{ ...entry('Old') }, { ...entry('Bad'), drawings: [{ id: 'x' }, 'no'] }])).toEqual([entry('Old'), entry('Bad')])
     expect(drawingCount(entry('Old'))).toBe(0)

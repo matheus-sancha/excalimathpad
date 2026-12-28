@@ -57,7 +57,7 @@ passes `contentEl.onWindowMigrated` for the bridge, and, unless `Platform.isMobi
 vault sheet calls `onUnwritten` when its `saveKey` (plus the settings)
 leaves the key the file holds, and the view calls `requestSave`; `save` is
 the view's own and writes only `unwritten()` (an open line committed
-first), so viewing never writes; close, quit (`workspace.on('quit')`) and
+first), so viewing never writes, and nothing once the file is gone from the vault; close (`onClose` saves before it unmounts, whichever comes first with Obsidian's own save on leaving the file), quit (`workspace.on('quit')`) and
 Obsidian's Save current file write at once; a failed write is a Notice and
 stays unwritten; saves run one at a time (`saving`). **Outside changes:**
 `vault.on('modify')` for its file and `setViewData(data, false)` are only

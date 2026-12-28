@@ -1,3 +1,4 @@
+import { isKeptElement } from '../canvas/keptContent.ts'
 import type { OwnDrawing } from '../canvas/ownDrawings.ts'
 
 export type { OwnDrawing }
@@ -164,14 +165,14 @@ export function sessionFormulaStore(): FormulaStore {
 export function ownFormulasOf(value: unknown): readonly OwnFormula[] | null {
   if (!Array.isArray(value)) return null
   return value.filter(isOwnFormula).map(({ title, titleFormat, source, formats, drawings }) => {
-    // Drawings that can't be read are dropped, never the entry.
+    // Drawings that can't be read, or that a sheet doesn't keep, are dropped, never the entry.
     const kept = Array.isArray(drawings) ? drawings.filter(isOwnDrawing) : []
     return { title, titleFormat, source, formats, ...(kept.length > 0 ? { drawings: kept } : {}) }
   })
 }
 
 function isOwnDrawing(value: unknown): value is OwnDrawing {
-  if (typeof value !== 'object' || value === null) return false
+  if (typeof value !== 'object' || value === null || !isKeptElement(value)) return false
   const { id, type, x, y } = value as Record<string, unknown>
   return typeof id === 'string' && typeof type === 'string' && Number.isFinite(x) && Number.isFinite(y)
 }

@@ -37,7 +37,8 @@ const panelMemory = storagePanelMemory(storage)
 const language = storageLanguageMemory(storage)
 const preferences = storagePreferencesMemory(storage)
 const assistant: AssistantPorts = {
-  request: (address, init) => window.fetch(address, init),
+  // No redirect is followed: a message goes to the address of the setup and to no other (section 12a, Data protection).
+  request: (address, init) => window.fetch(address, { ...init, redirect: 'error' }),
   store: storageSetupStore(() => window.localStorage),
 }
 /**

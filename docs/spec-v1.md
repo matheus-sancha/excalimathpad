@@ -2039,6 +2039,28 @@ between devices, every device takes the newer build before one of them saves.
   drawing with empty dashed rectangles. That's a fallback: a sheet saved back from those
   tools may lose the block.
 
+### What a sheet keeps
+
+One rule for everything that comes into a sheet, by any way: a file (opened, dropped, reloaded,
+or the recovery copy), a paste, a drop, Excalidraw's library and My formulas.
+
+- **Drawings, math and embeds.** Every element Excalidraw's own tools make. An element that is a
+  page of its own (Excalidraw's `iframe`, which only its AI items make, and those are off) is left
+  out.
+- **Pictures it contains.** An image is kept when its data is in the file, a `data:` address of any type
+  and in any letters, since a browser tells a picture by its data. One that is only
+  an address is left out: its element stays, as Excalidraw's empty picture, and nothing is loaded.
+- **A paste from a web page** brings in the page's text. Its pictures are only addresses, so they are left out
+  and a toast says so ([section 13](#13-messages), App). Copying the picture itself and pasting it works,
+  as the clipboard then holds its data. A paste of a drawing that names a picture by its address says the
+  same.
+- **Any other time something is left out**, of a file as it opens or reloads, a drop or a paste, a toast says that a part was.
+  Both messages wait for a toast of Excalidraw's own to go, so its offer to split a pasted text stays.
+- **A drop** that Excalidraw takes for a drawing by what it holds, whatever its name (a picture
+  saved with its scene, a text file), follows the same rule, and is otherwise Excalidraw's. A
+  drawing or a library that can't be read brings in nothing, and Excalidraw says that it can't be loaded.
+- What is left out is left out of the next save too. The file on disk doesn't change until then.
+
 ### Saving
 
 - **Ctrl+S** writes back to the sheet's file. On an untitled sheet it works as Save as.
@@ -2087,7 +2109,7 @@ between devices, every device takes the newer build before one of them saves.
 | Older `format` | Upgraded in memory, one step at a time, by a pure function per step. The next save writes the current format |
 | Newer `format` | Refused with a message, so an old app never overwrites a newer file |
 | No `excalimathpad` block (a plain drawing) | Opens as format 1 with default settings. Rectangles without `customData.kind === "math"` stay plain rectangles |
-| Doesn't parse | Refused with a message. The current sheet is left as it was |
+| Doesn't parse, or is too damaged for Excalidraw to restore | Refused with a message. The current sheet is left as it was |
 
 **Browsers:** Chrome and Edge on desktop, through the File System Access API. Elsewhere,
 Save falls back to a download and Open to a file picker, with no write-back. Not tested
@@ -2100,7 +2122,8 @@ Opening above are unchanged. In a vault the file is the sheet, and it autosaves 
 Obsidian's views do.
 
 - **Autosave.** The view is a `TextFileView`. After a line commit or a scene change it asks
-  Obsidian to save (`requestSave`, 2 s), and it writes at once when its tab closes or
+  Obsidian to save (`requestSave`, 2 s), and it writes at once when its tab closes (before the
+  view goes, whichever Obsidian asks first: to leave the file or to close; nothing for a file that is gone from the vault) or
   Obsidian quits, committing an open line first. Only a change of `saveKey` writes, so
   opening, selecting, scrolling, zooming or a theme change never touches the file.
   Obsidian's "Save current file" (Ctrl+S) writes at once.
@@ -2346,7 +2369,7 @@ in-app dialog that scrolls and starts at its contents list. (The build turns it 
 elements that the dialog draws, so nothing sets `innerHTML`, as Obsidian's review asks.) It has no shortcut (`?` stays
 Excalidraw's Help). It is the same on the web, offline and in a vault, and makes no request.
 
-- It is written for a newcomer engineer, in at least 400 and at most 778 lines, a limit raised only by what a feature
+- It is written for a newcomer engineer, in at least 400 and at most 783 lines, a limit raised only by what a feature
   adds. It has 20 sections in learning order: a first sheet; lines and names; units; numbers and constants; functions;
   checks and conditions; solve; formulas with symbols; ranges and lists; tables; plots; comments and notes; formatting;
   the Symbols tab; the Formulas tab; the Sheet panel; files and recovery; keys and gestures (saying that Excalidraw's
@@ -2387,7 +2410,7 @@ Excalidraw's Help). It is the same on the web, offline and in a vault, and makes
   test runs each against the engine in its own language: an error from math.js that isn't in
   the [known list](#13-messages) reads the same English in both guides. A CI test fails if the
   two files differ in sections, rows or Write cells, so a form added to one is added to the
-  other in the same pull request. Each stays within the 778 lines.
+  other in the same pull request. Each stays within the 783 lines.
 
 ### Language
 
@@ -3338,6 +3361,16 @@ rules above, and:
   the conversation ends, which "a file kept after its conversation ends" ([section
   1](#1-what-v1-is-and-what-it-isnt)) refuses. No Android device was on hand
   ([`phone-chat-camera-photo.md`](research/phone-chat-camera-photo.md)).
+
+### Links on the sheet
+
+A link on an element ([Excalidraw's](#8-app-chrome), Ctrl+K), in both homes, opened from its icon on the canvas or
+from the address in its popup, with the middle button too:
+
+- **To an element or a group of the sheet** (Excalidraw's Copy link to object): the view moves to it.
+- **`http://` and `https://`** open in a new window, in the browser from a vault, with no access to the app's.
+- **Anything else** (`mailto:`, `obsidian://`, `file:`, an address without `https://`) doesn't open, and a toast says so
+  ([section 13](#13-messages), App). The app's own window always stays on the sheet.
 
 ### Inside an Obsidian tab
 
@@ -5120,14 +5153,19 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
 - **Network only for the Math assistant, only on a press,** in both homes. For everything else the
   plugin's rule is "No network, ever": Excalidraw's embeds, Browse libraries, the `esm.sh` fallback
   and excalidraw.com's Firebase config (the `AIza…` key) are removed or stripped; Xiaolai is
-  `local:`. A link on an element opens the browser when clicked. The plugin turns embeds off with
+  `local:`. A sheet, a paste and a drop load nothing from the web ([What a sheet
+  keeps](#what-a-sheet-keeps)). A web link on an element opens the browser when clicked
+  ([Links on the sheet](#links-on-the-sheet)). The plugin turns embeds off with
   `validateEmbeddable={false}`. It is why the testers' Web Embed and live collaboration are refused
   in the plugin ([section 1](#1-what-v1-is-and-what-it-isnt)). The web app loads its own files, and
-  keeps embeds: one you add loads from its own site.
+  keeps embeds: one on a sheet loads from its own site. An embed is a page
+  apart from the app's. Excalidraw draws a post from X and one from Reddit as part of the app's page,
+  so the web app leaves those two sites out and shows the address. Which embeds are drawn is asked
+  at each drawing, so it never depends on the sheet that was open before.
   - **Not set up on this device:** no request, ever. "Set up" means a
     provider is saved in the Math assistant's tab ([section 8](#math-assistant)). It is not
     "a key": a local model needs no key.
-  - **Set up:** a request goes only when the user presses one of three buttons: **Send**,
+  - **Set up:** a request goes to the setup's address and to no other (a redirect isn't followed), only when the user presses one of three buttons: **Send**,
     **Show models** or **Check key** (both are `GET <address>/models`). Nothing else makes
     one: not opening a sheet or the tab, not typing, not saving the setup, not an answer (no
     image loads, no link is fetched), and no retry the user didn't press (Try again is a
@@ -5243,7 +5281,7 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   **In Obsidian:**
   - **No network requests until you set up the Math assistant.** Until then, the plugin loads
     nothing from the internet and sends nothing to it. Every font is inside the plugin, embeds
-    are off, and a link on the sheet opens your browser only when you click it.
+    are off, a sheet keeps only the pictures it contains, and a link on the sheet opens your browser only when you click it.
   - **The Math assistant, if you set it up,** sends to one place: the AI provider you choose
     in its tab, at the address shown there, with your own key.
     - **When:** only when you press Send, Show models or Check key. The first time it sends
@@ -5269,7 +5307,7 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     it too. A phone restored from an encrypted backup may bring it along, and on an iPhone or an
     iPad it stays after Obsidian is deleted: press Forget this setup first.
   - **No telemetry and no account.** Excalimathpad has no server; nothing goes to us.
-  - **Nothing outside your vault:** your sheets are files in it, and the plugin's own memory is in its `data.json`.
+  - **Nothing outside your vault:** your sheets are files in it, and the plugin's own memory, My formulas included, is in its `data.json`.
   - **It reads only what you open:** the sheet open in its tab, an image you pick to place on it, and a file you attach
     to a message, which it reads only to send it. It writes only that sheet, its `data.json`, the new sheets you
     create, a conflict copy and a picture you save with Export.
@@ -5284,7 +5322,8 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     profile only. Anyone using this browser profile can send with it; remove it when you leave
     a shared computer.
   - Your sheets save as files on your own disk; a recovery copy of one with unsaved changes is in the browser's
-    IndexedDB and the panel's memory in its local storage. An embed you add loads from its own site.
+    IndexedDB, as My formulas is, and the panel's memory in its local storage. An embed on a sheet loads from its own site;
+    a sheet keeps only the pictures it contains, so nothing else on it is loaded from another site.
 - **Checked on every pull request and in Release, blocking both:**
   - **Bundle audit** over `dist-plugin/`: exactly three files; each at most 5,000,000 bytes (both
     sizes printed); the manifest version equals `package.json`'s; and no `./fonts/` path, `esm.sh`,
@@ -5294,8 +5333,8 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     and its embed patterns, each with why it can't load). A name that holds one of those words and
     is no use of it passes only if the allowlist gives it, with why: one does,
     `localStorageQuotaExceeded`, the name of a message of Excalidraw's. **A budget per file** stands
-    beside that cap: `BUDGET` in `scripts/audit-plugin.mjs`, 4,986,000 bytes for `main.js`
-    (4,985,311 measured) and 657,000 for `styles.css` (655,995) in `0.17.0`. The audit prints each
+    beside that cap: `BUDGET` in `scripts/audit-plugin.mjs`, 4,997,000 bytes for `main.js`
+    (4,995,000 measured) and 657,000 for `styles.css` (655,995) in `0.17.0`. The audit prints each
     size with its budget; a file over the cap is reported against the cap only. Going over fails
     `npm run check` with, for example,
     `main.js is 3,512,004 bytes, over its budget of 3,500,000. If the growth is meant, raise BUDGET and say why.`
@@ -5325,7 +5364,9 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   - **Network-blocked run:** the built bundle loads in headless Chromium against the fake
     `obsidian`, with every non-local request blocked and logged, and opens a sample sheet with
     math, a plot, an image and CJK text. Any attempted request fails, and so does any `<style>` or
-    `<link>` added at run time. The page also carries a stand-in for Obsidian's global rules for
+    `<link>` added at run time. A second sheet holds what a sheet doesn't keep ([What a sheet
+    keeps](#what-a-sheet-keeps)), and the same comes in by a paste and by a drop: none of it is
+    drawn, and no request is made. The page also carries a stand-in for Obsidian's global rules for
     buttons, inputs and selects on a dark theme, and the run fails if a Sheet panel row takes any.
     It also opens the Math assistant's tab, types in the setup card, saves
     nothing, and still sees no request: it stays the proof of "not set up, no request".
@@ -5784,6 +5825,9 @@ types math.js writes (`number or Complex`) keeps its names, with `or` as `ou`.
 |---|---|---|
 | Newer file | `This sheet was saved by a newer Excalimathpad. Update the app.` | `Esta folha foi salva por um Excalimathpad mais novo. Atualize o app.` |
 | File that doesn't parse | `This file isn't a sheet, so it wasn't opened.` | `Este arquivo não é uma folha, então não foi aberto.` |
+| A picture that is only an address, left out of a paste (toast; on a phone in a vault, a notice) | `A picture was left out, as it was only an address on the web. Copy the picture itself, then paste it.` | `Uma imagem ficou de fora, pois era só um endereço na web. Copie a própria imagem e depois cole-a.` |
+| Another part left out, or anything of an opened file or a drop (as above) | `Part of it was left out: a sheet keeps only drawings, math and the pictures it contains.` | `Uma parte ficou de fora: uma folha guarda só desenhos, cálculos e as imagens que ela contém.` |
+| A link that isn't `http://`, `https://` or to an element of the sheet (as above) | `This link wasn't opened. A sheet opens links that start with http:// or https://.` | `Este link não foi aberto. Uma folha abre links que começam com http:// ou https://.` |
 | Recovery copy | `Restore unsaved changes to pump-sizing.excalimathpad?` or `… to an untitled sheet?` | `Restaurar as alterações não salvas de pump-sizing.excalimathpad?` ou `… de uma folha sem título?` |
 | Opening with unsaved changes | `Save changes to pump-sizing.excalimathpad?` Save, Don't save, Cancel | `Salvar as alterações em pump-sizing.excalimathpad?` Salvar, Não salvar, Cancelar |
 | Saving over a file that changed on disk | `pump-sizing.excalimathpad has changed on disk since this sheet read it. Overwrite it?` Save as…, Overwrite, Cancel | `pump-sizing.excalimathpad mudou no disco desde que esta folha o leu. Sobrescrever?` Salvar como…, Sobrescrever, Cancelar |

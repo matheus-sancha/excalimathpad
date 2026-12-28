@@ -75,7 +75,7 @@ typed address's field shown (#312).
 **Where the ports come from.** `src/main.tsx` (the web) and `plugin/assistant.ts`
 (`assistantPorts`, called by `SheetView`) are the only two files that name a
 request API. `plugin/test/requestApis.test.ts` holds that, by whole words over every file's
-text, comments included: so **a comment in `src/` can't spell the browser's request
+text, comments included, and `plugin/test/webEntry.test.tsx` and `assistant.test.ts` what each sends: so **a comment in `src/` can't spell the browser's request
 function's name** either, outside `src/main.tsx`. `plugin/test/` is left out of the check.
 
 **On in every build** since 0.7.0 (#314, which removed the switch #420 had added). The web

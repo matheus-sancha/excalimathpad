@@ -33,6 +33,9 @@ export const MAX_BYTES = 5_000_000
  * Raise one only on purpose, in a commit that says what was added.
  */
 export const BUDGET = {
+  // What a sheet keeps and Links on the sheet (0.17.0) take main.js from 4,984,925 to 4,995,000, 10,075
+  // more: the checks at each way in, the three messages and the Math guide's lines, in both languages.
+  // An interim step: 4,997,000, which leaves 3,000 bytes under the cap.
   // Right results and safe work in two windows (0.17.0, #571) take main.js from 4,978,345 to
   // 4,985,311, 6,966 more. The temperature rules, a formula's values at its own line, the root check,
   // the messages and the guides in both languages add 25,167, which is over the cap (5,003,512).
@@ -74,7 +77,7 @@ export const BUDGET = {
   // up: 4,931,000, which leaves 69,000 bytes under the cap for the phone chat. styles.css is 629,131.
   // Before it, the formula library's measured raise (0.12.0, #394) set 4,921,000 from its build,
   // 4,911,374.
-  'main.js': 4_986_000,
+  'main.js': 4_997_000,
   'styles.css': 657_000,
 }
 

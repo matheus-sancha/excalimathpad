@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Excalidraw, FONT_FAMILY, MainMenu, Sidebar, WelcomeScreen, restoreAppState, useI18n } from '@excalidraw/excalidraw'
-import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
-import type { AppState, ExcalidrawImperativeAPI, UIOptions } from '@excalidraw/excalidraw/types'
+import type { ExcalidrawElement, ExcalidrawEmbeddableElement } from '@excalidraw/excalidraw/element/types'
+import type { AppState, ExcalidrawImperativeAPI, ExcalidrawProps, LibraryItems, UIOptions } from '@excalidraw/excalidraw/types'
 import '@excalidraw/excalidraw/index.css'
 import { startAddMath } from './addMath.ts'
 import { isPlacing } from './placing.ts'
@@ -10,7 +10,12 @@ import { IMAGE_TOO_BIG_SIZE, insertImage, measureIn, takeOverImageTool, type Pic
 import { markMathSelection, markTouch } from './mathSelection.ts'
 import { inViewMode, watchViewMode } from './viewMode.ts'
 import { keepMenuKeys } from './menuKeys.ts'
+import { drawsEmbed, validateEmbed } from './embeds.ts'
 import { placeSvgLayer } from './svgLayer.ts'
+import { keptLibrary } from './keptContent.ts'
+import { keepDropped } from './sheetDrop.ts'
+import { openSheetLink, takeMiddleClicks } from './sheetLinks.ts'
+import { keepPasted, notePastes } from './sheetPaste.ts'
 import { SHEET_PANEL_TABS, SHEET_SIDEBAR_CLASS, type SheetPanelTab } from './panelPresses.ts'
 import { BottomSheet } from './BottomSheet.tsx'
 import { PanelResizeHandle } from './PanelResizeHandle.tsx'
@@ -29,7 +34,7 @@ import { EXPORT_CLASS, swallowCopyAsPngKey, VAULT_CLASS } from './vaultItems.ts'
 import { SheetCommandPalette } from './commandPalette.tsx'
 import { StylePanelButtons, computerFormFactor } from './stylePanel.tsx'
 import { MathGuide } from '../guide/MathGuide.tsx'
-import { showLanguage, useWords } from '../text/words.ts'
+import { showLanguage, useWords, words as wordsNow } from '../text/words.ts'
 import './SheetCanvas.css'
 
 /**
@@ -68,6 +73,8 @@ export interface SheetCanvasHandle {
   panelDocks: () => boolean
   /** ☰ → Math guide: opens the guide's dialog (section 8, Math guide, M4d). */
   openMathGuide: () => void
+  /** Tells the user that a file held something a sheet doesn't keep (section 7, What a sheet keeps). */
+  partLeftOut: () => void
 }
 
 /** The Sheet panel's state: open or closed, and its tab. */
@@ -164,7 +171,7 @@ export interface SheetCanvasProps {
   sheetPanel?: SheetPanelSlot
   /**
    * Whether Excalidraw may load embeds (YouTube, Figma…) in iframes. The web
-   * keeps Excalidraw's default; the plugin turns them off, since it makes no
+   * draws those `validateEmbed` lets through; the plugin turns them off, since it makes no
    * request (docs/spec-v1.md section 12a, Data protection).
    */
   embeds?: boolean
@@ -208,7 +215,21 @@ export interface SheetCanvasProps {
    * for one math element and the welcome hint name the taps.
    */
   touch?: boolean
+  /** On a phone, where Excalidraw draws no toast: how the canvas's own messages are shown (`VaultHome.notify`). */
+  notify?: (message: string) => void
 }
+
+/** How long Excalidraw may take to show its toast for a paste or a drop. */
+const EXCALIDRAW_TOAST_MS = 300
+
+/**
+ * What is drawn in place of an embed that isn't one the web app draws, its address; null leaves
+ * the embed to Excalidraw. It is asked at each drawing (`embeds.ts`).
+ */
+const embedNotDrawn = ({ link }: ExcalidrawEmbeddableElement) =>
+  link && drawsEmbed(link) ? null : (
+    <div style={{ display: 'grid', placeItems: 'center', height: '100%', overflowWrap: 'anywhere', textAlign: 'center' }}>{link}</div>
+  )
 
 /** The vault's image picker, and where the tool's key is heard. */
 export interface ImageToolSlot {
@@ -254,6 +275,7 @@ export function SheetCanvas({
   language: languageMemory,
   phone = false,
   touch = false,
+  notify,
 }: SheetCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const words = useWords()
@@ -350,6 +372,30 @@ export function SheetCanvas({
   // this container is attached. So the handle goes out from an effect, once both
   // exist, rather than from that callback.
   const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null)
+
+  // The canvas's own messages: at once, or after a paste, a drop or an open, whose own toast from
+  // Excalidraw may hold a button (Split into separate text elements): it comes a moment later, and
+  // ours follows once it has gone.
+  const say = useCallback(
+    (message: string) => (notify ? notify(message) : api?.setToast({ message, closable: true, duration: 6000 })),
+    [api, notify],
+  )
+  const sayAfter = useCallback(
+    (message: string) => {
+      if (notify) return notify(message)
+      window.setTimeout(() => {
+        if (!api?.getAppState().toast) say(message)
+        else api.onStateChange({ predicate: ({ toast }) => !toast, callback: () => say(message), once: true })
+      }, EXCALIDRAW_TOAST_MS)
+    },
+    [api, notify, say],
+  )
+  const partLeftOut = useCallback(() => sayAfter(wordsNow().canvas.partLeftOut), [sayAfter])
+  // For the handle, which stays the same one.
+  const partLeftOutRef = useRef(partLeftOut)
+  useLayoutEffect(() => {
+    partLeftOutRef.current = partLeftOut
+  })
   const onReadyRef = useRef(onReady)
   useLayoutEffect(() => {
     onReadyRef.current = onReady
@@ -389,6 +435,7 @@ export function SheetCanvas({
       showSheetPanel,
       panelDocks,
       openMathGuide,
+      partLeftOut: () => partLeftOutRef.current(),
     })
   }, [api, forwardWheel, focusCanvas, phone, showBottom, openMathGuide])
 
@@ -474,6 +521,38 @@ export function SheetCanvas({
     })
   }, [api, root, imageTool])
 
+  // What comes in by Excalidraw's own routes, and what goes out by a link (section 7, What a
+  // sheet keeps; section 8, Links on the sheet). A file's scene is `loadScene`'s.
+  useEffect(() => (root ? notePastes(root) : undefined), [root])
+  const onPaste = useCallback<NonNullable<ExcalidrawProps['onPaste']>>(
+    (data, event) => {
+      const leftOut = keepPasted(data, event)
+      if (leftOut) sayAfter(leftOut === 'picture' ? words.canvas.pictureLeftOut : words.canvas.partLeftOut)
+      return true
+    },
+    [sayAfter, words],
+  )
+  const onLibraryChange = useCallback(
+    (items: LibraryItems) => {
+      const kept = keptLibrary(items)
+      if (kept) void api?.updateLibrary({ libraryItems: kept, merge: false })
+    },
+    [api],
+  )
+  const openLink = useCallback(
+    (link: string) => api && root && openSheetLink(link, { api, root, refused: () => say(words.canvas.linkNotOpened) }),
+    [api, root, say, words],
+  )
+  const onLinkOpen = useCallback<NonNullable<ExcalidrawProps['onLinkOpen']>>(
+    (element, event) => {
+      // Always: Excalidraw's own way opens some links in the app's window.
+      event.preventDefault()
+      openLink(element.link ?? '')
+    },
+    [openLink],
+  )
+  useEffect(() => (root ? takeMiddleClicks(root, openLink) : undefined), [root, openLink])
+
   // View mode takes Excalidraw's toolbar, and More tools with it: ☰ then offers
   // Math settings, so the Sheet panel can still be opened to read (section 8, Preferences).
   const [viewMode, setViewMode] = useState(false)
@@ -548,6 +627,7 @@ export function SheetCanvas({
       }}
       className={[vault && VAULT_CLASS, EXPORT_CLASS].filter(Boolean).join(' ')}
       style={{ width: '100%', height: '100%', ['--sheet-panel-width' as string]: `${panelWidth}px` }}
+      onDropCapture={(event) => keepDropped(event.nativeEvent, partLeftOut)}
     >
       <Excalidraw
         onExcalidrawAPI={setApi}
@@ -558,7 +638,11 @@ export function SheetCanvas({
         // Magic frame, are off in both homes, so the Math assistant is the only AI in the app.
         aiEnabled={false}
         // `false` makes every embed invalid, so none loads its iframe.
-        validateEmbeddable={embeds ? undefined : false}
+        validateEmbeddable={embeds ? validateEmbed : false}
+        renderEmbeddable={embedNotDrawn}
+        onPaste={onPaste}
+        onLibraryChange={onLibraryChange}
+        onLinkOpen={onLinkOpen}
         // Nothing is drawn top right: the app's items go into More tools.
         // This prop is where Excalidraw hands over its app state on each render.
         renderTopRightUI={(_isMobile, appState) =>

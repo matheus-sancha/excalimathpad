@@ -53,10 +53,11 @@ import { planEntryInsert } from './formulaInsert.ts'
  * for the Formulas tab (0.12.0, #391): its section's 43 lines, its line in the contents and the
  * Sheet panel's Formulas row, and 2 for its symbols row and line (#393), 1 on installing the web
  * app (0.13.0, #434), and 3 for Export (0.14.0, #491): the picture's bullet in the browser, the
- * chooser's in a vault, and the Ctrl+Shift+E row, and 14 for temperatures, a changed file and two
- * windows (0.17.0, #571).
+ * chooser's in a vault, and the Ctrl+Shift+E row, 14 for temperatures, a changed file and two
+ * windows (0.17.0, #571), and 5 for what a sheet keeps and its links (0.17.0): a bullet each and three
+ * messages.
  */
-const GUIDE_LINES = 778
+const GUIDE_LINES = 783
 
 /**
  * The 20 sections, in the order the spec lists them: from 0.7.0 the Math assistant is last,
@@ -120,8 +121,9 @@ describe('the Math guide (docs/math-guide.md)', () => {
   // Excalidraw upgrade (0.8.0), the 17 of its part on proposals (0.9.0), the 19 of its part
   // on attachments (0.10.0), the 37 of Formulas with symbols (0.11.0) and the 45 of the Formulas
   // tab (0.12.0) with its 2 symbols lines (#393), the 1 on installing the web app (0.13.0,
-  // #434), and the 3 of Export (0.14.0, #491), section 8, Math guide.
-  it('is about 400 to 778 lines', () => {
+  // #434), the 3 of Export (0.14.0, #491), the 14 of temperatures, a changed file and
+  // two windows (0.17.0, #571), and the 5 of what a sheet keeps and its links (0.17.0), section 8, Math guide.
+  it('is about 400 to 783 lines', () => {
     expect(LINES.length).toBeGreaterThanOrEqual(400)
     expect(LINES.length).toBeLessThanOrEqual(GUIDE_LINES)
   })
@@ -225,7 +227,7 @@ describe('the Portuguese Math guide (docs/math-guide.pt-BR.md, 0.6.0)', () => {
     pt.sections().forEach((section, i) => expect(shape(section), section.title).toEqual(shape(english[i])))
   })
 
-  it('is about 400 to 778 lines', () => {
+  it('is about 400 to 783 lines', () => {
     expect(pt.lines.length).toBeGreaterThanOrEqual(400)
     expect(pt.lines.length).toBeLessThanOrEqual(GUIDE_LINES)
   })

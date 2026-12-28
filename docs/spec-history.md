@@ -1036,6 +1036,13 @@ oldest first.
   history to its noreply address. He wants the organization to be the front of the plugin and nothing to
   lead back to him, so the copy starts its own history and the rewrite goes. This repository
   turns private after `1.0.0` is published. Pull requests from outside are no longer taken.
+- 2026-12-28, [sections 7](spec-v1.md#what-a-sheet-keeps), [8](spec-v1.md#links-on-the-sheet) and
+  [12a](spec-v1.md#data-protection) (found while preparing 1.0.0, for Matheus to confirm on the PR): **a sheet keeps only the
+  pictures it contains, a link opens only `http://` and `https://`, and the web app embeds neither X nor Reddit.** The agreed rules left a
+  picture's address, a paste from a web page, every kind of link and Excalidraw's whole list of embeds to
+  Excalidraw. The plugin's promise is that nothing is loaded from the web until the assistant is set up, and a
+  sheet's window should stay on the sheet. A paste from a web page follows the same rule in both homes, so
+  that a sheet doesn't depend on where it was made.
 - 2026-12-26, [App chrome](spec-v1.md#8-app-chrome) (Matheus): **on a computer the style panel hides behind a palette
   button, with Duplicate and Delete beside it.** The agreed rule gave the app no buttons of its own on the
   canvas and accepted that Excalidraw's left panel can cover math. He wants it hidden as the Obsidian

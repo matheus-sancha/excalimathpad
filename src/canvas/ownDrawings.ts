@@ -1,6 +1,7 @@
 import { getCommonBounds } from '@excalidraw/excalidraw'
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import { NEW_ANCHOR_SIZE } from './addMath.ts'
+import { isKeptElement } from './keptContent.ts'
 import { createMathAnchorElements, isMathAnchor } from './mathAnchor.ts'
 
 /**
@@ -84,14 +85,17 @@ export function drawingsBox(drawings: readonly OwnDrawing[]): DrawingsBox | null
 /**
  * The drawings placed beside a block whose top-left is `at` and whose new id is `anchorId`: new
  * ids, the saved offsets, `group` last in each one's groups, bindings to the block or between
- * them kept. Also the block's `boundElements`, for the arrows and texts bound to it.
+ * them kept. Also the block's `boundElements`, for the arrows and texts bound to it. They go
+ * into the scene without Excalidraw's restore, so what a sheet doesn't keep is left out here
+ * (section 7, What a sheet keeps), wherever the entry came from.
  */
 export function placedDrawings(
-  drawings: readonly OwnDrawing[],
+  saved: readonly OwnDrawing[],
   anchorId: string,
   at: { x: number; y: number },
   group: string,
 ): { elements: ExcalidrawElement[]; anchorBound: { id: string; type: 'arrow' | 'text' }[] } {
+  const drawings = saved.filter(isKeptElement)
   const ids = new Map(drawings.map(({ id }) => [id, `drawing-${crypto.randomUUID()}`]))
   const target = (id: unknown) => (id === BLOCK ? anchorId : typeof id === 'string' ? (ids.get(id) ?? null) : null)
   const binding = (value: unknown) => {

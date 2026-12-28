@@ -1,0 +1,327 @@
+import { act, cleanup, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { convertToExcalidrawElements, serializeAsJSON } from '@excalidraw/excalidraw'
+import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
+import type { BinaryFiles, LibraryItems } from '@excalidraw/excalidraw/types'
+import { SheetCanvas } from './SheetCanvas.tsx'
+import { loadScene, sceneFileFor } from './sceneFile.ts'
+import { carrying, DragEventStub, pasteEvent, type DataTransferStub } from '../test/dataTransfer.ts'
+import { mountCanvas } from '../test/mount.tsx'
+import { wordsFor } from '../text/words.ts'
+
+/**
+ * What a sheet keeps (docs/spec-v1.md section 7), on the real Excalidraw at each way in: a file,
+ * a paste, a drop and the library. My formulas is `ownDrawings.test.ts` and
+ * `src/file/formulaStore.test.ts`; the rule itself `keptContent.test.ts`. That nothing is
+ * requested from the web is the network-blocked run's to show.
+ */
+const words = wordsFor('en').canvas
+const LIBRARY = 'application/vnd.excalidrawlib+json'
+const PICTURE =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
+
+/** A rectangle, two pictures, one held and one only an address, and an element that is a page of its own. */
+function content() {
+  const drawn = convertToExcalidrawElements(
+    [
+      { type: 'rectangle', id: 'box', x: 0, y: 0, width: 100, height: 60 },
+      { type: 'image', id: 'held', x: 200, y: 0, width: 40, height: 40, fileId: 'held' as never, status: 'saved' },
+      { type: 'image', id: 'address', x: 300, y: 0, width: 40, height: 40, fileId: 'address' as never, status: 'saved' },
+    ],
+    { regenerateIds: false },
+  )
+  const page = { ...drawn[0], id: 'page', type: 'iframe', customData: { generationData: { status: 'done', html: '<p>A page</p>' } } }
+  const file = (id: string, dataURL: string) => ({ id, mimeType: 'image/png', dataURL, created: 1 })
+  return {
+    elements: [...drawn, page] as ExcalidrawElement[],
+    files: { held: file('held', PICTURE), address: file('address', 'https://example.com/a.png') } as unknown as BinaryFiles,
+  }
+}
+
+const sceneText = () => {
+  const { elements, files } = content()
+  return JSON.stringify({ type: 'excalidraw', version: 2, elements, appState: {}, files })
+}
+
+async function mount({ toasts = false }: { toasts?: boolean } = {}) {
+  const notify = vi.fn()
+  const { handle } = await mountCanvas((onReady) => <SheetCanvas onReady={onReady} notify={toasts ? undefined : notify} />)
+  const box = handle.root.querySelector<HTMLElement>('.excalidraw')!
+  document.elementFromPoint = () => handle.root.querySelector('canvas')
+  act(() => handle.focusCanvas())
+  const { api } = handle
+  return {
+    api,
+    handle,
+    root: handle.root,
+    notify,
+    types: () => api.getSceneElements().map(({ type }) => type).sort(),
+    fileIds: () => Object.keys(api.getFiles()).sort(),
+    paste: async (clipboard: DataTransferStub) => {
+      await act(async () => {
+        box.dispatchEvent(pasteEvent(clipboard))
+        clipboard.empty()
+        await new Promise((resolve) => setTimeout(resolve, 50))
+      })
+    },
+    drop: (transfer: DataTransferStub, target: Element = box, init: MouseEventInit = {}) => {
+      act(() => void target.dispatchEvent(new DragEventStub('drop', { bubbles: true, cancelable: true, dataTransfer: transfer, ...init })))
+    },
+  }
+}
+
+const originalElementFromPoint = document.elementFromPoint
+
+const framesNow = () => [...document.querySelectorAll('iframe')].map((frame) => frame.getAttribute('src'))
+
+afterEach(() => {
+  const frames = framesNow()
+  cleanup()
+  vi.restoreAllMocks()
+  document.elementFromPoint = originalElementFromPoint
+  // The embeds a test draws are on YouTube.
+  expect(frames.filter((src) => !src?.startsWith('https://www.youtube.com/'))).toEqual([])
+})
+
+const KEPT = ['image', 'image', 'rectangle']
+
+describe('a file', () => {
+  it('opens with the drawings and the pictures the sheet holds', async () => {
+    const { api, types, fileIds } = await mount()
+    act(() => loadScene(api, JSON.parse(sceneText())))
+    expect(types()).toEqual(KEPT)
+    expect(fileIds()).toEqual(['held'])
+    // What is saved next holds neither.
+    const saved = JSON.parse(serializeAsJSON(api.getSceneElements(), api.getAppState(), api.getFiles(), 'local'))
+    expect(Object.keys(saved.files)).toEqual(['held'])
+  })
+
+  it('says once that a part was left out, and nothing when all of it is kept', async () => {
+    const { api, handle, notify } = await mount()
+    const file = sceneFileFor(api, handle.partLeftOut)
+    act(() => file.load({ elements: content().elements.slice(0, 1), files: {} }))
+    expect(notify).not.toHaveBeenCalled()
+    act(() => file.load(JSON.parse(sceneText())))
+    expect(notify.mock.calls).toEqual([[words.partLeftOut]])
+  })
+
+  it('opens with files that are missing or damaged', async () => {
+    const { api, types } = await mount()
+    const { elements } = content()
+    for (const files of [undefined, null, 'x', { a: null }]) {
+      act(() => loadScene(api, { elements: [elements[0]], files } as never))
+      expect(types()).toEqual(['rectangle'])
+    }
+  })
+})
+
+describe('a paste', () => {
+  it.each(['excalidraw/clipboard', 'excalidraw'])('of %s brings in what a sheet keeps, and says a picture was left out', async (type) => {
+    const { types, fileIds, paste, notify } = await mount()
+    await paste(carrying({ 'text/plain': JSON.stringify({ type, ...content() }) }))
+    await waitFor(() => expect(types()).toEqual(KEPT))
+    expect(fileIds()).toEqual(['held'])
+    expect(notify.mock.calls).toEqual([[words.pictureLeftOut]])
+  })
+
+  it('of elements another app wrote brings in no page of its own', async () => {
+    const { types, paste, notify } = await mount()
+    const elements = [
+      { type: 'rectangle', x: 0, y: 0, width: 100, height: 60 },
+      { type: 'iframe', x: 0, y: 0, width: 100, height: 60, customData: { generationData: { status: 'done', html: '<p>A page</p>' } } },
+    ]
+    await paste(carrying({ 'text/plain': JSON.stringify({ type: 'excalidraw-api/clipboard', elements }) }))
+    await waitFor(() => expect(types()).toEqual(['rectangle']))
+    expect(notify.mock.calls).toEqual([[words.partLeftOut]])
+  })
+
+  it('of a piece of a web page brings in its text and says a picture was left out', async () => {
+    const { api, paste, notify } = await mount()
+    await paste(
+      carrying({ 'text/html': '<p>The <b>load</b> case</p><img src="https://example.com/a.png">', 'text/plain': 'The load case' }),
+    )
+    await waitFor(() => expect(api.getSceneElements()).toMatchObject([{ type: 'text', text: 'The load case' }]))
+    expect(notify.mock.calls).toEqual([[words.pictureLeftOut]])
+  })
+
+  it('says so once Excalidraw’s own offer for the text has gone', async () => {
+    // A wide window: jsdom's is 0 px, a phone's to Excalidraw, which makes no offer there.
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 1440, 900))
+    const { api, paste } = await mount({ toasts: true })
+    await paste(
+      carrying({ 'text/html': '<p>One</p><p>Two</p><img src="https://example.com/a.png">', 'text/plain': 'One\nTwo' }),
+    )
+    // Split into separate text elements.
+    await waitFor(() => expect(api.getAppState().toast?.action).toBeDefined())
+    act(() => api.setToast(null))
+    await waitFor(() => expect(api.getAppState().toast?.message).toBe(words.pictureLeftOut))
+  })
+
+  it('of a web page’s picture by its address alone brings in nothing, and says so', async () => {
+    const { types, paste, notify } = await mount()
+    await paste(carrying({ 'text/html': '<img src="https://example.com/a.png">' }))
+    await waitFor(() => expect(notify.mock.calls).toEqual([[words.pictureLeftOut]]))
+    expect(types()).toEqual([])
+  })
+
+  it('of a picture copied by itself brings it in, with nothing to say', async () => {
+    const { types, paste, notify } = await mount()
+    const png = new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0])], 'image.png', { type: 'image/png' })
+    await paste(carrying({ 'text/html': '<img src="https://example.com/a.png">' }, [png]))
+    await waitFor(() => expect(types()).toEqual(['image']))
+    expect(notify).not.toHaveBeenCalled()
+  })
+
+  it('of a page’s text without pictures is as it was', async () => {
+    const { api, paste, notify } = await mount()
+    await paste(carrying({ 'text/html': '<p>The <b>load</b> case</p>', 'text/plain': 'The load case' }))
+    await waitFor(() => expect(api.getSceneElements()).toMatchObject([{ type: 'text', text: 'The load case' }]))
+    expect(notify).not.toHaveBeenCalled()
+  })
+})
+
+describe('a drop', () => {
+  const svg = (scene: string) =>
+    `<svg xmlns="http://www.w3.org/2000/svg"><!-- payload-type:application/vnd.excalidraw+json --><!-- payload-version:2 --><!-- payload-start -->${btoa(
+      JSON.stringify({ version: '1', encoding: 'bstring', compressed: false, encoded: scene }),
+    )}<!-- payload-end --></svg>`
+
+  it.each([
+    ['a drawing under another name', () => new File([sceneText()], 'drawing.txt', { type: 'text/plain' })],
+    ['a picture that carries its drawing', () => new File([svg(sceneText())], 'drawing.svg', { type: 'image/svg+xml' })],
+  ])('of %s brings in what a sheet keeps, and says a part was left out', async (_name, file) => {
+    const { types, fileIds, drop, notify } = await mount()
+    drop(carrying({}, [file()]))
+    await waitFor(() => expect(types()).toEqual(KEPT))
+    expect(fileIds()).toEqual(['held'])
+    expect(notify.mock.calls).toEqual([[words.partLeftOut]])
+  })
+
+  it('with Shift adds it beside what is there', async () => {
+    const { types, drop } = await mount()
+    drop(carrying({}, [new File([sceneText()], 'drawing.txt')]), undefined, { shiftKey: true })
+    await waitFor(() => expect(types()).toEqual(KEPT))
+    drop(carrying({}, [new File([sceneText()], 'drawing.txt')]), undefined, { shiftKey: true })
+    await waitFor(() => expect(types()).toEqual(['image', 'image', 'image', 'image', 'rectangle', 'rectangle']))
+  })
+
+  it('of a drawing with nothing to leave out, or a picture, is as it was', async () => {
+    const { api, types, drop, notify } = await mount()
+    const elements = content().elements.slice(0, 1)
+    drop(carrying({}, [new File([JSON.stringify({ type: 'excalidraw', elements, appState: { viewBackgroundColor: '#ffec99' }, files: {} })], 'a.txt')]))
+    await waitFor(() => expect(types()).toEqual(['rectangle']))
+    expect(api.getAppState().viewBackgroundColor).toBe('#ffec99')
+    drop(carrying({}, [new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0])], 'photo.png', { type: 'image/png' })]))
+    await waitFor(() => expect(types()).toEqual(['image', 'rectangle']))
+    expect(notify).not.toHaveBeenCalled()
+  })
+
+  const library = (more: object = { libraryItems: [{ id: 'item', status: 'unpublished', created: 1, elements: content().elements }] }) =>
+    JSON.stringify({ type: 'excalidrawlib', version: 2, ...more })
+
+  it('of library items brings in what a sheet keeps', async () => {
+    const { types, drop } = await mount()
+    drop(carrying({ [LIBRARY]: library() }))
+    await waitFor(() => expect(types()).toEqual(KEPT))
+  })
+
+  // Version 1 has its items under `library`, which Excalidraw reads wherever `libraryItems` is empty.
+  it.each([undefined, false, 0, ''])('of library items as version 1 has them, beside libraryItems %j', async (libraryItems) => {
+    const { types, drop } = await mount()
+    drop(carrying({ [LIBRARY]: library({ libraryItems, library: [content().elements] }) }))
+    await waitFor(() => expect(types()).toEqual(KEPT))
+  })
+
+  it.each([
+    ['library items', () => carrying({ [LIBRARY]: library({ libraryItems: 5, library: [content().elements] }) })],
+    ['a library file', () => carrying({}, [new File([library({ version: 3 })], 'a.excalidrawlib')])],
+    ['a drawing', () => carrying({}, [new File(['{"type":"excalidraw","elements":[null]}'], 'a', { type: 'application/vnd.excalidraw+json' })])],
+  ])('of %s that can’t be read puts nothing of it on the canvas', async (_name, carried) => {
+    const { root, types, drop } = await mount()
+    const heard = vi.fn((event: Event) => {
+      const { dataTransfer } = event as DragEvent
+      return dataTransfer!.getData(LIBRARY) || dataTransfer!.files[0]
+    })
+    root.addEventListener('drop', heard)
+    drop(carried())
+    await waitFor(() => expect(heard).toHaveBeenCalledOnce())
+    const went = heard.mock.results[0].value as string | File
+    expect(typeof went === 'string' ? went : await went.text()).toBe('{}')
+    await screen.findByRole('dialog')
+    expect(types()).toEqual([])
+  })
+
+  it('of a library file adds what a sheet keeps to the library', async () => {
+    const { api, drop } = await mount()
+    drop(carrying({}, [new File([library()], 'shapes.excalidrawlib')]))
+    await waitFor(async () => {
+      const items = await api.updateLibrary({ libraryItems: (now) => now })
+      expect(items.map(({ elements }) => elements.map(({ type }) => type).sort())).toEqual([KEPT])
+    })
+  })
+
+  it('of text is Excalidraw’s own, untouched', async () => {
+    const { drop, root } = await mount()
+    const heard = vi.fn()
+    root.addEventListener('drop', heard)
+    drop(carrying({ 'text/plain': 'Some text' }))
+    expect(heard).toHaveBeenCalledOnce()
+  })
+})
+
+describe('the library', () => {
+  it('keeps what a sheet keeps, however an item came into it', async () => {
+    const { api } = await mount()
+    const { elements } = content()
+    const items = [
+      { id: 'mixed', status: 'unpublished', created: 1, elements },
+      { id: 'page', status: 'unpublished', created: 1, elements: elements.slice(3) },
+    ] as unknown as LibraryItems
+    await act(async () => void (await api.updateLibrary({ libraryItems: items, merge: false })))
+    await waitFor(async () => {
+      const now = await api.updateLibrary({ libraryItems: (kept) => kept })
+      expect(now.map(({ id, elements }) => [id, elements.map(({ type }) => type).sort()])).toEqual([['mixed', KEPT]])
+    })
+  })
+})
+
+describe('an embed (section 12a, Data protection)', () => {
+  const YOUTUBE = 'https://www.youtube.com/watch?v=abcdefghijk'
+  const DRAWN = 'https://www.youtube.com/embed/abcdefghijk?enablejsapi=1'
+  /** A sheet with one embed, always under the same id. */
+  const embed = (link: string) => {
+    const [box] = content().elements
+    return { elements: [{ ...box, type: 'embeddable', id: 'embed', link }], files: {} } as never
+  }
+
+  it('is drawn when it is one the web app draws, and never in a vault', async () => {
+    const { api } = await mount()
+    act(() => loadScene(api, embed(YOUTUBE)))
+    await waitFor(() => expect(framesNow()).toEqual([DRAWN]))
+    cleanup()
+
+    const { handle } = await mountCanvas((onReady) => <SheetCanvas onReady={onReady} embeds={false} />)
+    act(() => loadScene(handle.api, embed(YOUTUBE)))
+    await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 50))))
+    expect(framesNow()).toEqual([])
+  })
+
+  it.each(['https://x.com/a/status/1234567890', 'https://example.com/a', '/web/'])(
+    'to %s shows its address, also after a sheet whose embed has its id',
+    async (link) => {
+      const { api, root } = await mount()
+      act(() => loadScene(api, embed(link)))
+      await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 50))))
+      expect(framesNow()).toEqual([])
+      cleanup()
+
+      const second = await mount()
+      act(() => loadScene(second.api, embed(YOUTUBE)))
+      await waitFor(() => expect(framesNow()).toEqual([DRAWN]))
+      act(() => loadScene(second.api, embed(link)))
+      await waitFor(() => expect(framesNow()).toEqual([]))
+      expect(second.root).toHaveTextContent(link)
+      expect(root.isConnected).toBe(false)
+    },
+  )
+})
