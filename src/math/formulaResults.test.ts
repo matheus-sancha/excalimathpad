@@ -463,10 +463,57 @@ describe('a symbol outside the subset (section 9a, Formula results)', () => {
     expect(shown(called.result)).toBe('63.66 MPa')
   })
 
-  it('stops a formula that reads itself', () => {
-    // `a` keeps its name in `y`, then becomes a formula of `y`: reading it would never end.
-    const [, , , , , read] = lines('symbols F\na = 2\ny = a * F\na = y * 2\nF = 1\ntable(1 .. 2, a)')
-    expect(read.result).toMatchObject({ kind: 'error' })
+  it('stops a symbol whose value is a formula of itself', () => {
+    expect(results('symbols F\ny = 2 F\nF = 3 y\nz = y + 1')[3]).toEqual({ kind: 'error', message: { code: 'endlessRecursion', name: 'F' } })
+  })
+})
+
+describe('a formula keeps the values of its own line (section 9a, Formula results; #571)', () => {
+  it('uses the values its other names had there, not a later one', () => {
+    const issue = 'symbols F in kN\nd = 20 mm\ns_1 = F/(pi*d^2/4)\nd = 40 mm\nF = 10 kN\ns_1 in MPa'
+    expect(shows(issue)[5]).toBe('31.83 MPa')
+    expect(shows('symbols F\nA_1 = 2\ny = F/A_1\nA_1 = 4\nF = 8\ny')[5]).toBe('4')
+    // A name redefined from its own formula, and one that becomes a symbol again.
+    expect(shows('symbols F\na = 2\ny = a F\na = 2 y\nF = 1\na\ny').slice(5)).toEqual(['4', '2'])
+    expect(shows('symbols F\na = 2\ny = a F\nsymbols a\nF = 1\ny')[5]).toBe('2')
+  })
+
+  it('does so in every reader: a function, a list, an aggregate, a rule, a table, a solve', () => {
+    const head = 'symbols F\nk_1 = 2\nf(x) = k_1 x\nx_s = 1 .. 3\ny = F f(3)\nw = F x_s\nm_1 = F max(x_s)\nk_1 = 5\nx_s = 7 .. 9\nF = 1\n'
+    const below = 'y\nw\nm_1\nmax(w)\nf(3)\ng(x) = x y\ng(1)\nh(a) = solve x y = a, guess x = 1\nh(12)\ntable(w, y)\n3 @bold if y == 6'
+    const read = lines(head + below).slice(10)
+    expect(read.map(({ result }) => (result.kind === 'list' ? result.summary : shown(result)))).toEqual([
+      '6',
+      { code: 'listSummary', noun: 'values', count: 3, of: 3, first: '1', last: '3' },
+      '3',
+      '3',
+      '15',
+      'empty',
+      '6',
+      'empty',
+      '2',
+      'empty',
+      '3',
+    ])
+    expect(read[9].table?.rows[2]).toEqual([
+      { ok: true, text: '3' },
+      { ok: true, text: '6' },
+    ])
+    expect(read[10].ruleTruth).toEqual([true])
+  })
+
+  it('writes the old value where a later formula uses it, and keeps a name that means the same', () => {
+    const sheet = 'symbols F in kN\nd = 20 mm\nL = 3 m\nM_1 = F L/d\nd = 40 mm\nM_2 = M_1 d\nF = 1 kN\nM_2'
+    expect(shows(sheet).slice(5)).toEqual(['formula F * d * L / 20 mm', 'empty', '6 kJ'])
+    expect(shows('symbols F\nA_1 = 2\ny = F/A_1\nA_1 = 4\nz = y A_1\nF = 8\nz').slice(4)).toEqual(['formula F * A_1 / 2', 'empty', '16'])
+  })
+
+  it('stops a formula that uses one whose old names can’t be written', () => {
+    // `f` reads another `k_1` now, and `m` was the metre.
+    const stopped = (name: string) => ({ kind: 'error', message: { code: 'formulaNeedsValue', name, symbol: 'F' } })
+    expect(results('symbols F\nk_1 = 2\nf(x) = k_1 x\ny = F f(3)\nk_1 = 5\nz = 2 y')[5]).toEqual(stopped('y'))
+    expect(results('symbols F\ny = 2 m * F\nm = 5 kg\nz = 2 y')[3]).toEqual(stopped('y'))
+    expect(shows('symbols F\ny = 2 m * F\nm = 5 kg\nF = 3\ny')[4]).toBe('6 m')
   })
 })
 

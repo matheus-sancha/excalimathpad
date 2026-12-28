@@ -10,6 +10,7 @@ import { createIndex, INDEX_FN, readIndexes } from './indexes.ts'
 import { comparisonSignatures, createIf, IF_FN, strictConditionals } from './conditionals.ts'
 import { createRanges } from './lists.ts'
 import { guardEngine } from './limits.ts'
+import { createTemperatures, hold } from './temperature.ts'
 import { lineTex, resultTex, textTex, unitTex, type Names } from './typeset.ts'
 import { what } from './warnings.ts'
 
@@ -113,14 +114,17 @@ export const resolve = math.resolve.bind(math)
 /** A sheet line's code, parsed, with each `name[…]` read as the app's index (ADR 0005, step 5). */
 export const parseSheet = (text: string): MathNode => readIndexes(parse(text), math)
 
+/** Temperatures in °C and °F (section 5, Temperatures), which every operation takes in kelvin. */
+export const temperatures = createTemperatures(math, (value, unit) => display.show(value, unit, messageSettings))
+
 /** The shown result's formatter (docs/spec-v1.md section 5), on the captured parser. */
-export const display = createDisplay(math, parse)
+export const display = createDisplay(math, parse, temperatures)
 
 /** Solve lines' residuals and runs (docs/spec-v1.md section 9), on the same engine. */
-export const solver = createSolver(math)
+export const solver = createSolver(math, temperatures)
 
 /** Ranges (docs/spec-v1.md section 10), on the same engine. */
-export const ranges = createRanges(math)
+export const ranges = createRanges(math, temperatures)
 
 /**
  * Every function a line can call by name, for the sweep test (section 14,
@@ -238,6 +242,9 @@ for (const name of TYPED_MUTATORS) {
   Object.assign(math.typed, { [name]: disabled(`typed.${name}`) })
 }
 
+// Section 5, Temperatures: before the limit's guard, which stays the outermost.
+temperatures.guard()
+
 // Section 10, Ranges and lists (M4e): `a:b` and math.js's builders take the
 // sheet's limit, checked on their arguments before math.js runs. Last, so no
 // later import replaces a guarded function.
@@ -257,13 +264,26 @@ guardEngine(math)
  */
 const TYPED_STUB = disabled('typed')
 
+/** A formula (section 9a) with what its other names meant at its own line. */
+export interface Formula<Node = unknown> {
+  node: Node
+  past: Past<Node>
+}
+
+/** What the sheet's names were at one line: the symbols among them have the value they have now. */
+export interface Past<Node = unknown> {
+  values: ReadonlyMap<string, unknown>
+  formulas: ReadonlyMap<string, Formula<Node>>
+  symbols: ReadonlySet<string>
+}
+
 /**
  * The names with no value of their own on the line being read (section 9a): `read` gives what
- * one stands for there, or throws the line's error.
+ * one stands for there, or throws the line's error. `past` is the line it is read as of.
  */
 export interface StandsFor {
-  has: (name: string) => boolean
-  read: (name: string) => unknown
+  has: (name: string, past: Past | null) => boolean
+  read: (name: string, past: Past | null) => unknown
 }
 
 /**
@@ -283,6 +303,7 @@ export interface StandsFor {
 export class SheetScope extends Map<string, unknown> {
   private readonly taken: ReadonlySet<string>
   private readonly standsFor: StandsFor | null
+  private past: Past | null = null
 
   constructor(taken: ReadonlySet<string>, standsFor: StandsFor | null = null) {
     super([['typed', TYPED_STUB]])
@@ -290,24 +311,55 @@ export class SheetScope extends Map<string, unknown> {
     this.standsFor = standsFor
   }
 
-  holds(name: string): boolean {
-    return super.has(name)
+  /** Runs `run` with every name as it was at a line above, except the symbols of that line. */
+  asOf<T>(past: Past, run: () => T): T {
+    const before = this.past
+    this.past = past
+    try {
+      return run()
+    } finally {
+      this.past = before
+    }
   }
 
+  /** The line above a name is read as of; null for a name that is read as it is now. */
+  private pastOf(name: string): Past | null {
+    return this.past !== null && !this.past.symbols.has(name) ? this.past : null
+  }
+
+  holds(name: string): boolean {
+    return this.pastOf(name)?.values.has(name) ?? super.has(name)
+  }
+
+  /** The name's value, that of a formula whose symbols all have one included; undefined without one. */
   peek(name: string): unknown {
-    return super.get(name)
+    const past = this.pastOf(name)
+    if (this.holds(name)) return past === null ? super.get(name) : past.values.get(name)
+    if (!this.standsFor?.has(name, past)) return undefined
+    try {
+      return this.standsFor.read(name, past)
+    } catch {
+      return undefined
+    }
+  }
+
+  /** A temperature is a value once a name holds it, no longer a number and its unit (section 5). */
+  override set(name: string, value: unknown): this {
+    return super.set(name, hold(value))
   }
 
   override has(name: string): boolean {
-    return super.has(name) || this.taken.has(name) || (this.standsFor?.has(name) ?? false)
+    return this.holds(name) || this.taken.has(name) || (this.standsFor?.has(name, this.pastOf(name)) ?? false)
   }
 
   override get(name: string): unknown {
-    if (!super.has(name) && this.standsFor?.has(name)) return this.standsFor.read(name)
+    const past = this.pastOf(name)
+    if (this.holds(name)) return past === null ? super.get(name) : past.values.get(name)
+    if (this.standsFor?.has(name, past)) return this.standsFor.read(name, past)
     // math.js's own error for a name it can't find, so `explain` reads it as it reads
     // math.js's: a taken name is always defined below or failed above, so it never shows.
-    if (!super.has(name) && this.taken.has(name)) throw new Error(`Undefined symbol ${name}`)
-    return super.get(name)
+    if (this.taken.has(name)) throw new Error(`Undefined symbol ${name}`)
+    return undefined
   }
 }
 

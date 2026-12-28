@@ -1,6 +1,7 @@
 import type { MathJsInstance, MathNode, Unit } from 'mathjs'
 import { SheetError } from './functions.ts'
 import { formatOptions, leadingNumber, plainNumbers } from './numbers.ts'
+import { hasOffset, type Temperatures } from './temperature.ts'
 import {
   BASE_UNITS,
   baseSystem,
@@ -76,7 +77,7 @@ export interface Display {
  * `parse` is the engine's captured parser: the namespace's own is disabled in
  * expressions (ADR 0003).
  */
-export function createDisplay(math: MathJsInstance, parse: (text: string) => MathNode): Display {
+export function createDisplay(math: MathJsInstance, parse: (text: string) => MathNode, temperatures: Temperatures): Display {
   const isUnit = (value: unknown): value is Unit => math.isUnit(value)
   const slotUnits = new Map<string, Unit>()
 
@@ -132,7 +133,10 @@ export function createDisplay(math: MathJsInstance, parse: (text: string) => Mat
   function inSystem(value: Unit, settings: DisplaySettings): string {
     if (value.value === null) return format(value, settings.digits)
     if (value.dimensions.every((d) => d === 0)) return format(value.toNumber(''), settings.digits)
-    return format(value.to(systemUnit(value, settings)), settings.digits)
+    const unit = math.unit(systemUnit(value, settings))
+    // A Custom sheet in °C shows a difference in K, and so what may be one (section 5, Temperatures).
+    const shown = hasOffset(unit) && !temperatures.isSure(value) ? temperatures.plainUnit(unit) : unit
+    return format(temperatures.toUnit(value, shown), settings.digits)
   }
 
   /**
@@ -142,13 +146,14 @@ export function createDisplay(math: MathJsInstance, parse: (text: string) => Mat
    */
   function inUnit(value: unknown, unit: Unit, settings: DisplaySettings): string {
     if (isUnit(value) && sameDimensions(value.dimensions, unit.dimensions)) {
-      return format(value.to(unit), settings.digits)
+      return format(temperatures.toUnit(value, unit), settings.digits)
     }
     // A matrix, a string and the like: math.js's own conversion, or its error.
     if (!isUnit(value) && typeof value !== 'number') {
-      return format(math.to(value as never, unit), settings.digits)
+      const to = (entry: unknown): unknown => (isUnit(entry) ? temperatures.toUnit(entry, unit) : math.to(entry as never, unit))
+      return format(hasOffset(unit) && math.isMatrix(value) ? math.map(value, to as never) : to(value), settings.digits)
     }
-    const leftover = math.divide(value as never, unit) as unknown
+    const leftover = math.divide(temperatures.settle(value) as never, unit) as unknown
     const unitText = unit.formatUnits()
     const shown = unitText.includes(' ') ? `(${unitText})` : unitText
     if (!isUnit(leftover)) return `${format(leftover, settings.digits)} ${shown}`
@@ -214,7 +219,7 @@ export function createDisplay(math: MathJsInstance, parse: (text: string) => Mat
     // Section 13: a quantity whose number is complex, alone or in a list (#179).
     if (isUnit(value) && math.isComplex(value.value)) throw new SheetError({ code: 'complexWithUnit' })
     if (unit === 'percent') {
-      const hundredfold = math.multiply(value as never, 100) as unknown
+      const hundredfold = math.multiply(temperatures.settle(value) as never, 100) as unknown
       const shown = isUnit(hundredfold) ? inSystem(hundredfold, settings) : format(hundredfold, settings.digits)
       return `${shown} %`
     }

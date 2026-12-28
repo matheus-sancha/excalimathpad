@@ -4,6 +4,7 @@ import { SheetList } from './lists.ts'
 import type { EngineMessage } from './messages.ts'
 import { leadingNumber } from './numbers.ts'
 import { RANGE_POINTS, solveNear, solveRange } from './solver.ts'
+import { hasOffset, hold, type Temperatures } from './temperature.ts'
 
 /**
  * A solve line run against the sheet (docs/spec-v1.md section 9). The engine
@@ -51,7 +52,7 @@ export class LayeredScope implements Scope {
   }
 
   set(name: string, value: unknown) {
-    this.own.set(name, value)
+    this.own.set(name, hold(value))
     return this
   }
 
@@ -150,11 +151,12 @@ interface Reduced {
 
 const NO_VALUE: Reduced = { number: Number.NaN, dimensions: null, unit: null }
 
-export function createSolver(math: MathJsInstance) {
+export function createSolver(math: MathJsInstance, temperatures: Temperatures) {
   const isUnit = (value: unknown): value is Unit => math.isUnit(value)
 
   /** A side's value as an SI number and its dimensions; NaN where it has none. */
-  function reduce(value: unknown): Reduced {
+  function reduce(typed: unknown): Reduced {
+    const value = temperatures.settle(typed)
     if (typeof value === 'number') return { number: value, dimensions: null, unit: null }
     if (isUnit(value) && value.value !== null) {
       if (value.dimensions.every((d) => d === 0)) return { number: value.value, dimensions: null, unit: null }
@@ -185,13 +187,14 @@ export function createSolver(math: MathJsInstance) {
           value.value = x
           return value
         }
-        const side = (code: EvalFunction) => {
+        const side = (code: EvalFunction): { value: unknown; reduced: Reduced } => {
           try {
-            return reduce(code.evaluate(local))
+            const value = code.evaluate(local) as unknown
+            return { value, reduced: reduce(value) }
           } catch (error) {
             if (error instanceof SheetError && error.outsideDomain) {
               state.lastInner = error.sheetMessage
-              return NO_VALUE
+              return { value: null, reduced: NO_VALUE }
             }
             if (error instanceof SheetError) throw error
             throw new SheetError(messageOf(error, parts.lhs, (name) => local.get(name)))
@@ -199,8 +202,9 @@ export function createSolver(math: MathJsInstance) {
         }
         const residual = (x: number): number => {
           own.set(unknown, trial(x))
-          const left = side(lhs)
-          const right = side(rhs)
+          const sides = [side(lhs), side(rhs)]
+          temperatures.checkSameKind(sides.map(({ value }) => value))
+          const [left, right] = sides.map(({ reduced }) => reduced)
           if (Number.isNaN(left.number) || Number.isNaN(right.number)) return Number.NaN
           if (!sameDimensions(left.dimensions, right.dimensions)) {
             throw new SheetError({ code: 'sidesUnits', label: mismatch, equation })
@@ -227,7 +231,7 @@ export function createSolver(math: MathJsInstance) {
 
       function runGuess(scope: Scope, text: SolveText, code: EvalFunction, node: MathNode) {
         const start = clauseValue(code, node, scope, `guess ${unknown}`)
-        const si = isUnit(start) ? start.toSI() : null
+        const si = isUnit(start) ? (temperatures.settle(start) as Unit).toSI() : null
         const guessUnit = isUnit(start) ? valueless(start) : null
         const { residual, trial, state } = residualAt(scope, si, `guess ${unknown} = ${parts.guessText}`)
         const x0 = si === null ? (start as number) : si.value
@@ -250,7 +254,7 @@ export function createSolver(math: MathJsInstance) {
           residual: text.exact(unitText === null ? outcome.residual : math.unit(outcome.residual, unitText), residualIn),
           bracket: range(outcome.bracket, (x) => text.exact(trial(x), guessUnit)),
         }
-        return { value: guessUnit === null ? value : (value as Unit).to(guessUnit), details }
+        return { value: inUnitOf(value, guessUnit), details }
       }
 
       function runRange(scope: Scope, text: SolveText, codes: { from: EvalFunction; to: EvalFunction }) {
@@ -265,7 +269,7 @@ export function createSolver(math: MathJsInstance) {
           throw new SheetError({ code: 'endsSameKind', unknown, from: fromText, to: toText })
         }
         if (!(a.number < b.number)) throw new SheetError({ code: 'fromBelowTo', unknown, from: fromText, to: toText })
-        const si = isUnit(from) ? from.toSI() : null
+        const si = isUnit(from) ? (temperatures.settle(from) as Unit).toSI() : null
         const unit = isUnit(from) ? valueless(from) : null
         const { residual, trial, state } = residualAt(scope, si, label)
         const outcome = solveRange(residual, a.number, b.number)
@@ -279,10 +283,7 @@ export function createSolver(math: MathJsInstance) {
           const inner = outcome.hadValue ? state.lastInner : null
           throw new SheetError({ code: 'noRootIn', unknown, range: searched, noValue: !outcome.hadValue, inner })
         }
-        const values = outcome.roots.map((root) => {
-          const value = trial(root.x)
-          return unit === null ? value : (value as Unit).to(unit)
-        })
+        const values = outcome.roots.map((root) => inUnitOf(trial(root.x), unit))
         const unitText = state.unit
         const residualIn = unitText === null ? null : math.unit(unitText)
         const details: RangeDetails = {
@@ -309,6 +310,11 @@ export function createSolver(math: MathJsInstance) {
         },
       }
     },
+  }
+
+  /** A root in its clause's unit; a temperature stays in K, where it can be a difference too. */
+  function inUnitOf(value: unknown, unit: Unit | null): unknown {
+    return unit === null || hasOffset(unit) ? value : (value as Unit).to(unit)
   }
 
   function valueless(value: Unit): Unit {
