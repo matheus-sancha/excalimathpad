@@ -493,7 +493,7 @@ After #327: **4,272,626** (+4,141: the request's files, the chip's control, "Sen
 files and their words); the slice so far **+12,973** of what was then 15,000. After #328: **4,274,786** (+2,173
 on 4,272,613, `main` measured just before it: the instructions' two sections, the ready request, the
 card's sentence and their words); the slice so far **+15,133**, over the 15,000 it had, so Matheus
-raised it to 30,000 (section 14, 0.10.0; Changes since agreed, 2026-12-02). After #329, the
+raised it to 30,000 (section 14, 0.10.0; [the change log](../spec-history.md#changes-since-agreed), 2026-12-02). After #329, the
 switch on: **4,275,093** (+307: the confidential line and the cost line in both tables, less the
 switch); the slice so far **+15,440** of its 30,000. By the first slice's rule (the build plus 5%
 of the growth, rounded up) the budget would be 4,276,000, under the upgrade's 4,436,000 (#273), so

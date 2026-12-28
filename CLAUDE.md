@@ -11,7 +11,7 @@ Read these, and no more, before starting an issue:
    line per module.
 2. **The spec sections the issue names,** in [`docs/spec-v1.md`](docs/spec-v1.md). Find a
    section by its heading (`## 7. File and save`, `### Sheet panel`) and read that section,
-   not the file: the whole spec is about 70,000 tokens. If the spec and an issue differ, the
+   not the file: the whole spec is about 160,000 tokens. If the spec and an issue differ, the
    spec wins.
 3. **`docs/context/<module>.md` for each module the issue touches:**
    [app](docs/context/app.md), [canvas](docs/context/canvas.md), [math](docs/context/math.md),
@@ -22,9 +22,9 @@ Read these, and no more, before starting an issue:
    [assistant](docs/context/assistant.md).
 4. **An ADR by number, when the issue or a section names it,** in [`docs/adr/`](docs/adr/).
 
-Read on demand only, when one of the above points there: the spec's "Changes since agreed"
-log, [`docs/spec-history.md`](docs/spec-history.md) (the built milestones' issue orders, the
-results of Verify first, the decision index), [`docs/research/`](docs/research/),
+Read on demand only, when one of the above points there:
+[`docs/spec-history.md`](docs/spec-history.md) (the built milestones' issue orders, the
+results of Verify first, the decision index, the "Changes since agreed" log), [`docs/research/`](docs/research/),
 [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`docs/math-guide.md`](docs/math-guide.md).
 
 If an issue names no section, find the behaviour in the spec by searching for its terms
@@ -42,7 +42,8 @@ before reading the code.
 - **A module's files, interfaces and how they work together go in
   `docs/context/<module>.md`,** with a section number where the behaviour is, not the
   behaviour again.
-- **A "Changes since agreed" entry is added only for a change to an agreed rule.** A new
+- **A "Changes since agreed" entry is added only for a change to an agreed rule,** at the top of
+  that log in `docs/spec-history.md`, with the rule itself edited in the spec. A new
   rule, a build detail or a clarification is written into the section it belongs to, with no
   entry.
 - **A Verify first item that gets its result** moves from spec section 17 to
