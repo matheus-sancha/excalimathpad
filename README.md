@@ -55,7 +55,7 @@ Two complete worked examples are the [pump-sizing sheet](docs/acceptance/pump-si
 - The web app also loads its own files from its address, Excalidraw's drawing fonts included. Nothing of a sheet goes with those requests. To work offline, the browser keeps a copy of those files, and nothing of your sheets.
 - A picture or a PDF you attach to a message is held in this tab's memory until the conversation ends, and sent only with a Send. It is never saved in the browser or in a sheet.
 - Your Math assistant setup, key included, is kept in this browser's local storage, in this profile only. Anyone using this browser profile can send with it; remove it when you leave a shared computer.
-- Your sheets save as files on your own disk. While a sheet has unsaved changes, the browser keeps a recovery copy of it in its own IndexedDB, on your computer. Whether the Sheet panel is open, and its width, are kept in the browser's local storage.
+- Your sheets save as files on your own disk. While a sheet has unsaved changes, the browser keeps a recovery copy of it, one for each window, in its own IndexedDB, on your computer. Whether the Sheet panel is open, and its width, are kept in the browser's local storage.
 - An embed you add to a sheet, such as a YouTube video, loads from its own site, as in Excalidraw.
 
 ## Support
