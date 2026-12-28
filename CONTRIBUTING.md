@@ -91,13 +91,13 @@ The project keeps five documents in step with the code. A pull request that chan
 
 | Document | Says | Update it when |
 |---|---|---|
-| [`docs/spec-v1.md`](docs/spec-v1.md) | What v1 **will be** | Behaviour changes. **Behaviour doesn't change without this file changing.** Record the change under [Changes since agreed](docs/spec-v1.md#changes-since-agreed) |
+| [`docs/spec-v1.md`](docs/spec-v1.md) | What v1 **will be** | Behaviour changes. **Behaviour doesn't change without this file changing.** A change to an agreed rule also gets its line under [Changes since agreed](docs/spec-history.md#changes-since-agreed), in the history |
 | [`CONTEXT.md`](CONTEXT.md) | What the code **is today**: the model, the terms, the invariants and one line per module. It has a size budget, checked by `npm run check` | You add or change a term, an invariant or a module's one line. Use the spec's names. Behaviour goes in the spec, not here |
 | [`docs/context/`](docs/context/) | One file per module: its files, its interfaces and how they work together | You add or change a module or an interface |
 | [`docs/adr/`](docs/adr/) | **Why**, for choices that are hard to reverse | You make, or amend, a decision of that kind. Add a new numbered ADR or amend the existing one |
 | [`docs/math-guide.md`](docs/math-guide.md) | **How to use it**, for users: every form, key and setting, with examples. Shown in the app from ☰ → Math guide | Something a user types, sees or presses changes: a line form, a unit, a setting, a key or a message. Its examples run in CI, so a change that alters one fails `src/math/math-guide.test.ts` until the guide follows |
 
-The issue orders of the milestones already built, the results of the spec's Verify first items and its decision index are in [`docs/spec-history.md`](docs/spec-history.md). [`CLAUDE.md`](CLAUDE.md) tells a coding agent which of these to read for an issue.
+The issue orders of the milestones already built, the results of the spec's Verify first items, its decision index and the log of changes to agreed rules are in [`docs/spec-history.md`](docs/spec-history.md). [`CLAUDE.md`](CLAUDE.md) tells a coding agent which of these to read for an issue.
 
 Background investigations go in [`docs/research/`](docs/research/): units, solvers, undo, printing, the PWA and the Obsidian plugin. The two acceptance sheets are in [`docs/acceptance/`](docs/acceptance/): the pump sheet with its independent reference calculation, and the true-position sheet.
 

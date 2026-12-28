@@ -80,8 +80,8 @@ what to read for an issue and where to write.
   below, the spec's section numbers, and every link between these documents
   landing on a file and a heading.
 - `docs/spec-history.md` — the built milestones' issue orders, the results
-  of Verify first and the decision index, moved out of spec sections 16 to
-  18, which keep their numbers. Read on demand only.
+  of Verify first, the decision index and the change log, moved out of the
+  spec, which keeps its numbers. Read on demand only.
 - `buildStamp.ts` (repo root, pure) — the build stamp's text, short commit and
   date or `dev`. `vite.config.ts` runs it at build time from `GITHUB_SHA` and
   defines `__BUILD_STAMP__` (typed in `src/buildStamp.d.ts`).
