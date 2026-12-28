@@ -33,6 +33,10 @@ export const MAX_BYTES = 5_000_000
  * Raise one only on purpose, in a commit that says what was added.
  */
 export const BUDGET = {
+  // Right results and safe work in two windows (0.17.0, #571) take main.js from 4,978,345 to
+  // 4,996,831, 18,486 more: the temperature rules, a formula's values at its own line, the root check,
+  // the messages and the guides in both languages. The build plus 5% of the growth, rounded up:
+  // 4,998,000, which leaves 2,000 bytes under the cap. styles.css is unchanged.
   // The style panel's buttons (0.16.0) take main.js from 4,975,523 (with the opening page) to
   // 4,978,340, 2,817 more: the palette, Duplicate and Delete, and their words. The build plus 5% of
   // the growth, rounded up: 4,979,000, which leaves 21,000 bytes under the cap. styles.css goes from
@@ -69,7 +73,7 @@ export const BUDGET = {
   // up: 4,931,000, which leaves 69,000 bytes under the cap for the phone chat. styles.css is 629,131.
   // Before it, the formula library's measured raise (0.12.0, #394) set 4,921,000 from its build,
   // 4,911,374.
-  'main.js': 4_979_000,
+  'main.js': 4_998_000,
   'styles.css': 657_000,
 }
 
