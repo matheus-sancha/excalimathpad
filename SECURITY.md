@@ -6,8 +6,8 @@ Excalimathpad promises that your data stays yours. Until you set up the Math ass
 
 Please report it privately, through GitHub's private vulnerability reporting:
 
-1. Open the repository's [**Security** tab](https://github.com/matheus-sancha/excalimathpad/security).
-2. Choose **Report a vulnerability** ([direct link](https://github.com/matheus-sancha/excalimathpad/security/advisories/new)).
+1. Open the repository's [**Security** tab](https://github.com/MS-Engineering-Labs/excalimathpad/security).
+2. Choose **Report a vulnerability** ([direct link](https://github.com/MS-Engineering-Labs/excalimathpad/security/advisories/new)).
 3. Describe the problem and how to reproduce it. A sheet that shows it helps.
 
 Please don't open a public issue, a pull request or a discussion about it until a fix is released.

@@ -58,10 +58,10 @@ what to read for an issue and where to write.
 - `.github/workflows/release.yml` — the **Release button** (section 12a,
   Releases): run by hand on `main` with patch, minor or major. It runs
   `npm version`, `npm run check`, then one atomic push of the commit and tag
-  to `main`, then drafts a GitHub release with `dist-plugin/`'s three files,
-  `.github/release-checklist.md` (the pre-publish checklist, also in
-  `CONTRIBUTING.md`; `scripts/release.test.mjs` keeps them equal) and
-  generated notes. Its push starts no other workflow.
+  to `main`, then copies the public files to the organization's repository
+  (`public-copy.yml`, `scripts/public-copy.mjs`), where the release is drafted.
+  `.github/release-checklist.md` is also in `CONTRIBUTING.md`
+  (`scripts/release.test.mjs` keeps them equal).
 - `scripts/version.mjs` — npm's `version` lifecycle script: **one version**
   from `package.json`, copied into `manifest.json`, with a line added to
   `versions.json` when `minAppVersion` (1.7.2) changes, staged so

@@ -62,14 +62,16 @@ Two complete worked examples are the [pump-sizing sheet](docs/acceptance/pump-si
 
 Excalimathpad is free and best effort. There is no response time, and the roadmap follows the needs of its author's own engineering work.
 
-- **Something wrong?** [Report a bug](https://github.com/matheus-sancha/excalimathpad/issues/new?template=bug.yml) with the version, where you use it, your device and the steps. Attach a sheet only if it holds nothing confidential: issues are public.
+- **Something wrong?** [Report a bug](https://github.com/MS-Engineering-Labs/excalimathpad/issues/new?template=bug.yml) with the version, where you use it, your device and the steps. Attach a sheet only if it holds nothing confidential: issues are public.
 - **The app says it "hit an unexpected error"?** That is a fault in Excalimathpad, not in your sheet, and the rest of the sheet keeps working. Press **Copy details**, then **Report this error**, and paste the details into the report: they hold the version and the error, never your sheet's lines, names or values. The Math guide's Common messages section says what each message means.
-- **Missing something?** [Suggest an idea](https://github.com/matheus-sancha/excalimathpad/issues/new?template=idea.yml).
+- **Missing something?** [Suggest an idea](https://github.com/MS-Engineering-Labs/excalimathpad/issues/new?template=idea.yml).
 - **A security problem?** Please don't open an issue. Report it privately, as [SECURITY.md](SECURITY.md) explains.
 
 ## Contributing
 
-Pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers running it locally, the checks, the architecture and releases. What v1 will be is in the [spec](docs/spec-v1.md), what the code is today in [CONTEXT.md](CONTEXT.md), and why in the [decision records](docs/adr/). Please read the [Code of Conduct](CODE_OF_CONDUCT.md) before taking part.
+This repository holds the source of each release, one commit per release. The work between releases happens elsewhere, so a pull request can't be merged here: a bug report or an idea is the way to change something. Please read the [Code of Conduct](CODE_OF_CONDUCT.md) before taking part.
+
+To build it, with the Node version `package.json` names: `npm ci`, then `npm run build`. The plugin's three files are in `dist-plugin/` and the web app is in `dist/`. Comments in the code cite `docs/spec-v1.md`, the project's own specification, which isn't part of this repository.
 
 ## Licence and credits
 

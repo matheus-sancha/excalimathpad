@@ -1018,6 +1018,12 @@ links, once every entry was checked against the spec's body. A new entry goes at
 edits the rule into its section. Down to 2026-11-20 the entries are newest first; the older ones below mostly run
 oldest first.
 
+- 2026-12-28, [section 12a](spec-v1.md#12a-obsidian-plugin), Identity, Releases and Listing (Matheus):
+  **the plugin is released and submitted by the organization MS-Engineering-Labs, from a clean public
+  copy.** The agreed rule named his personal account as the author and rewrote this repository's
+  history to its noreply address. He wants the organization to be the front of the plugin and nothing to
+  lead back to him, so the copy starts its own history and the rewrite goes. This repository
+  turns private after `1.0.0` is published. Pull requests from outside are no longer taken.
 - 2026-12-26, [App chrome](spec-v1.md#8-app-chrome) (Matheus): **on a computer the style panel hides behind a palette
   button, with Duplicate and Delete beside it.** The agreed rule gave the app no buttons of its own on the
   canvas and accepted that Excalidraw's left panel can cover math. He wants it hidden as the Obsidian

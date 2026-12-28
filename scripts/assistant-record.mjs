@@ -1,5 +1,5 @@
 // `npm run assistant:record` (docs/spec-v1.md section 14, 0.7.0, Fixtures): re-records the
-// Math assistant's fixtures from a real provider, by hand, on Matheus's machine. Never in CI,
+// Math assistant's fixtures from a real provider, by hand, on the maintainer's machine. Never in CI,
 // and no key is ever put in GitHub, a workflow or the repository.
 //
 //   ASSISTANT_PROVIDER=anthropic ASSISTANT_KEY=… npm run assistant:record

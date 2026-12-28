@@ -5128,10 +5128,11 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     only whether its own candidate names exist.
 
   What it **sends:** on Send, the open sheet's listing and the attached files, to the setup's host.
-- **Identity:** `manifest.json`'s `author` is `matheus-sancha` and `authorUrl`
-  `https://github.com/matheus-sancha`, with no email and no `fundingUrl`; the listing matches.
-  `LICENSE` stays "Excalimathpad Contributors". Before listing, the history is rewritten to his
-  GitHub `noreply` address ([Listing](#listing)).
+- **Identity:** `manifest.json`'s `author` is `MS-Engineering-Labs` and `authorUrl`
+  `https://github.com/MS-Engineering-Labs`, with no email and no `fundingUrl`; the listing matches.
+  `LICENSE` stays "Excalimathpad Contributors". The public repository names Matheus and his personal
+  account nowhere: `scripts/public-copy.mjs` refuses to copy a file that does, and CI runs the same
+  check on every pull request ([Releases](#releases)).
 - **Written promise:** the listing's last sentences ([Listing](#listing)), and a README "Privacy" section for both homes,
   which is also Obsidian's disclosure of the services used and why. It never promises ahead of the build: the issue
   that changes what is sent, kept or written changes it. It reads:
@@ -5294,6 +5295,17 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   build, then pushes the commit and the tag to `main` together, and only after that drafts a GitHub
   release with `main.js`, `manifest.json` and `styles.css` and generated notes. So a failed check
   changes nothing on `main`. Matheus publishes it. The workflow may push to `main`.
+- **The public copy:** the public repository is
+  [MS-Engineering-Labs/excalimathpad](https://github.com/MS-Engineering-Labs/excalimathpad), and the
+  work goes on in this one. Once this repository has the variable `PUBLIC_REPOSITORY` and the
+  secret `PUBLIC_DEPLOY_KEY`, the Release button, after its push, copies the version's files there as
+  one commit with the tag (`public-copy.yml`), drafts nothing here, and shows the checklist in
+  its run's summary. The public repository's own workflow (`public-release.yml`) then builds the
+  plugin from that source and drafts the release, with empty notes for Matheus to write. The copy
+  holds what `scripts/public-copy.mjs` lists: the source, the Math guide, the acceptance sheets,
+  the README, the policies and the Bug and Idea forms. The spec, its history, the ADRs, the research,
+  `CONTEXT.md`, `CONTRIBUTING.md` and `CLAUDE.md` stay here. The same workflow run by hand copies `main`
+  with no tag.
 - **An unfinished feature is off in a release build** (#413). A feature's tickets merge on
   `main` as they land, before the feature ships. Until the ticket that ships it, a build-time
   switch keeps it out of every release build, the web app's and the plugin's, so a beta cut from
@@ -5420,8 +5432,9 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   light, the pump sheet with its table and plot, the panel on Variables, retaken only when the look
   changes a lot, and taken by Matheus for the version submitted, in the quiet week on the last
   beta); **Get it** (Obsidian's Community plugins, or the web app with its own screenshot); **Your
-  first sheet** in about five steps; **Math guide**; **Privacy**; **Support**; **Contributing** (a
-  link to `CONTRIBUTING.md` and one line to the spec, `CONTEXT.md` and the ADRs); **Licence and
+  first sheet** in about five steps; **Math guide**; **Privacy**; **Support**; **Contributing** (that
+  the repository holds each release's source and takes reports and ideas, not pull requests, and how
+  to build it); **Licence and
   credits** (MIT; Excalidraw, math.js, KaTeX and the other bundled libraries). Scripts, Build and
   Deploy, Architecture, Tech Stack and Roadmap move to `CONTRIBUTING.md`; Line forms, Things to know
   and Keyboard Shortcuts move to the Math guide.
@@ -5432,18 +5445,17 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   used it, on which sheets, the bugs and the ideas. `SECURITY.md` points to GitHub's
   private vulnerability reporting.
 - **The listing is prepared in the quiet week on the last beta:** the screenshot, the README, and
-  the preview scan, so the plugin can be submitted on the day 1.0.0 is published, right after the
-  history is rewritten.
+  the preview scan, so the plugin can be submitted on the day 1.0.0 is published.
 - **The preview scan** runs on the listing branch before submission. If it fails only because
   no built `main.js` is committed, the Release workflow commits the built `main.js` at the root in
   the release commit; otherwise `main.js` is never committed.
-- **Before submitting, by hand (Matheus):** the history is rewritten so every commit carries
-  `110572403+matheus-sancha@users.noreply.github.com` (`git filter-repo` with a mailmap, one
-  force-push; every clone re-clones), and GitHub support is asked to purge cached refs. The rewrite
-  waits for 1.0.0, when the fewest branches are live. The leak is stopped first, on 2026-11-28
-  ([#421](https://github.com/matheus-sancha/excalimathpad/issues/421)): the noreply address in every
-  clone's git config, and "Block command line pushes that expose my email" turned on. A rewrite
-  cannot recall copies already made.
+- **Submitted from the organization.** The repository submitted is the public copy
+  ([Releases](#releases)), before anything is listed: afterwards only Obsidian's admins can change a
+  plugin's repository. Its history starts with its first copy, and its commits are the Actions bot's,
+  so no commit there carries a personal address and nothing is rewritten. The GitHub account connected
+  at community.obsidian.md must be a public member of the organization, which is how Obsidian checks
+  who owns the repository. The working repository turns private after `1.0.0` is published and
+  every tester's BRAT reads the public one. That cannot recall copies already made.
 - **The gate to submit** at community.obsidian.md: a clean preview scan, and at least one real
   calculation at work with no data-loss or blocker bug. The version submitted keeps
   `isDesktopOnly: false` only if the device checklist passed. After listing, BRAT is removed and
@@ -7348,8 +7360,8 @@ beta, Matheus runs the full hand check, reads start-up ([section 12a](#releases)
 listing ([Listing](#listing)). When that week has been quiet, `1.0.0` is released: the last beta's
 code plus what #203 lists (the documents, the version, and the budgets set from the last beta's
 sizes plus about 5%, never above the 5,000,000-byte cap), so it needs no further quiet week, and
-before Publish it gets only the draft's checklist. On the day it is published the history is
-rewritten and the plugin submitted with that version (#150, M4d's sixteenth issue, by hand). Nothing
+before Publish it gets only the draft's checklist. On the day it is published the plugin is
+submitted with that version, from the organization's repository (#150, M4d's sixteenth issue, by hand). Nothing
 is submitted before the finish line holds.
 
 **Dates:** set a date for M1 when this spec is agreed. Date each later milestone when the previous one lands,
@@ -7398,7 +7410,7 @@ by Matheus, and each answered with the next. From `0.8.0` the plan is the map
 | `0.14.1` | [An area](#an-area) for Export's picture, #546, Matheus's finding from `0.14.0`'s hand checks | When its pull request merges | Counted in the week it ships |
 | `0.15.0` | The Math assistant's chat on a phone and a tablet, on its map [Spec for 0.15.0: the Math assistant's chat on a phone and a tablet](https://github.com/matheus-sancha/excalimathpad/issues/532) ([its issue order](#the-test-period) below). Before 1.0.0: its map met the cutoff on 2026-12-25. With it, on every device, a Send that says which earlier labels no longer fit ([#543](https://github.com/matheus-sancha/excalimathpad/issues/543)), and carries the listing after the conversation, so what repeats is billed at the provider's discount ([#544](https://github.com/matheus-sancha/excalimathpad/issues/544)) | 2026-12-26, nine weeks before its forecast (Sunday 2027-02-28) | 2026-12-28 to 2027-01-03, shared with `0.16.0` |
 | `0.16.0` | An opening page with hints: Excalidraw's arrows at ☰, the toolbar and `?`, and Math guide and Help, on [the welcome screen](#8-app-chrome). With it, Excalidraw's newer features, from its build of 2026-12-17 ([the Excalidraw upgrade](#the-excalidraw-upgrade)), and the style panel hidden behind a palette button ([App chrome](#8-app-chrome)). Asked for by Matheus on 2026-12-26, to follow `0.15.0`. The last beta | 2026-12-26, the day `0.15.0` was, ten weeks before its forecast (Sunday 2027-03-07) | 2026-12-28 to 2027-01-03: the quiet week, if it stays quiet |
-| `1.0.0` | The last beta's code, the documents and the version (#203); the history rewritten and the plugin submitted the same day (#150) | After a quiet week on the last beta, so not before Sunday 2027-01-03; Matheus hasn't set a date | None |
+| `1.0.0` | The last beta's code, the documents and the version (#203); the plugin submitted from the organization's repository the same day (#150) | After a quiet week on the last beta, so not before Sunday 2027-01-03; Matheus hasn't set a date | None |
 
 - **A test week** is Monday to Sunday. It counts when the beta was used on real sheets, by the
   testers or by Matheus on the work laptop, and the week's issue says who. Silence alone is not a

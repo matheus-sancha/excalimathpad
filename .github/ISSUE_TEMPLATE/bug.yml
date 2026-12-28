@@ -7,7 +7,7 @@ body:
       value: |
         Thank you for reporting it. Support is free and best effort, with no response time.
 
-        **A security problem?** Please don't open an issue: report it privately, as [SECURITY.md](https://github.com/matheus-sancha/excalimathpad/blob/main/SECURITY.md) explains.
+        **A security problem?** Please don't open an issue: report it privately, as [SECURITY.md](https://github.com/MS-Engineering-Labs/excalimathpad/blob/main/SECURITY.md) explains.
   - type: input
     id: version
     attributes:

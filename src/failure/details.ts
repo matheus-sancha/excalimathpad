@@ -18,7 +18,7 @@ export type FailedThing = 'line' | 'element' | 'chart' | 'tab' | 'view'
 export const NO_CONTENT = '(no sheet content is included)'
 
 /** The repository's new-issue page, with nothing filled in: the app sends nothing by itself. */
-export const REPORT_URL = 'https://github.com/matheus-sancha/excalimathpad/issues/new'
+export const REPORT_URL = 'https://github.com/MS-Engineering-Labs/excalimathpad/issues/new'
 
 /** A failure as it is kept: its raw text, `TypeError: …`, and its stack. */
 export interface Failure {

@@ -242,6 +242,8 @@ The ☰ menu's last line shows the build stamp: the short commit and date (`389d
 
 ## Releasing
 
+**Where a release comes out.** The public repository is [MS-Engineering-Labs/excalimathpad](https://github.com/MS-Engineering-Labs/excalimathpad), a copy of each release's source with a history of its own ([spec section 12a](docs/spec-v1.md#releases)). Once this repository has the Actions variable `PUBLIC_REPOSITORY` and the secret `PUBLIC_DEPLOY_KEY` (a deploy key with write access there), the Release button copies the version there, and the draft to publish is on **that** repository's Releases page, with empty notes; the checklist is in the run's summary here. Without them, the draft is made here, as before. Actions → **Public copy** copies `main` with no tag, or repeats a version's copy that failed. A file is private until `scripts/public-copy.mjs` lists it, and `npm test` fails when a public file names the maintainer.
+
 The web app and the Obsidian plugin share **one version**, from `package.json` ([spec section 12a](docs/spec-v1.md#releases)). The hosted web app still deploys on every push to `main`; the plugin moves only when the maintainer releases it.
 
 - **The Release button.** Actions → **Release** → **Run workflow**, on `main`, with patch, minor or major. The first release is **minor**, from `0.0.0` to `0.1.0`; `1.0.0` waits for v1's finish line. The workflow (`.github/workflows/release.yml`) runs `npm version`, then `npm run check` against the bumped build, then pushes the version commit and tag to `main` together, and drafts a GitHub release with `main.js`, `manifest.json` and `styles.css`, this checklist and generated notes. If the check fails, nothing is pushed.
@@ -249,7 +251,7 @@ The web app and the Obsidian plugin share **one version**, from `package.json` (
 - **Publish the workflow's draft.** Open the draft it made on the Releases page, click **Edit**, then **Publish release**. Don't use **Draft a new release**: a release made by hand on the same tag has no files, and BRAT refuses it.
 - **`main.js` is never committed.** It is built in the workflow and attached to the release.
 - **The plugin's stamp** in the ☰ menu is its version (`0.1.0`); the web app's stamp stays the commit and date.
-- **Betas** are installed through [BRAT](https://github.com/TfTHacker/obsidian42-brat) from this repository until the plugin is listed. Fixes ship as patches of the beta they fix (`0.1.x`, `0.4.1`, `0.6.x`).
+- **Betas** are installed through [BRAT](https://github.com/TfTHacker/obsidian42-brat), from this repository up to `0.16.0` and from the public one after it, until the plugin is listed. Fixes ship as patches of the beta they fix (`0.1.x`, `0.4.1`, `0.6.x`).
 - **To 1.0.0.** `0.2.1` is a fix release. M4e ships as the beta `0.3.0` through BRAT and M5 follows (both are built, and out as `0.4.0`). Then come the betas of the test period ([spec section 16](docs/spec-v1.md#the-test-period)), one feature each: `0.4.1`, `0.5.0` and so on to `0.16.0`, the last beta (or an earlier one, by the cutoff), and after a quiet test week on it `1.0.0`, the version submitted to the community list. A sheet saved by `0.3.0` or later is format 2, which `0.2.x` refuses, and one saved by `0.8.0` or later (the Excalidraw upgrade) is format 3, which `0.7.x` and earlier refuse, so every device takes the beta before one of them saves a sheet.
 - **Start-up.** The plugin's own figure in Obsidian's startup-time view is read on the work laptop and recorded on one phone, on `0.6.0` and in every feature beta's hand check, with the figure in its release notes. The first reading over 150 ms puts loading the app only when the first sheet opens into the next beta as its own issue, never into the quiet week.
 
@@ -313,10 +315,10 @@ What v1 deliberately leaves out is listed in [spec section 1](docs/spec-v1.md#1-
 
 ## Reporting Issues
 
-Support is free and best effort, with no response time. Open an issue from the Bug or the Idea [form](https://github.com/matheus-sancha/excalimathpad/issues/new/choose); blank issues are off. A third form, **Test week**, is the maintainer's weekly record during the test period before `1.0.0`.
+Support is free and best effort, with no response time. Open an issue from the Bug or the Idea [form](https://github.com/MS-Engineering-Labs/excalimathpad/issues/new/choose); blank issues are off. A third form, **Test week**, is the maintainer's weekly record during the test period before `1.0.0`.
 
-- **[Bug](https://github.com/matheus-sancha/excalimathpad/issues/new?template=bug.yml):** the version from the last line of the ☰ menu, the home (Obsidian or the browser), the device, and the steps, with the sheet lines that show the problem. Attach a `.excalimathpad` file only if it holds nothing confidential.
-- **[Idea](https://github.com/matheus-sancha/excalimathpad/issues/new?template=idea.yml):** the calculation you are trying to do, what is missing, and the approach you propose, if you have one.
+- **[Bug](https://github.com/MS-Engineering-Labs/excalimathpad/issues/new?template=bug.yml):** the version from the last line of the ☰ menu, the home (Obsidian or the browser), the device, and the steps, with the sheet lines that show the problem. Attach a `.excalimathpad` file only if it holds nothing confidential.
+- **[Idea](https://github.com/MS-Engineering-Labs/excalimathpad/issues/new?template=idea.yml):** the calculation you are trying to do, what is missing, and the approach you propose, if you have one.
 - **A security problem** goes through private vulnerability reporting, never an issue: see [SECURITY.md](SECURITY.md).
 
 The forms live in [`.github/ISSUE_TEMPLATE/`](.github/ISSUE_TEMPLATE/).
