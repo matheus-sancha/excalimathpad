@@ -2076,6 +2076,7 @@ Excalidraw's own UI slots.
                                                     Math
                                                     ∑ Add math        M
                                                     Math settings ②
+                                                    Math assistant
 ```
 
 - **☰ menu:** Open… (Ctrl+O), Save (Ctrl+S), Save as… (Ctrl+Shift+S) and **Export…** (Ctrl+Shift+E) at the top; Ctrl+P
@@ -2112,7 +2113,7 @@ Excalidraw's own UI slots.
   named `pump-sizing.pdf`, because Save as PDF names the file from the title.
 - **More tools**, Excalidraw's own dropdown at the end of its toolbar, holds the app's three items
   under a **Math** heading, below Excalidraw's: Excalidraw has no slot there, so they are drawn into
-  the dropdown's own box.  Choosing an item closes the dropdown. The third item, **Math assistant**,
+  the dropdown's own box. Choosing an item closes the dropdown. The third item, **Math assistant**,
   sits under Math settings ([Math assistant](#math-assistant)). It reads as pressed while the panel
   shows that tab, and Math settings then reads as pressed too, since the panel is open.
 - **∑ Add math** is the first, labelled with its shortcut **M**. It reads as pressed while
@@ -5298,10 +5299,10 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
 - **Before Publish,** Matheus ticks the draft's checklist, kept also in `CONTRIBUTING.md`: install
   the three files in a test vault (by hand or with BRAT), open a sheet, type a line and see its
   result, close and reopen, repeat on one phone or tablet, and run the odd-values probe ([section
-  14](#14-engineering-constraints)). The checklist has more lines. For a release that changes
-  `src/assistant/`, `plugin/assistant.ts` or a default model (otherwise the notes say the
-  conversation was skipped):
-  - "Math assistant, in the test vault and in the web app, with Anthropic and with one
+  14](#14-engineering-constraints)). The checklist has more lines, each for the releases it
+  names:
+  - For a release that changes `src/assistant/`, `plugin/assistant.ts` or a default model (otherwise the notes say the
+    conversation was skipped): "Math assistant, in the test vault and in the web app, with Anthropic and with one
     built-in that isn't Anthropic: enter the key; Check key; Send and accept the confirm;
     see the answer arrive as it is written; Stop one, and see it end; a wrong key reads
     "refused this key"; Remove." That is one provider per adapter in each home, four
