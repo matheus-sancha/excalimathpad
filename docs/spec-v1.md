@@ -541,6 +541,8 @@ Q_op = solve Hp(Q) = Hs(Q), for Q = 1 L/s .. 30 L/s in L/s
 - On a single value, `x[1]` is the value itself, so a line written with `[1]` works
   whether a solve found one root or several.
 - An index on a failed point is that point's error.
+- **A value set by its index, `a[1] = 9`, changes that name only** (from `0.17.0`): a `b = a` above keeps the matrix
+  as it was, and so does a [formula](#formula-results) that uses `a`.
 
 **How a line is read, in this order:**
 
@@ -1722,30 +1724,41 @@ formula with symbols. After `T_1 = 20 degC` and `T_3 = 50 degC`:
   each step of a range, a circle's radius and equal scales on a plot: `step 10 degC` is 10 K.
 - **As part of a unit, a °C is a difference of 1 K,** and stays right: `1 J/degC`, `12e-6/degC`,
   `10 W * 0.5 degC/W`.
-- **A temperature over its unit alone is its number:** `T_1/degC` is `20`, as `number(T_1, degC)` is.
+- **A temperature over its unit alone is its number:** `T_1/degC` is `20`, as `number(T_1, degC)` is. A
+  value that can be a difference is read as one, as in `12e-6/degC * dT`: `(T_3 - T_1)/degC` and
+  `(323 K - 293 K)/degC` are `30`.
 - **Custom with °C or °F** shows temperatures in it, and a difference, or a value that can be either, in
   K or °R.
 
 **The app tells a temperature from a difference** by how often a value counts from absolute zero:
-once for a temperature, not at all for `T_3 - T_1`, twice for `T_1 + T_3`. A value in K can be either.
-Where a °C stands for a difference for certain, the line is an **error** that says what to write:
+once for a temperature, not at all for `T_3 - T_1`, twice for `T_1 + T_3`. **Only `+`, `-` and a number's `*`
+and `/` take a value that is neither.** Anywhere else such a value goes (a name, an argument, a point, an
+end of a range or of a solve's search, a comparison, a function, a unit it is shown in), and where a °C
+stands for a difference for certain, the line is an **error** that says what to write:
 
-- **A sum of temperatures** as a line's value, as an argument's or as a point's: `T_1 + 5 degC`. Divided
-  by their number, in the same line, it is a mean and is right.
-- **A difference compared with a temperature:** `T_3 - T_1 > 20 degC`, `max`, `min` and a solve's two
-  sides included.
+- **A sum of temperatures:** `T_1 + 5 degC`. Divided by their number, in the same line, it is a mean and is
+  right.
+- **A temperature taken from a difference:** `T_3 - T_1 - 5 degC`.
+- **A difference compared with a temperature:** `T_3 - T_1 > 20 degC`, `max`, `min`, the two ends of a range
+  and a solve's two sides included. A temperature as a step or a radius too, `step to(T_1, K)`.
 - **A temperature times a unit per degree:** `12e-6/degC * 20 degC`.
 
-Where only the user can tell, the line keeps its result and gets an amber `⚠` with both readings:
+**A value typed in K can be either.** Above 200 K it is taken for a temperature, and below it for a
+difference. What was worked out (`Q/(m*c)`), and what a function the app has no rule for gives, can be
+either too. Where only the user can tell, the line keeps its result and gets an amber `⚠` with both
+readings:
 
 - **A °C or °F value in a product, a quotient, a power or a root:** `c * T_1` is right for a
   temperature and wrong for a rise typed as `20 degC`, and the units are the same. It warns until the
   sheet converts the value (`to(T_1, K)`), which says that the temperature is meant. A value typed in K
   never warns.
-- **A °C value beside one in K that reads the other way:** `300 K + 10 degC`, `T_1 > 30 K`. Above 200 K a
-  plain value in K is taken for a temperature, below it for a difference.
+- **A °C value beside one in K that reads the other way:** `300 K + 10 degC`, `T_1 > 30 K`, `10 K - T_1`.
 - **A result shown in °C or °F that can be the other kind:** `T_3 - T_1 in degC` shows `30 degC`, a
-  difference; `Q/(m*c) in degC` shows a temperature.
+  difference; `Q/(m*c) in degC` and `10 K in degC` show a temperature.
+- **A value in K over °C or °F that is likely a temperature:** `300 K/degC` is `300`.
+
+**Three readings no app can tell apart** are the ones above, with no message: `20 degC` alone is a temperature,
+`T_1 - 10 degC` is a difference of 10 K, and a value typed in K goes by its size.
 
 A line shows its first one. The words are in [section 13](#13-messages).
 
@@ -4115,7 +4128,9 @@ error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
   value, as on a line that shows a number, whatever a line below makes of them. Only its symbols take the value
   they have where it is read. After `d = 20 mm`, `s_1 = F/(pi*d^2/4)`, `d = 40 mm` and `F = 10 kN`, `s_1` is
   `31.83 MPa`, with d at 20 mm. A function it calls, a list and a unit whose name the sheet takes later
-  (`2 m`, then `m = 5 kg`) stay as they were too.
+  (`2 m`, then `m = 5 kg`) stay as they were too. Its value is its line run as typed, so it gives the same result
+  and the same messages about temperatures as the line without symbols. A temperature that has no meaning there
+  whatever the symbols are, `m*(20 degC + 5 degC)`, is the formula line's own error.
   - **A later formula that uses it writes the old value** where the name now means something else:
     `s_1 * d`, after `d = 40 mm`, holds `20 mm` and `d`. When the old meaning can't be written (a function, a
     list, a unit's name), that line is the error of a formula with no value, `s_1 is a formula; give F a value
@@ -5035,9 +5050,10 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   `src/main.tsx` stays the web entry. `tsconfig.plugin.json`; one `package.json`.
   `manifest.json` sits at the repository root.
 - **The plugin build** is `esbuild.plugin.mjs`: one CommonJS `main.js` with no splitting (the
-  KaTeX and Plot `import()`s fold in), minified, `obsidian` external, fonts as `data:` URLs, a
-  post-build rewrite of Excalidraw's run-time `./fonts/…` strings to `data:` URLs, no worker,
-  and one `styles.css` keeping KaTeX's woff2 only. Licence notices stay at the end of `main.js`
+  KaTeX and Plot `import()`s fold in), minified, its letters as they are (UTF-8, from `0.17.0`),
+  `obsidian` external, fonts as `data:` URLs, a post-build rewrite of Excalidraw's run-time
+  `./fonts/…` strings to `data:` URLs, no worker, and one `styles.css` keeping KaTeX's woff2 only.
+  Licence notices stay at the end of `main.js`
   (`legalComments: 'eof'`). No `<style>` or `<link>` is created at run time.
 - **Trims, plugin only** (the web build is untrimmed):
   - **Stubbed:** Mermaid to Excalidraw, the code editor of its dialog (CodeMirror, about 300 kB, which Excalidraw
@@ -5263,8 +5279,8 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     and its embed patterns, each with why it can't load). A name that holds one of those words and
     is no use of it passes only if the allowlist gives it, with why: one does,
     `localStorageQuotaExceeded`, the name of a message of Excalidraw's. **A budget per file** stands
-    beside that cap: `BUDGET` in `scripts/audit-plugin.mjs`, 4,998,000 bytes for `main.js`
-    (4,996,831 measured) and 657,000 for `styles.css` (655,995) in `0.17.0`. The audit prints each
+    beside that cap: `BUDGET` in `scripts/audit-plugin.mjs`, 4,985,000 bytes for `main.js`
+    (4,983,638 measured) and 657,000 for `styles.css` (655,995) in `0.17.0`. The audit prints each
     size with its budget; a file over the cap is reported against the cap only. Going over fails
     `npm run check` with, for example,
     `main.js is 3,512,004 bytes, over its budget of 3,500,000. If the growth is meant, raise BUDGET and say why.`
@@ -5651,9 +5667,11 @@ types math.js writes (`number or Complex`) keeps its names, with `or` as `ou`.
 | When | Message | Português |
 |---|---|---|
 | A sum of temperatures | `adds temperatures: write a difference in K, and a mean as (T_1 + T_2)/2` | `soma temperaturas: escreva uma diferença em K, e uma média como (T_1 + T_2)/2` |
+| A temperature taken from a difference | `subtracts a temperature from a difference: write the difference in K` | `subtrai uma temperatura de uma diferença: escreva a diferença em K` |
 | A difference compared with a temperature | `compares a temperature difference with a temperature: write the difference in K` | `compara uma diferença de temperatura com uma temperatura: escreva a diferença em K` |
 | A temperature times a unit per degree | `20 degC is a temperature, and this needs a difference: write 20 K`, or `… : subtract a temperature` | `20 degC é uma temperatura, e aqui é preciso uma diferença: escreva 20 K` ou `… : subtraia uma temperatura` |
 | A °C or °F value that a product may mean as a difference (warning) | `20 degC counts as 293.2 K here; if you mean a difference, write 20 K` | `20 degC conta como 293.2 K aqui; se for uma diferença, escreva 20 K` |
+| A value in K, likely a temperature, over °C or °F (warning) | `300 K counts as a difference here; if you mean the temperature in degC, write number(…, degC)` | `300 K conta como uma diferença aqui; se for a temperatura em degC, escreva number(…, degC)` |
 | A difference shown in °C or °F (warning) | `this is a difference of 30 K, not a temperature` | `isto é uma diferença de 30 K, não uma temperatura` |
 | A result shown in °C or °F that can be a difference (warning) | `shown as a temperature: if you mean a difference of 2 K, show it in K` | `mostrado como temperatura: se for uma diferença de 2 K, mostre em K` |
 

@@ -152,15 +152,25 @@ function, with its own message).
 **Temperatures** (spec section 5, Temperatures, 0.17.0, #571; `temperature.ts`,
 `createTemperatures`, given the instance at setup). math.js multiplies a unit with an offset by its
 size, so `guard` wraps the namespace's operators and functions, before `guardEngine`: an argument in
-°C or °F goes in as kelvin, and what has no meaning is thrown (`temperatureSum`,
-`temperatureWithDifference`, `temperaturePerDegree`). `hold` keeps such a value in K in the scope, with its
-**zeros** beside it in a WeakMap: how many absolute temperatures it counts (`T_3 - T_1` counts none,
-`(T_1 + T_3)/2` one) and the unit it was typed in. `finish` settles a line's value (`temperatureCounts`), `toUnit`
-shows one, and `warnIfUnsure` with `takeTemperatureWarning` gives the amber
-`temperatureOrDifference`, which `evaluate.ts` puts on the line. `inKelvin(node)` rewrites the literals
-of a formula for the bridge, which knows no offset. Every scope that takes a value (`SheetScope`,
-`LayeredScope`, a call's arguments) holds it, so a new reader needs no rule of its own.
-`temperature.test.ts` holds each operation, line form and message.
+°C or °F goes in as kelvin (`settle`). Beside each result in K, a WeakMap holds its **zeros**: how often it
+counts from absolute zero, as a range (`T_3 - T_1` none, `(T_1 + T_3)/2` once, `300 K` either), the unit it was
+typed in, and whether that is `unsure`. A value with no zeros is unsure, so one that lost them warns and
+isn't silent. **`gate`** refuses a count that is neither once nor none (`temperatureSum`,
+`temperatureSubtracted`). Only sums and a number's product take one, so every operation passes its
+arguments through it (`pass`), and `hold` does for what a name, an argument or a point gets: `SheetScope`,
+`LayeredScope`, a call and `finish` (a line's or a point's value) call it, so a new reader needs no rule of
+its own. `hold` leaves `20 degC` as it is; it only marks it, so `T_1/W` isn't read as a unit. `operations`
+names what each function does with temperatures, and one it doesn't name warns as a product does
+(`temperatureCounts`, from `warnOfZero`). `checkAlike` is for values of one kind (`temperatureWithDifference`),
+`asStep` for a step or a radius, `likeStart` for a solve's unknown. `toUnit` shows a value, and `warnIfUnsure`
+warns there (`temperatureOrDifference`); `takeTemperatureWarning` gives `evaluate.ts` the line's first one.
+`inKelvin(node)` rewrites the literals of a formula for the bridge, which knows no offset: for what it
+shows only, because its value is the line run as typed.
+`temperature.test.ts` holds each operation, line form and message, and `temperatureRandom.test.ts` builds random
+lines and compares each with its value worked out in kelvin; `TEMPERATURE_LINES=5000` runs more of them.
+**An indexed assignment writes into a copy** (`assignments.ts`, `assignmentsCopy`, 0.17.0, #571): math.js's
+`a[1] = 9` changes the matrix that `b = a` and a formula's `past` hold too, so this instance's
+`AssignmentNode` gives the name a copy first, with the same values in it.
 **One statement** (spec section 3, ADR 0005 step 6): `hasTopLevelSemicolon`
 (`lineForm.ts`, pure) finds a `;` outside brackets and strings, and
 `parseLine` makes it the line's error before any line form is read; every
@@ -490,10 +500,13 @@ symbol and a formula, so math.js never falls back to the unit, the constant or t
 that name, and `read` (`readStanding`) throws the same two messages, or gives a formula's value
 (`argValue` of its node) once its symbols all have one; `reading` stops a
 formula that reads itself (`endlessRecursion`). **A formula keeps the values of its own line** (0.17.0,
-#571): `formulas` holds each `node` with its `past`, what the names stood for there, and
+#571): `formulas` holds each `node` as the bridge wrote it, which is what shows, its expression as `typed`,
+which is what runs (`runFormula`), and its `past`, what the names stood for there, and
 `SheetScope.asOf(past, run)` runs a read with those names as they were, so only the formula's symbols are
 read as they are now. `substitute` puts a formula whose name has changed since into a later one as the value it
-had (`literal`), and one that can't be written as a value (a function, a list) is `formulaNeedsValue`.
+had (`literal`), and one that can't be written as a value (a function, a list) is `formulaNeedsValue`. A symbol that
+the bridge cancelled needs no value: `standInsOf` gives it one. The unit check runs the formulas a line uses as
+typed too, with its stand-ins.
 **Units on symbols** (#401): `readSymbols` splits each name's part with `splitDisplayUnit`, so the
 `symbols` `ParsedLine` has each name's `units` (as typed, and the math.js unit, read by
 `display.readTarget`) and the first `unknownUnit`, the line's error once its names are declared.

@@ -1022,11 +1022,6 @@ oldest first.
   **`0.17.0` is the last beta, its quiet week is 2027-01-04 to 2027-01-10, and 1.0.0 is planned for
   2027-01-11.** The agreed last beta was `0.16.0`, with no date for 1.0.0. A review of `0.16.0` found four
   bugs that give a wrong result or lose work, so its week isn't quiet and they are fixed first.
-- 2026-12-28, [section 5](spec-v1.md#temperatures), Temperatures (Matheus; #571): **a temperature in °C or °F is
-  read as an absolute temperature in every operation.** The spec had no rule: math.js multiplied it by its size
-  as an interval, so a gas law was wrong with no message. Now it goes in as kelvin, what has no meaning (the sum
-  of two temperatures) is an error that says what to write, and a product with one typed in °C or °F warns until it is
-  written `to(T_1, K)`. In `0.17.0`.
 - 2026-12-28, [section 9](spec-v1.md#guess), Guess (Matheus; #571): **a solve function never answers a pole or a
   jump.** The agreed check was only the solved value's, over a range. In `0.17.0`.
 - 2026-12-28, [section 9a](spec-v1.md#formula-results), Formula results (Matheus; #571): **a formula keeps the
