@@ -34,10 +34,10 @@ export const MAX_BYTES = 5_000_000
  */
 export const BUDGET = {
   // Right results and safe work in two windows (0.17.0, #571) take main.js from 4,978,345 to
-  // 4,983,638, 5,293 more. The temperature rules, a formula's values at its own line, the root check,
-  // the messages and the guides in both languages add 23,494, which is over the cap (5,001,839).
+  // 4,984,893, 6,548 more. The temperature rules, a formula's values at its own line, the root check,
+  // the messages and the guides in both languages add 24,749, which is over the cap (5,003,094).
   // `charset: 'utf8'` (`esbuild.plugin.mjs`) takes 18,201 off: letters such as ã as they are, not as
-  // \xE3. The build plus a small margin: 4,985,000, 15,000 bytes under the cap. styles.css is unchanged.
+  // \xE3. The build plus a small margin: 4,986,000, 14,000 bytes under the cap. styles.css is unchanged.
   // The style panel's buttons (0.16.0) take main.js from 4,975,523 (with the opening page) to
   // 4,978,340, 2,817 more: the palette, Duplicate and Delete, and their words. The build plus 5% of
   // the growth, rounded up: 4,979,000, which leaves 21,000 bytes under the cap. styles.css goes from
@@ -74,7 +74,7 @@ export const BUDGET = {
   // up: 4,931,000, which leaves 69,000 bytes under the cap for the phone chat. styles.css is 629,131.
   // Before it, the formula library's measured raise (0.12.0, #394) set 4,921,000 from its build,
   // 4,911,374.
-  'main.js': 4_985_000,
+  'main.js': 4_986_000,
   'styles.css': 657_000,
 }
 
