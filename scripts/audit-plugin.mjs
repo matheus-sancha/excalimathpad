@@ -34,8 +34,8 @@ export const MAX_BYTES = 5_000_000
  */
 export const BUDGET = {
   // Right results and safe work in two windows (0.17.0, #571) take main.js from 4,978,345 to
-  // 4,984,825, 6,480 more. The temperature rules, a formula's values at its own line, the root check,
-  // the messages and the guides in both languages add 24,681, which is over the cap (5,003,026).
+  // 4,984,925, 6,580 more. The temperature rules, a formula's values at its own line, the root check,
+  // the messages and the guides in both languages add 24,781, which is over the cap (5,003,126).
   // `charset: 'utf8'` (`esbuild.plugin.mjs`) takes 18,201 off: letters such as ã as they are, not as
   // \xE3. The build plus a small margin: 4,986,000, 14,000 bytes under the cap. styles.css is unchanged.
   // The style panel's buttons (0.16.0) take main.js from 4,975,523 (with the opening page) to

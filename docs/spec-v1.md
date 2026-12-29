@@ -1724,8 +1724,9 @@ formula with symbols. After `T_1 = 20 degC` and `T_3 = 50 degC`:
   each step of a range, a circle's radius and equal scales on a plot: `step 10 degC` is 10 K.
 - **As part of a unit, a °C is a difference of 1 K,** and stays right: `1 J/degC`, `12e-6/degC`,
   `10 W * 0.5 degC/W`. A °C with units after it up to a division is part of one, whatever stands before it:
-  `45 W/(m degC) * 2 m^2 * 30 degC/m` is `2.7 kW`. A name that is no unit there ends it, and so does K:
-  after `m = 2 kg`, `30 degC/m` is a temperature over a mass.
+  `45 W/(m degC) * 2 m^2 * 30 degC/m` is `2.7 kW`. So is one after a list of numbers: `[0.2, 0.5]
+  degC/W` is 0.2 and 0.5 K/W, but `[20 degC, 50 degC]/W` is two temperatures over a unit. A name that
+  is no unit there ends it, and so does K: after `m = 2 kg`, `30 degC/m` is a temperature over a mass.
 - **A temperature over its unit alone is its number:** `T_1/degC` is `20`, as `number(T_1, degC)` is. A
   value that can be a difference is read as one, as in `12e-6/degC * dT`: `(T_3 - T_1)/degC` and
   `(323 K - 293 K)/degC` are `30`.
@@ -5292,7 +5293,7 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     is no use of it passes only if the allowlist gives it, with why: one does,
     `localStorageQuotaExceeded`, the name of a message of Excalidraw's. **A budget per file** stands
     beside that cap: `BUDGET` in `scripts/audit-plugin.mjs`, 4,986,000 bytes for `main.js`
-    (4,984,825 measured) and 657,000 for `styles.css` (655,995) in `0.17.0`. The audit prints each
+    (4,984,925 measured) and 657,000 for `styles.css` (655,995) in `0.17.0`. The audit prints each
     size with its budget; a file over the cap is reported against the cap only. Going over fails
     `npm run check` with, for example,
     `main.js is 3,512,004 bytes, over its budget of 3,500,000. If the growth is meant, raise BUDGET and say why.`

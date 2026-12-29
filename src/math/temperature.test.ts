@@ -136,6 +136,22 @@ describe('a temperature in °C or °F (section 5, Temperatures)', () => {
     ['8 m*3 degC/m/W*9 W/degC', '216'],
     ['f(U) = U*2 m^2*0.5 degC/W\nf(5 W/(m^2 degC))', '5'],
     ['R_w = 0.5 degC/W\n10 W*R_w in degC', '5 degC'],
+    // The same for a list, a matrix and a typed range of numbers before the unit.
+    ['5 W/(m^2 degC)*2 m^2*[1, 2] degC/W', '[10, 20]'],
+    ['10 W*[1, 2; 3, 4] degC/W', '[[10 K, 20 K], [30 K, 40 K]]'],
+    ['10 W*(1:3) degC/W', '[10 K, 20 K, 30 K]'],
+    ['r_l = [0.2, 0.5]\nr_l degC/W', '[0.2 degC / W, 0.5 degC / W]'],
+    ['[1, 2]*0.5 degC/W', '[0.5 degC / W, 1 degC / W]'],
+    ['[0.2, 0.5].*2 degC/W', '[0.4 degC / W, 1 degC / W]'],
+    ['10 W*-([1, 2] degC)/W', '[-10 K, -20 K]'],
+    ['20 degC + 10 W*[0.2, 0.5] degC/W in degC', '[22 degC, 25 degC]'],
+    ['10 W*[0.2, 0.5] degC/W/(2 m)*(3 m) in degC', '[3 degC, 7.5 degC]'],
+    ['[2, 3 m] degC/W', '[2 degC / W, 3 (m degC) / W]'],
+    ['4/K*0.5 degC/W', '2 s^3 / (kg m^2)'],
+    ['R_t = [0.2, 0.5] degC/W\nsum(R_t)*10 W', '7 K'],
+    ['f(r) = 5 W/(m^2 degC)*2 m^2*r degC/W\nf([0.2, 0.5])', '[2, 5]'],
+    ['R_t = [0.2, 0.5] degC/W\nsymbols P in W\ny = P*sum(R_t)\nP = 10 W\ny', '7 K'],
+    ['R_t = [0.2, 0.5] degC/W\nsymbols P in W\ny = P*R_t\nP = 10 W\ny', '[2 K, 5 K]'],
   ])('reads a °C in a unit as a difference: %s', (line, expected) => {
     expect(last(line)).toEqual({ shows: expected, warns: [] })
   })
@@ -144,7 +160,20 @@ describe('a temperature in °C or °F (section 5, Temperatures)', () => {
     expect(last('f(W) = 3*20 degC/W\nf(4 kg)')).toEqual({ shows: '219.9 K / kg', warns: [COUNTS] })
     expect(last('f(m) = 3*20 degC*m/W\nf(4 kg)').warns).toEqual([COUNTS])
     expect(last('T_1*0.5 degC/W')).toEqual({ shows: '146.6 (s^3 K^2) / (kg m^2)', warns: [COUNTS] })
+    // `degC` is a name here.
+    expect(last('f(degC) = T_1*degC/W\nf(-1)').shows).toMatch(/subtracts a temperature from a difference/)
     expect(last('5*20 degC/K')).toEqual({ shows: '1466', warns: [COUNTS] })
+  })
+
+  it('counts a list of temperatures from absolute zero, over a unit too', () => {
+    for (const list of ['[20 degC, 50 degC]', '[T_1, T_3]']) {
+      expect(last(`${list}/W`)).toEqual({ shows: '[293.2 K / W, 323.2 K / W]', warns: [COUNTS] })
+      expect(last(`4 J/(kg K)*${list} in J/kg`)).toEqual({ shows: '[1173 J / kg, 1293 J / kg]', warns: [COUNTS] })
+    }
+    expect(last('T_l = [20, 50] degC\nT_l/W')).toEqual({ shows: '[293.2 K / W, 323.2 K / W]', warns: [COUNTS] })
+    expect(last('4 J/(kg K)*[20, 50] degC in J/kg').warns).toEqual([COUNTS])
+    expect(last('W = 3 kg\n[20, 50] degC/W').warns).toEqual([COUNTS])
+    expect(last('mean([20, 50] degC) in degC')).toEqual({ shows: '35 degC', warns: [] })
   })
 
   it('leaves math.js’s own error for a number with a unit alone', () => {
@@ -159,6 +188,10 @@ describe('a temperature in °C or °F (section 5, Temperatures)', () => {
     expect(text('q = 2 degC*m*P')).toMatchObject({ text: '2 K * m * P' })
     // `K` is the sheet's here.
     expect(text('K = 5 kg', 'q = P*20 degC')).toMatchObject({ text: '20 degC * P' })
+    // So are the names after the °C or in its place here, so it is no part of a unit, or no °C.
+    expect(text('W = 3 kg', 'q = P*20 degC/W')).toMatchObject({ text: '293.15 K * P / W' })
+    expect(text('m = 2 kg', 'q = 20 degC*m*P')).toMatchObject({ text: '293.15 K * P * m' })
+    expect(text('degC = 2 kg', 'q = P*20 degC')).toMatchObject({ text: '20 * P * degC' })
   })
 
   it('substitutes a temperature into a formula with symbols in kelvin', () => {

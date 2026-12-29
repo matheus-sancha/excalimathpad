@@ -192,7 +192,7 @@ function lines(next: () => number) {
     ]
   }
   /** A product with °C and °F in units only: no temperature, so it has one reading (section 5, As part of a unit). */
-  function inUnits(): Term {
+  function inUnits(): Term & { lists: { source: string; value: number }[] } {
     const units: [string, number, [number, number, number]][] = [
       ['W', 1, [1, 0, 0]],
       ['m', 1, [0, 1, 0]],
@@ -207,21 +207,48 @@ function lines(next: () => number) {
       ['degC/m/W', 1, [-1, -1, 1]],
       ['degC m^2/W', 1, [-1, 2, 1]],
     ]
-    let [text, value] = ['', 1]
+    const factors: { before: string; n: string; unit: string; after: string }[] = []
+    let value = 1
     const dimensions = [0, 0, 0]
     for (let i = 0; i < 2 + Math.floor(next() * 3); i++) {
       const n = between(1, 90) / 10
       const [unit, size, powers] = units[Math.floor(next() * units.length)]
       const over = i > 0 && next() < 0.3
       const sign = next() < 0.1 ? '-' : ''
-      const written = `‹${sign}${n} ${unit}›`
-      text += i === 0 ? written : over ? `/(${written})` : `*${written}`
+      factors.push({ before: i === 0 ? '' : over ? '/(' : '*', n: `${sign}${n}`, unit, after: over ? ')' : '' })
       const factor = (sign ? -n : n) * size
       value = over ? value / factor : value * factor
       powers.forEach((power, k) => (dimensions[k] += over ? -power : power))
     }
     const shown = dimensions.flatMap((power, k) => (power === 0 ? [] : [`${['W', 'm', 'K'][k]}^${power}`])).join('*')
-    return { text: shown === '' ? text : `${text} in ${shown}`, value, sure: true }
+    const text = factors.map(({ before, n, unit, after }) => `${before}‹${n} ${unit}›${after}`).join('')
+    const inShown = shown === '' ? '' : ` in ${shown}`
+    // One factor as a list or a matrix of numbers before its unit: its first value, and the sum of all.
+    const plain = factors.map(({ before, n, unit, after }) => `${before}${n} ${unit}${after}`)
+    const at = pick(...factors.flatMap(({ after }, i) => (after === '' ? [() => i] : [])))
+    const { before, n, unit } = factors[at]
+    const others = [2, between(1, 30) / 10, between(1, 30) / 10]
+    const code = (list: string) => plain.map((factor, i) => (i === at ? `${before}${list} ${unit}` : factor)).join('')
+    const lists: [above: string, list: string, first: string, rest: number[]][] = [
+      ['', `[${n}, 2]`, '1', [2]],
+      ['', `[${n}; 2]`, '1, 1', [2]],
+      ['', `[${n}, 2; ${others[1]}, ${others[2]}]`, '1, 1', others],
+      ['', `(${n}:${n} + 1)`, '1', [Number(n) + 1]],
+      [`r = [${n}, 2]\n`, 'r', '1', [2]],
+    ]
+    return {
+      text: `${text}${inShown}`,
+      value,
+      sure: true,
+      lists: lists.flatMap(([above, list, first, rest]) => {
+        const sum = value * (1 + rest.reduce((all, item) => all + item, 0) / Number(n))
+        return [
+          { source: `${above}y = ${code(list)}\ny[${first}]${inShown}`, value },
+          { source: `${above}y = ${code(list)}\nsum(y)${inShown}`, value: sum },
+          { source: `${above}f(a) = sum(${code('a')})\nf(${list})${inShown}`, value: sum },
+        ]
+      }),
+    }
   }
   return { line, misread, misreadEnd, misreadUnknown, inUnits }
 }
@@ -324,10 +351,10 @@ describe('random lines with temperatures (section 5, Temperatures)', () => {
     const wrong: string[] = []
     for (let i = 0; i < COUNT; i++) {
       const term = inUnits()
-      for (const source of sheets(term, next)) {
+      for (const { source, value } of [...sheets(term, next).map((source) => ({ source, value: term.value })), ...term.lists]) {
         const sheet = run(source)
-        const found = sheet.some(({ warnings }) => warnings.some(isAbout)) ? 'warned' : verdict(source, term.value)
-        if (found !== 'right') wrong.push(`${found} (${term.value}): ${source} → ${JSON.stringify(sheet.at(-1)!.result)}`)
+        const found = sheet.some(({ warnings }) => warnings.some(isAbout)) ? 'warned' : verdict(source, value)
+        if (found !== 'right') wrong.push(`${found} (${value}): ${source} → ${JSON.stringify(sheet.at(-1)!.result)}`)
       }
     }
     expect(wrong.slice(0, 20)).toEqual([])

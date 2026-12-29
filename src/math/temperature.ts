@@ -58,7 +58,7 @@ const LIKELY_TEMPERATURE = 200
 const zeros = new WeakMap<object, Zeros>()
 /** Values a name, an argument or a point holds: no longer a number and its unit as typed. */
 const held = new WeakSet<object>()
-/** The `0.5 degC` of `P * 0.5 degC/W`, which the units after it make part of a unit. */
+/** The `0.5 degC` of `P * 0.5 degC/W`, or the `[0.2, 0.5] degC` there, which the units after it make part of a unit. */
 const inUnit = new WeakSet<object>()
 /** The first warning of the line being run. */
 let warning: EngineMessage | null = null
@@ -273,6 +273,10 @@ export function createTemperatures(math: MathJsInstance, show: (value: unknown, 
   type Operation = (real: Fn, args: unknown[]) => unknown
 
   const valueless = (value: unknown): value is Unit => isUnit(value) && value.value === null
+  const markUnit = (value: unknown) => {
+    if (typeof value === 'object') inUnit.add(value as object)
+    return value
+  }
   /** `0.5 degC` still being typed as part of a unit, as in `0.5 degC/W`. */
   const isLiteral = (value: unknown) => isTemperature(value) && hasOffset(value) && !held.has(value)
   /** A unit for `degC` to be a part of a unit with; `20 degC/K` is a temperature's number. */
@@ -293,12 +297,12 @@ export function createTemperatures(math: MathJsInstance, show: (value: unknown, 
       const [a, b] = args
       if (!divides && isTyping(args)) return tag(real(a, b), EITHER)
       if (divides && valueless(b) && hasOffset(b) && temperaturesIn(a).length > 0) return isTemperature(a) ? overDegree(a, b) : each(a, (item) => (isTemperature(item) ? overDegree(item, b) : real(item, b)))
-      if ((isLiteral(a) && isOtherUnit(b)) || (isLiteral(b) && isOtherUnit(a))) return real(a, b)
+      if (((isLiteral(a) || inUnit.has(a as object)) && isOtherUnit(b)) || (isLiteral(b) && isOtherUnit(a))) return real(a, b)
       if (inUnit.has(b as object)) {
         pass([a])
         warnOfZero([a])
         // The °C stays in its unit, so `zerosOf` knows the result for a difference.
-        return real(settle(a), b)
+        return markUnit(real(settle(a), b))
       }
       return multiplied(real, a, b, divides)
     }
@@ -329,7 +333,7 @@ export function createTemperatures(math: MathJsInstance, show: (value: unknown, 
     if (wrong !== undefined) throw new SheetError({ code: 'temperaturePerDegree', ...asTyped(wrong) })
     warnOfZero([a, b])
     // `P*R/m`, with R in degC/W, keeps its °C, so it is still a difference after `*m`.
-    const [left, right] = [a, b].map((x) => (perDegree(x) > 0 && !hasOffset(x as Unit) ? x : settle(x)))
+    const [left, right] = [a, b].map((x) => (temperaturesIn(x).length === 0 ? x : each(x, (item) => (perDegree(item) > 0 && !hasOffset(item as Unit) ? item : settle(item)))))
     return real(left, right)
   }
 
@@ -427,9 +431,7 @@ export function createTemperatures(math: MathJsInstance, show: (value: unknown, 
     range,
     unaryMinus: (real, args) => {
       if (inUnit.has(args[0] as object)) {
-        const negative = real(...args) as object
-        inUnit.add(negative)
-        return negative
+        return markUnit(real(...args))
       }
       const found = temperaturesIn(args[0]).map(zerosOf)
       return tag(real(...args.map(settle)), (i) => ({ ...found[i], low: -found[i].high, high: -found[i].low }))
@@ -484,9 +486,9 @@ export function createTemperatures(math: MathJsInstance, show: (value: unknown, 
     for (;;) {
       if (isParenthesisNode(typed)) typed = typed.content
       else if (isOperatorNode(typed) && typed.fn === 'unaryMinus') typed = typed.args[0]
-      else if (isOperatorNode(typed) && (typed.fn === 'multiply' || (typed.fn === 'divide' && isUnits(typed.args[1], taken)))) {
+      else if (isOperatorNode(typed) && (/^(?:multiply|dotMultiply)$/.test(typed.fn) || (typed.fn === 'divide' && isUnits(typed.args[1], taken)))) {
         const [left, right] = typed.args as [MathNode, MathNode]
-        if (typed.fn === 'multiply' && isSymbolNode(right) && isUnits(right) && hasOffset(math.unit(right.name))) return { typed, units }
+        if (typed.fn !== 'divide' && isSymbolNode(right) && isUnits(right) && hasOffset(math.unit(right.name))) return { typed, units }
         if (isUnits(right, taken)) units.push(right)
         typed = isUnits(right, taken) ? left : right
       } else return null
@@ -506,8 +508,7 @@ export function createTemperatures(math: MathJsInstance, show: (value: unknown, 
       if (units === undefined) return evaluate
       return (...at) => {
         const value = evaluate(...at)
-        if (isLiteral(value) && units.every((unit) => isOtherUnit(unit(...at)))) inUnit.add(value as object)
-        return value
+        return temperaturesIn(value).every(isLiteral) && units.every((unit) => isOtherUnit(unit(...at))) ? markUnit(value) : value
       }
     }
   }
