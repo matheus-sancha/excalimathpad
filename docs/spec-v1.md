@@ -1723,7 +1723,9 @@ formula with symbols. After `T_1 = 20 degC` and `T_3 = 50 degC`:
 - **A difference is written in K** (°R beside °F). The difference of two temperatures is in K, and so is
   each step of a range, a circle's radius and equal scales on a plot: `step 10 degC` is 10 K.
 - **As part of a unit, a °C is a difference of 1 K,** and stays right: `1 J/degC`, `12e-6/degC`,
-  `10 W * 0.5 degC/W`.
+  `10 W * 0.5 degC/W`. A °C with units after it up to a division is part of one, whatever stands before it:
+  `45 W/(m degC) * 2 m^2 * 30 degC/m` is `2.7 kW`. A name that is no unit there ends it, and so does K:
+  after `m = 2 kg`, `30 degC/m` is a temperature over a mass.
 - **A temperature over its unit alone is its number:** `T_1/degC` is `20`, as `number(T_1, degC)` is. A
   value that can be a difference is read as one, as in `12e-6/degC * dT`: `(T_3 - T_1)/degC` and
   `(323 K - 293 K)/degC` are `30`.
@@ -1745,13 +1747,17 @@ stands for a difference for certain, the line is an **error** that says what to 
 
 **A value typed in K can be either.** Above 200 K it is taken for a temperature, and below it for a
 difference. What was worked out (`Q/(m*c)`), and what a function the app has no rule for gives, can be
-either too. Where only the user can tell, the line keeps its result and gets an amber `⚠` with both
+either too. Taken from a temperature, it goes by the same size, so `T_in - Q/(m*c) in degC` has no message
+for a rise of 20 K. Where only the user can tell, the line keeps its result and gets an amber `⚠` with both
 readings:
 
 - **A °C or °F value in a product, a quotient, a power or a root:** `c * T_1` is right for a
   temperature and wrong for a rise typed as `20 degC`, and the units are the same. It warns until the
   sheet converts the value (`to(T_1, K)`), which says that the temperature is meant. A value typed in K
-  never warns.
+  never warns. The points of a range that is worked out (`T_1 + 5 K .. T_1 + 45 K step 20 K`) and a solve's
+  unknown are what their start or their guess is, so they warn as it does:
+  `solve 100 ohm*(1 + 3.9083e-3*x/degC) = R, guess x = 50 degC` reads `(3.9083e-3*x)/degC`, and
+  `3.9083e-3*(x/degC)` is the number in °C.
 - **A °C value beside one in K that reads the other way:** `300 K + 10 degC`, `T_1 > 30 K`, `10 K - T_1`.
 - **A result shown in °C or °F that can be the other kind:** `T_3 - T_1 in degC` shows `30 degC`, a
   difference; `Q/(m*c) in degC` and `10 K in degC` show a temperature.
@@ -4143,7 +4149,9 @@ error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
   - **A name with a value stays its name** in a formula. Known numbers are not folded in.
   - **Integers combine and cancel** (the `12` and `2` above give `6`). **A decimal stays as typed**
     and is not combined: `0.85 f_ck / 1.5` and `1.2 D / 2` come back as typed.
-  - **Unit literals stay as typed** (`y = 2 m * (a + 3 mm)` shows `2 m (a + 3 mm)`). The same unit
+  - **Unit literals stay as typed** (`y = 2 m * (a + 3 mm)` shows `2 m (a + 3 mm)`), except °C and °F (from
+    `0.17.0`): a temperature shows in K, and one that is part of a unit in K or °R. `T + 20 degC` shows
+    `T + 293.15 K`, and `P*0.5 degC/W` shows `0.5 K P / W`. Where the sheet has its own `K`, they stay. The same unit
     combines with itself (`m · m` is `m²`, `4 kN / (a · 2 kN)` is `2 / a`). Different units never
     convert and never cancel (`m` and `mm`), so a formula is not reduced across units.
   - **A function call** other than `sqrt` is kept whole, with its arguments substituted:
@@ -4182,12 +4190,14 @@ error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
 - **A symbol before `(` is a call, as a value is** (ADR 0005). `M (h/2)` with `M` a symbol is the
   line's error, `M is a symbol, not a function: write M * (...) to multiply`. A value there keeps
   its own message on a formula line too (`M is a value, not a function: …`).
-- **Every formula is checked for units.** The app evaluates the substituted formula in math.js with a
-  stand-in value of the declared unit for each symbol (a pure number for a symbol with no unit). The
-  build picks the stand-ins, under this rule: only
-  a **unit** error from that run counts: a function's domain, a comparison or a zero in the stand-ins
+- **Every formula is checked for units.** The app evaluates the line in math.js, as typed, with a
+  stand-in value of the declared unit for each symbol (a pure number for a symbol with no unit); a formula
+  above that it uses is evaluated the same way. The build picks the stand-ins, under this rule: only
+  a **unit** error from that run counts, or that of a temperature with no meaning there
+  ([section 5](#temperatures)): a function's domain, a comparison or a zero in the stand-ins
   never fails the line. A mismatch (`bad = F + d`) is the line's **error**, `Units do not match`, as
-  on a numeric line. No formula is shown, and lines below that use it get `bad has an error above`.
+  on a numeric line, and a temperature's keeps its own words. No formula is shown, and lines below that use it get
+  `bad has an error above`.
   The check is math.js alone: nerdamer is not involved.
 - **`in <unit>` on a formula line is a kind check.** `sigma = F / A in MPa` checks that the formula
   is a pressure. A wrong kind is an amber `⚠` warning that gives the formula's unit only, composed in
@@ -4459,6 +4469,8 @@ passthrough of math.js: small ones (`inv`, `det`, `cross`, `sum(1:100)`) work as
   `diag` of a list, `setCartesian`, `setPowerset`, a column times a row, a list times a matrix)
   is checked on the size its result would have. A list times a matrix would hold a matrix at
   every point: its points fail when points × the matrix's values pass the limit.
+- An indexed assignment past a matrix's end grows the matrix, so it is checked on the size it would
+  get (from `0.17.0`): `a[20000] = 1` is refused, and `a` stays as it was.
 - An end of `a:b` that isn't a finite number is its own error. So is its step, in the same
   words, and a `0/0`: `0/0 is not a number`.
 - **The message names the call as typed** (`zeros(n) has more than 10,000 values`), inside a
@@ -5279,8 +5291,8 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     and its embed patterns, each with why it can't load). A name that holds one of those words and
     is no use of it passes only if the allowlist gives it, with why: one does,
     `localStorageQuotaExceeded`, the name of a message of Excalidraw's. **A budget per file** stands
-    beside that cap: `BUDGET` in `scripts/audit-plugin.mjs`, 4,985,000 bytes for `main.js`
-    (4,983,638 measured) and 657,000 for `styles.css` (655,995) in `0.17.0`. The audit prints each
+    beside that cap: `BUDGET` in `scripts/audit-plugin.mjs`, 4,986,000 bytes for `main.js`
+    (4,984,893 measured) and 657,000 for `styles.css` (655,995) in `0.17.0`. The audit prints each
     size with its budget; a file over the cap is reported against the cap only. Going over fails
     `npm run check` with, for example,
     `main.js is 3,512,004 bytes, over its budget of 3,500,000. If the growth is meant, raise BUDGET and say why.`
@@ -5753,7 +5765,7 @@ types math.js writes (`number or Complex`) keeps its names, with `or` as `ou`.
 | An index that isn't a whole number from 1 | `x_r[0]: an index is a whole number from 1` | `x_r[0]: um índice é um número inteiro a partir de 1` |
 | An index on something that isn't a name | `an index goes on a name: x_r[2]` | `um índice vai em um nome: x_r[2]` |
 | `a:b` with too many points | `1:1e7 has more than 10,000 points`, `0:1e-7:1 has more than 10,000 points` | `1:1e7 tem mais de 10 000 pontos`, `0:1e-7:1 tem mais de 10 000 pontos` |
-| A math.js builder with too many values | `zeros(1e8) has more than 10,000 values`, `ones(3000, 3000) has more than 10,000 values`, `nthRoots(2, 1e7) has more than 10,000 values` | `zeros(1e8) tem mais de 10 000 valores`, `ones(3000, 3000) tem mais de 10 000 valores`, `nthRoots(2, 1e7) tem mais de 10 000 valores` |
+| A math.js builder with too many values | `zeros(1e8) has more than 10,000 values`, `ones(3000, 3000) has more than 10,000 values`, `nthRoots(2, 1e7) has more than 10,000 values`, `a[20000] = 1 has more than 10,000 values` | `zeros(1e8) tem mais de 10 000 valores`, `ones(3000, 3000) tem mais de 10 000 valores`, `nthRoots(2, 1e7) tem mais de 10 000 valores`, `a[20000] = 1 tem mais de 10 000 valores` |
 | An end of `a:b` that isn't a finite number | `a range's ends must be finite numbers: log(0) is -∞`, `a range's ends must be finite numbers: 1/0 is ∞` | `as extremidades de um intervalo devem ser números finitos: log(0) é -∞`, `… 1/0 é ∞` |
 | A call that is slow without building anything large | `combinations(1e9, 5e8) is too large to compute` | `combinations(1e9, 5e8) é grande demais para calcular` |
 | One single value against a list in a plot | `x must be a list: 2 m is a single value` (two single values draw a point) | `x deve ser uma lista: 2 m é um valor único` |
