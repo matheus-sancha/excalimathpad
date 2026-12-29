@@ -162,11 +162,13 @@ arguments through it (`pass`), and `hold` does for what a name, an argument or a
 reader needs no rule of its own. `hold` leaves `20 degC` as it is; it only marks it, so `T_1/W` isn't read
 as a unit. **A °C in a unit** (`P*0.5 degC/W`): math.js runs it from the left, so `readUnits` has
 `OperatorNode` mark `0.5 degC`, or `[0.2, 0.5] degC`, as it runs (`inUnit`), when `beforeUnits` finds it
-before units and a division, and they are units there. `inKelvin` reads a formula with `beforeUnits` too.
-`operations` names what each function does with temperatures, and one it doesn't name warns as a product
-does (`temperatureCounts`, from `warnOfZero`). `checkAlike` is for values of one kind (`temperatureWithDifference`),
-`asStep` for a step or a radius, `likeStart` for a solve's unknown. `toUnit` shows a value, and `warnIfUnsure`
-warns there (`temperatureOrDifference`); `takeTemperatureWarning` gives `evaluate.ts` the line's first one.
+before units and a division, and they are units there. A °C that math.js leaves of the units of a result
+(`1e-3/(12e-6/degC)`) was never typed after a number, so `derived` makes it K, a difference. `inKelvin`
+reads a formula with `beforeUnits` too. `operations` names what each function does with temperatures, and
+one it doesn't name warns as a product does (`temperatureCounts`, from `warnOfZero`). `checkAlike` is for
+values of one kind (`temperatureWithDifference`), `asStep` for a step or a radius, `likeStart` for a solve's
+unknown. `toUnit` shows a value, and `warnIfUnsure` warns there (`temperatureOrDifference`);
+`takeTemperatureWarning` gives `evaluate.ts` the line's first one.
 `inKelvin(node)` rewrites the literals of a formula for the bridge, which knows no offset: for what it
 shows only, because its value is the line run as typed.
 `temperature.test.ts` holds each operation, line form and message, and `temperatureRandom.test.ts` builds random

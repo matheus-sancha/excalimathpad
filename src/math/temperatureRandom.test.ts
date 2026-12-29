@@ -70,6 +70,23 @@ function lines(next: () => number) {
       () => ({ text: `to(${a.text}, K)`, value: a.value, sure: a.sure }),
     )
   }
+  /** A plain number over a value per °C, and its other forms: only °C is left of the units, and it is a rise. */
+  function perDegree(): Term {
+    const [n, k] = [between(1, 40), between(1, 9) / 10]
+    const [unit, size] = pick<[string, number]>(
+      () => ['degC', 1],
+      () => ['degF', 5 / 9],
+    )
+    const per = `(‹${k} ${unit}^-1›)`
+    const text = pick(
+      () => `(${n}/${per})`,
+      () => `(${per}^-1*${n})`,
+      () => `(${n}*inv(${per}))`,
+      () => `subset([${n}, 2]/${per}, index(1))`,
+      () => `sum([${n - 1}, 1]/${per})`,
+    )
+    return { text, value: (n / k) * size, sure: true }
+  }
   function anyDifference(depth: number): Term {
     if (depth === 0) {
       return pick(
@@ -81,6 +98,8 @@ function lines(next: () => number) {
           const [w, r] = [between(1, 20), between(1, 15) / 10]
           return { text: `(‹${w} W›*${r} degC/W)`, value: w * r, sure: true }
         },
+        perDegree,
+        perDegree,
       )
     }
     const [a, b, d, e] = [temperature(depth - 1), temperature(depth - 1), difference(depth - 1), difference(depth - 1)]
@@ -278,7 +297,7 @@ function sheets({ text, kelvin }: Term, next: () => number): string[] {
     [`symbols x_${late + 1} in ${/[A-Za-z(].*/.exec(values[late])![0]}`, ...above, `y = ${formula}`, 'z = y', assigned[late], `${next() < 0.5 ? 'y' : 'z'}${shown}`].join('\n'),
   ]
   // A function of a whole list gives one value, and a matrix takes no list.
-  if (!/max|mean|std|\[/.test(code)) {
+  if (!/max|mean|std|inv|\[/.test(code)) {
     const step = / deg[CF]$| K$/.test(values[late]) ? '1 K' : `1 ${values[late].replace(/^\S+ /, '')}`
     forms.push([...without, `x_${late + 1} = ${values[late]} .. ${values[late]} step ${step}`, `y = ${code}`, `y[1]${shown}`].join('\n'))
   }

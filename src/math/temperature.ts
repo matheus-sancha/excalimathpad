@@ -207,6 +207,12 @@ export function createTemperatures(math: MathJsInstance, show: (value: unknown, 
     return difference
   }
 
+  /** A result whose units leave °C or °F alone, as `1e-3/(12e-6/degC)`: a difference, because only a °C after a number is typed. */
+  function derived(result: unknown): unknown {
+    const isLeft = (item: unknown): item is Unit => isTemperature(item) && hasOffset(item)
+    return elements(result).some(isLeft) ? each(result, (item) => (isLeft(item) ? tag(plainUnit(item), DIFFERENCE) : item)) : result
+  }
+
   function warn(message: EngineMessage) {
     warning ??= message
   }
@@ -334,7 +340,7 @@ export function createTemperatures(math: MathJsInstance, show: (value: unknown, 
     warnOfZero([a, b])
     // `P*R/m`, with R in degC/W, keeps its °C, so it is still a difference after `*m`.
     const [left, right] = [a, b].map((x) => (temperaturesIn(x).length === 0 ? x : each(x, (item) => (perDegree(item) > 0 && !hasOffset(item as Unit) ? item : settle(item)))))
-    return real(left, right)
+    return derived(real(left, right))
   }
 
   const sum =
@@ -420,7 +426,7 @@ export function createTemperatures(math: MathJsInstance, show: (value: unknown, 
   const other: Operation = (real, args) => {
     pass(args)
     warnOfZero(args)
-    return real(...args.map(settle))
+    return derived(real(...args.map(settle)))
   }
 
   const operations: Record<string, Operation> = {
@@ -453,8 +459,12 @@ export function createTemperatures(math: MathJsInstance, show: (value: unknown, 
     'abs apply bignumber ceil clone column concat conj count ctranspose diag filter fix flatten floor forEach fraction hasNumericValue im isFinite isNaN isNumeric map mapSlices matrix matrixFromColumns matrixFromRows nullish number numeric pickRandom re reshape resize rotate round row size sparse squeeze subset to toBest transpose unaryPlus',
   )
 
-  const run = (operation: Operation, real: Fn, args: unknown[]) =>
-    args.some((arg) => temperaturesIn(arg).length > 0) || (operation === multiply && isTyping(args)) ? operation(real, args) : real(...args)
+  function run(operation: Operation, real: Fn, args: unknown[]): unknown {
+    if (args.some((arg) => temperaturesIn(arg).length > 0) || (operation === multiply && isTyping(args))) return operation(real, args)
+    const result = real(...args)
+    // `[20, 50] degC` is typed, and an object's `20 degC` that `subset` gives back was.
+    return operation === keeps || (operation === multiply && args.some((arg) => valueless(arg) && hasOffset(arg))) ? result : derived(result)
+  }
 
   /** Wraps every function a line can call, as `guardEngine` (`limits.ts`) does for the limit. */
   function guard() {

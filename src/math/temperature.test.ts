@@ -143,6 +143,7 @@ describe('a temperature in °C or °F (section 5, Temperatures)', () => {
     ['r_l = [0.2, 0.5]\nr_l degC/W', '[0.2 degC / W, 0.5 degC / W]'],
     ['[1, 2]*0.5 degC/W', '[0.5 degC / W, 1 degC / W]'],
     ['[0.2, 0.5].*2 degC/W', '[0.4 degC / W, 1 degC / W]'],
+    ['[0.2, 0.5].*degC/W', '[0.2 degC / W, 0.5 degC / W]'],
     ['10 W*-([1, 2] degC)/W', '[-10 K, -20 K]'],
     ['20 degC + 10 W*[0.2, 0.5] degC/W in degC', '[22 degC, 25 degC]'],
     ['10 W*[0.2, 0.5] degC/W/(2 m)*(3 m) in degC', '[3 degC, 7.5 degC]'],
@@ -163,6 +164,38 @@ describe('a temperature in °C or °F (section 5, Temperatures)', () => {
     // `degC` is a name here.
     expect(last('f(degC) = T_1*degC/W\nf(-1)').shows).toMatch(/subtracts a temperature from a difference/)
     expect(last('5*20 degC/K')).toEqual({ shows: '1466', warns: [COUNTS] })
+  })
+
+  it.each([
+    ['1e-3/a_1', '83.33 K'],
+    ['1e-3/a_1 in degC', '83.33 degC'],
+    ['1e-3/(6e-6/degF)', '92.59 K'],
+    ['0.36 mm/(10 m)/a_1', '3 K'],
+    ['T_1 + 1e-3/a_1 in degC', '103.3 degC'],
+    ['x_l = [1e-3, 2e-3]/a_1\nx_l[1]', '83.33 K'],
+    ['sum([1e-3, 2e-3]/a_1)', '250 K'],
+    ['e_l = 1e-3 .. 3e-3 step 1e-3\ny = e_l/a_1\ny[2]', '166.7 K'],
+    ['1/(x/degC)\nx = 4\n1/(x/degC)', '0.25 K'],
+    ['inv(4/degC)', '0.25 K'],
+    ['sqrt(4 degC^2)', '2 K'],
+    ['4 degC^2*(3/degC)', '12 K'],
+    ['x = solve x/2 = 1e-3/a_1, for x = 0 K .. 200 K', '166.7 K'],
+    ['f(e) = e/a_1\nf(1e-3)', '83.33 K'],
+    ['symbols e\ny = e/a_1\ne = 1e-3\ny', '83.33 K'],
+    ['1e-3/a_1*a_1', '0.001'],
+  ])('reads a °C that is left of a value’s units as a difference: %s', (line, expected) => {
+    expect(last(`a_1 = 12e-6/degC\n${line}`)).toEqual({ shows: expected, warns: [] })
+  })
+
+  it('keeps a °C after a number a temperature, beside one that is left', () => {
+    expect(last('[1/(4/degC), T_1]*2')).toEqual({ shows: '[0.5 K, 586.3 K]', warns: [COUNTS] })
+    for (const line of ['1 ./ [4/degC, T_1]', '[4/degC, T_1].^-1']) {
+      expect(last(line).warns).toEqual([COUNTS])
+      expect(last(`y = ${line}\ny[1]`).shows).toBe('0.25 K')
+    }
+    expect(last('n = 20\nn degC').shows).toBe('293.2 K')
+    expect(last('max([20, 50] degC)').shows).toBe('323.2 K')
+    expect(last('o = {a: 20 degC}\nsubset(o, index("a"))').shows).toBe('293.2 K')
   })
 
   it('counts a list of temperatures from absolute zero, over a unit too', () => {
