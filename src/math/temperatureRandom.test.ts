@@ -82,6 +82,7 @@ function lines(next: () => number) {
       () => `(${n}/${per})`,
       () => `(${per}^-1*${n})`,
       () => `(${n}*inv(${per}))`,
+      () => `(${n}*subset(map([${per}, ${per}], inv), index(1)))`,
       () => `subset([${n}, 2]/${per}, index(1))`,
       () => `sum([${n - 1}, 1]/${per})`,
     )

@@ -180,6 +180,10 @@ describe('a temperature in °C or °F (section 5, Temperatures)', () => {
     ['sqrt(4 degC^2)', '2 K'],
     ['4 degC^2*(3/degC)', '12 K'],
     ['x = solve x/2 = 1e-3/a_1, for x = 0 K .. 200 K', '166.7 K'],
+    ['x = solve x = 1e-3/a_1, for x = 0/a_1 .. 3e-3/a_1\nx in degC', '83.33 degC'],
+    ['prod(4 degC^2, 1/degC)', '4 K'],
+    ['y = map([4/degC, 2/degC], inv)\ny[1]', '0.25 K'],
+    ['degC/2', '0.5 K'],
     ['f(e) = e/a_1\nf(1e-3)', '83.33 K'],
     ['symbols e\ny = e/a_1\ne = 1e-3\ny', '83.33 K'],
     ['1e-3/a_1*a_1', '0.001'],
@@ -196,6 +200,19 @@ describe('a temperature in °C or °F (section 5, Temperatures)', () => {
     expect(last('n = 20\nn degC').shows).toBe('293.2 K')
     expect(last('max([20, 50] degC)').shows).toBe('323.2 K')
     expect(last('o = {a: 20 degC}\nsubset(o, index("a"))').shows).toBe('293.2 K')
+    // What a function of the user's gives, also beside a value per °C.
+    expect(last('g(i) = 20 degC\ny = matrixFromFunction([2], g)\ny[1]').shows).toBe('293.2 K')
+    expect(last('g(i) = T_1\n4 kJ/(kg K)*matrixFromFunction([2], g) in kJ/kg')).toEqual({ shows: '[1173 kJ / kg, 1173 kJ / kg]', warns: [COUNTS] })
+    expect(last('g(i, k, l) = 20 degC\ny = map([1/degC, 2/degC], g)\ny[1]').shows).toBe('293.2 K')
+    expect(last('g(i) = 20 degC\ny = apply([1/degC; 2/degC], 1, g)\ny[1]').shows).toBe('293.2 K')
+    expect(last('map([20 degC], square)')).toEqual({ shows: '[8.594·10⁴ K^2]', warns: [COUNTS] })
+    expect(last('map([20 degC], [2 degC], add)').shows).toMatch(/^error: Unexpected type of argument in function addScalar/)
+    // A list of units, or a unit in a list.
+    for (const line of ['[20, 68].*[degC, degF]', '20*[degC, degF]', '[20, 0]*[degC, degF; degC, degF]', '[20, 3/degC]*degC', '[20, T_1]*degC']) {
+      expect(last(`y = ${line}\ny[1]`).shows, line).toBe('293.2 K')
+    }
+    expect(last('dot([20], [degC])').shows).toBe('293.2 K')
+    expect(last('y = kron([20, 50], [degC])\nmax(y)').shows).toBe('323.2 K')
   })
 
   it('counts a list of temperatures from absolute zero, over a unit too', () => {

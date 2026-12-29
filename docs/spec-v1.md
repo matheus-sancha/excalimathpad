@@ -5295,7 +5295,7 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     is no use of it passes only if the allowlist gives it, with why: one does,
     `localStorageQuotaExceeded`, the name of a message of Excalidraw's. **A budget per file** stands
     beside that cap: `BUDGET` in `scripts/audit-plugin.mjs`, 4,986,000 bytes for `main.js`
-    (4,985,115 measured) and 657,000 for `styles.css` (655,995) in `0.17.0`. The audit prints each
+    (4,985,311 measured) and 657,000 for `styles.css` (655,995) in `0.17.0`. The audit prints each
     size with its budget; a file over the cap is reported against the cap only. Going over fails
     `npm run check` with, for example,
     `main.js is 3,512,004 bytes, over its budget of 3,500,000. If the growth is meant, raise BUDGET and say why.`

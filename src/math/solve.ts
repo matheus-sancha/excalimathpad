@@ -312,9 +312,9 @@ export function createSolver(math: MathJsInstance, temperatures: Temperatures) {
     },
   }
 
-  /** A root in its clause's unit; a temperature stays in K, where it can be a difference too. */
+  /** A root in its clause's unit; a temperature stays in K, where it can be a difference too, and a difference stays one. */
   function inUnitOf(value: unknown, unit: Unit | null): unknown {
-    return unit === null || hasOffset(unit) ? value : (value as Unit).to(unit)
+    return unit === null || hasOffset(unit) || temperatures.isRise(value) ? value : (value as Unit).to(unit)
   }
 
   function valueless(value: Unit): Unit {

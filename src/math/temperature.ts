@@ -340,7 +340,7 @@ export function createTemperatures(math: MathJsInstance, show: (value: unknown, 
     warnOfZero([a, b])
     // `P*R/m`, with R in degC/W, keeps its °C, so it is still a difference after `*m`.
     const [left, right] = [a, b].map((x) => (temperaturesIn(x).length === 0 ? x : each(x, (item) => (perDegree(item) > 0 && !hasOffset(item as Unit) ? item : settle(item)))))
-    return derived(real(left, right))
+    return real(left, right)
   }
 
   const sum =
@@ -426,7 +426,7 @@ export function createTemperatures(math: MathJsInstance, show: (value: unknown, 
   const other: Operation = (real, args) => {
     pass(args)
     warnOfZero(args)
-    return derived(real(...args.map(settle)))
+    return real(...args.map(settle))
   }
 
   const operations: Record<string, Operation> = {
@@ -446,7 +446,8 @@ export function createTemperatures(math: MathJsInstance, show: (value: unknown, 
   const assign = (operation: Operation, names: string) => names.split(' ').forEach((name) => (operations[name] = operation))
   const multiply = product(false)
   assign(multiply, 'multiply multiplyScalar dotMultiply')
-  assign(product(true), 'divide divideScalar dotDivide')
+  const divide = product(true)
+  assign(divide, 'divide divideScalar dotDivide')
   assign(
     alike,
     'equal equalScalar unequal smaller smallerEq larger largerEq compare compareNatural deepEqual min max mean median mode sort quantileSeq partitionSelect setCartesian setDifference setDistinct setIntersect setIsSubset setMultiplicity setSymDifference setUnion',
@@ -460,10 +461,13 @@ export function createTemperatures(math: MathJsInstance, show: (value: unknown, 
   )
 
   function run(operation: Operation, real: Fn, args: unknown[]): unknown {
-    if (args.some((arg) => temperaturesIn(arg).length > 0) || (operation === multiply && isTyping(args))) return operation(real, args)
-    const result = real(...args)
-    // `[20, 50] degC` is typed, and an object's `20 degC` that `subset` gives back was.
-    return operation === keeps || (operation === multiply && args.some((arg) => valueless(arg) && hasOffset(arg))) ? result : derived(result)
+    const takes = args.some((arg) => temperaturesIn(arg).length > 0) || (operation === multiply && isTyping(args))
+    const result = takes ? operation(real, args) : real(...args)
+    // A °C alone is left where a value per °C went in, or a °C was divided. A product keeps both units, so there it
+    // comes from a number beside `degC` (`20*[degC, degF]`), and a function that hands values on had it typed in an
+    // object or a function of the user's, as `matrixFromFunction([3], g)` has.
+    const isLeft = operation === divide || args.flatMap(elements).some((item) => perDegree(item) !== 0 && !hasOffset(item as Unit))
+    return isLeft && operation !== multiply && operation !== keeps ? derived(result) : result
   }
 
   /** Wraps every function a line can call, as `guardEngine` (`limits.ts`) does for the limit. */
@@ -473,9 +477,15 @@ export function createTemperatures(math: MathJsInstance, show: (value: unknown, 
       const real = visible[name] as Fn & { rawArgs?: boolean }
       // A raw-arguments function evaluates its own.
       if (typeof real !== 'function' || real.rawArgs || /^(?:[A-Z_]|(?:typed|unit)$)/.test(name)) continue
-      const guarded = (...args: unknown[]) => run(operations[name] ?? other, real, args)
-      // math.js reads its markers (the signatures, the TeX) off the function.
-      visible[name] = Object.defineProperties(guarded, Object.getOwnPropertyDescriptors(real))
+      const guarded =
+        (inner: Fn): Fn =>
+        (...args) =>
+          run(operations[name] ?? other, inner, args)
+      // math.js reads its markers (the signatures, the TeX) off the function, and `map(x_l, inv)` calls the signatures.
+      // One with `...` also gets the index there, which is math.js's own error.
+      const wrapped = Object.defineProperties(guarded(real), Object.getOwnPropertyDescriptors(real)) as Fn & { signatures?: Record<string, Fn> }
+      wrapped.signatures &&= Object.fromEntries(Object.entries(wrapped.signatures).map(([types, inner]) => [types, types.includes('...') ? inner : guarded(inner)]))
+      visible[name] = wrapped
     }
     readUnits()
   }
@@ -553,6 +563,8 @@ export function createTemperatures(math: MathJsInstance, show: (value: unknown, 
     checkAlike,
     asStep,
     likeStart,
+    /** Whether a value is surely a difference of temperature. */
+    isRise: (value: unknown) => isTemperature(value) && !within(zerosOf(value), 1),
     /** Whether a Custom sheet shows a value in its °C or °F: a temperature, not one that may be a difference. */
     isSure: (value: Unit) => {
       const z = gate(zerosOf(value))
