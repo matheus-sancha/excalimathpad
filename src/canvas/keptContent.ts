@@ -20,10 +20,11 @@ export function isKeptElement(element: unknown): boolean {
 /**
  * Whether a sheet keeps `file`, an entry of a scene's `files`: a picture's own data (a `data:`
  * address, whatever type it names, as a browser tells a picture by its data), never where it is.
+ * Before the address, only what a browser strips there: spaces and control characters.
  */
 export function isKeptFile(file: unknown): boolean {
   const dataURL = (file as { dataURL?: unknown } | null | undefined)?.dataURL
-  return typeof dataURL === 'string' && /^\s*data:/i.test(dataURL)
+  return typeof dataURL === 'string' && /^[\0- ]*data:/i.test(dataURL)
 }
 
 /** The elements a sheet keeps, in their order. */

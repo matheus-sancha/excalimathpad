@@ -150,11 +150,15 @@ function isRestorable({ elements, appState }: SheetData): boolean {
 
 /** `name` is a frame's, which Excalidraw draws as it is. */
 function isElement(value: unknown): boolean {
-  return isRecord(value) && isListOrNone(value.boundElements) && ['string', 'undefined'].includes(typeof (value.name ?? undefined))
+  return isRecord(value) && isListOrNone(value.boundElements) && isTextOrNone(value.name)
 }
 
 function isListOrNone(value: unknown): boolean {
   return value === undefined || value === null || (Array.isArray(value) && value.every(isRecord))
+}
+
+function isTextOrNone(value: unknown): boolean {
+  return value === undefined || value === null || typeof value === 'string'
 }
 
 function isAppState(value: unknown): boolean {

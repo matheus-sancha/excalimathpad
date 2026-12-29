@@ -2054,7 +2054,7 @@ or the recovery copy), a paste, a drop, Excalidraw's library and My formulas.
   and a toast says so ([section 13](#13-messages), App). Copying the picture itself and pasting it works,
   as the clipboard then holds its data. A paste of a drawing that names a picture by its address says the
   same.
-- **Any other time something is left out**, of a file as it opens or reloads, a drop or a paste, a toast says that a part was.
+- **Any other time something is left out**, of a file as it opens or reloads, a library file, a drop or a paste, a toast says that a part was.
   Both messages wait for a toast of Excalidraw's own to go, so its offer to split a pasted text stays.
 - **A drop** that Excalidraw takes for a drawing by what it holds, whatever its name (a picture
   saved with its scene, a text file), follows the same rule, and is otherwise Excalidraw's. A
@@ -5160,8 +5160,8 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   in the plugin ([section 1](#1-what-v1-is-and-what-it-isnt)). The web app loads its own files, and
   keeps embeds: one on a sheet loads from its own site. An embed is a page
   apart from the app's. Excalidraw draws a post from X and one from Reddit as part of the app's page,
-  so the web app leaves those two sites out and shows the address. Which embeds are drawn is asked
-  at each drawing, so it never depends on the sheet that was open before.
+  so the web app leaves those two sites out and shows the address. Whether an embed is drawn goes by
+  the address it has now, never by one it had, or by a sheet that was open before.
   - **Not set up on this device:** no request, ever. "Set up" means a
     provider is saved in the Math assistant's tab ([section 8](#math-assistant)). It is not
     "a key": a local model needs no key.
@@ -5365,7 +5365,7 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     `obsidian`, with every non-local request blocked and logged, and opens a sample sheet with
     math, a plot, an image and CJK text. Any attempted request fails, and so does any `<style>` or
     `<link>` added at run time. A second sheet holds what a sheet doesn't keep ([What a sheet
-    keeps](#what-a-sheet-keeps)), and the same comes in by a paste and by a drop: none of it is
+    keeps](#what-a-sheet-keeps)), and the same comes in by two pastes and a drop: none of it is
     drawn, and no request is made. The page also carries a stand-in for Obsidian's global rules for
     buttons, inputs and selects on a dark theme, and the run fails if a Sheet panel row takes any.
     It also opens the Math assistant's tab, types in the setup card, saves
@@ -6379,6 +6379,7 @@ Evidence: [`excalidraw-gestures.md`](research/excalidraw-gestures.md).
 | `data-prevent-outside-click` keeps a floating sidebar open | A press in the line field leaves the floating panel open (control: without it, it closes) | M4d |
 | A focused `<select>` gets Excalidraw's shortcuts | Delete on a focused Settings `<select>` leaves the selected element (control: unpatched, it deletes it) | M4d |
 | Two taps reach the app first | Two touches within 300 ms that the app takes never reach Excalidraw: no editor, no label (control: left, Excalidraw opens its editor); a tap's click is its release; and, by touch in Chromium at a phone and a tablet, as Android and as iOS, a double tap on a selected element's line opens it while a drawing on top keeps Excalidraw's | #147, `canvasEvents.excalidraw.test.tsx` and `scripts/touch-run.mjs` (`npm run test:touch`, in CI) |
+| Excalidraw keeps whether an embed is drawn by the element's id (`embedsValidationStatus`, which isn't public: a kept no is forgotten once the address changes) | An embed that isn't drawn, then one that is under the same id, twice in one canvas, and one whose address was edited | 0.17.0, `keptContent.excalidraw.test.tsx` |
 | Hidden items in the plugin | Web Embed, Mermaid, Browse libraries and Copy as SVG aren't in their menus, and Ctrl+/ and Ctrl+Shift+P open no palette | #137, `vaultItems.excalidraw.test.tsx` (the selectors pick exactly those items, and `SheetCanvas.css` hides them; jsdom applies no CSS) |
 | Excalidraw answers Ctrl+P and Ctrl+Shift+E | Confined, Ctrl+P that Obsidian took shows no toast and Ctrl+Shift+E opens no export (controls: unconfined, both do) | #137, `vaultItems.excalidraw.test.tsx` |
 | Excalidraw listens on the code's window in a pop-out | In a pop-out tab, and one moved there, a drag moves, M and a click place, `?` opens Help there and Esc removes it, a paste adds text, a paste of several lines into a placed element's line becomes lines (0.7.0), and a copy writes the element (control: the main window's tab) | #137, `scripts/popout-run.mjs` (`npm run test:popout`, in CI) |

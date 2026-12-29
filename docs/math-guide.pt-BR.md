@@ -690,7 +690,7 @@ As mensagens dizem o que está errado em palavras simples, na célula de resulta
 | Esta folha foi salva por um Excalimathpad mais novo. Atualize o app. | O arquivo é de uma versão posterior; ele não foi aberto nem mudado |
 | Este arquivo não é uma folha, então não foi aberto. | O arquivo não é uma folha nem um desenho, ou está danificado |
 | Uma imagem ficou de fora, pois era só um endereço na web. Copie a própria imagem e depois cole-a. | O que você colou cita uma imagem de uma página da web. O resto entrou |
-| Uma parte ficou de fora: uma folha guarda só desenhos, cálculos e as imagens que ela contém. | O arquivo, ou o que você soltou ou colou, traz uma página feita por uma ferramenta de IA, ou uma imagem que é só um endereço na web |
+| Uma parte ficou de fora: uma folha guarda só desenhos, cálculos e as imagens que ela contém. | O arquivo, a biblioteca, ou o que você soltou ou colou, traz uma página feita por uma ferramenta de IA, ou uma imagem que é só um endereço na web |
 | Este link não foi aberto. … | Não é um link da web: mude-o com **Ctrl+K**, ou copie-o e abra-o você mesmo |
 | … mudou no disco desde que esta folha o leu. Sobrescrever? | Outra janela ou outro programa salvou o arquivo. Nada é gravado até você escolher |
 | Não foi possível salvar … | O salvamento falhou. Seu trabalho continua aberto: salve de novo |

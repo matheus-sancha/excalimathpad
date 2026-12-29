@@ -10,7 +10,7 @@ import { IMAGE_TOO_BIG_SIZE, insertImage, measureIn, takeOverImageTool, type Pic
 import { markMathSelection, markTouch } from './mathSelection.ts'
 import { inViewMode, watchViewMode } from './viewMode.ts'
 import { keepMenuKeys } from './menuKeys.ts'
-import { drawsEmbed, validateEmbed } from './embeds.ts'
+import { askEmbedsAgain, drawsEmbed, validateEmbed } from './embeds.ts'
 import { placeSvgLayer } from './svgLayer.ts'
 import { keptLibrary } from './keptContent.ts'
 import { keepDropped } from './sheetDrop.ts'
@@ -375,18 +375,28 @@ export function SheetCanvas({
 
   // The canvas's own messages: at once, or after a paste, a drop or an open, whose own toast from
   // Excalidraw may hold a button (Split into separate text elements): it comes a moment later, and
-  // ours follows once it has gone.
+  // ours follows once it has gone. A message of ours that still shows is replaced.
+  const ownToast = useRef<AppState['toast']>(null)
   const say = useCallback(
-    (message: string) => (notify ? notify(message) : api?.setToast({ message, closable: true, duration: 6000 })),
+    (message: string) => {
+      if (notify) return notify(message)
+      ownToast.current = { message, closable: true, duration: 6000 }
+      api?.setToast(ownToast.current)
+    },
     [api, notify],
   )
   const sayAfter = useCallback(
     (message: string) => {
       if (notify) return notify(message)
-      window.setTimeout(() => {
-        if (!api?.getAppState().toast) say(message)
-        else api.onStateChange({ predicate: ({ toast }) => !toast, callback: () => say(message), once: true })
-      }, EXCALIDRAW_TOAST_MS)
+      const sayWhenFree = () => {
+        if (!api) return
+        const shown = api.getAppState().toast
+        if (!shown || shown === ownToast.current) say(message)
+        // Not at once: the next paste closes Excalidraw's offer, and may make one of its own.
+        else api.onStateChange({ predicate: ({ toast }) => toast !== shown, callback: soon, once: true })
+      }
+      const soon = () => void window.setTimeout(sayWhenFree, EXCALIDRAW_TOAST_MS)
+      soon()
     },
     [api, notify, say],
   )
@@ -535,10 +545,13 @@ export function SheetCanvas({
   const onLibraryChange = useCallback(
     (items: LibraryItems) => {
       const kept = keptLibrary(items)
-      if (kept) void api?.updateLibrary({ libraryItems: kept, merge: false })
+      if (!kept) return
+      void api?.updateLibrary({ libraryItems: kept, merge: false })
+      partLeftOut()
     },
-    [api],
+    [api, partLeftOut],
   )
+  useEffect(() => (api && embeds ? askEmbedsAgain(api) : undefined), [api, embeds])
   const openLink = useCallback(
     (link: string) => api && root && openSheetLink(link, { api, root, refused: () => say(words.canvas.linkNotOpened) }),
     [api, root, say, words],

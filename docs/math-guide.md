@@ -690,7 +690,7 @@ Messages say what is wrong in plain words, in the result cell and in the Problem
 | This sheet was saved by a newer Excalimathpad. Update the app. | The file is from a later version; it wasn't opened or changed |
 | This file isn't a sheet, so it wasn't opened. | The file isn't a sheet or a drawing, or it is damaged |
 | A picture was left out, as it was only an address on the web. Copy the picture itself, then paste it. | What you pasted names a picture on a web page. The rest came in |
-| Part of it was left out: a sheet keeps only drawings, math and the pictures it contains. | The file, drop or paste holds a page made by an AI tool, or a picture that is only a web address |
+| Part of it was left out: a sheet keeps only drawings, math and the pictures it contains. | The file, library, drop or paste holds a page made by an AI tool, or a picture that is only a web address |
 | This link wasn't opened. … | It isn't a web link: change it with **Ctrl+K**, or copy it and open it yourself |
 | … has changed on disk since this sheet read it. Overwrite it? | Another window or program saved the file. Nothing is written until you choose |
 | Couldn't save … | The save failed. Your work is still open: save again |

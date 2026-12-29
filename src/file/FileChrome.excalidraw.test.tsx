@@ -11,7 +11,7 @@ import type { LaunchedFiles, PickedFile } from './fileAccess.ts'
 import type { RecoveryCopy } from './recovery.ts'
 import { FORMAT, writeSheet } from './sheetFormat.ts'
 import { ptBR } from '../text/ptBR.ts'
-import { showLanguage } from '../text/words.ts'
+import { showLanguage, wordsFor } from '../text/words.ts'
 
 /**
  * The file chrome in the whole app, on the real Excalidraw: the menu, the keys
@@ -451,6 +451,21 @@ describe('opening', () => {
     expect(drop.defaultPrevented).toBe(true)
     await waitFor(() => expect(linesOnScreen()).toEqual(['dropped = 1']))
     expect(name).toHaveTextContent(/^dropped\.excalimathpad$/)
+  })
+
+  it('says that a part of the file was left out (section 7, What a sheet keeps)', async () => {
+    await mount()
+    const sheet = JSON.parse(sheetText(['dropped = 1']))
+    sheet.elements.push({ ...sheet.elements[0], id: 'page', type: 'iframe', customData: undefined })
+    const drop = new Event('drop', { bubbles: true, cancelable: true })
+    Object.defineProperty(drop, 'dataTransfer', {
+      value: { files: [new File([JSON.stringify(sheet)], 'dropped.excalimathpad')], items: [{ kind: 'file' }] },
+    })
+
+    act(() => void canvasRoot().dispatchEvent(drop))
+
+    await waitFor(() => expect(linesOnScreen()).toEqual(['dropped = 1']))
+    expect(await screen.findByText(wordsFor('en').canvas.partLeftOut)).toBeInTheDocument()
   })
 })
 

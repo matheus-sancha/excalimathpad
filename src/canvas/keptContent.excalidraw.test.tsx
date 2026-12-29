@@ -1,4 +1,4 @@
-import { act, cleanup, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { convertToExcalidrawElements, serializeAsJSON } from '@excalidraw/excalidraw'
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
@@ -71,6 +71,8 @@ async function mount({ toasts = false }: { toasts?: boolean } = {}) {
 }
 
 const originalElementFromPoint = document.elementFromPoint
+
+const later = (ms: number) => act(async () => void (await new Promise((resolve) => setTimeout(resolve, ms))))
 
 const framesNow = () => [...document.querySelectorAll('iframe')].map((frame) => frame.getAttribute('src'))
 
@@ -151,8 +153,37 @@ describe('a paste', () => {
     await paste(
       carrying({ 'text/html': '<p>One</p><p>Two</p><img src="https://example.com/a.png">', 'text/plain': 'One\nTwo' }),
     )
-    // Split into separate text elements.
+    // Split into separate text elements: there from the paste, and still there once ours would have come.
     await waitFor(() => expect(api.getAppState().toast?.action).toBeDefined())
+    const offer = api.getAppState().toast
+    await later(400)
+    expect(api.getAppState().toast).toBe(offer)
+    act(() => api.setToast(null))
+    await waitFor(() => expect(api.getAppState().toast?.message).toBe(words.pictureLeftOut))
+  })
+
+  it('says so again, from the start, while the last message still shows', async () => {
+    const { api, paste } = await mount({ toasts: true })
+    const picture = () => paste(carrying({ 'text/html': '<img src="https://example.com/a.png">' }))
+    await picture()
+    await waitFor(() => expect(api.getAppState().toast?.message).toBe(words.pictureLeftOut))
+    const first = api.getAppState().toast
+    await picture()
+    await waitFor(() => expect(api.getAppState().toast).not.toBe(first))
+    expect(api.getAppState().toast).toEqual(first)
+  })
+
+  it('waits for the offer of a paste right after it too', async () => {
+    const { api, paste } = await mount({ toasts: true })
+    const offer = (message: string) => ({ message, action: { label: 'Split', onClick: () => {} }, duration: Infinity })
+    act(() => api.setToast(offer('one') as never))
+    await paste(carrying({ 'text/html': '<img src="https://example.com/a.png">' }))
+    await later(400)
+    // The next paste closes the first offer, and makes its own a moment later.
+    act(() => api.setToast(null))
+    act(() => api.setToast(offer('two') as never))
+    await later(400)
+    expect(api.getAppState().toast?.message).toBe('two')
     act(() => api.setToast(null))
     await waitFor(() => expect(api.getAppState().toast?.message).toBe(words.pictureLeftOut))
   })
@@ -163,6 +194,16 @@ describe('a paste', () => {
     await waitFor(() => expect(notify.mock.calls).toEqual([[words.pictureLeftOut]]))
     expect(types()).toEqual([])
   })
+
+  it.each(['https://x.com/a/status/1234567890', 'https://www.reddit.com/r/a/comments/abc/def/'])(
+    'of %s, which the web app doesn’t embed, is one text',
+    async (link) => {
+      const { api, paste, notify } = await mount()
+      await paste(carrying({ 'text/plain': link }))
+      await waitFor(() => expect(api.getSceneElements()).toMatchObject([{ type: 'text', text: link }]))
+      expect(notify).not.toHaveBeenCalled()
+    },
+  )
 
   it('of a picture copied by itself brings it in, with nothing to say', async () => {
     const { types, paste, notify } = await mount()
@@ -216,6 +257,29 @@ describe('a drop', () => {
     expect(notify).not.toHaveBeenCalled()
   })
 
+  it('of a picture puts it where it was dropped', async () => {
+    const { api, drop } = await mount()
+    const png = new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0])], 'photo.png', { type: 'image/png' })
+    drop(carrying({}, [png]), undefined, { clientX: 700, clientY: 500 })
+    await waitFor(() => expect(api.getSceneElements()).toHaveLength(1))
+    const [{ x, y, width, height }] = api.getSceneElements()
+    expect([x + width / 2, y + height / 2]).toEqual([700, 500])
+  })
+
+  it('on the Math assistant’s tab is the tab’s, untouched', async () => {
+    const { root, drop } = await mount()
+    const tab = document.createElement('div')
+    tab.className = 'assistant-tab'
+    root.append(tab)
+    const heard = vi.fn()
+    tab.addEventListener('drop', heard)
+    const carried = carrying({}, [new File([sceneText()], 'drawing.txt')])
+    drop(carried, tab)
+    expect(heard).toHaveBeenCalledOnce()
+    expect(heard.mock.calls[0][0].dataTransfer).toBe(carried)
+    tab.remove()
+  })
+
   const library = (more: object = { libraryItems: [{ id: 'item', status: 'unpublished', created: 1, elements: content().elements }] }) =>
     JSON.stringify({ type: 'excalidrawlib', version: 2, ...more })
 
@@ -252,12 +316,13 @@ describe('a drop', () => {
   })
 
   it('of a library file adds what a sheet keeps to the library', async () => {
-    const { api, drop } = await mount()
+    const { api, drop, notify } = await mount()
     drop(carrying({}, [new File([library()], 'shapes.excalidrawlib')]))
     await waitFor(async () => {
       const items = await api.updateLibrary({ libraryItems: (now) => now })
       expect(items.map(({ elements }) => elements.map(({ type }) => type).sort())).toEqual([KEPT])
     })
+    expect(notify.mock.calls).toEqual([[words.partLeftOut]])
   })
 
   it('of text is Excalidraw’s own, untouched', async () => {
@@ -270,8 +335,8 @@ describe('a drop', () => {
 })
 
 describe('the library', () => {
-  it('keeps what a sheet keeps, however an item came into it', async () => {
-    const { api } = await mount()
+  it('keeps what a sheet keeps, however an item came into it, and says a part was left out', async () => {
+    const { api, notify } = await mount()
     const { elements } = content()
     const items = [
       { id: 'mixed', status: 'unpublished', created: 1, elements },
@@ -282,6 +347,7 @@ describe('the library', () => {
       const now = await api.updateLibrary({ libraryItems: (kept) => kept })
       expect(now.map(({ id, elements }) => [id, elements.map(({ type }) => type).sort()])).toEqual([['mixed', KEPT]])
     })
+    expect(notify.mock.calls).toEqual([[words.partLeftOut]])
   })
 })
 
@@ -289,7 +355,7 @@ describe('an embed (section 12a, Data protection)', () => {
   const YOUTUBE = 'https://www.youtube.com/watch?v=abcdefghijk'
   const DRAWN = 'https://www.youtube.com/embed/abcdefghijk?enablejsapi=1'
   /** A sheet with one embed, always under the same id. */
-  const embed = (link: string) => {
+  const embed = (link: string | null) => {
     const [box] = content().elements
     return { elements: [{ ...box, type: 'embeddable', id: 'embed', link }], files: {} } as never
   }
@@ -301,27 +367,50 @@ describe('an embed (section 12a, Data protection)', () => {
     cleanup()
 
     const { handle } = await mountCanvas((onReady) => <SheetCanvas onReady={onReady} embeds={false} />)
-    act(() => loadScene(handle.api, embed(YOUTUBE)))
-    await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 50))))
-    expect(framesNow()).toEqual([])
+    for (const link of ['https://x.com/a/status/1234567890', YOUTUBE]) {
+      act(() => loadScene(handle.api, embed(link)))
+      await later(50)
+      expect(framesNow()).toEqual([])
+    }
   })
 
-  it.each(['https://x.com/a/status/1234567890', 'https://example.com/a', '/web/'])(
-    'to %s shows its address, also after a sheet whose embed has its id',
+  it.each(['https://x.com/a/status/1234567890', 'https://example.com/a', '/web/', null])(
+    'to %s isn’t drawn, and doesn’t change what the next sheet draws under its id',
     async (link) => {
       const { api, root } = await mount()
-      act(() => loadScene(api, embed(link)))
-      await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 50))))
-      expect(framesNow()).toEqual([])
-      cleanup()
-
-      const second = await mount()
-      act(() => loadScene(second.api, embed(YOUTUBE)))
-      await waitFor(() => expect(framesNow()).toEqual([DRAWN]))
-      act(() => loadScene(second.api, embed(link)))
-      await waitFor(() => expect(framesNow()).toEqual([]))
-      expect(second.root).toHaveTextContent(link)
-      expect(root.isConnected).toBe(false)
+      // Every frame there ever was, also one that has gone again.
+      const frames: (string | null)[] = []
+      const watch = new MutationObserver((changes) => {
+        for (const node of changes.flatMap(({ addedNodes }) => [...addedNodes])) {
+          if (node instanceof Element) frames.push(...[node, ...node.querySelectorAll('*')].filter((one) => one.matches('iframe')).map((one) => one.getAttribute('src')))
+        }
+      })
+      watch.observe(document, { childList: true, subtree: true })
+      for (const times of [1, 2]) {
+        act(() => loadScene(api, embed(link)))
+        await later(50)
+        expect(framesNow()).toEqual([])
+        // Excalidraw writes the address on the canvas the first time; where a frame was, it is the app's.
+        if (link && times === 2) expect(root).toHaveTextContent(link)
+        act(() => loadScene(api, embed(YOUTUBE)))
+        await waitFor(() => expect(framesNow()).toEqual([DRAWN]))
+      }
+      watch.disconnect()
+      expect(frames).toEqual([DRAWN, DRAWN])
     },
   )
+
+  it('whose address is changed to one that isn’t drawn is drawn again when its sheet is opened again', async () => {
+    const { api, root } = await mount()
+    act(() => loadScene(api, embed(YOUTUBE)))
+    await waitFor(() => expect(framesNow()).toEqual([DRAWN]))
+    act(() => api.updateScene({ appState: { selectedElementIds: { embed: true }, showHyperlinkPopup: 'editor' } }))
+    const field = await waitFor(() => root.querySelector<HTMLInputElement>('.excalidraw-hyperlinkContainer-input')!)
+    fireEvent.change(field, { target: { value: 'https://x.com/a/status/1234567890' } })
+    fireEvent.keyDown(field, { key: 'Enter' })
+    await waitFor(() => expect(framesNow()).toEqual([]))
+    expect(api.getSceneElements()).toMatchObject([{ link: 'https://x.com/a/status/1234567890' }])
+    act(() => loadScene(api, embed(YOUTUBE)))
+    await waitFor(() => expect(framesNow()).toEqual([DRAWN]))
+  })
 })

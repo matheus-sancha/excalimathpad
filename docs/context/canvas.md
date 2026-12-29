@@ -150,18 +150,19 @@ every way in. `loadScene` asks it before Excalidraw's restore and before the sce
 the clipboard while the event still holds it (the pop-out bridge's copy shares the clipboard object);
 `sheetDrop.ts` (`keepDropped`) from a React `onDropCapture` on `SheetCanvas`'s box, which holds back a drop with files or
 library items, reads them with Excalidraw's own readers and drops the same again with what is kept, or an empty `{}` for a
-drawing or library that can't be read (a drop on the Math assistant's tab passes untouched); `keptLibrary` from `onLibraryChange`, which writes a cleaned library back; and
+drawing or library that can't be read (a drop on the Math assistant's tab passes untouched); `keptLibrary` from `onLibraryChange`, which writes a cleaned library back and says so; and
 `placedDrawings` and `ownFormulasOf` for My formulas. `keptContent.excalidraw.test.tsx` holds the ways in against the
 installed Excalidraw. **A new way in asks it too.**
 **Links** (spec section 8, Links on the sheet) are `sheetLinks.ts`: `sheetLink` says where a link leads, and
 `openSheetLink` answers every `onLinkOpen`, always prevented, so Excalidraw never opens one itself;
 `takeMiddleClicks` covers the popup's address, which `onLinkOpen` doesn't hear for the middle button.
 `SheetCanvas`'s `notify` shows both files' messages on a phone, where Excalidraw draws no toast; elsewhere a message about
-what was left out waits for Excalidraw's own toast to go. The handle's `partLeftOut` gives it to `sceneFileFor`, for an opened file.
+what was left out waits for Excalidraw's own toast to go, and replaces one of ours. The handle's `partLeftOut` gives it to `sceneFileFor`, for an opened file.
 `SheetCanvas`'s `embeds={false}` passes Excalidraw `validateEmbeddable={false}`,
 so no embed loads an iframe (the plugin's no-network rule); the web passes `validateEmbed` (`embeds.ts`), Excalidraw's
-list less X and Reddit. Excalidraw keeps that answer by element id, across sheets, so `renderEmbeddable` asks `drawsEmbed`
-again at each drawing.
+list less X and Reddit. Excalidraw keeps that answer by element id, whatever the address becomes and across sheets. So
+`renderEmbeddable` asks `drawsEmbed` again at each drawing, for a kept yes, and `askEmbedsAgain` takes a kept no out of
+Excalidraw's own list (`embedsValidationStatus`, not public) once the embed has another address, so that Excalidraw asks again.
 `SheetCanvas` also turns off Excalidraw's own open, save and export and draws
 the ☰ menu with the app's file items and, as its last line, the build stamp
 (`__BUILD_STAMP__`, plain text); its handle carries `root`, the box it

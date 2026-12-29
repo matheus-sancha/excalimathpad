@@ -54,8 +54,8 @@ import { planEntryInsert } from './formulaInsert.ts'
  * Sheet panel's Formulas row, and 2 for its symbols row and line (#393), 1 on installing the web
  * app (0.13.0, #434), and 3 for Export (0.14.0, #491): the picture's bullet in the browser, the
  * chooser's in a vault, and the Ctrl+Shift+E row, 14 for temperatures, a changed file and two
- * windows (0.17.0, #571), and 5 for what a sheet keeps and its links (0.17.0): a bullet each and three
- * messages.
+ * windows (0.17.0, #571), and 5 for what a sheet keeps and its links (0.17.0): two bullets and
+ * three messages.
  */
 const GUIDE_LINES = 783
 

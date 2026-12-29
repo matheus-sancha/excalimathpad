@@ -24,6 +24,7 @@ describe('what a sheet keeps (spec section 7)', () => {
     'data:,AAAA',
     'DATA:IMAGE/PNG;base64,AAAA',
     ' data:image/png;base64,AAAA',
+    '\n\u0001data:image/png;base64,AAAA',
   ])('keeps a picture whose data is in the file: %s', (dataURL) => {
     const files = { a: picture, b: { ...picture, id: 'b', dataURL } }
     expect(keptFiles(files)).toEqual(files)
@@ -39,6 +40,8 @@ describe('what a sheet keeps (spec section 7)', () => {
     'file:///a.png',
     'https://example.com/data:image/png;base64,AAAA',
     'metadata:image/png;base64,AAAA',
+    // A no-break space, which a browser doesn't strip: it is the start of an address.
+    '\u00a0data:image/png;base64,AAAA',
     '',
     7,
     null,
