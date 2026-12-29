@@ -297,6 +297,8 @@ describe('evaluateSheet', () => {
       const lines = ['a = [1, 2; 3, 4]', 'b = a', 'a[2, 1] = 9', 'a', 'b', 'o = {p: [1, 2]}', 'u = o', 'o.p[1] = 5', 'o.p', 'u.p', 'f(x) = (x[1, 1] = 7)', 'f(b)', 'b']
       const [results] = sheet(lines.join('\n'))
       expect([3, 4, 8, 9, 12].map((i) => results[i])).toEqual([value('[[1, 2], [9, 4]]'), value('[[1, 2], [3, 4]]'), value('[5, 2]'), value('[1, 2]'), value('[[1, 2], [3, 4]]')])
+      const names = sheet('constructor = [1, 2]\nb = constructor\nconstructor[1] = 9\nb\ns = sparse([1, 2; 3, 4])\nt = s\ns[1, 1] = 9\nt == sparse([1, 2; 3, 4])')[0]
+      expect([names[3], names[7]]).toEqual([value('[1, 2]'), value('Sparse Matrix [2 x 2] density: 1\n\n    (0, 0) ==> true\n    (1, 0) ==> true\n    (0, 1) ==> true\n    (1, 1) ==> true')])
     })
 
     // Regression (PR #5 review): createUnit mutated the shared instance, so
