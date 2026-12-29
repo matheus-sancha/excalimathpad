@@ -1154,6 +1154,9 @@ export const en = {
       name ? `Restore unsaved changes to ${name}?` : 'Restore unsaved changes to an untitled sheet?',
     /** Opening with unsaved changes; `name` is the file's, `Untitled.excalimathpad` unsaved. */
     saveChanges: (name: string) => `Save changes to ${name}?`,
+    /** Saving over a file that something else has changed. */
+    fileChanged: (name: string) => `${name} has changed on disk since this sheet read it. Overwrite it?`,
+    overwrite: 'Overwrite',
     restoreButton: 'Restore',
     discard: 'Discard',
     save: 'Save',

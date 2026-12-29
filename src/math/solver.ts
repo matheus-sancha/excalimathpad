@@ -13,6 +13,8 @@
  * - **Brent** (Brent 1973, ch. 4; Numerical Recipes' `zbrent`): stops when the
  *   bracket is within 1e-12 relative of the root, or the residual is exactly
  *   zero. More than 100 iterations is a failure, never a value.
+ * - **A pole or a jump** changes sign too, and isn't a root: a crossing counts only if the residual
+ *   goes to zero on both sides of it (`goesToZero`). The search steps on past any other.
  *
  * Deterministic: the same residual and guess give the same steps.
  */
@@ -21,6 +23,10 @@
 export const RELATIVE_TOLERANCE = 1e-12
 /** Brent iterations before the solve fails (section 9). */
 export const MAX_ITERATIONS = 100
+/** How much further out, in final brackets, a crossing's residual is compared (`goesToZero`). */
+const FURTHER_OUT = 1e6
+/** A residual this small against its bracket's is zero to rounding: a flat root, `(x - 2)^3`. */
+const ROUNDING = 1e-10
 /** Steps out from the guess on each side: 1.6⁶⁰ is about 10¹², far past any sheet's range. */
 const MAX_STEPS = 60
 
@@ -36,9 +42,9 @@ export type SolveOutcome =
       /** Residual evaluations, the bracket search's included. */
       evaluations: number
     }
-  /** No sign change was found. `searched` is the span of finite points tried, or null if none was. */
+  /** No root was found. `searched` is the span of finite points tried, or null if none was. */
   | { kind: 'no-root'; searched: readonly [number, number] | null }
-  | { kind: 'no-convergence'; iterations: number }
+  | { kind: 'no-convergence'; iterations: number; residual: number }
 
 /**
  * Finds a root of `f` near `guess`. `f` returns NaN (or ±∞) where it has no
@@ -81,11 +87,33 @@ export function solveNear(f: (x: number) => number, guess: number): SolveOutcome
       last[side] = { x, y }
       if (before !== null && Math.sign(before.y) !== Math.sign(y)) {
         const outcome = brent(value, before.x, before.y, x, y)
-        return outcome.kind === 'root' ? { ...outcome, evaluations } : outcome
+        const size = Math.max(Math.abs(before.y), Math.abs(y))
+        // No bracket is ever small against a pole or a jump at 0, which still isn't close to zero there.
+        if (outcome.kind === 'no-convergence' && Math.abs(outcome.residual) <= ROUNDING * size) return outcome
+        // A pole, a jump or a hole in the domain: the search goes on past it.
+        if (outcome.kind === 'root' && goesToZero(value, outcome, size)) {
+          return { ...outcome, evaluations }
+        }
       }
     }
   }
   return { kind: 'no-root', searched: low <= high ? [low, high] : null }
+}
+
+/**
+ * Whether a crossing is a root: at both ends of its final bracket the residual is at most half of
+ * what it is further out, as even a vertical tangent's is. Near a pole it grows, at a jump it stays.
+ */
+function goesToZero(f: (x: number) => number, { residual, bracket: [low, high] }: { residual: number; bracket: readonly [number, number] }, size: number): boolean {
+  if (residual === 0) return true
+  const out = FURTHER_OUT * (high - low)
+  return [
+    [low, low - out],
+    [high, high + out],
+  ].every(([end, further]) => {
+    const y = Math.abs(f(end))
+    return y <= ROUNDING * size || 2 * y <= Math.abs(f(further))
+  })
 }
 
 /** Brent's method on a bracket whose ends have opposite signs. */
@@ -160,7 +188,7 @@ function brent(
     // A hole in the domain inside the bracket: give up rather than guess.
     if (Number.isNaN(fb)) return { kind: 'no-root', searched: a0 < b0 ? [a0, b0] : [b0, a0] }
   }
-  return { kind: 'no-convergence', iterations: MAX_ITERATIONS }
+  return { kind: 'no-convergence', iterations: MAX_ITERATIONS, residual: fb }
 }
 
 /** Points sampled over a search range (section 9, Search range). */

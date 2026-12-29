@@ -2,6 +2,7 @@ import type { MathJsInstance, Unit } from 'mathjs'
 import { SheetError } from './functions.ts'
 import type { EngineMessage, RangePart } from './messages.ts'
 import { leadingNumber } from './numbers.ts'
+import { hold, type Temperatures } from './temperature.ts'
 
 /**
  * Lists (docs/spec-v1.md section 10, Ranges and lists): what a range gives and
@@ -53,11 +54,12 @@ export const AGGREGATES = ['min', 'max', 'sum', 'mean', 'count'] as const
 /** More points than this is an error (section 10). */
 export const MAX_POINTS = 10_000
 
-export function createRanges(math: MathJsInstance) {
+export function createRanges(math: MathJsInstance, temperatures: Temperatures) {
   const isUnit = (value: unknown): value is Unit => math.isUnit(value)
 
   /** A value as an SI number and its dimensions (null for a plain number). */
-  function reduce(value: unknown, part: RangePart): { number: number; dimensions: readonly number[] | null } {
+  function reduce(typed: unknown, part: RangePart): { number: number; dimensions: readonly number[] | null } {
+    const value = part === 'step' ? temperatures.asStep(typed) : temperatures.settle(typed)
     if (typeof value === 'number') return { number: value, dimensions: null }
     if (isUnit(value) && value.value !== null) {
       const dimensionless = value.dimensions.every((d) => d === 0)
@@ -72,6 +74,7 @@ export function createRanges(math: MathJsInstance) {
      * `stepText` is how a missing step is suggested.
      */
     range(start: unknown, end: unknown, step: unknown, name: string | null): SheetList {
+      temperatures.checkAlike([start, end])
       const a = reduce(start, 'start')
       const b = reduce(end, 'end')
       if (step === null && (a.dimensions !== null || b.dimensions !== null || isUnit(start) || isUnit(end))) {
@@ -92,7 +95,7 @@ export function createRanges(math: MathJsInstance) {
       if (count > MAX_POINTS) {
         throw new SheetError({ code: 'tooManyPoints', what: name, limit: MAX_POINTS })
       }
-      const template = isUnit(start) ? start.toSI() : null
+      const template = isUnit(start) ? (temperatures.settle(start) as Unit).toSI() : null
       const points: Point[] = []
       for (let i = 0; i < count; i++) {
         const x = i === count - 1 && Math.abs(steps - (count - 1)) < 1e-9 ? b.number : a.number + i * s.number
@@ -100,7 +103,7 @@ export function createRanges(math: MathJsInstance) {
         else {
           const value = template.clone()
           value.value = x
-          points.push({ ok: true, value: value.to((start as Unit).formatUnits()) })
+          points.push({ ok: true, value: hold(temperatures.likeStart(value.to((start as Unit).formatUnits()), start as Unit)) })
         }
       }
       return new SheetList(points)

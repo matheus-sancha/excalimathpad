@@ -64,7 +64,8 @@ ruling ([#355](https://github.com/matheus-sancha/excalimathpad/issues/355)). The
   release's issue. With the Excalidraw upgrade that leaves about 0.4 MB under the cap for
   everything after it.
 - What a formula shows is limited by the plain parse.
-  - Integers cancel, but decimals and unit literals stay as typed and never combine.
+  - Integers cancel, but decimals and unit literals stay as typed and never combine. A literal in °C or
+    °F is the exception (`0.17.0`): it goes in as K or °R, because its unit doesn't count from zero.
   - No common factor is taken out of a sum.
   - The bridge does two things of its own on the way back. It drops the `abs` nerdamer puts
     around a symbol's power, because symbols are taken as positive. And it orders each product:

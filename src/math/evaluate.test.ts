@@ -293,6 +293,14 @@ describe('evaluateSheet', () => {
       expect(first[1][1]).toEqual(value('[5, 2]'))
     })
 
+    it('changes one name’s matrix or object, not another’s that has it too', () => {
+      const lines = ['a = [1, 2; 3, 4]', 'b = a', 'a[2, 1] = 9', 'a', 'b', 'o = {p: [1, 2]}', 'u = o', 'o.p[1] = 5', 'o.p', 'u.p', 'f(x) = (x[1, 1] = 7)', 'f(b)', 'b']
+      const [results] = sheet(lines.join('\n'))
+      expect([3, 4, 8, 9, 12].map((i) => results[i])).toEqual([value('[[1, 2], [9, 4]]'), value('[[1, 2], [3, 4]]'), value('[5, 2]'), value('[1, 2]'), value('[[1, 2], [3, 4]]')])
+      const names = sheet('constructor = [1, 2]\nb = constructor\nconstructor[1] = 9\nb\ns = sparse([1, 2; 3, 4])\nt = s\ns[1, 1] = 9\nt == sparse([1, 2; 3, 4])')[0]
+      expect([names[3], names[7]]).toEqual([value('[1, 2]'), value('Sparse Matrix [2 x 2] density: 1\n\n    (0, 0) ==> true\n    (1, 0) ==> true\n    (0, 1) ==> true\n    (1, 1) ==> true')])
+    })
+
     // Regression (PR #5 review): createUnit mutated the shared instance, so
     // re-evaluating the same block (every keystroke) failed the second time,
     // and the unit leaked into other blocks.
@@ -663,7 +671,8 @@ describe('app units (docs/spec-v1.md section 5)', () => {
     const { DEFAULT_DISPLAY } = await import('./evaluate.ts')
     const bare = create(all)
     bare.Unit.setUnitSystem('si')
-    const bareDisplay = createDisplay(bare, bare.parse)
+    const { createTemperatures } = await import('./temperature.ts')
+    const bareDisplay = createDisplay(bare, bare.parse, createTemperatures(bare, String))
     const expressions = [
       '0.01 m^2 * 1.8 m/s',
       '[0.01 m^2 * 1.8 m/s, 2 Pa * 3 s]',
@@ -1250,6 +1259,33 @@ describe('solve functions and nested solves (docs/spec-v1.md section 9, #71)', (
       value('4'),
       empty,
       value('-4'),
+    ])
+  })
+
+  it('never answers a pole or a jump, with units too (#571)', () => {
+    const sheet = [
+      'h(a) = solve tan(x) = a, guess x = 1.5',
+      'h(1)',
+      'k(a) = solve 1/(x-2) = a, guess x = 1',
+      'k(0)',
+      'k(1)',
+      's(m_1) = solve 100 N/(x - 2 m) = m_1, guess x = 1 m',
+      's(0 N/m)',
+      's(100 N/m)',
+      'j(a) = solve if(x < 2 m, 1 N, 3 N) = a, guess x = 1 m',
+      'j(2 N)',
+    ]
+    expect(block(sheet.join('\n'))).toEqual([
+      empty,
+      value('0.7854'),
+      empty,
+      error('in k(0): no root near x = 1 (searched -1.104·10¹¹ .. 1.104·10¹¹)'),
+      value('3'),
+      empty,
+      error('in s(0 kg / s^2): no root near x = 1 m (searched -1.104·10¹¹ .. 1.104·10¹¹ m)'),
+      value('3 m'),
+      empty,
+      error('in j(2 N): no root near x = 1 m (searched -1.104·10¹¹ .. 1.104·10¹¹ m)'),
     ])
   })
 

@@ -47,11 +47,51 @@ describe('solveNear (docs/spec-v1.md section 9)', () => {
   })
 
   it('fails after the iteration cap rather than returning a value', () => {
-    // A jump at 0: the relative tolerance shrinks with the bracket, so it never closes.
-    expect(solveNear((x) => (x > 0 ? 1 : -1), 0.05)).toEqual({
+    // A flat root at 0: the relative tolerance shrinks with the bracket, so it never closes.
+    expect(solveNear((x) => x ** 3, 0.05)).toMatchObject({
       kind: 'no-convergence',
       iterations: MAX_ITERATIONS,
     })
+  })
+
+  it('never answers a pole or a jump, and searches on past it (#571)', () => {
+    const at = (f: (x: number) => number, guess: number) => {
+      const outcome = solveNear(f, guess)
+      return outcome.kind === 'root' ? outcome.x : outcome.kind
+    }
+    expect(at((x) => Math.tan(x) - 1, 1.5)).toBeCloseTo(Math.PI / 4, 11)
+    expect(at((x) => 1 / (x - 2) - 1, 1)).toBeCloseTo(3, 11)
+    expect(at((x) => 1 / Math.tanh(x) - 2, -1)).toBeCloseTo(Math.atanh(0.5), 11)
+    for (const f of [
+      (x: number) => 1 / (x - 2),
+      (x: number) => 100 / (x - 2),
+      (x: number) => 1 / x - 1e-30,
+      (x: number) => (x > 0 ? 1 : -1),
+      (x: number) => (x < 2 ? -1 : 1),
+      // Zero is reached from one side only, and a jump that is small next to the residual around it.
+      (x: number) => (x < 2 ? x - 2 : 5),
+      (x: number) => (x < 2 ? -1 : 1 + (x - 2) ** 9),
+      (x: number) => Math.floor(x) - 1.5,
+    ]) {
+      expect(at(f, 1), String(f)).toBe('no-root')
+    }
+  })
+
+  it('still finds a steep, a flat and a vertical root (#571)', () => {
+    const root = (f: (x: number) => number) => {
+      const outcome = solveNear(f, 1)
+      return outcome.kind === 'root' ? outcome.x : Number.NaN
+    }
+    expect(root((x) => Math.cbrt(x - 2))).toBeCloseTo(2, 11)
+    expect(root((x) => Math.exp(x) - 1e5)).toBeCloseTo(Math.log(1e5), 11)
+    expect(root((x) => 1e-20 * (x - 3))).toBeCloseTo(3, 11)
+    expect(root((x) => x ** 3 - 6 * x * x + 12 * x - 8)).toBeCloseTo(2, 4)
+  })
+
+  it('finds a flat root whose residual is only rounding near it (#571)', () => {
+    // (x - r)^3, multiplied out.
+    const r = 3.05
+    expect(solveNear((x) => x ** 3 - 3 * r * x ** 2 + 3 * r * r * x - r ** 3, 1)).toMatchObject({ kind: 'root', x: expect.closeTo(3.05, 3) })
   })
 
   it('passes through what the residual throws', () => {

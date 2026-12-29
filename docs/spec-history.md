@@ -1018,6 +1018,18 @@ links, once every entry was checked against the spec's body. A new entry goes at
 edits the rule into its section. Down to 2026-11-20 the entries are newest first; the older ones below mostly run
 oldest first.
 
+- 2026-12-28, [section 16](spec-v1.md#16-milestones-and-finish-line), the test period (Matheus; #571):
+  **`0.17.0` is the last beta, its quiet week is 2027-01-04 to 2027-01-10, and 1.0.0 is planned for
+  2027-01-11.** The agreed last beta was `0.16.0`, with no date for 1.0.0. A review of `0.16.0` found four
+  bugs that give a wrong result or lose work, so its week isn't quiet and they are fixed first.
+- 2026-12-28, [section 9](spec-v1.md#guess), Guess (Matheus; #571): **a solve function never answers a pole or a
+  jump.** The agreed check was only the solved value's, over a range. In `0.17.0`.
+- 2026-12-28, [section 9a](spec-v1.md#formula-results), Formula results (Matheus; #571): **a formula keeps the
+  values its other names had at its own line.** Until now each reader took them as they were on the reader's
+  line. In `0.17.0`.
+- 2026-12-28, [section 7](spec-v1.md#saving), Saving and Recovery (Matheus; #571): **one recovery copy for
+  each window, and a Save asks before it writes over a file that changed on disk.** The agreed rule was one copy
+  for the whole browser, so a second window's save or discard removed the first one's. In `0.17.0`.
 - 2026-12-28, [section 12a](spec-v1.md#12a-obsidian-plugin), Identity, Releases and Listing (Matheus):
   **the plugin is released and submitted by the organization MS-Engineering-Labs, from a clean public
   copy.** The agreed rule named his personal account as the author and rewrote this repository's

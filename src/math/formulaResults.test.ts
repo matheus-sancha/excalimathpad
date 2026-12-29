@@ -463,10 +463,103 @@ describe('a symbol outside the subset (section 9a, Formula results)', () => {
     expect(shown(called.result)).toBe('63.66 MPa')
   })
 
-  it('stops a formula that reads itself', () => {
-    // `a` keeps its name in `y`, then becomes a formula of `y`: reading it would never end.
-    const [, , , , , read] = lines('symbols F\na = 2\ny = a * F\na = y * 2\nF = 1\ntable(1 .. 2, a)')
-    expect(read.result).toMatchObject({ kind: 'error' })
+  it('stops a symbol whose value is a formula of itself', () => {
+    expect(results('symbols F\ny = 2 F\nF = 3 y\nz = y + 1')[3]).toEqual({ kind: 'error', message: { code: 'endlessRecursion', name: 'y' } })
+  })
+})
+
+describe('a formula keeps the values of its own line (section 9a, Formula results; #571)', () => {
+  it('keeps a matrix as it was before an indexed assignment', () => {
+    expect(shows('symbols x\ni_v = [10, 20]\ny = x*i_v\ni_v[1] = 90\nx = 2\ny').at(-1)).toBe('[20, 40]')
+    const area = 'symbols F in kN\nA_v = [10 mm^2, 20 mm^2]\nf(t, n) = t/A_v[n]\ns_1 = f(F, 1)\nA_v[1] = 40 mm^2\nF = 10 kN\ns_1 in MPa'
+    expect(shows(area).at(-1)).toBe('1000 MPa')
+  })
+
+  it('reads a formula anew on each line, and for its rules', () => {
+    expect(shows('symbols F\ny = 2*F\nF = 3\ny\nF = 4\ny').slice(3)).toEqual(['6', 'empty', '8'])
+    const [, , , ruled] = lines('symbols F\ny = 2*F\nF = 3\nF = y @bold if y == 12')
+    expect(ruled.ruleTruth).toEqual([true])
+  })
+
+  it('runs a long chain of formulas one after the other', { timeout: 20_000 }, () => {
+    const chain = Array.from({ length: 1500 }, (_, k) => `g_${k + 1} = g_${k} + 1`)
+    expect(shows(['symbols x', 'g_0 = x', ...chain, 'x = 2', 'g_1500'].join('\n')).at(-1)).toBe('1502')
+  })
+
+  it('checks the units again once a symbol has another meaning', () => {
+    const wrong = { kind: 'error', message: { code: 'unitsDoNotMatch' } }
+    // `y` was checked with x in m; from its new line on, x is in s, a value or a formula.
+    expect(results('symbols x in m, k\ny = x*k\nz = y + 1 m\nsymbols x in s\nw = y + 1 m')[4]).toEqual(wrong)
+    expect(results('symbols x in m, k\ny = x*k\nz = y + 1 m\nx = 3 s\nw = y + 1 m')[4]).toEqual(wrong)
+    // `a` had a value on `y`'s line, whatever it is declared as below.
+    expect(shows('symbols F\na = 2\ny = a F\nsymbols a in s\nz = y + 1')[4]).toBe('formula 1 + 2 * F')
+    expect(results('symbols x in m, k, t in s\ny = x*k\nz = y + 1 m\nx = 2*t\nw = y + 1 m')[4]).toEqual(wrong)
+    // Also where a line that failed has taken its declaration away.
+    expect(results('symbols x in m, k, t in s\ny = x*k\nx = nope\nx = t\nz = y + 1 s\nx = k\nw = y + 1 s')[6]).toEqual(wrong)
+  })
+
+  it('needs no value for a symbol that cancels', () => {
+    expect(shows('symbols x, y\nr = x*y/x\nt = 2*r*x/x\ny = 4\nr\nt').slice(-2)).toEqual(['4', '8'])
+    // Also where a formula it uses has it.
+    expect(shows('symbols x, y\nr = y/x\nt = r*x\ny = 4\nt').at(-1)).toBe('4')
+    expect(shows('symbols x, y\nr = y/x\nt = r*x\ny = 4\nr').at(-1)).toBe('formula y / x')
+  })
+
+  it('reads each function once, however many use it', { timeout: 5000 }, () => {
+    const chain = Array.from({ length: 58 }, (_, k) => `f_${k + 2}(x) = if(x > 0, x, f_${k + 1}(x) + f_${k}(x))`)
+    const doubled = Array.from({ length: 38 }, (_, k) => `a_${39 - k} = a_${38 - k} + a_${37 - k}`)
+    expect(shows(['symbols F', 'f_0(x) = x', 'f_1(x) = x', ...chain, 's_1 = F*f_59(1)', 't_1 = s_1*2', 'F = 3', 't_1'].join('\n')).at(-1)).toBe('6')
+    const formulas = [`symbols ${Array.from({ length: 40 }, (_, k) => `a_${k}`).join(', ')}`, 'y = 2*a_39', ...doubled]
+    expect(results([...formulas, 'z = y + 1'].join('\n')).at(-1)).toEqual({ kind: 'error', message: { code: 'formulaTooLarge' } })
+    expect(shows([...formulas, 'a_0 = 1', 'a_1 = 1', 'y'].join('\n')).at(-1)).toBe('2.047·10⁸')
+  })
+
+  it('uses the values its other names had there, not a later one', () => {
+    const issue = 'symbols F in kN\nd = 20 mm\ns_1 = F/(pi*d^2/4)\nd = 40 mm\nF = 10 kN\ns_1 in MPa'
+    expect(shows(issue)[5]).toBe('31.83 MPa')
+    expect(shows('symbols F\nA_1 = 2\ny = F/A_1\nA_1 = 4\nF = 8\ny')[5]).toBe('4')
+    // A name redefined from its own formula, and one that becomes a symbol again.
+    expect(shows('symbols F\na = 2\ny = a F\na = 2 y\nF = 1\na\ny').slice(5)).toEqual(['4', '2'])
+    expect(shows('symbols F\na = 2\ny = a F\nsymbols a\nF = 1\ny')[5]).toBe('2')
+  })
+
+  it('does so in every reader: a function, a list, an aggregate, a rule, a table, a solve', () => {
+    const head = 'symbols F\nk_1 = 2\nf(x) = k_1 x\nx_s = 1 .. 3\ny = F f(3)\nw = F x_s\nm_1 = F max(x_s)\nk_1 = 5\nx_s = 7 .. 9\nF = 1\n'
+    const below = 'y\nw\nm_1\nmax(w)\nf(3)\ng(x) = x y\ng(1)\nh(a) = solve x y = a, guess x = 1\nh(12)\ntable(w, y)\n3 @bold if y == 6'
+    const read = lines(head + below).slice(10)
+    expect(read.map(({ result }) => (result.kind === 'list' ? result.summary : shown(result)))).toEqual([
+      '6',
+      { code: 'listSummary', noun: 'values', count: 3, of: 3, first: '1', last: '3' },
+      '3',
+      '3',
+      '15',
+      'empty',
+      '6',
+      'empty',
+      '2',
+      'empty',
+      '3',
+    ])
+    expect(read[9].table?.rows[2]).toEqual([
+      { ok: true, text: '3' },
+      { ok: true, text: '6' },
+    ])
+    expect(read[10].ruleTruth).toEqual([true])
+  })
+
+  it('writes the old value where a later formula uses it, and keeps a name that means the same', () => {
+    const sheet = 'symbols F in kN\nd = 20 mm\nL = 3 m\nM_1 = F L/d\nd = 40 mm\nM_2 = M_1 d\nF = 1 kN\nM_2'
+    expect(shows(sheet).slice(5)).toEqual(['formula F * d * L / 20 mm', 'empty', '6 kJ'])
+    expect(shows('symbols F\nA_1 = 2\ny = F/A_1\nA_1 = 4\nz = y A_1\nF = 8\nz').slice(4)).toEqual(['formula F * A_1 / 2', 'empty', '16'])
+  })
+
+  it('stops a formula that uses one whose old names can’t be written', () => {
+    // `f` reads another `k_1` now, and `m` was the metre.
+    const stopped = (name: string) => ({ kind: 'error', message: { code: 'formulaNeedsValue', name, symbol: 'F' } })
+    expect(results('symbols F\nk_1 = 2\nf(x) = k_1 x\ny = F f(3)\nk_1 = 5\nz = 2 y')[5]).toEqual(stopped('y'))
+    expect(results('symbols F\nk_1 = 2\ns(a) = solve x*k_1 = a, guess x = 1\ny = F*s(4)\nk_1 = 4\nz = 2*y')[5]).toEqual(stopped('y'))
+    expect(results('symbols F\ny = 2 m * F\nm = 5 kg\nz = 2 y')[3]).toEqual(stopped('y'))
+    expect(shows('symbols F\ny = 2 m * F\nm = 5 kg\nF = 3\ny')[4]).toBe('6 m')
   })
 })
 

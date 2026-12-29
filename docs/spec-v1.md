@@ -1,7 +1,7 @@
 # Excalimathpad v1 spec
 
 **Status:** agreed 2026-11-03 · living · v1's milestones M1 to M5 are built, and the betas
-`0.5.0` to `0.16.0`, one feature each, come before 1.0.0 ([the test period](#the-test-period)): v1 is done when the
+`0.5.0` to `0.17.0`, one feature each, come before 1.0.0 ([the test period](#the-test-period)): v1 is done when the
 finish line's four conditions hold and 1.0.0 is published ([section 16](#the-finish-line)). From 1.0.0, "v1" in this file's name is a name, not a
 status: this stays the living spec, at this path and with these section numbers
 
@@ -136,7 +136,7 @@ terms?](https://github.com/matheus-sancha/excalimathpad/issues/286).
 | **Result colour** | One per sheet: the text colour of every result's number and unit. Blue by default | Cor dos resultados |
 | **Sheet file** | Excalidraw scene JSON + the `excalimathpad` block. The sheet's only durable form | arquivo da folha |
 | **Dirty** | The scene or settings changed since the last save or open | alterações não salvas |
-| **Recovery copy** | The whole sheet file, its name and its file handle in IndexedDB. Exists only while dirty | cópia de recuperação |
+| **Recovery copy** | The whole sheet file, its name and its file handle in IndexedDB, one for each window. Exists only while dirty | cópia de recuperação |
 | **Sheet panel** | Excalidraw's sidebar, labelled **Math settings**, with the tabs Format, Symbols, Variables, Problems, Constants, Formulas, Settings and Math assistant | painel de cálculo, labelled Configurações de cálculo; tabs Formato, Símbolos, Variáveis, Problemas, Constantes, Fórmulas, Configurações, Assistente de cálculo |
 | **Format tab** | The Sheet panel's tab that formats the open line or title. The only place to format; it replaced the format bar and the title's bar | aba Formato |
 | **Symbols tab** | The Sheet panel's tab of buttons that type, at the caret, text the engine reads | aba Símbolos |
@@ -541,6 +541,8 @@ Q_op = solve Hp(Q) = Hs(Q), for Q = 1 L/s .. 30 L/s in L/s
 - On a single value, `x[1]` is the value itself, so a line written with `[1]` works
   whether a solve found one root or several.
 - An index on a failed point is that point's error.
+- **A value set by its index, `a[1] = 9`, changes that name only** (from `0.17.0`): a `b = a` above keeps the matrix
+  as it was, and so does a [formula](#formula-results) that uses `a`.
 
 **How a line is read, in this order:**
 
@@ -1700,6 +1702,75 @@ file stores nothing about them.
 - `mH2O`, `inH2O` and `inHg` weren't chosen. `cmH2O`, `mmH2O` and `mmHg` are already in
   math.js.
 
+### Temperatures
+
+From `0.17.0`. math.js keeps `20 degC` as the number 20 and adds the 273.15 only when it converts, so
+until `0.16.0` a gas law with `T_1 = 20 degC` was wrong, with no message.
+
+**A value typed in °C or °F is a temperature, and every calculation takes it in kelvin.** That holds
+for an operation, a comparison, a function's argument, a list, a range, a table, a plot, a solve and a
+formula with symbols. After `T_1 = 20 degC` and `T_3 = 50 degC`:
+
+| Line | Result |
+|---|---|
+| `1 bar/(287 J/(kg K)*T_1)` | `1.189 kg/m³` |
+| `T_3 - T_1` | `30 K` |
+| `T_1/T_3` | `0.9072` |
+| `T_1 > 290 K` | `true` |
+| `0 degC .. 100 degC step 50 K` | `3 values, 273.2 … 373.2 K` |
+| `T_1 + 5 K in degC`, `(T_1 + T_3)/2 in degC` | `25 degC`, `35 degC` |
+
+- **A difference is written in K** (°R beside °F). The difference of two temperatures is in K, and so is
+  each step of a range, a circle's radius and equal scales on a plot: `step 10 degC` is 10 K.
+- **As part of a unit, a °C is a difference of 1 K,** and stays right: `1 J/degC`, `12e-6/degC`,
+  `10 W * 0.5 degC/W`. A °C with units after it up to a division is part of one, whatever stands before it:
+  `45 W/(m degC) * 2 m^2 * 30 degC/m` is `2.7 kW`. So is one after a list of numbers: `[0.2, 0.5]
+  degC/W` is 0.2 and 0.5 K/W, but `[20 degC, 50 degC]/W` is two temperatures over a unit. A name that
+  is no unit there ends it, and so does K: after `m = 2 kg`, `30 degC/m` is a temperature over a mass.
+- **Only a °C typed after a number is a temperature.** One that is left of the units of a value that is
+  worked out is a difference: with `a_1 = 12e-6/degC`, `1e-3/a_1` is `83.33 K`.
+- **A temperature over its unit alone is its number:** `T_1/degC` is `20`, as `number(T_1, degC)` is. A
+  value that can be a difference is read as one, as in `12e-6/degC * dT`: `(T_3 - T_1)/degC` and
+  `(323 K - 293 K)/degC` are `30`.
+- **Custom with °C or °F** shows temperatures in it, and a difference, or a value that can be either, in
+  K or °R.
+
+**The app tells a temperature from a difference** by how often a value counts from absolute zero:
+once for a temperature, not at all for `T_3 - T_1`, twice for `T_1 + T_3`. **Only `+`, `-` and a number's `*`
+and `/` take a value that is neither.** Anywhere else such a value goes (a name, an argument, a point, an
+end of a range or of a solve's search, a comparison, a function, a unit it is shown in), and where a °C
+stands for a difference for certain, the line is an **error** that says what to write:
+
+- **A sum of temperatures:** `T_1 + 5 degC`. Divided by their number, in the same line, it is a mean and is
+  right.
+- **A temperature taken from a difference:** `T_3 - T_1 - 5 degC`.
+- **A difference compared with a temperature:** `T_3 - T_1 > 20 degC`, `max`, `min`, the two ends of a range
+  and a solve's two sides included. A temperature as a step or a radius too, `step to(T_1, K)`.
+- **A temperature times a unit per degree:** `12e-6/degC * 20 degC`.
+
+**A value typed in K can be either.** Above 200 K it is taken for a temperature, and below it for a
+difference. What was worked out (`Q/(m*c)`), and what a function the app has no rule for gives, can be
+either too. Taken from a temperature, it goes by the same size, so `T_in - Q/(m*c) in degC` has no message
+for a rise of 20 K. Where only the user can tell, the line keeps its result and gets an amber `⚠` with both
+readings:
+
+- **A °C or °F value in a product, a quotient, a power or a root:** `c * T_1` is right for a
+  temperature and wrong for a rise typed as `20 degC`, and the units are the same. It warns until the
+  sheet converts the value (`to(T_1, K)`), which says that the temperature is meant. A value typed in K
+  never warns. The points of a range that is worked out (`T_1 + 5 K .. T_1 + 45 K step 20 K`) and a solve's
+  unknown are what their start or their guess is, so they warn as it does:
+  `solve 100 ohm*(1 + 3.9083e-3*x/degC) = R, guess x = 50 degC` reads `(3.9083e-3*x)/degC`, and
+  `3.9083e-3*(x/degC)` is the number in °C.
+- **A °C value beside one in K that reads the other way:** `300 K + 10 degC`, `T_1 > 30 K`, `10 K - T_1`.
+- **A result shown in °C or °F that can be the other kind:** `T_3 - T_1 in degC` shows `30 degC`, a
+  difference; `Q/(m*c) in degC` and `10 K in degC` show a temperature.
+- **A value in K over °C or °F that is likely a temperature:** `300 K/degC` is `300`.
+
+**Three readings no app can tell apart** are the ones above, with no message: `20 degC` alone is a temperature,
+`T_1 - 10 degC` is a difference of 10 K, and a value typed in K goes by its size.
+
+A line shows its first one. The words are in [section 13](#13-messages).
+
 ### Numbers
 
 **Digits** are significant digits, an integer from 2 to 15, default 4, per sheet only.
@@ -1979,21 +2050,30 @@ between devices, every device takes the newer build before one of them saves.
    A clause typed in that line is saved in its text, and moves to the line's stored
   format when the edit leaves the line ([section 3](#3-sheet-lines-every-form)).
 - **A failed save** (permission refused, a disk error) shows a message and leaves the sheet dirty.
+- **A file that changed on disk** since the sheet read or last wrote it (another window, a sync, another
+  program) isn't written over unasked (from `0.17.0`): "pump-sizing.excalimathpad has changed on disk since this
+  sheet read it. Overwrite it?", with Save as…, Overwrite and Cancel. Cancel leaves the sheet dirty. The app
+  compares the text, not the time, so a file that was only touched doesn't ask. A sheet restored from a copy that
+  `0.16.0` left doesn't know the file, so its first save asks unless the file is gone.
 - **Unsaved changes** show as `●` before the file name. Closing the tab or window with
   unsaved changes asks to confirm.
 - **Recovery copy:** after every line commit and every scene change, the app writes the
   whole sheet, its file name and its file handle to IndexedDB, about half a second after the last
   change and at once when the page goes away. It holds every line up to the last commit. It is
-  cleared on a successful save, when you discard it, and when another file is opened. There is one
-  at a time. Because it keeps the handle, Ctrl+S after Restore writes back to the same file, once
+  cleared on a successful save, when you discard it, and when another file is opened. **Each window has
+  its own** (from `0.17.0`), which nothing another window opens, saves or discards touches. Because it keeps the handle, Ctrl+S after Restore writes back to the same file, once
   the browser grants permission again.
 
 ### Opening
 
 - **The app starts on a new untitled sheet,** with no seeded demo. It's titled "Untitled".
-- **If a recovery copy exists, it is offered first:** "Restore unsaved changes to
+- **If a recovery copy exists that no open window holds, it is offered first:** "Restore unsaved changes to
   pump-sizing.excalimathpad?" (or "to an untitled sheet"), with Restore and Discard. This
   also comes before a file opened by double-click, and before opening another file.
+  - **With several,** as after a crash with two windows, the newest is offered first. Discard offers the next;
+    Restore ends the offers, and the rest wait for the next window or start. A copy that `0.16.0` left comes last.
+  - **Which are free:** a window holds a Web Lock on its copy for as long as it lives, and the browser drops it
+    when the window closes or crashes. In a browser without locks, every copy is offered.
 - **Opening:** Ctrl+O, the ☰ menu's Open…, a double-click in Windows, or dropping the file on
   the canvas. A dropped `.excalimathpad`, `.excalidraw` or `.json` goes through Open, so it gets the
   unsaved-changes question and the refusals below. Dropped images and libraries stay Excalidraw's.
@@ -2266,7 +2346,7 @@ in-app dialog that scrolls and starts at its contents list. (The build turns it 
 elements that the dialog draws, so nothing sets `innerHTML`, as Obsidian's review asks.) It has no shortcut (`?` stays
 Excalidraw's Help). It is the same on the web, offline and in a vault, and makes no request.
 
-- It is written for a newcomer engineer, in at least 400 and at most 764 lines, a limit raised only by what a feature
+- It is written for a newcomer engineer, in at least 400 and at most 778 lines, a limit raised only by what a feature
   adds. It has 20 sections in learning order: a first sheet; lines and names; units; numbers and constants; functions;
   checks and conditions; solve; formulas with symbols; ranges and lists; tables; plots; comments and notes; formatting;
   the Symbols tab; the Formulas tab; the Sheet panel; files and recovery; keys and gestures (saying that Excalidraw's
@@ -2307,7 +2387,7 @@ Excalidraw's Help). It is the same on the web, offline and in a vault, and makes
   test runs each against the engine in its own language: an error from math.js that isn't in
   the [known list](#13-messages) reads the same English in both guides. A CI test fails if the
   two files differ in sections, rows or Write cells, so a form added to one is added to the
-  other in the same pull request. Each stays within the 764 lines.
+  other in the same pull request. Each stays within the 778 lines.
 
 ### Language
 
@@ -3928,6 +4008,11 @@ f_d = f(Re_d, eps/D)
 - The search steps out from the guess to a sign change, then Brent. It returns one root. The steps are 0.1·s·1.6ⁿ
   (s is the guess's size, 1 for a zero guess), right then left, up to 60 of them, about 10¹² times the guess. A
   point where the equation has no value is skipped.
+- **A pole or a jump isn't a root** (from `0.17.0`). Brent converges on both, so a crossing counts only if the
+  residual goes to zero on both sides of it: at each end of the final bracket it is at most half of what it is
+  a million bracket widths further out, or at most 1e-10 of the larger residual at the crossing's two steps. Any
+  other crossing is passed, and the search steps on: `solve tan(x) = a, guess x = 1.5` gives `0.7854` for
+  `a = 1`, not the pole at `1.571`. With no root further out it is the usual `no root near …` error.
 - **A root at exactly zero** that the residual never reaches exactly (`x^3 = 0`) can't meet a relative
   tolerance, so it fails at the iteration cap.
 - **A missing guess is the line's error,** which names the unknown to write: the first free name in the equation,
@@ -4048,6 +4133,17 @@ error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
   a value, it shows a number, as any line does (`sigma_num = sigma` above). That number is what
   every other reader of the name gets too: a table's or a plot's argument, a range's ends, a solve,
   a rule's condition and a function's body.
+- **A formula keeps the values of its own line** (from `0.17.0`). The names in it that had a value there keep that
+  value, as on a line that shows a number, whatever a line below makes of them. Only its symbols take the value
+  they have where it is read. After `d = 20 mm`, `s_1 = F/(pi*d^2/4)`, `d = 40 mm` and `F = 10 kN`, `s_1` is
+  `31.83 MPa`, with d at 20 mm. A function it calls, a list and a unit whose name the sheet takes later
+  (`2 m`, then `m = 5 kg`) stay as they were too. Its value is its line run as typed, so it gives the same result
+  and the same messages about temperatures as the line without symbols. A temperature that has no meaning there
+  whatever the symbols are, `m*(20 degC + 5 degC)`, is the formula line's own error.
+  - **A later formula that uses it writes the old value** where the name now means something else:
+    `s_1 * d`, after `d = 40 mm`, holds `20 mm` and `d`. When the old meaning can't be written (a function, a
+    list, a unit's name), that line is the error of a formula with no value, `s_1 is a formula; give F a value
+    first`.
 - **Substitution** is math.js `resolve`: each formula name above is replaced by its formula.
 - **One fraction, and nothing else.** The result is written as one numerator over one denominator,
   and common factors cancel: `sigma = F / A` with `A = pi * d^2 / 4` gives `4 F / (π d²)`.
@@ -4056,7 +4152,9 @@ error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
   - **A name with a value stays its name** in a formula. Known numbers are not folded in.
   - **Integers combine and cancel** (the `12` and `2` above give `6`). **A decimal stays as typed**
     and is not combined: `0.85 f_ck / 1.5` and `1.2 D / 2` come back as typed.
-  - **Unit literals stay as typed** (`y = 2 m * (a + 3 mm)` shows `2 m (a + 3 mm)`). The same unit
+  - **Unit literals stay as typed** (`y = 2 m * (a + 3 mm)` shows `2 m (a + 3 mm)`), except °C and °F (from
+    `0.17.0`): a temperature shows in K, and one that is part of a unit in K or °R. `T + 20 degC` shows
+    `T + 293.15 K`, and `P*0.5 degC/W` shows `0.5 K P / W`. Where the sheet has its own `K`, they stay. The same unit
     combines with itself (`m · m` is `m²`, `4 kN / (a · 2 kN)` is `2 / a`). Different units never
     convert and never cancel (`m` and `mm`), so a formula is not reduced across units.
   - **A function call** other than `sqrt` is kept whole, with its arguments substituted:
@@ -4095,12 +4193,14 @@ error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
 - **A symbol before `(` is a call, as a value is** (ADR 0005). `M (h/2)` with `M` a symbol is the
   line's error, `M is a symbol, not a function: write M * (...) to multiply`. A value there keeps
   its own message on a formula line too (`M is a value, not a function: …`).
-- **Every formula is checked for units.** The app evaluates the substituted formula in math.js with a
-  stand-in value of the declared unit for each symbol (a pure number for a symbol with no unit). The
-  build picks the stand-ins, under this rule: only
-  a **unit** error from that run counts: a function's domain, a comparison or a zero in the stand-ins
+- **Every formula is checked for units.** The app evaluates the line in math.js, as typed, with a
+  stand-in value of the declared unit for each symbol (a pure number for a symbol with no unit); a formula
+  above that it uses is evaluated the same way. The build picks the stand-ins, under this rule: only
+  a **unit** error from that run counts, or that of a temperature with no meaning there
+  ([section 5](#temperatures)): a function's domain, a comparison or a zero in the stand-ins
   never fails the line. A mismatch (`bad = F + d`) is the line's **error**, `Units do not match`, as
-  on a numeric line. No formula is shown, and lines below that use it get `bad has an error above`.
+  on a numeric line, and a temperature's keeps its own words. No formula is shown, and lines below that use it get
+  `bad has an error above`.
   The check is math.js alone: nerdamer is not involved.
 - **`in <unit>` on a formula line is a kind check.** `sigma = F / A in MPa` checks that the formula
   is a pressure. A wrong kind is an amber `⚠` warning that gives the formula's unit only, composed in
@@ -4372,6 +4472,8 @@ passthrough of math.js: small ones (`inv`, `det`, `cross`, `sum(1:100)`) work as
   `diag` of a list, `setCartesian`, `setPowerset`, a column times a row, a list times a matrix)
   is checked on the size its result would have. A list times a matrix would hold a matrix at
   every point: its points fail when points × the matrix's values pass the limit.
+- An indexed assignment past a matrix's end grows the matrix, so it is checked on the size it would
+  get (from `0.17.0`): `a[20000] = 1` is refused, and `a` stays as it was.
 - An end of `a:b` that isn't a finite number is its own error. So is its step, in the same
   words, and a `0/0`: `0/0 is not a number`.
 - **The message names the call as typed** (`zeros(n) has more than 10,000 values`), inside a
@@ -4963,9 +5065,10 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   `src/main.tsx` stays the web entry. `tsconfig.plugin.json`; one `package.json`.
   `manifest.json` sits at the repository root.
 - **The plugin build** is `esbuild.plugin.mjs`: one CommonJS `main.js` with no splitting (the
-  KaTeX and Plot `import()`s fold in), minified, `obsidian` external, fonts as `data:` URLs, a
-  post-build rewrite of Excalidraw's run-time `./fonts/…` strings to `data:` URLs, no worker,
-  and one `styles.css` keeping KaTeX's woff2 only. Licence notices stay at the end of `main.js`
+  KaTeX and Plot `import()`s fold in), minified, its letters as they are (UTF-8, from `0.17.0`),
+  `obsidian` external, fonts as `data:` URLs, a post-build rewrite of Excalidraw's run-time
+  `./fonts/…` strings to `data:` URLs, no worker, and one `styles.css` keeping KaTeX's woff2 only.
+  Licence notices stay at the end of `main.js`
   (`legalComments: 'eof'`). No `<style>` or `<link>` is created at run time.
 - **Trims, plugin only** (the web build is untrimmed):
   - **Stubbed:** Mermaid to Excalidraw, the code editor of its dialog (CodeMirror, about 300 kB, which Excalidraw
@@ -5191,8 +5294,8 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     and its embed patterns, each with why it can't load). A name that holds one of those words and
     is no use of it passes only if the allowlist gives it, with why: one does,
     `localStorageQuotaExceeded`, the name of a message of Excalidraw's. **A budget per file** stands
-    beside that cap: `BUDGET` in `scripts/audit-plugin.mjs`, 4,979,000 bytes for `main.js`
-    (4,978,340 measured) and 657,000 for `styles.css` (655,995) in `0.16.0`. The audit prints each
+    beside that cap: `BUDGET` in `scripts/audit-plugin.mjs`, 4,986,000 bytes for `main.js`
+    (4,985,311 measured) and 657,000 for `styles.css` (655,995) in `0.17.0`. The audit prints each
     size with its budget; a file over the cap is reported against the cap only. Going over fails
     `npm run check` with, for example,
     `main.js is 3,512,004 bytes, over its budget of 3,500,000. If the growth is meant, raise BUDGET and say why.`
@@ -5404,7 +5507,8 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   minutes) has run. On the four devices, also: Export… with no Pages row, the bottom sheet's sample,
   and a tablet docking by its width. Then **every feature's own lines:** the Math assistant's four
   passes, proposals, attachments, the offline PWA (installed, opens a `.excalimathpad` from Windows,
-  works offline), Export, and the phone chat on the devices. The week also exercises every feature.
+  works offline), Export, the phone chat on the devices, and `0.17.0`'s right results and two windows. The
+  week also exercises every feature.
   The lines are in `CONTRIBUTING.md` with the rest, one per feature, each pointing at its line
   above.
 - **Before `1.0.0` is published:** the draft's short checklist and the finish line's four
@@ -5573,6 +5677,19 @@ types math.js writes (`number or Complex`) keeps its names, with `or` as `ou`.
 | A comment word on a math line | `@L is for comment lines`, `@upright is for comment lines` | `@L é para comentários`, `@upright é para comentários` |
 | A rule on a comment line | `rules need a math line` | `regras precisam de uma linha de cálculo` |
 
+**Temperatures** ([section 5](#temperatures))
+
+| When | Message | Português |
+|---|---|---|
+| A sum of temperatures | `adds temperatures: write a difference in K, and a mean as (T_1 + T_2)/2` | `soma temperaturas: escreva uma diferença em K, e uma média como (T_1 + T_2)/2` |
+| A temperature taken from a difference | `subtracts a temperature from a difference: write the difference in K` | `subtrai uma temperatura de uma diferença: escreva a diferença em K` |
+| A difference compared with a temperature | `compares a temperature difference with a temperature: write the difference in K` | `compara uma diferença de temperatura com uma temperatura: escreva a diferença em K` |
+| A temperature times a unit per degree | `20 degC is a temperature, and this needs a difference: write 20 K`, or `… : subtract a temperature` | `20 degC é uma temperatura, e aqui é preciso uma diferença: escreva 20 K` ou `… : subtraia uma temperatura` |
+| A °C or °F value that a product may mean as a difference (warning) | `20 degC counts as 293.2 K here; if you mean a difference, write 20 K` | `20 degC conta como 293.2 K aqui; se for uma diferença, escreva 20 K` |
+| A value in K, likely a temperature, over °C or °F (warning) | `300 K counts as a difference here; if you mean the temperature in degC, write number(…, degC)` | `300 K conta como uma diferença aqui; se for a temperatura em degC, escreva number(…, degC)` |
+| A difference shown in °C or °F (warning) | `this is a difference of 30 K, not a temperature` | `isto é uma diferença de 30 K, não uma temperatura` |
+| A result shown in °C or °F that can be a difference (warning) | `shown as a temperature: if you mean a difference of 2 K, show it in K` | `mostrado como temperatura: se for uma diferença de 2 K, mostre em K` |
+
 **Conditionals and text**
 
 | When | Message | Português |
@@ -5651,7 +5768,7 @@ types math.js writes (`number or Complex`) keeps its names, with `or` as `ou`.
 | An index that isn't a whole number from 1 | `x_r[0]: an index is a whole number from 1` | `x_r[0]: um índice é um número inteiro a partir de 1` |
 | An index on something that isn't a name | `an index goes on a name: x_r[2]` | `um índice vai em um nome: x_r[2]` |
 | `a:b` with too many points | `1:1e7 has more than 10,000 points`, `0:1e-7:1 has more than 10,000 points` | `1:1e7 tem mais de 10 000 pontos`, `0:1e-7:1 tem mais de 10 000 pontos` |
-| A math.js builder with too many values | `zeros(1e8) has more than 10,000 values`, `ones(3000, 3000) has more than 10,000 values`, `nthRoots(2, 1e7) has more than 10,000 values` | `zeros(1e8) tem mais de 10 000 valores`, `ones(3000, 3000) tem mais de 10 000 valores`, `nthRoots(2, 1e7) tem mais de 10 000 valores` |
+| A math.js builder with too many values | `zeros(1e8) has more than 10,000 values`, `ones(3000, 3000) has more than 10,000 values`, `nthRoots(2, 1e7) has more than 10,000 values`, `a[20000] = 1 has more than 10,000 values` | `zeros(1e8) tem mais de 10 000 valores`, `ones(3000, 3000) tem mais de 10 000 valores`, `nthRoots(2, 1e7) tem mais de 10 000 valores`, `a[20000] = 1 tem mais de 10 000 valores` |
 | An end of `a:b` that isn't a finite number | `a range's ends must be finite numbers: log(0) is -∞`, `a range's ends must be finite numbers: 1/0 is ∞` | `as extremidades de um intervalo devem ser números finitos: log(0) é -∞`, `… 1/0 é ∞` |
 | A call that is slow without building anything large | `combinations(1e9, 5e8) is too large to compute` | `combinations(1e9, 5e8) é grande demais para calcular` |
 | One single value against a list in a plot | `x must be a list: 2 m is a single value` (two single values draw a point) | `x deve ser uma lista: 2 m é um valor único` |
@@ -5669,6 +5786,7 @@ types math.js writes (`number or Complex`) keeps its names, with `or` as `ou`.
 | File that doesn't parse | `This file isn't a sheet, so it wasn't opened.` | `Este arquivo não é uma folha, então não foi aberto.` |
 | Recovery copy | `Restore unsaved changes to pump-sizing.excalimathpad?` or `… to an untitled sheet?` | `Restaurar as alterações não salvas de pump-sizing.excalimathpad?` ou `… de uma folha sem título?` |
 | Opening with unsaved changes | `Save changes to pump-sizing.excalimathpad?` Save, Don't save, Cancel | `Salvar as alterações em pump-sizing.excalimathpad?` Salvar, Não salvar, Cancelar |
+| Saving over a file that changed on disk | `pump-sizing.excalimathpad has changed on disk since this sheet read it. Overwrite it?` Save as…, Overwrite, Cancel | `pump-sizing.excalimathpad mudou no disco desde que esta folha o leu. Sobrescrever?` Salvar como…, Sobrescrever, Cancelar |
 | A save that fails | `Couldn't save pump-sizing.excalimathpad: <reason>` | `Não foi possível salvar pump-sizing.excalimathpad: <reason>` |
 | The picker or the file read fails | `Couldn't open the file: <reason>` | `Não foi possível abrir o arquivo: <reason>` |
 | Hint, one math element selected | `Double-click a line or press Enter to edit` (on touch: `Double-tap a line, or tap Edit in Math settings`; none on a phone) | `Clique duas vezes em uma linha ou pressione Enter para editar` (no toque: `Toque duas vezes em uma linha, ou toque em Editar em Configurações de cálculo`; nenhuma num celular) |
@@ -7282,11 +7400,11 @@ Decided in: [acceptance](https://github.com/matheus-sancha/excalimathpad/issues/
 v1 is built in nine milestones, each usable on a real sheet, with a saved typeset sheet first. The existing
 spike is M0, done. M4e and M5 were out together as the beta `0.4.0`, and M1 to M5 are built. M6 is
 the beta `0.13.0` (changed on 2026-11-28; it was after 1.0.0). From 2026-11-20 betas come before
-**1.0.0**, which is v1 done: `0.5.0` to `0.16.0`, one feature each, go to the testers first
+**1.0.0**, which is v1 done: `0.5.0` to `0.17.0`, one feature each, go to the testers first
 ([The test period](#the-test-period)), and 1.0.0 follows a quiet test week on the last of them
-([The finish line](#the-finish-line)). The last beta is `0.16.0`, the opening page and the newer Excalidraw,
-or an earlier one if the cutoff moves Export or the phone chat to after 1.0.0. No beta is a
-milestone or has a milestone's name.
+([The finish line](#the-finish-line)). The last beta is `0.17.0`, right results and safe work in two windows
+(#571), and 1.0.0 is planned for 2027-01-11, after its quiet week. No beta is a milestone or has a
+milestone's name.
 
 | Milestone | What it lets Matheus do | Sections |
 |---|---|---|
@@ -7354,11 +7472,11 @@ second issue starts with the Obsidian check that decides its route ([section 17]
 **To 1.0.0** (#203; the road changed on 2026-11-20 and on 2026-11-28): the budgets per plugin file
 were set from the build (3,574,000 bytes for `main.js` and 584,000 for `styles.css`,
 [Data protection](#data-protection)), and each feature's ticket raises them and says why. The betas
-of [the test period](#the-test-period) come next: `0.5.0` to `0.16.0`, the last beta, or an earlier
-one if the cutoff moves Export or the phone chat to after 1.0.0. In the quiet test week on the last
-beta, Matheus runs the full hand check, reads start-up ([section 12a](#releases)) and prepares the
-listing ([Listing](#listing)). When that week has been quiet, `1.0.0` is released: the last beta's
-code plus what #203 lists (the documents, the version, and the budgets set from the last beta's
+of [the test period](#the-test-period) come next: `0.5.0` to `0.17.0`, the last beta.
+In the quiet test week on the last beta, 2027-01-04 to 2027-01-10, Matheus runs the full hand check,
+reads start-up ([section 12a](#releases)) and prepares the listing
+([Listing](#listing)). When that week has been quiet, `1.0.0` is released: the last beta's code
+plus what #203 lists (the documents, the version, and the budgets set from the last beta's
 sizes plus about 5%, never above the 5,000,000-byte cap), so it needs no further quiet week, and
 before Publish it gets only the draft's checklist. On the day it is published the plugin is
 submitted with that version, from the organization's repository (#150, M4d's sixteenth issue, by hand). Nothing
@@ -7409,8 +7527,9 @@ by Matheus, and each answered with the next. From `0.8.0` the plan is the map
 | `0.14.0` | [Export](#11a-export) in place of Print…, #488 to #491 under [#221](https://github.com/matheus-sancha/excalimathpad/issues/221), from its map [Spec for 0.14.0: Export, a picture or pages, in place of Print…](https://github.com/matheus-sancha/excalimathpad/issues/477) ([its issue order](#the-test-period) below). Before 1.0.0: its map met the cutoff on 2026-12-06 | Due by Sunday 2027-02-14 | 2027-02-15 to 2027-02-28 |
 | `0.14.1` | [An area](#an-area) for Export's picture, #546, Matheus's finding from `0.14.0`'s hand checks | When its pull request merges | Counted in the week it ships |
 | `0.15.0` | The Math assistant's chat on a phone and a tablet, on its map [Spec for 0.15.0: the Math assistant's chat on a phone and a tablet](https://github.com/matheus-sancha/excalimathpad/issues/532) ([its issue order](#the-test-period) below). Before 1.0.0: its map met the cutoff on 2026-12-25. With it, on every device, a Send that says which earlier labels no longer fit ([#543](https://github.com/matheus-sancha/excalimathpad/issues/543)), and carries the listing after the conversation, so what repeats is billed at the provider's discount ([#544](https://github.com/matheus-sancha/excalimathpad/issues/544)) | 2026-12-26, nine weeks before its forecast (Sunday 2027-02-28) | 2026-12-28 to 2027-01-03, shared with `0.16.0` |
-| `0.16.0` | An opening page with hints: Excalidraw's arrows at ☰, the toolbar and `?`, and Math guide and Help, on [the welcome screen](#8-app-chrome). With it, Excalidraw's newer features, from its build of 2026-12-17 ([the Excalidraw upgrade](#the-excalidraw-upgrade)), and the style panel hidden behind a palette button ([App chrome](#8-app-chrome)). Asked for by Matheus on 2026-12-26, to follow `0.15.0`. The last beta | 2026-12-26, the day `0.15.0` was, ten weeks before its forecast (Sunday 2027-03-07) | 2026-12-28 to 2027-01-03: the quiet week, if it stays quiet |
-| `1.0.0` | The last beta's code, the documents and the version (#203); the plugin submitted from the organization's repository the same day (#150) | After a quiet week on the last beta, so not before Sunday 2027-01-03; Matheus hasn't set a date | None |
+| `0.16.0` | An opening page with hints: Excalidraw's arrows at ☰, the toolbar and `?`, and Math guide and Help, on [the welcome screen](#8-app-chrome). With it, Excalidraw's newer features, from its build of 2026-12-17 ([the Excalidraw upgrade](#the-excalidraw-upgrade)), and the style panel hidden behind a palette button ([App chrome](#8-app-chrome)). Asked for by Matheus on 2026-12-26, to follow `0.15.0` | 2026-12-26, the day `0.15.0` was, ten weeks before its forecast (Sunday 2027-03-07) | 2026-12-28 to 2027-01-03. Not a quiet week: on its first day came four bugs that give a wrong result or lose work ([#571](https://github.com/matheus-sancha/excalimathpad/issues/571)) |
+| `0.17.0` | Right results with [temperatures](#temperatures) in °C and °F, with a [solve function](#guess) near a pole and with [formulas](#formula-results) whose names change later, and [safe work in two windows](#saving) (#571). The last beta | Due by Sunday 2027-01-03 | 2027-01-04 to 2027-01-10: the quiet week, if it stays quiet |
+| `1.0.0` | The last beta's code, the documents and the version (#203); the plugin submitted from the organization's repository the same day (#150) | Planned for Monday 2027-01-11 (Matheus, 2026-12-28), after the quiet week on `0.17.0` | None |
 
 - **A test week** is Monday to Sunday. It counts when the beta was used on real sheets, by the
   testers or by Matheus on the work laptop, and the week's issue says who. Silence alone is not a
@@ -7823,8 +7942,8 @@ the full hand check's lines inside condition 2, not a condition of its own.
 - The plugin's start-up figure isn't recorded yet. When it is read, and what a reading over 150 ms
   does, is in [section 12a](#releases), Start-up.
 - The test period: the quiet week can pass on Matheus's use alone, so 1.0.0 can be listed without
-  either tester having used the last beta. 1.0.0 can come on Sunday 2027-01-03 at the earliest, and has
-  no date set; each fix that restarts the quiet week moves that a week.
+  either tester having used the last beta. 1.0.0 is planned for Monday
+  2027-01-11, the day after it; each fix that restarts the quiet week moves that a week.
 - The cutoff: the phone chat has no map, so its size and its date are unknown (Export's met the
   cutoff on 2026-12-06, inferred under 10 KB). Size room before the 5,000,000-byte cap is about
   0.2 MB after the library ([the research](research/pre-1.0-features.md)), estimated, so a miss of

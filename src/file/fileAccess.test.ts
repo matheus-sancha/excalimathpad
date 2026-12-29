@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { browserFileAccess, browserLaunchedFiles, browserPictureSave } from './fileAccess.ts'
+import { browserFileAccess, browserLaunchedFiles, browserPictureSave, fingerprint } from './fileAccess.ts'
 import { showLanguage } from '../text/words.ts'
 
 /**
@@ -26,6 +26,48 @@ describe('with no Save picker', () => {
 
     expect(await files.saveAs('Minhas fórmulas.excalimathpad', '{}')).toEqual({ name: 'Minhas fórmulas.excalimathpad', handle: null })
     expect(clicked).toEqual([{ download: 'Minhas fórmulas.excalimathpad', href: 'blob:sheet' }])
+  })
+})
+
+describe('a save writes over only the file as it was read (section 7, Saving; #571)', () => {
+  /** Chrome's file access, and a file on disk with what is written to it. */
+  function onDisk(text: string | null) {
+    const file = { text }
+    const handle = {
+      kind: 'file' as const,
+      name: 'pump.excalimathpad',
+      queryPermission: vi.fn(async () => 'granted'),
+      getFile: async () => {
+        if (file.text === null) throw new DOMException('gone', 'NotFoundError')
+        return new File([file.text], 'pump.excalimathpad')
+      },
+      createWritable: async () => ({ write: async (data: string) => void (file.text = data), close: async () => {} }),
+    }
+    const files = browserFileAccess({ showOpenFilePicker: vi.fn(), showSaveFilePicker: vi.fn() } as unknown as Window)
+    return { file, handle, files }
+  }
+
+  it('writes the file it read, and leaves one that has changed since', async () => {
+    const { file, handle, files } = onDisk('as read')
+    expect(await files.save(handle, 'mine', fingerprint('as read'))).toBe(true)
+    expect(file.text).toBe('mine')
+
+    file.text = 'by another program'
+    expect(await files.save(handle, 'mine again', fingerprint('mine'))).toBe(false)
+    expect(file.text).toBe('by another program')
+    expect(await files.save(handle, 'mine again', null)).toBe(true)
+    expect(file.text).toBe('mine again')
+  })
+
+  it('writes a file that is gone again', async () => {
+    const { file, handle, files } = onDisk(null)
+    expect(await files.save(handle, 'mine', fingerprint('as read'))).toBe(true)
+    expect(file.text).toBe('mine')
+  })
+
+  it('tells apart texts that differ in one place, or only in length', () => {
+    const texts = ['', 'a', 'b', 'ab', 'ba', 'a = 1', 'a = 2', 'a'.repeat(1000), 'a'.repeat(1001)]
+    expect(new Set(texts.map(fingerprint)).size).toBe(texts.length)
   })
 })
 

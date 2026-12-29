@@ -252,7 +252,7 @@ The web app and the Obsidian plugin share **one version**, from `package.json` (
 - **`main.js` is never committed.** It is built in the workflow and attached to the release.
 - **The plugin's stamp** in the ☰ menu is its version (`0.1.0`); the web app's stamp stays the commit and date.
 - **Betas** are installed through [BRAT](https://github.com/TfTHacker/obsidian42-brat), from this repository up to `0.16.0` and from the public one after it, until the plugin is listed. Fixes ship as patches of the beta they fix (`0.1.x`, `0.4.1`, `0.6.x`).
-- **To 1.0.0.** `0.2.1` is a fix release. M4e ships as the beta `0.3.0` through BRAT and M5 follows (both are built, and out as `0.4.0`). Then come the betas of the test period ([spec section 16](docs/spec-v1.md#the-test-period)), one feature each: `0.4.1`, `0.5.0` and so on to `0.16.0`, the last beta (or an earlier one, by the cutoff), and after a quiet test week on it `1.0.0`, the version submitted to the community list. A sheet saved by `0.3.0` or later is format 2, which `0.2.x` refuses, and one saved by `0.8.0` or later (the Excalidraw upgrade) is format 3, which `0.7.x` and earlier refuse, so every device takes the beta before one of them saves a sheet.
+- **To 1.0.0.** `0.2.1` is a fix release. M4e ships as the beta `0.3.0` through BRAT and M5 follows (both are built, and out as `0.4.0`). Then come the betas of the test period ([spec section 16](docs/spec-v1.md#the-test-period)), one feature each: `0.4.1`, `0.5.0` and so on to `0.17.0`, the last beta, and after a quiet test week on it `1.0.0`, the version submitted to the community list. A sheet saved by `0.3.0` or later is format 2, which `0.2.x` refuses, and one saved by `0.8.0` or later (the Excalidraw upgrade) is format 3, which `0.7.x` and earlier refuse, so every device takes the beta before one of them saves a sheet.
 - **Start-up.** The plugin's own figure in Obsidian's startup-time view is read on the work laptop and recorded on one phone, on `0.6.0` and in every feature beta's hand check, with the figure in its release notes. The first reading over 150 ms puts loading the app only when the first sheet opens into the next beta as its own issue, never into the quiet week.
 
 **Before Publish,** tick the draft's checklist. It is this list, kept in `.github/release-checklist.md`:
@@ -287,10 +287,11 @@ The web app and the Obsidian plugin share **one version**, from `package.json` (
 - The odd-values probe (about 8 minutes) has run.
 - On the four devices, also: no Print… command (from `0.14.0`, Export… with no Pages row), the bottom sheet's sample, and a tablet docking the panel by its width.
 - Export: the draft checklist's Export line, in the test vault on the work laptop and on the four devices (Picture only), and in the web app.
+- Right results and safe work (`0.17.0`): `T_1 = 20 degC` and `1 bar/(287 J/(kg K)*T_1)` give 1.189 kg/m³ with a warning, in Obsidian and in the web app. In the web app in Chrome, with an unsaved sheet in each of two windows: save one, close both from the task manager, and the other's copy is offered at the next start; then open one file in both, save in one, and a save in the other asks.
 
 ## Roadmap
 
-v1 is built in milestones ([spec section 16](docs/spec-v1.md#16-milestones-and-finish-line)). M1 to M5 are built; the betas `0.6.0` to `0.16.0`, one feature each, come next ([the test period](docs/spec-v1.md#the-test-period)), then `1.0.0`, submitted to Obsidian's community list, and v1 is done when its checks below have passed and it is published. The web app targets Chrome and Edge on desktop; the plugin targets Obsidian 1.7.2 or later.
+v1 is built in milestones ([spec section 16](docs/spec-v1.md#16-milestones-and-finish-line)). M1 to M5 are built; the betas `0.6.0` to `0.17.0`, one feature each, come next ([the test period](docs/spec-v1.md#the-test-period)), then `1.0.0`, submitted to Obsidian's community list, and v1 is done when its checks below have passed and it is published. The web app targets Chrome and Edge on desktop; the plugin targets Obsidian 1.7.2 or later.
 
 - [x] **M0 Spike.** Live recalculation across math elements.
 - [x] **M1 Keepable sheet.** Typeset lines, line-by-line editing, undo, save and open, recovery copy.

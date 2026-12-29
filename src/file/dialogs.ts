@@ -8,7 +8,7 @@ import type { Words } from '../text/words.ts'
  * button settles.
  */
 export interface PendingDialog {
-  kind: 'restore' | 'save-changes' | 'update'
+  kind: 'restore' | 'save-changes' | 'overwrite' | 'update'
   /** The file the question names; null for an untitled sheet. Worded when drawn (`dialogTitle`). */
   name: string | null
   /** The first is the default button. */
@@ -18,7 +18,7 @@ export interface PendingDialog {
   escape: Choice | null
 }
 
-export type Choice = 'restore' | 'discard' | 'save' | 'dont-save' | 'cancel' | 'reload' | 'later'
+export type Choice = 'restore' | 'discard' | 'save' | 'dont-save' | 'save-as' | 'overwrite' | 'cancel' | 'reload' | 'later'
 
 export interface DialogHost extends SessionDialogs {
   getPending: () => PendingDialog | null
@@ -49,7 +49,8 @@ export interface AppUpdates {
 export function dialogTitle({ kind, name }: Pick<PendingDialog, 'kind' | 'name'>, words: Words): string {
   if (kind === 'restore') return words.dialogs.restore(name)
   if (kind === 'update') return words.dialogs.update
-  return words.dialogs.saveChanges(name ?? `${words.file.untitled}${SHEET_EXTENSION}`)
+  const file = name ?? `${words.file.untitled}${SHEET_EXTENSION}`
+  return kind === 'overwrite' ? words.dialogs.fileChanged(file) : words.dialogs.saveChanges(file)
 }
 
 export function createDialogHost(message: (text: string) => void): DialogHost {
@@ -112,6 +113,7 @@ export function createDialogHost(message: (text: string) => void): DialogHost {
     askRestore: (name) => ask('restore', name, ['restore', 'discard'], null),
     askSaveChanges: (name) =>
       ask('save-changes', name, ['save', 'dont-save', 'cancel'], 'cancel'),
+    askOverwrite: (name) => ask('overwrite', name, ['save-as', 'overwrite', 'cancel'], 'cancel'),
     message,
   }
 }

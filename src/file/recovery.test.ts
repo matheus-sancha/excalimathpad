@@ -1,5 +1,6 @@
 import { IDBFactory } from 'fake-indexeddb'
 import { describe, expect, it } from 'vitest'
+import { fakeBrowser } from '../test/files.ts'
 import { indexedDbFormulas, indexedDbRecovery, type RecoveryCopy } from './recovery.ts'
 
 const copy = (text: string, name: string | null = 'pump.excalimathpad'): RecoveryCopy => ({
@@ -46,6 +47,60 @@ describe('indexedDbRecovery', () => {
     await store.clear()
 
     expect(await store.read()).toBeNull()
+  })
+})
+
+describe('a copy for each window (section 7, Saving; #571)', () => {
+  /** What 0.16.0 stored: one copy under `current`, with no time. */
+  const oldCopy = (factory: IDBFactory, name = 't') =>
+    new Promise<void>((resolve, reject) => {
+      const request = factory.open(name, 2)
+      request.onupgradeneeded = () => ['recovery', 'formulas'].forEach((store) => request.result.createObjectStore(store))
+      request.onerror = () => reject(request.error ?? new Error('no database'))
+      request.onsuccess = () => {
+        const transaction = request.result.transaction('recovery', 'readwrite')
+        transaction.objectStore('recovery').put(copy('from 0.16.0'), 'current')
+        transaction.oncomplete = () => {
+          request.result.close()
+          resolve()
+        }
+      }
+    })
+
+  it('still offers the copy 0.16.0 left, after the newer ones, once', async () => {
+    const browser = fakeBrowser()
+    await oldCopy(browser.factory)
+    const crashed = browser.openPage()
+    await crashed.recovery.write(copy('newer'))
+    crashed.crash()
+
+    const [one, two, three] = [browser.openPage(), browser.openPage(), browser.openPage()]
+    expect((await one.recovery.read())?.text).toBe('newer')
+    expect((await two.recovery.read())?.text).toBe('from 0.16.0')
+    expect(await three.recovery.read()).toBeNull()
+    // It is an ordinary copy of its window now.
+    two.crash()
+    expect((await three.recovery.read())?.text).toBe('from 0.16.0')
+  })
+
+  it('writes and drops only its own window’s copy', async () => {
+    const browser = fakeBrowser()
+    const [one, two] = [browser.openPage().recovery, browser.openPage().recovery]
+    await one.write(copy('one'))
+    await two.write(copy('two'))
+    await two.write(copy('two again'))
+    expect((await browser.copies()).sort()).toEqual(['one', 'two again'])
+
+    await two.clear()
+    expect(await browser.copies()).toEqual(['one'])
+    expect(await two.read()).toBeNull()
+    expect((await one.read())?.text).toBe('one')
+  })
+
+  it('offers every copy in a browser without locks', async () => {
+    const factory = new IDBFactory()
+    await indexedDbRecovery('t', factory, undefined).write(copy('kept'))
+    expect((await indexedDbRecovery('t', factory, undefined).read())?.text).toBe('kept')
   })
 })
 

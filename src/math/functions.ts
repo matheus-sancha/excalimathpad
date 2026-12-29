@@ -1,6 +1,7 @@
 import type { EvalFunction, MathNode } from 'mathjs'
 import { mathjsMessage, type EngineMessage } from './messages.ts'
 import { usedNames } from './warnings.ts'
+import { hold } from './temperature.ts'
 
 /**
  * Sheet functions and their messages (docs/spec-v1.md section 3, Function
@@ -65,6 +66,8 @@ export interface SheetFunctionInfo {
   params: readonly string[]
   /** Defined by a solve line: each call solves (section 9). */
   solve?: boolean
+  /** The other names its body reads. */
+  uses?: readonly string[]
 }
 
 export type SheetFunction = ((...args: unknown[]) => unknown) & { sheetFunction: SheetFunctionInfo }
@@ -90,6 +93,7 @@ export function createCalls(show: (value: unknown) => string, lookup: (name: str
         if (args.length !== params.length) {
           throw new SheetError({ code: 'argumentCount', name, expected: params.length, got: args.length })
         }
+        args.forEach(hold)
         if (depth >= MAX_DEPTH) throw new SheetError({ code: 'endlessRecursion', name }, true)
         depth++
         try {

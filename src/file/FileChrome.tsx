@@ -142,12 +142,14 @@ function asFileHandle(value: unknown): SheetFileHandle | null {
 }
 
 /** Each choice's button, in the language shown (section 13, App). */
-const label = (choice: Choice, { dialogs }: Words): string =>
+const label = (choice: Choice, { dialogs, menu }: Words): string =>
   ({
     restore: dialogs.restoreButton,
     discard: dialogs.discard,
     save: dialogs.save,
     'dont-save': dialogs.dontSave,
+    'save-as': menu.saveAs,
+    overwrite: dialogs.overwrite,
     cancel: dialogs.cancel,
     reload: dialogs.reload,
     later: dialogs.later,

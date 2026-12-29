@@ -103,6 +103,16 @@ export const enginePtBR: EngineWords = {
   ruleListLength: ({ name, length, lineLength }) => `${name} tem ${values(length)}, a linha tem ${lineLength}`,
   unitsDoNotMatch: () => 'As unidades não correspondem',
 
+  temperatureSum: () => 'soma temperaturas: escreva uma diferença em K, e uma média como (T_1 + T_2)/2',
+  temperatureSubtracted: () => 'subtrai uma temperatura de uma diferença: escreva a diferença em K',
+  temperatureWithDifference: () => 'compara uma diferença de temperatura com uma temperatura: escreva a diferença em K',
+  temperaturePerDegree: ({ value, difference }) =>
+    `${value} é uma temperatura, e aqui é preciso uma diferença: ${difference === null ? 'subtraia uma temperatura' : `escreva ${difference}`}`,
+  temperatureCounts: ({ value, kelvin, difference }) => `${value} conta como ${kelvin} aqui; se for uma diferença, escreva ${difference}`,
+  temperatureOverDegree: ({ kelvin, unit }) => `${kelvin} conta como uma diferença aqui; se for a temperatura em ${unit}, escreva number(…, ${unit})`,
+  temperatureOrDifference: ({ kelvin, difference }) =>
+    difference ? `isto é uma diferença de ${kelvin}, não uma temperatura` : `mostrado como temperatura: se for uma diferença de ${kelvin}, mostre em K`,
+
   solveNeedsRange: ({ unknown }) => `solve precisa de um intervalo: ", for ${unknown} = <from> .. <to>"`,
   solveFunctionGuess: ({ unknown }) => `uma função solve usa uma estimativa inicial: ", guess ${unknown} = <value>"`,
   solveNeedsGuess: ({ unknown }) => `solve precisa de uma estimativa inicial: ", guess ${unknown} = <value>"`,

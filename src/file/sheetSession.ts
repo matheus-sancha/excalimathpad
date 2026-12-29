@@ -1,4 +1,4 @@
-import type { FileAccess, PickedFile, SheetFileHandle } from './fileAccess.ts'
+import { fingerprint, UNKNOWN_FILE, type FileAccess, type PickedFile, type SheetFileHandle } from './fileAccess.ts'
 import type { RecoveryStore } from './recovery.ts'
 import { words } from '../text/words.ts'
 import {
@@ -44,6 +44,8 @@ export interface LineControl {
 export interface SessionDialogs {
   askRestore(name: string | null): Promise<'restore' | 'discard'>
   askSaveChanges(name: string | null): Promise<'save' | 'dont-save' | 'cancel'>
+  /** The file on disk isn't the one this sheet read or wrote. */
+  askOverwrite(name: string): Promise<'save-as' | 'overwrite' | 'cancel'>
   /** A message the user reads and dismisses (section 13's wording). */
   message(text: string): void
 }
@@ -60,6 +62,8 @@ export interface KeptSheet {
   dirty: boolean
   name: string | null
   handle: SheetFileHandle | null
+  /** The file as this sheet last read or wrote it (`fingerprint`). */
+  onDisk?: string
 }
 
 export interface SessionState {
@@ -74,7 +78,7 @@ export interface SessionState {
 export interface SheetSession {
   getState: () => SessionState
   subscribe: (listener: () => void) => () => void
-  /** Offers the recovery copy, then takes the clean mark. Runs once. */
+  /** Offers each recovery copy no window has open until one is restored, then takes the clean mark. Runs once. */
   start(): Promise<void>
   /** Listens to the scene. Returns the way to stop. */
   attach(): () => void
@@ -150,6 +154,8 @@ export function createSheetSession({
 }: SessionPorts): SheetSession {
   let name: string | null = null
   let handle: SheetFileHandle | null = null
+  /** The file as this sheet last read or wrote it, or `UNKNOWN_FILE` (a copy from 0.16.0). */
+  let onDisk: string = UNKNOWN_FILE
   let settings = DEFAULT_SETTINGS
   /** Ctrl+S goes to Save as: untitled, or a file that isn't a sheet (a `.excalidraw`). */
   let saveAsOnly = true
@@ -193,7 +199,7 @@ export function createSheetSession({
   const writeCopyNow = () => {
     cancelPendingCopy()
     if (failed || !started || !isDirty()) return
-    const copy = { text: sheetText(), name, handle }
+    const copy = { text: sheetText(), name, handle, onDisk }
     void queueRecovery(() => recovery.write(copy))
   }
   const scheduleCopy = () => {
@@ -228,11 +234,12 @@ export function createSheetSession({
   }
 
   const adopt = (
-    file: { name: string | null; handle: SheetFileHandle | null },
+    file: { name: string | null; handle: SheetFileHandle | null; onDisk?: string },
     sheetSettings: SheetSettings,
   ) => {
     name = file.name
     handle = file.handle
+    onDisk = file.onDisk ?? UNKNOWN_FILE
     settings = sheetSettings
     saveAsOnly = !handle || !isSheetName(name)
   }
@@ -260,7 +267,7 @@ export function createSheetSession({
       return false
     }
     if (!saved) return false
-    adopt(saved, settings)
+    adopt({ ...saved, onDisk: fingerprint(text) }, settings)
     markClean(key)
     return true
   }
@@ -271,7 +278,13 @@ export function createSheetSession({
     const text = sheetText()
     const key = currentKey()
     try {
-      await files.save(handle, text)
+      if (!(await files.save(handle, text, onDisk))) {
+        const answer = await dialogs.askOverwrite(name)
+        if (answer === 'cancel') return false
+        if (answer === 'save-as') return doSaveAs()
+        await files.save(handle, text, null)
+      }
+      onDisk = fingerprint(text)
     } catch (error) {
       dialogs.message(MESSAGES.saveFailed(name, reason(error)))
       return false
@@ -329,17 +342,16 @@ export function createSheetSession({
           return
         }
         // Nothing writes the copy before `started`, so this read needs no queue.
-        const copy = await recovery.read().catch(() => null)
+        const next = () => recovery.read().catch(() => null)
         let restored = false
-        if (copy && (await dialogs.askRestore(copy.name)) === 'restore') {
-          const read = readSheet(copy.text)
-          if (read.kind === 'sheet') {
+        for (let copy = await next(); copy && !restored; copy = restored ? null : await next()) {
+          const read = (await dialogs.askRestore(copy.name)) === 'restore' ? readSheet(copy.text) : null
+          if (read?.kind === 'sheet') {
             scene.load(read.scene)
             adopt(copy, read.settings)
             restored = true
-          }
+          } else await queueRecovery(() => recovery.clear())
         }
-        if (copy && !restored) await queueRecovery(() => recovery.clear())
         lastKey = currentKey()
         cleanKey = restored ? null : lastKey
         started = true
@@ -389,7 +401,7 @@ export function createSheetSession({
         }
         line.leaveLine()
         scene.load(read.scene)
-        adopt(picked, read.settings)
+        adopt({ ...picked, onDisk: fingerprint(picked.text) }, read.settings)
         // The user chose not to keep the old sheet's changes, so its copy goes too.
         markClean(currentKey())
         onOpened?.()
@@ -423,7 +435,7 @@ export function createSheetSession({
         try {
           const text = sheetText()
           lastKey = currentKey()
-          kept = { text, dirty: isDirty(), name, handle }
+          kept = { text, dirty: isDirty(), name, handle, onDisk }
         } catch {
           // A scene that can't be read is kept nowhere: the last copy stands.
         }
@@ -431,7 +443,7 @@ export function createSheetSession({
       cancelPendingCopy()
       failed = true
       if (kept?.dirty) {
-        const copy = { text: kept.text, name, handle }
+        const copy = { text: kept.text, name, handle, onDisk }
         void queueRecovery(() => recovery.write(copy))
       }
       return kept
