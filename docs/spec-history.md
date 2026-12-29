@@ -1042,7 +1042,7 @@ oldest first.
   picture's address, a paste from a web page, every kind of link and Excalidraw's whole list of embeds to
   Excalidraw. The plugin's promise is that nothing is loaded from the web until the assistant is set up, and a
   sheet's window should stay on the sheet. A paste from a web page follows the same rule in both homes, so
-  that a sheet doesn't depend on where it was made.
+  that a sheet doesn't depend on where it was made. In `0.17.0`.
 - 2026-12-26, [App chrome](spec-v1.md#8-app-chrome) (Matheus): **on a computer the style panel hides behind a palette
   button, with Duplicate and Delete beside it.** The agreed rule gave the app no buttons of its own on the
   canvas and accepted that Excalidraw's left panel can cover math. He wants it hidden as the Obsidian

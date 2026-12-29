@@ -2094,6 +2094,7 @@ or the recovery copy), a paste, a drop, Excalidraw's library and My formulas.
   also comes before a file opened by double-click, and before opening another file.
   - **With several,** as after a crash with two windows, the newest is offered first. Discard offers the next;
     Restore ends the offers, and the rest wait for the next window or start. A copy that `0.16.0` left comes last.
+    A copy that can't be opened says why, as a file does, and is dropped; the next is offered.
   - **Which are free:** a window holds a Web Lock on its copy for as long as it lives, and the browser drops it
     when the window closes or crashes. In a browser without locks, every copy is offered.
 - **Opening:** Ctrl+O, the ☰ menu's Open…, a double-click in Windows, or dropping the file on
@@ -5333,8 +5334,8 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     and its embed patterns, each with why it can't load). A name that holds one of those words and
     is no use of it passes only if the allowlist gives it, with why: one does,
     `localStorageQuotaExceeded`, the name of a message of Excalidraw's. **A budget per file** stands
-    beside that cap: `BUDGET` in `scripts/audit-plugin.mjs`, 4,997,000 bytes for `main.js`
-    (4,995,000 measured) and 657,000 for `styles.css` (655,995) in `0.17.0`. The audit prints each
+    beside that cap: `BUDGET` in `scripts/audit-plugin.mjs`, 4,996,000 bytes for `main.js`
+    (4,995,314 measured) and 657,000 for `styles.css` (655,995) in `0.17.0`. The audit prints each
     size with its budget; a file over the cap is reported against the cap only. Going over fails
     `npm run check` with, for example,
     `main.js is 3,512,004 bytes, over its budget of 3,500,000. If the growth is meant, raise BUDGET and say why.`
@@ -5548,7 +5549,8 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   minutes) has run. On the four devices, also: Export… with no Pages row, the bottom sheet's sample,
   and a tablet docking by its width. Then **every feature's own lines:** the Math assistant's four
   passes, proposals, attachments, the offline PWA (installed, opens a `.excalimathpad` from Windows,
-  works offline), Export, the phone chat on the devices, and `0.17.0`'s right results and two windows. The
+  works offline), Export, the phone chat on the devices, and `0.17.0`'s right results, two windows, and what a sheet
+  keeps. The
   week also exercises every feature.
   The lines are in `CONTRIBUTING.md` with the rest, one per feature, each pointing at its line
   above.
@@ -7447,8 +7449,8 @@ spike is M0, done. M4e and M5 were out together as the beta `0.4.0`, and M1 to M
 the beta `0.13.0` (changed on 2026-11-28; it was after 1.0.0). From 2026-11-20 betas come before
 **1.0.0**, which is v1 done: `0.5.0` to `0.17.0`, one feature each, go to the testers first
 ([The test period](#the-test-period)), and 1.0.0 follows a quiet test week on the last of them
-([The finish line](#the-finish-line)). The last beta is `0.17.0`, right results and safe work in two windows
-(#571), and 1.0.0 is planned for 2027-01-11, after its quiet week. No beta is a milestone or has a
+([The finish line](#the-finish-line)). The last beta is `0.17.0`, right results, safe work in two windows
+(#571) and [what a sheet keeps](#what-a-sheet-keeps), and 1.0.0 is planned for 2027-01-11, after its quiet week. No beta is a milestone or has a
 milestone's name.
 
 | Milestone | What it lets Matheus do | Sections |
@@ -7573,7 +7575,7 @@ by Matheus, and each answered with the next. From `0.8.0` the plan is the map
 | `0.14.1` | [An area](#an-area) for Export's picture, #546, Matheus's finding from `0.14.0`'s hand checks | When its pull request merges | Counted in the week it ships |
 | `0.15.0` | The Math assistant's chat on a phone and a tablet, on its map [Spec for 0.15.0: the Math assistant's chat on a phone and a tablet](https://github.com/matheus-sancha/excalimathpad/issues/532) ([its issue order](#the-test-period) below). Before 1.0.0: its map met the cutoff on 2026-12-25. With it, on every device, a Send that says which earlier labels no longer fit ([#543](https://github.com/matheus-sancha/excalimathpad/issues/543)), and carries the listing after the conversation, so what repeats is billed at the provider's discount ([#544](https://github.com/matheus-sancha/excalimathpad/issues/544)) | 2026-12-26, nine weeks before its forecast (Sunday 2027-02-28) | 2026-12-28 to 2027-01-03, shared with `0.16.0` |
 | `0.16.0` | An opening page with hints: Excalidraw's arrows at ☰, the toolbar and `?`, and Math guide and Help, on [the welcome screen](#8-app-chrome). With it, Excalidraw's newer features, from its build of 2026-12-17 ([the Excalidraw upgrade](#the-excalidraw-upgrade)), and the style panel hidden behind a palette button ([App chrome](#8-app-chrome)). Asked for by Matheus on 2026-12-26, to follow `0.15.0` | 2026-12-26, the day `0.15.0` was, ten weeks before its forecast (Sunday 2027-03-07) | 2026-12-28 to 2027-01-03. Not a quiet week: on its first day came four bugs that give a wrong result or lose work ([#571](https://github.com/matheus-sancha/excalimathpad/issues/571)) |
-| `0.17.0` | Right results with [temperatures](#temperatures) in °C and °F, with a [solve function](#guess) near a pole and with [formulas](#formula-results) whose names change later, and [safe work in two windows](#saving) (#571). The last beta | Due by Sunday 2027-01-03 | 2027-01-04 to 2027-01-10: the quiet week, if it stays quiet |
+| `0.17.0` | Right results with [temperatures](#temperatures) in °C and °F, with a [solve function](#guess) near a pole and with [formulas](#formula-results) whose names change later, and [safe work in two windows](#saving) (#571). With them, [what a sheet keeps](#what-a-sheet-keeps) and [its links](#links-on-the-sheet). The last beta | Due by Sunday 2027-01-03 | 2027-01-04 to 2027-01-10: the quiet week, if it stays quiet |
 | `1.0.0` | The last beta's code, the documents and the version (#203); the plugin submitted from the organization's repository the same day (#150) | Planned for Monday 2027-01-11 (Matheus, 2026-12-28), after the quiet week on `0.17.0` | None |
 
 - **A test week** is Monday to Sunday. It counts when the beta was used on real sheets, by the

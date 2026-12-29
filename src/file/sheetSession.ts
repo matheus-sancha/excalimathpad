@@ -346,7 +346,7 @@ export function createSheetSession({
         let restored = false
         for (let copy = await next(); copy && !restored; copy = restored ? null : await next()) {
           const read = (await dialogs.askRestore(copy.name)) === 'restore' ? readSheet(copy.text) : null
-          if (read?.kind === 'sheet') {
+          if (read && isReadable(read)) {
             scene.load(read.scene)
             adopt(copy, read.settings)
             restored = true

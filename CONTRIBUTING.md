@@ -288,6 +288,7 @@ The web app and the Obsidian plugin share **one version**, from `package.json` (
 - On the four devices, also: no Print… command (from `0.14.0`, Export… with no Pages row), the bottom sheet's sample, and a tablet docking the panel by its width.
 - Export: the draft checklist's Export line, in the test vault on the work laptop and on the four devices (Picture only), and in the web app.
 - Right results and safe work (`0.17.0`): `T_1 = 20 degC` and `1 bar/(287 J/(kg K)*T_1)` give 1.189 kg/m³ with a warning, in Obsidian and in the web app. In the web app in Chrome, with an unsaved sheet in each of two windows: save one, close both from the task manager, and the other's copy is offered at the next start; then open one file in both, save in one, and a save in the other asks.
+- What a sheet keeps and its links (`0.17.0`): a web link on a sheet in the vault opens in the browser and the tab stays on the sheet, on the work laptop, in a pop-out window and on the four devices; a drawing and a picture dropped on a sheet in a pop-out window land where they were dropped; a paste from a web page brings its text and a message, and a picture copied by itself comes in; a sheet's tab closed straight after a change keeps the change.
 
 ## Roadmap
 

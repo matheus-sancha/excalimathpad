@@ -467,6 +467,30 @@ describe('opening', () => {
     await waitFor(() => expect(linesOnScreen()).toEqual(['dropped = 1']))
     expect(await screen.findByText(wordsFor('en').canvas.partLeftOut)).toBeInTheDocument()
   })
+
+  // What the file held is compared, not what the sheet kept of it (section 7, Saving).
+  it('a file with a part left out is saved with no question, until it has changed on disk', async () => {
+    const { files, name } = await mount()
+    const sheet = JSON.parse(sheetText(['opened = 1']))
+    sheet.elements.push({ ...sheet.elements[0], id: 'page', type: 'iframe', customData: undefined })
+    files.disk.set('pump.excalimathpad', JSON.stringify(sheet))
+    files.open.mockImplementation(() => files.read(files.handleFor('pump.excalimathpad')))
+    const onDisk = () => JSON.parse(files.disk.get('pump.excalimathpad')!).elements.map(({ type }: { type: string }) => type)
+    fireEvent.keyDown(canvasRoot(), { key: 'o', ctrlKey: true })
+    await waitFor(() => expect(linesOnScreen()).toEqual(['opened = 1']))
+    expect(name).toHaveTextContent(/^pump\.excalimathpad$/)
+    expect(onDisk()).toEqual(['rectangle', 'iframe'])
+
+    fireEvent.keyDown(canvasRoot(), { key: 's', ctrlKey: true })
+    await waitFor(() => expect(onDisk()).toEqual(['rectangle']))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+
+    const other = JSON.stringify(sheet)
+    files.disk.set('pump.excalimathpad', other)
+    fireEvent.keyDown(canvasRoot(), { key: 's', ctrlKey: true })
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('pump.excalimathpad has changed on disk')
+    expect(files.disk.get('pump.excalimathpad')).toBe(other)
+  })
 })
 
 // docs/spec-v1.md section 7, The file (M4e, #195): a format 1 sheet opens with

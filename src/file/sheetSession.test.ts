@@ -129,6 +129,16 @@ describe('starting', () => {
     expect(session.getState()).toMatchObject({ name: null, dirty: false })
   })
 
+  it('says when a restored copy is too damaged to open, drops it, and starts untitled', async () => {
+    const text = JSON.stringify({ ...JSON.parse(sheetFile('damaged')), elements: [null] })
+    const { session, scene, dialogs, recovery } = await setup({ recovery: { text, name: 'pump.excalimathpad', handle: null } })
+
+    expect(dialogs.message.mock.calls).toEqual([[MESSAGES.notASheet]])
+    expect(recovery.current()).toBeNull()
+    expect(scene.source()).toBe('seed')
+    expect(session.getState()).toMatchObject({ name: null, dirty: false })
+  })
+
   it('runs once, however often it is called', async () => {
     const { session, recovery } = await setup()
 
