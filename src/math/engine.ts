@@ -8,6 +8,7 @@ import { DEFAULT_DIGITS } from './numbers.ts'
 import { createSolver } from './solve.ts'
 import { createIndex, INDEX_FN, readIndexes } from './indexes.ts'
 import { comparisonSignatures, createIf, IF_FN, strictConditionals } from './conditionals.ts'
+import { assignmentsCopy } from './assignments.ts'
 import { createRanges } from './lists.ts'
 import { guardEngine } from './limits.ts'
 import { createTemperatures, hold } from './temperature.ts'
@@ -93,6 +94,7 @@ math.import({ [INDEX_FN]: createIndex(math) })
 // A comparison's message writes its values as the run being evaluated does.
 math.import({ [IF_FN]: createIf(math) })
 strictConditionals(math)
+assignmentsCopy(math)
 math.import(comparisonSignatures(math, (value) => display.show(value, null, messageSettings)))
 
 // Keep our own reference before hardening: the `parse` that expressions can
@@ -264,9 +266,13 @@ guardEngine(math)
  */
 const TYPED_STUB = disabled('typed')
 
-/** A formula (section 9a) with what its other names meant at its own line. */
+/**
+ * A formula (section 9a): `node` as the bridge wrote it, which is what shows; `typed` as its line has
+ * it, which is what runs; and what its other names meant at its own line.
+ */
 export interface Formula<Node = unknown> {
   node: Node
+  typed: Node
   past: Past<Node>
 }
 

@@ -464,11 +464,33 @@ describe('a symbol outside the subset (section 9a, Formula results)', () => {
   })
 
   it('stops a symbol whose value is a formula of itself', () => {
-    expect(results('symbols F\ny = 2 F\nF = 3 y\nz = y + 1')[3]).toEqual({ kind: 'error', message: { code: 'endlessRecursion', name: 'F' } })
+    expect(results('symbols F\ny = 2 F\nF = 3 y\nz = y + 1')[3]).toEqual({ kind: 'error', message: { code: 'endlessRecursion', name: 'y' } })
   })
 })
 
 describe('a formula keeps the values of its own line (section 9a, Formula results; #571)', () => {
+  it('keeps a matrix as it was before an indexed assignment', () => {
+    expect(shows('symbols x\ni_v = [10, 20]\ny = x*i_v\ni_v[1] = 90\nx = 2\ny').at(-1)).toBe('[20, 40]')
+    const area = 'symbols F in kN\nA_v = [10 mm^2, 20 mm^2]\nf(t, n) = t/A_v[n]\ns_1 = f(F, 1)\nA_v[1] = 40 mm^2\nF = 10 kN\ns_1 in MPa'
+    expect(shows(area).at(-1)).toBe('1000 MPa')
+  })
+
+  it('needs no value for a symbol that cancels', () => {
+    expect(shows('symbols x, y\nr = x*y/x\nt = 2*r*x/x\ny = 4\nr\nt').slice(-2)).toEqual(['4', '8'])
+    // Also where a formula it uses has it.
+    expect(shows('symbols x, y\nr = y/x\nt = r*x\ny = 4\nt').at(-1)).toBe('4')
+    expect(shows('symbols x, y\nr = y/x\nt = r*x\ny = 4\nr').at(-1)).toBe('formula y / x')
+  })
+
+  it('reads each function once, however many use it', { timeout: 5000 }, () => {
+    const chain = Array.from({ length: 58 }, (_, k) => `f_${k + 2}(x) = if(x > 0, x, f_${k + 1}(x) + f_${k}(x))`)
+    const doubled = Array.from({ length: 38 }, (_, k) => `a_${39 - k} = a_${38 - k} + a_${37 - k}`)
+    expect(shows(['symbols F', 'f_0(x) = x', 'f_1(x) = x', ...chain, 's_1 = F*f_59(1)', 't_1 = s_1*2', 'F = 3', 't_1'].join('\n')).at(-1)).toBe('6')
+    const formulas = [`symbols ${Array.from({ length: 40 }, (_, k) => `a_${k}`).join(', ')}`, 'y = 2*a_39', ...doubled]
+    expect(results([...formulas, 'z = y + 1'].join('\n')).at(-1)).toEqual({ kind: 'error', message: { code: 'formulaTooLarge' } })
+    expect(shows([...formulas, 'a_0 = 1', 'a_1 = 1', 'y'].join('\n')).at(-1)).toBe('2.047·10⁸')
+  })
+
   it('uses the values its other names had there, not a later one', () => {
     const issue = 'symbols F in kN\nd = 20 mm\ns_1 = F/(pi*d^2/4)\nd = 40 mm\nF = 10 kN\ns_1 in MPa'
     expect(shows(issue)[5]).toBe('31.83 MPa')

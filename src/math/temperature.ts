@@ -19,11 +19,14 @@ import type { EngineMessage } from './messages.ts'
  * `guard` wraps what a line can call: a temperature in °C or °F goes into each operation in
  * kelvin, and the result is in kelvin.
  *
- * - **A temperature or a difference.** Both are in K, so the app keeps how many times a value
- *   counts from absolute zero (`Zeros`): 1 for a temperature, 0 for a difference, 2 for the sum of
- *   two temperatures. `T_3 - T_1` is 0 and `(T_1 + T_3)/2` is 1. A value in K can be either.
- * - **An error** says what to write where a temperature stands for a difference for certain; a
- *   **warning** where only the user can tell.
+ * - **How often a value counts from absolute zero** (`Zeros`) tells a temperature from a
+ *   difference: once, or not at all. Sums and differences add it up: `T_3 - T_1` is 0,
+ *   `(T_1 + T_3)/2` is 1. A value typed in K can be either, so the count is a range.
+ * - **The gate** (`gate`): only `+`, `-` and a number's `*` and `/` take a count that is neither.
+ *   Everything else that gets a value (a name, an argument, a point, a function, a comparison, a
+ *   unit it is shown in) refuses one, so no sum of temperatures gets past the next step.
+ * - **What the app doesn't know is unsure:** a value with no count on it, and a function not
+ *   listed below, end in a warning, not in silence.
  * - **Part of a unit:** in `0.5 degC/W` and `12e-6/degC` a °C is a difference of 1 K.
  *
  * The engine hands in its math.js instance; this module uses only math.js's type guards itself.
@@ -33,7 +36,7 @@ import type { EngineMessage } from './messages.ts'
 interface Zeros {
   low: number
   high: number
-  /** It may be meant the other way, so showing it in °C or °F is a warning. */
+  /** It may well be meant the other way, so showing it in °C or °F is a warning. */
   unsure?: boolean
   /** The °C or °F it was typed in, until the sheet converts it: in a product it may stand for a difference. */
   typed?: string
@@ -42,10 +45,13 @@ interface Zeros {
 const TEMPERATURE: Zeros = { low: 1, high: 1 }
 const EITHER: Zeros = { low: 0, high: 1 }
 const DIFFERENCE: Zeros = { low: 0, high: 0 }
-/** More than this many zeros is a sum of temperatures; the weights of a mean may be rounded. */
+/** What the app knows nothing about. */
+const UNKNOWN: Zeros = { ...EITHER, unsure: true }
+/** More than this many zeros is a sum of temperatures. */
 const SUM = 1.5
-const EPSILON = 1e-9
-/** A plain K value above this is taken for a temperature next to one in °C, and below it for a difference (-73 °C). */
+/** The weights of a mean may be rounded: `0.333`. */
+const TOLERANCE = 0.01
+/** A plain K value above this is taken for a temperature, and below it for a difference (-73 °C). */
 const LIKELY_TEMPERATURE = 200
 
 /** What an operation found out about its result, which math.js's own copies don't carry. */
@@ -69,9 +75,39 @@ export function hasOffset(unit: Unit): boolean {
   return parts.length === 1 && parts[0].power === 1 && parts[0].unit.offset !== 0
 }
 
-/** Marks a value that is now a name's, an argument's or a point's, so `T_1/W` isn't read as a unit. */
+const within = ({ low, high }: Zeros, n: number) => low - TOLERANCE <= n && n <= high + TOLERANCE
+
+/**
+ * The gate: whether a count is a temperature's, a difference's or can be either, as 1, 0 or both.
+ * One that is neither (`T_1 + T_3`, `T_3 - T_1 - T_1`) is an error that says what to write.
+ */
+function gate(z: Zeros): Zeros {
+  const [difference, temperature] = [within(z, 0), within(z, 1)]
+  if (!difference && !temperature) throw new SheetError({ code: z.high < 0 ? 'temperatureSubtracted' : 'temperatureSum' })
+  return { ...z, low: difference ? 0 : 1, high: temperature ? 1 : 0 }
+}
+/** Whether a value surely isn't a difference. */
+const counts = (z: Zeros) => !within(z, 0)
+const isEither = (z: Zeros) => within(z, 0) && within(z, 1)
+
+/** A value's elements: a matrix's, or the value alone. */
+function elements(value: unknown): unknown[] {
+  const inner: unknown = isMatrix(value) ? value.valueOf() : value
+  return Array.isArray(inner) ? inner.flatMap(elements) : [inner]
+}
+
+/**
+ * A value that is now a name's, an argument's or a point's: past the gate, and no longer a number
+ * beside its unit, so `T_1/W` isn't read as a unit.
+ */
 export function hold<T>(value: T): T {
-  if (isUnit(value)) held.add(value)
+  if (typeof value === 'number') return value
+  for (const item of elements(value)) {
+    if (!isUnit(item)) continue
+    const z = zeros.get(item)
+    if (z !== undefined) gate(z)
+    held.add(item)
+  }
   return value
 }
 
@@ -80,16 +116,6 @@ export function takeTemperatureWarning(): EngineMessage | null {
   const taken = warning
   warning = null
   return taken
-}
-
-const within = ({ low, high }: Zeros, n: number) => low - EPSILON <= n && n <= high + EPSILON
-/** Whether a value surely isn't a difference. */
-const counts = (z: Zeros) => !within(z, 0)
-
-/** A value's elements: a matrix's, or the value alone. */
-function elements(value: unknown): unknown[] {
-  const inner: unknown = isMatrix(value) ? value.valueOf() : value
-  return Array.isArray(inner) ? inner.flatMap(elements) : [inner]
 }
 
 export type Temperatures = ReturnType<typeof createTemperatures>
@@ -111,26 +137,34 @@ export function createTemperatures(math: MathJsInstance, show: (value: unknown, 
 
   function zerosOf(value: Unit): Zeros {
     if (hasOffset(value)) return { ...TEMPERATURE, typed: value.formatUnits() }
-    const known = zeros.get(value)
-    if (known !== undefined) return known
-    if (value.units.length === 1) return EITHER
     // Worked out from other units: `P*R` with R in degC/W is a difference, `Q/(m*c)` can be either.
-    return perDegree(value) > 0 ? DIFFERENCE : { ...EITHER, unsure: true }
+    return zeros.get(value) ?? (value.units.length > 1 && perDegree(value) > 0 ? DIFFERENCE : UNKNOWN)
   }
-  /** Of all the temperatures in some values, or null when there are none. */
+  /** Of all the temperatures in some values, or null when there are none. Of two kinds it is unsure. */
   function zerosIn(values: readonly unknown[]): Zeros | null {
     const found = values.flatMap(temperaturesIn).map(zerosOf)
     if (found.length === 0) return null
+    const [low, high] = [Math.min(...found.map((z) => z.low)), Math.max(...found.map((z) => z.high))]
     return {
-      low: Math.min(...found.map((z) => z.low)),
-      high: Math.max(...found.map((z) => z.high)),
-      unsure: found.some((z) => z.unsure),
+      low,
+      high,
+      unsure: found.some((z) => z.unsure || (isEither({ low, high }) && !isEither(z))),
       typed: found.find((z) => z.typed)?.typed,
     }
   }
-  function tag<T>(result: T, z: Zeros | null): T {
-    if (z !== null) for (const unit of temperaturesIn(result)) if (!zeros.has(unit) && !hasOffset(unit)) zeros.set(unit, z)
+  /** Gives a result's temperatures their count: one for all, or each its own. */
+  function tag<T>(result: T, z: Zeros | null | ((i: number) => Zeros)): T {
+    if (z === null) return result
+    temperaturesIn(result).forEach((unit, i) => {
+      if (!zeros.has(unit) && !hasOffset(unit)) zeros.set(unit, typeof z === 'function' ? z(i) : z)
+    })
     return result
+  }
+  /** The gate for values an operation takes: the temperatures among them. */
+  function pass(args: readonly unknown[]): Unit[] {
+    const found = args.flatMap(temperaturesIn)
+    for (const value of found) gate(zerosOf(value))
+    return found
   }
 
   /** A value in kelvin: `20 degC` is 293.15 K. Anything that isn't a temperature is as it was. */
@@ -142,8 +176,11 @@ export function createTemperatures(math: MathJsInstance, show: (value: unknown, 
       plain.value = value.value
       return tag(plain, zerosOf(value))
     }
-    if (temperaturesIn(value).length === 0) return value
-    const inside = (item: unknown): unknown => (Array.isArray(item) ? item.map(inside) : settle(item))
+    return temperaturesIn(value).length === 0 ? value : each(value, settle)
+  }
+  /** A matrix with every element replaced. */
+  function each(value: unknown, change: (item: unknown) => unknown): unknown {
+    const inside = (item: unknown): unknown => (Array.isArray(item) ? item.map(inside) : change(item))
     return isMatrix(value) ? math.matrix(inside(value.valueOf()) as never) : inside(value)
   }
 
@@ -158,9 +195,11 @@ export function createTemperatures(math: MathJsInstance, show: (value: unknown, 
   /** The value in a unit of its kind: a difference of 30 K is `30 degC`, a temperature of 30 K `-243.15 degC`. */
   function toUnit(value: Unit, unit: Unit): Unit {
     if (!hasOffset(unit) || !isTemperature(value)) return value.to(unit)
-    const plain = settle(value) as Unit
-    if (within(zerosOf(value), 1) || counts(zerosOf(value))) return plain.to(unit)
-    const difference = plain.to(plainUnit(unit))
+    return within(gate(zerosOf(value)), 1) ? (settle(value) as Unit).to(unit) : asDegrees(value, unit)
+  }
+  /** A difference in °C or °F: the number of 30 K is 30. */
+  function asDegrees(value: Unit, unit: Unit): Unit {
+    const difference = (settle(value) as Unit).to(plainUnit(unit))
     partsOf(difference)[0].unit = partsOf(unit)[0].unit
     return difference
   }
@@ -172,46 +211,69 @@ export function createTemperatures(math: MathJsInstance, show: (value: unknown, 
   function asTyped(value: Unit): { value: string; difference: string | null } {
     const { typed } = zerosOf(value)
     if (typed === undefined) return { value: show(value, null), difference: null }
-    const shown = toUnit(value, math.unit(typed))
+    const shown = (settle(value) as Unit).to(math.unit(typed))
     return { value: show(shown, math.unit(typed)), difference: show(plainUnit(shown), plainUnit(math.unit(typed))) }
   }
-  /** A temperature typed in °C or °F, or a sum of temperatures, that a product counts from absolute zero. */
+  const kelvinsOf = (value: Unit) => Math.abs((settle(value) as Unit).value)
+
+  /** A temperature typed in °C or °F that a product counts from absolute zero. */
   function warnOfZero(args: readonly unknown[]) {
     for (const value of args.flatMap(temperaturesIn)) {
       const z = zerosOf(value)
-      if (z.low > SUM) warn({ code: 'temperatureSum' })
-      else if (z.typed !== undefined && counts(z)) warn({ code: 'temperatureCounts', kelvin: show(value, kelvin), ...asTyped(value) } as EngineMessage)
+      if (z.typed === undefined || (within(z, 0) && !within(z, 1))) continue
+      warn({ code: 'temperatureCounts', kelvin: show(value, kelvin), ...asTyped(value) } as EngineMessage)
     }
   }
 
   /** `300 K + 10 degC`, `dT < 40 degC` with dT in K: whether the K is a temperature decides if °C stands right. */
-  function warnOfKelvin(args: readonly unknown[], suspicious: (kelvins: number) => boolean) {
-    const found = args.flatMap(temperaturesIn)
-    const either = found.some((value) => within(zerosOf(value), 0) && within(zerosOf(value), 1) && suspicious(Math.abs(value.value)))
-    if (either) warnOfZero(found)
+  function warnOfKelvin(args: readonly unknown[], isLikely: 'temperature' | 'difference', beside: readonly unknown[] = args) {
+    const suspicious = (kelvins: number) => (isLikely === 'temperature' ? kelvins > LIKELY_TEMPERATURE : kelvins !== 0 && kelvins < LIKELY_TEMPERATURE)
+    if (args.flatMap(temperaturesIn).some((value) => isEither(zerosOf(value)) && suspicious(kelvinsOf(value)))) warnOfZero(beside)
   }
 
-  /** A line's or a point's value, before it is shown or assigned: a sum of temperatures is an error. */
+  /** A line's or a point's value, before it is shown or assigned. */
   function finish<T>(value: T): T {
-    for (const unit of temperaturesIn(value)) {
-      if (zerosOf(unit).low > SUM) throw new SheetError({ code: 'temperatureSum' })
-      hold(unit)
-    }
-    return value
+    // A value still as math.js made it has its count from its unit.
+    pass([value])
+    return hold(value)
   }
+
+  /** Whether a value read as a temperature may well be a difference: worked out, or a few K. `0 K` as typed isn't. */
+  const isDoubtful = (value: Unit, z: Zeros) => isEither(z) && (z.unsure === true || (kelvinsOf(value) < LIKELY_TEMPERATURE && !(value.value === 0 && zeros.get(value) === EITHER)))
 
   /** Warns where a value shown in °C or °F may be meant the other way. */
   function warnIfUnsure(value: unknown, unit: Unit | string | null) {
-    if (unit === null || typeof unit === 'string' || !hasOffset(unit) || !isTemperature(value)) return
-    const z = zerosOf(value)
-    if (z.unsure) warn({ code: 'temperatureOrDifference', kelvin: show(value, kelvin), difference: !within(z, 1) })
+    if (unit === null || typeof unit === 'string' || !hasOffset(unit)) return
+    for (const item of temperaturesIn(value)) {
+      const z = gate(zerosOf(item))
+      const difference = !within(z, 1)
+      if (difference ? z.unsure : isDoubtful(item, z)) warn({ code: 'temperatureOrDifference', kelvin: show(item, kelvin), difference })
+    }
   }
 
-  /** Two values that are compared: a difference against a temperature is an error. */
+  /** Values that must be of one kind, as two that are compared: a difference and a temperature are an error. */
   function checkSameKind(values: readonly unknown[]) {
-    const found = values.flatMap(temperaturesIn).map(zerosOf)
-    const lowest = Math.min(...found.map((z) => z.high))
-    if (found.some((z) => z.low > lowest + 0.5)) throw new SheetError({ code: 'temperatureWithDifference' })
+    const found = pass(values).map((value) => gate(zerosOf(value)))
+    if (found.some(counts) && found.some((z) => !within(z, 1))) throw new SheetError({ code: 'temperatureWithDifference' })
+  }
+  /** The same, with a warning where a value in K is likely the other kind. */
+  function checkAlike(values: readonly unknown[]) {
+    checkSameKind(values)
+    warnOfKelvin(values, 'difference')
+  }
+
+  /** A step or a length, always a difference: `step 10 degC` is 10 K. */
+  function asStep(value: unknown): unknown {
+    if (!isTemperature(value)) return value
+    if (hasOffset(value)) return plainUnit(value)
+    if (counts(gate(zerosOf(value)))) throw new SheetError({ code: 'temperatureWithDifference' })
+    return settle(value)
+  }
+
+  /** A trial value of a solve's unknown, which is what its range's or its guess's value is. */
+  function likeStart(value: Unit, start: Unit): Unit {
+    const { low, high } = gate(zerosOf(start))
+    return tag(value, { low, high })
   }
 
   type Fn = (...args: unknown[]) => unknown
@@ -220,23 +282,25 @@ export function createTemperatures(math: MathJsInstance, show: (value: unknown, 
   const valueless = (value: unknown): value is Unit => isUnit(value) && value.value === null
   /** `0.5 degC` still being typed as part of a unit, as in `0.5 degC/W`. */
   const isLiteral = (value: unknown) => isTemperature(value) && hasOffset(value) && !held.has(value)
+  /** A unit for `degC` to be a part of a unit with; `20 degC/K` is a temperature's number. */
+  const isOtherUnit = (value: unknown) => valueless(value) && !value.equalBase(kelvin)
+  /** `300 K` as typed: the one place where a value in K is known to be plain. */
+  const isTyping = (args: readonly unknown[]) => args.length === 2 && typeof args[0] === 'number' && valueless(args[1])
 
   /** A temperature times or over a plain number: a mean's weight, or a temperature again. */
   function scaled(z: Zeros, by: number): Zeros {
     const [low, high] = [z.low * by, z.high * by].sort((a, b) => a - b)
-    return within(z, 1) && by > 0 ? { ...z, low: Math.min(low, 1), high: Math.max(high, 1) } : { ...z, low, high }
+    if (!within(z, 1) || by <= 0) return { ...z, low, high }
+    return { ...z, low: Math.min(low, 1), high: Math.max(high, 1), unsure: z.unsure || z.high <= SUM }
   }
   const product =
     (divides: boolean): Operation =>
     (real, args) => {
       if (args.length > 2) return args.reduce((a, b) => run(product(divides), real, [a, b]))
       const [a, b] = args
-      // `T_1/degC` is the number in °C.
-      if (divides && valueless(b) && hasOffset(b) && isTemperature(a)) {
-        warnIfUnsure(a, b)
-        return toUnit(a, b).toNumber('')
-      }
-      if ((isLiteral(a) && valueless(b)) || (isLiteral(b) && valueless(a))) return real(a, b)
+      if (!divides && isTyping(args)) return tag(real(a, b), EITHER)
+      if (divides && valueless(b) && hasOffset(b) && temperaturesIn(a).length > 0) return isTemperature(a) ? overDegree(a, b) : each(a, (item) => (isTemperature(item) ? overDegree(item, b) : real(item, b)))
+      if ((isLiteral(a) && isOtherUnit(b)) || (isLiteral(b) && isOtherUnit(a))) return real(a, b)
       const instead = divides && valueless(b) && isUnit(a) ? asDifference.get(a) : undefined
       if (instead !== undefined) {
         warning = instead.before
@@ -248,37 +312,69 @@ export function createTemperatures(math: MathJsInstance, show: (value: unknown, 
       return result
     }
 
+  /**
+   * `T_1/degC` is the number in °C. What can be a difference is one, as in `12e-6/degC * dT`: a
+   * value in K that is likely a temperature warns.
+   */
+  function overDegree(value: Unit, unit: Unit): number {
+    const z = gate(zerosOf(value))
+    if (counts(z)) return toUnit(value, unit).toNumber('')
+    if (within(z, 1) && kelvinsOf(value) > LIKELY_TEMPERATURE) warn({ code: 'temperatureOverDegree', kelvin: show(value, kelvin), unit: unit.formatUnits() })
+    return (settle(value) as Unit).toNumber(plainUnit(unit).formatUnits())
+  }
+
   function multiplied(real: Fn, a: unknown, b: unknown, divides: boolean): unknown {
     const [n, value] = typeof b === 'number' ? [divides ? 1 / b : b, a] : typeof a === 'number' && !divides ? [a, b] : [null, null]
-    if (n === null) {
-      // A unit per degree is per degree of difference: `12e-6/degC * 30 degC`, `30 degC/(0.5 degC/W)`.
-      const per = [a, b].find((x, i) => !isTemperature(x) && (divides && i === 1 ? perDegree(x) > 0 : perDegree(x) < 0))
-      const wrong = per === undefined ? undefined : (per === a ? temperaturesIn(b) : temperaturesIn(a)).find((x) => counts(zerosOf(x)))
-      if (wrong !== undefined) throw new SheetError({ code: 'temperaturePerDegree', ...asTyped(wrong) })
+    if (n !== null) {
+      const each = temperaturesIn(value).map(zerosOf)
+      // A mean divides a sum of temperatures by their number.
+      if (each.every((z) => z.low <= SUM)) warnOfZero([value])
+      return tag(real(settle(a), settle(b)), (i) => scaled(each[i] ?? UNKNOWN, n))
     }
-    const z = n === null ? null : zerosIn([value])
-    // A mean divides a sum of temperatures by their number.
-    if (z === null || z.low <= SUM) warnOfZero([a, b])
-    return tag(real(settle(a), settle(b)), z && scaled(z, n!))
+    pass([a, b])
+    // A unit per degree is per degree of difference: `12e-6/degC * 30 degC`, `30 degC/(0.5 degC/W)`.
+    const per = [a, b].find((x, i) => temperaturesIn(x).length === 0 && elements(x).some((item) => (divides && i === 1 ? perDegree(item) > 0 : perDegree(item) < 0)))
+    const wrong = per === undefined ? undefined : (per === a ? temperaturesIn(b) : temperaturesIn(a)).find((x) => counts(zerosOf(x)))
+    if (wrong !== undefined) throw new SheetError({ code: 'temperaturePerDegree', ...asTyped(wrong) })
+    warnOfZero([a, b])
+    return real(settle(a), settle(b))
   }
 
   const sum =
     (sign: 1 | -1): Operation =>
     (real, args) => {
       if (args.length > 2) return args.reduce((a, b) => run(sum(sign), real, [a, b]))
-      const [a, b] = args.map((arg) => zerosIn([arg]))
+      const [left, right] = args.map((arg) => temperaturesIn(arg).map(zerosOf))
       const result = real(...args.map(settle))
-      if (!a || !b) return result
-      if (sign === 1) warnOfKelvin(args, (kelvins) => kelvins > LIKELY_TEMPERATURE)
-      const typed = a.typed ?? b.typed
-      if (sign === 1) return tag(result, { low: a.low + b.low, high: a.high + b.high, unsure: a.unsure && b.unsure, typed })
-      // `T_1 - 10 degC` may be meant as a temperature that is 10 K lower.
-      return tag(result, { low: a.low - b.high, high: a.high - b.low, unsure: a.unsure || (counts(a) && counts(b)), typed })
+      if (left.length === 0 || right.length === 0) return result
+      if (sign === 1) warnOfKelvin(args, 'temperature')
+      // `dT - 5 degC` with dT in K, and `T_1 + 5 degC - T_3`: the °C is likely a difference.
+      else warnOfKelvin([args[0]], 'difference', [args[1]])
+      /** Whether a side is a temperature, by its count or, typed in K, by its size. */
+      const isOne = (arg: unknown, z: Zeros, i: number) => {
+        const values = temperaturesIn(arg)
+        return counts(z) || (isEither(z) && kelvinsOf(values[i] ?? values[0]) > LIKELY_TEMPERATURE)
+      }
+      const size = temperaturesIn(result).length
+      // A row and a column: every pair of them, so each side must be of one kind.
+      if ([left, right].some((side) => side.length !== 1 && side.length !== size && side.some((z) => z.low !== side[0].low || z.high !== side[0].high))) {
+        throw new SheetError({ code: 'temperatureWithDifference' })
+      }
+      return tag(result, (i) => {
+        const [a, b] = [left[i] ?? left[0], right[i] ?? right[0]]
+        const typed = a.typed ?? b.typed
+        if (sign === 1) return { low: a.low + b.low, high: a.high + b.high, unsure: a.unsure || b.unsure, typed }
+        if (a.low > SUM && b.low <= SUM) warn({ code: 'temperatureSum' })
+        // Two temperatures: `T_1 - 10 degC` may be meant as one that is 10 K lower.
+        const isTwo = isOne(args[0], a, i) && isOne(args[1], b, i)
+        return { low: a.low - b.high, high: a.high - b.low, unsure: a.unsure || b.unsure || isTwo, typed: isTwo ? undefined : typed }
+      })
     }
 
-  /** Any other function: in kelvin, and a result in kelvin is of its arguments' kind. */
-  const other: Operation = (real, args) => {
-    const z = zerosIn(args)!
+  /** A function that keeps the values it is given: in kelvin, and a result in kelvin is of their kind. */
+  const keeps: Operation = (real, args) => {
+    pass(args)
+    const z = gate(zerosIn(args)!)
     const unitOf = (arg: unknown): Unit | null => {
       if (typeof arg === 'string' && !math.Unit.isValuelessUnit(arg)) return null
       const unit = typeof arg === 'string' ? math.unit(arg) : arg
@@ -288,58 +384,83 @@ export function createTemperatures(math: MathJsInstance, show: (value: unknown, 
       const unit = unitOf(arg)
       if (unit === null) return settle(arg)
       // `to(dT, degC)`, `number(dT, "degC")`, `round(T, 1, degC)`.
-      args.flatMap(temperaturesIn).forEach((value) => warnIfUnsure(value, unit))
-      return within(z, 1) || counts(z) ? arg : plainUnit(unit)
+      warnIfUnsure(args.flatMap(temperaturesIn), unit)
+      return within(z, 1) ? arg : plainUnit(unit)
     })
     const result = real(...settled)
     if (args.some((arg) => typeof arg === 'function')) return result
     // `T_1 to K` says that the temperature is meant.
     return tag(result, args.some((arg, i) => i > 0 && valueless(arg)) ? { ...z, typed: undefined } : z)
   }
+  /** What compares its values: all are of one kind, so one that can be either is what the others are. */
   const alike: Operation = (real, args) => {
-    checkSameKind(args)
-    warnOfKelvin(args, (kelvins) => kelvins !== 0 && kelvins < LIKELY_TEMPERATURE)
-    return other(real, args)
+    checkAlike(args)
+    const found = args.flatMap(temperaturesIn).map((value) => gate(zerosOf(value)))
+    const [low, high] = [Math.max(...found.map((z) => z.low)), Math.min(...found.map((z) => z.high))]
+    return tag(real(...args.map(settle)), { ...zerosIn(args)!, low, high, unsure: found.some((z) => z.unsure) })
   }
   const total: Operation = (real, args) => {
     const found = args.flatMap(temperaturesIn).map(zerosOf)
     const add = (end: 'low' | 'high') => found.reduce((all, z) => all + z[end], 0)
     return tag(real(...args.map(settle)), { ...zerosIn(args)!, low: add('low'), high: add('high') })
   }
-  const spread: Operation = (real, args) => tag(real(...args.map(settle)), DIFFERENCE)
-  const power: Operation = (real, args) => {
+  const spread: Operation = (real, args) => {
+    checkAlike(args)
+    return tag(real(...args.map(settle)), DIFFERENCE)
+  }
+  const range: Operation = (real, [from, to, ...rest]) => {
+    checkAlike([from, to])
+    return tag(real(settle(from), settle(to), ...rest.map(asStep)), zerosIn([from, to]))
+  }
+  /** A text shows a value as it is. */
+  const written: Operation = (real, args) => {
+    pass(args)
+    return real(...args)
+  }
+  /** Any other function may count from absolute zero, as a product does. */
+  const other: Operation = (real, args) => {
+    pass(args)
     warnOfZero(args)
     return real(...args.map(settle))
   }
 
   const operations: Record<string, Operation> = {
-    multiply: product(false),
-    dotMultiply: product(false),
-    divide: product(true),
-    dotDivide: product(true),
     add: sum(1),
+    addScalar: sum(1),
     subtract: sum(-1),
+    subtractScalar: sum(-1),
+    range,
     unaryMinus: (real, args) => {
-      const z = zerosIn(args)!
-      return tag(real(...args.map(settle)), { ...z, low: -z.high, high: -z.low })
+      const found = temperaturesIn(args[0]).map(zerosOf)
+      return tag(real(...args.map(settle)), (i) => ({ ...found[i], low: -found[i].high, high: -found[i].low }))
     },
   }
   const assign = (operation: Operation, names: string) => names.split(' ').forEach((name) => (operations[name] = operation))
-  assign(alike, 'equal unequal smaller smallerEq larger largerEq compare compareNatural deepEqual nearlyEqual min max mean median mode sort quantileSeq')
-  assign(total, 'sum cumsum')
-  assign(spread, 'std mad diff')
-  assign(power, 'pow dotPow sqrt cbrt square cube nthRoot nthRoots inv prod dot cross kron hypot norm distance')
+  const divide = product(true)
+  assign(product(false), 'multiply multiplyScalar dotMultiply')
+  assign(divide, 'divide divideScalar dotDivide')
+  assign(
+    alike,
+    'equal equalScalar unequal smaller smallerEq larger largerEq compare compareNatural deepEqual min max mean median mode sort quantileSeq partitionSelect setCartesian setDifference setDistinct setIntersect setIsSubset setMultiplicity setSymDifference setUnion',
+  )
+  assign(total, 'sum cumsum trace')
+  assign(spread, 'std mad diff variance')
+  assign(written, 'format print string typeOf')
+  assign(
+    keeps,
+    'abs apply bignumber ceil clone column concat conj count ctranspose diag filter fix flatten floor forEach fraction hasNumericValue im isFinite isNaN isNumeric map mapSlices matrix matrixFromColumns matrixFromRows nullish number numeric pickRandom re reshape resize rotate round row size sparse squeeze subset to toBest transpose unaryPlus',
+  )
 
   const run = (operation: Operation, real: Fn, args: unknown[]) =>
-    args.some((arg) => temperaturesIn(arg).length > 0) || (operation === operations.divide && asDifference.has(args[0] as object)) ? operation(real, args) : real(...args)
+    args.some((arg) => temperaturesIn(arg).length > 0) || (operation === divide ? asDifference.has(args[0] as object) : isTyping(args)) ? operation(real, args) : real(...args)
 
   /** Wraps every function a line can call, as `guardEngine` (`limits.ts`) does for the limit. */
   function guard() {
     const visible = (math as unknown as { expression: { mathWithTransform: Record<string, unknown> } }).expression.mathWithTransform
     for (const name of Object.keys(visible)) {
       const real = visible[name] as Fn & { rawArgs?: boolean }
-      // A raw-arguments function evaluates its own; a text shows the value as typed.
-      if (typeof real !== 'function' || real.rawArgs || /^(?:[A-Z_]|(?:format|print|string|typed|unit)$)/.test(name)) continue
+      // A raw-arguments function evaluates its own.
+      if (typeof real !== 'function' || real.rawArgs || /^(?:[A-Z_]|(?:typed|unit)$)/.test(name)) continue
       const guarded = (...args: unknown[]) => run(operations[name] ?? other, real, args)
       // math.js reads its markers (the signatures, the TeX) off the function.
       visible[name] = Object.defineProperties(guarded, Object.getOwnPropertyDescriptors(real))
@@ -376,5 +497,22 @@ export function createTemperatures(math: MathJsInstance, show: (value: unknown, 
     })
   }
 
-  return { inKelvin, settle, toUnit, plainUnit, finish, warnIfUnsure, checkSameKind, isTemperature, isSure: (value: Unit) => within(zerosOf(value), 1) && !zerosOf(value).unsure, guard }
+  return {
+    inKelvin,
+    settle,
+    toUnit,
+    plainUnit,
+    finish,
+    warnIfUnsure,
+    checkSameKind,
+    checkAlike,
+    asStep,
+    likeStart,
+    /** Whether a Custom sheet shows a value in its °C or °F: a temperature, not one that may be a difference. */
+    isSure: (value: Unit) => {
+      const z = gate(zerosOf(value))
+      return within(z, 1) && !isDoubtful(value, z)
+    },
+    guard,
+  }
 }

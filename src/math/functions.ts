@@ -93,10 +93,11 @@ export function createCalls(show: (value: unknown) => string, lookup: (name: str
         if (args.length !== params.length) {
           throw new SheetError({ code: 'argumentCount', name, expected: params.length, got: args.length })
         }
+        args.forEach(hold)
         if (depth >= MAX_DEPTH) throw new SheetError({ code: 'endlessRecursion', name }, true)
         depth++
         try {
-          return fn(...args.map(hold))
+          return fn(...args)
         } catch (error) {
           if (error instanceof SheetError && error.final) throw error
           if (error instanceof RangeError && /call stack/i.test(error.message)) {

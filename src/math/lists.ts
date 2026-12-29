@@ -59,8 +59,7 @@ export function createRanges(math: MathJsInstance, temperatures: Temperatures) {
 
   /** A value as an SI number and its dimensions (null for a plain number). */
   function reduce(typed: unknown, part: RangePart): { number: number; dimensions: readonly number[] | null } {
-    // A step is always a difference: `step 10 degC` is 10 K.
-    const value = part === 'step' ? typed : temperatures.settle(typed)
+    const value = part === 'step' ? temperatures.asStep(typed) : temperatures.settle(typed)
     if (typeof value === 'number') return { number: value, dimensions: null }
     if (isUnit(value) && value.value !== null) {
       const dimensionless = value.dimensions.every((d) => d === 0)
@@ -75,6 +74,7 @@ export function createRanges(math: MathJsInstance, temperatures: Temperatures) {
      * `stepText` is how a missing step is suggested.
      */
     range(start: unknown, end: unknown, step: unknown, name: string | null): SheetList {
+      temperatures.checkAlike([start, end])
       const a = reduce(start, 'start')
       const b = reduce(end, 'end')
       if (step === null && (a.dimensions !== null || b.dimensions !== null || isUnit(start) || isUnit(end))) {
@@ -103,7 +103,7 @@ export function createRanges(math: MathJsInstance, temperatures: Temperatures) {
         else {
           const value = template.clone()
           value.value = x
-          points.push({ ok: true, value: hold(value.to((start as Unit).formatUnits())) })
+          points.push({ ok: true, value: hold(temperatures.likeStart(value.to((start as Unit).formatUnits()), start as Unit)) })
         }
       }
       return new SheetList(points)

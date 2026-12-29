@@ -76,10 +76,12 @@ export const engineEn: EngineWords = {
   unitsDoNotMatch: () => 'Units do not match',
 
   temperatureSum: () => 'adds temperatures: write a difference in K, and a mean as (T_1 + T_2)/2',
+  temperatureSubtracted: () => 'subtracts a temperature from a difference: write the difference in K',
   temperatureWithDifference: () => 'compares a temperature difference with a temperature: write the difference in K',
   temperaturePerDegree: ({ value, difference }) =>
     `${value} is a temperature, and this needs a difference: ${difference === null ? 'subtract a temperature' : `write ${difference}`}`,
   temperatureCounts: ({ value, kelvin, difference }) => `${value} counts as ${kelvin} here; if you mean a difference, write ${difference}`,
+  temperatureOverDegree: ({ kelvin, unit }) => `${kelvin} counts as a difference here; if you mean the temperature in ${unit}, write number(…, ${unit})`,
   temperatureOrDifference: ({ kelvin, difference }) =>
     difference ? `this is a difference of ${kelvin}, not a temperature` : `shown as a temperature: if you mean a difference of ${kelvin}, show it in K`,
 

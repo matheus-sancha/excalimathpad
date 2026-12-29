@@ -77,12 +77,16 @@ export type EngineMessage =
   // Temperatures (section 5, Temperatures): values as the sheet shows them
   /** An error on a line's value, a warning inside a product: a temperature was added to a temperature. */
   | { code: 'temperatureSum' }
+  /** An error: a temperature was taken from a difference. */
+  | { code: 'temperatureSubtracted' }
   /** A difference compared with a temperature. */
   | { code: 'temperatureWithDifference' }
   /** `value` times a coefficient per degree; `difference` is what it may be meant as, null when unknown. */
   | { code: 'temperaturePerDegree'; value: string; difference: string | null }
   /** A warning: `20 degC` in a product is `kelvin`; the difference is written as `difference`. */
   | { code: 'temperatureCounts'; value: string; kelvin: string; difference: string }
+  /** A warning: a value in K, likely a temperature, over °C or °F alone is read as a difference. */
+  | { code: 'temperatureOverDegree'; kelvin: string; unit: string }
   /** A warning: a result shown in °C or °F, read as a `difference` or as a temperature. */
   | { code: 'temperatureOrDifference'; kelvin: string; difference: boolean }
   // Solve

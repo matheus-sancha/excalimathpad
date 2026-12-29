@@ -293,6 +293,12 @@ describe('evaluateSheet', () => {
       expect(first[1][1]).toEqual(value('[5, 2]'))
     })
 
+    it('changes one name’s matrix or object, not another’s that has it too', () => {
+      const lines = ['a = [1, 2; 3, 4]', 'b = a', 'a[2, 1] = 9', 'a', 'b', 'o = {p: [1, 2]}', 'u = o', 'o.p[1] = 5', 'o.p', 'u.p', 'f(x) = (x[1, 1] = 7)', 'f(b)', 'b']
+      const [results] = sheet(lines.join('\n'))
+      expect([3, 4, 8, 9, 12].map((i) => results[i])).toEqual([value('[[1, 2], [9, 4]]'), value('[[1, 2], [3, 4]]'), value('[5, 2]'), value('[1, 2]'), value('[[1, 2], [3, 4]]')])
+    })
+
     // Regression (PR #5 review): createUnit mutated the shared instance, so
     // re-evaluating the same block (every keystroke) failed the second time,
     // and the unit leaked into other blocks.
