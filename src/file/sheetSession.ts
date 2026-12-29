@@ -1,4 +1,4 @@
-import { fingerprint, type FileAccess, type PickedFile, type SheetFileHandle } from './fileAccess.ts'
+import { fingerprint, UNKNOWN_FILE, type FileAccess, type PickedFile, type SheetFileHandle } from './fileAccess.ts'
 import type { RecoveryStore } from './recovery.ts'
 import { words } from '../text/words.ts'
 import {
@@ -63,7 +63,7 @@ export interface KeptSheet {
   name: string | null
   handle: SheetFileHandle | null
   /** The file as this sheet last read or wrote it (`fingerprint`). */
-  onDisk?: string | null
+  onDisk?: string
 }
 
 export interface SessionState {
@@ -154,8 +154,8 @@ export function createSheetSession({
 }: SessionPorts): SheetSession {
   let name: string | null = null
   let handle: SheetFileHandle | null = null
-  /** The file as this sheet last read or wrote it; null when that isn't known (a copy from 0.16.0). */
-  let onDisk: string | null = null
+  /** The file as this sheet last read or wrote it, or `UNKNOWN_FILE` (a copy from 0.16.0). */
+  let onDisk: string = UNKNOWN_FILE
   let settings = DEFAULT_SETTINGS
   /** Ctrl+S goes to Save as: untitled, or a file that isn't a sheet (a `.excalidraw`). */
   let saveAsOnly = true
@@ -234,12 +234,12 @@ export function createSheetSession({
   }
 
   const adopt = (
-    file: { name: string | null; handle: SheetFileHandle | null; onDisk?: string | null },
+    file: { name: string | null; handle: SheetFileHandle | null; onDisk?: string },
     sheetSettings: SheetSettings,
   ) => {
     name = file.name
     handle = file.handle
-    onDisk = file.onDisk ?? null
+    onDisk = file.onDisk ?? UNKNOWN_FILE
     settings = sheetSettings
     saveAsOnly = !handle || !isSheetName(name)
   }
@@ -278,7 +278,7 @@ export function createSheetSession({
     const text = sheetText()
     const key = currentKey()
     try {
-      if (!(await files.save(handle, text, onDisk ?? ''))) {
+      if (!(await files.save(handle, text, onDisk))) {
         const answer = await dialogs.askOverwrite(name)
         if (answer === 'cancel') return false
         if (answer === 'save-as') return doSaveAs()

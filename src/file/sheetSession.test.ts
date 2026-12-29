@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { PickedFile } from './fileAccess.ts'
+import { fingerprint, UNKNOWN_FILE, type PickedFile } from './fileAccess.ts'
 import type { RecoveryCopy } from './recovery.ts'
 import {
   createSheetSession,
@@ -898,7 +898,7 @@ describe('a failed view (docs/spec-v1.md section 4, Unexpected failures)', () =>
     expect(kept).toMatchObject({ dirty: true, name: null, handle: null })
     expect(sourceIn(kept?.text)).toBe('committed')
     await vi.runAllTimersAsync()
-    expect(recovery.current()).toEqual({ text: kept?.text, name: null, handle: null, onDisk: null })
+    expect(recovery.current()).toEqual({ text: kept?.text, name: null, handle: null, onDisk: UNKNOWN_FILE })
     expect(recovery.write).toHaveBeenCalledTimes(1)
   })
 
@@ -909,7 +909,9 @@ describe('a failed view (docs/spec-v1.md section 4, Unexpected failures)', () =>
     recovery.write.mockClear()
 
     const kept = session.fail()
-    expect(kept).toMatchObject({ dirty: false, name: 'Untitled.excalimathpad', handle: handleFor('Untitled.excalimathpad') })
+    // The fingerprint too, so the next view's save doesn't ask about a file nobody changed.
+    const onDisk = fingerprint(files.disk.get('Untitled.excalimathpad')!)
+    expect(kept).toMatchObject({ dirty: false, name: 'Untitled.excalimathpad', handle: handleFor('Untitled.excalimathpad'), onDisk })
     expect(sourceIn(kept?.text)).toBe('saved')
     await vi.runAllTimersAsync()
     expect(recovery.write).not.toHaveBeenCalled()

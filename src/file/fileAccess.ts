@@ -30,8 +30,9 @@ export interface FileAccess {
   /** Null when the user cancels the picker. */
   open(): Promise<PickedFile | null>
   /**
-   * Writes back to a file. `onDisk` is the `fingerprint` the file must still have: false when it
-   * has changed, and nothing is written; null writes over whatever is there. Throws with a
+   * Writes back to a file. `onDisk` is the `fingerprint` the file must still have, or
+   * `UNKNOWN_FILE`: false when it has another one, and nothing is written; null, after the user said
+   * so, writes over whatever is there. Throws with a
    * readable message when the write fails.
    */
   save(handle: SheetFileHandle, text: string, onDisk: string | null): Promise<boolean>
@@ -41,7 +42,7 @@ export interface FileAccess {
   read(handle: SheetFileHandle): Promise<PickedFile>
 }
 
-/** A short text that differs for two files that differ (FNV-1a, twice): whether a file is as it was read. */
+/** A short text that is almost surely another one for another file (FNV-1a, twice): whether a file is as it was read. */
 export function fingerprint(text: string): string {
   let a = 0x811c9dc5
   let b = 0x1000193
@@ -52,6 +53,9 @@ export function fingerprint(text: string): string {
   }
   return [text.length, a >>> 0, b >>> 0].join('-')
 }
+
+/** In place of a fingerprint where nobody knows what the file held: no file has it, so a save asks. */
+export const UNKNOWN_FILE = 'unknown'
 
 /**
  * What the picker offers, its file type named in the language shown when the

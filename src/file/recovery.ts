@@ -15,7 +15,7 @@ export interface RecoveryCopy {
   /** So Ctrl+S after Restore writes back to the same file (#42, question 4). */
   handle: SheetFileHandle | null
   /** The file as this sheet last read or wrote it (`fingerprint`); none in a copy from before 0.17.0. */
-  onDisk?: string | null
+  onDisk?: string
 }
 
 /** One window's view of the copies. */
