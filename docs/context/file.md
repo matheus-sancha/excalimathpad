@@ -37,7 +37,7 @@ null writes without looking. The session keeps the fingerprint with the handle a
 `askOverwrite` on a false: Save as…, write over it, or Cancel. `recovery.ts` keeps one copy for each
 window in IndexedDB, under a key the window takes a **Web Lock** on
 (`excalimathpad-recovery-<key>`) for as long as it lives: `read` gives the newest copy whose window
-is gone and makes it this window's, `write` and `clear` touch this window's own only, and the key
+is gone and makes it this window's, `write` and `clear` touch this window's own only, `leave` lets it go but keeps it stored (one from a newer version), and the key
 `current`, the one copy up to 0.16.0, is offered last. Without Web Locks every copy but its own is
 offered. The copy also holds its time and its file's fingerprint. From 0.12.0 the same file keeps My formulas beside them (`indexedDbFormulas`, spec section 8a, My formulas,
 #385): one database, `excalimathpad`, at version 2, whose upgrade adds whichever of its two stores,

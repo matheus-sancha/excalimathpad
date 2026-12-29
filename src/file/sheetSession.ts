@@ -350,7 +350,8 @@ export function createSheetSession({
             scene.load(read.scene)
             adopt(copy, read.settings)
             restored = true
-          } else await queueRecovery(() => recovery.clear())
+          } else if (read?.kind === 'newer') recovery.leave()
+          else await queueRecovery(() => recovery.clear())
         }
         lastKey = currentKey()
         cleanKey = restored ? null : lastKey

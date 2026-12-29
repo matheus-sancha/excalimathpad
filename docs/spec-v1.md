@@ -2094,7 +2094,8 @@ or the recovery copy), a paste, a drop, Excalidraw's library and My formulas.
   also comes before a file opened by double-click, and before opening another file.
   - **With several,** as after a crash with two windows, the newest is offered first. Discard offers the next;
     Restore ends the offers, and the rest wait for the next window or start. A copy that `0.16.0` left comes last.
-    A copy that can't be opened says why, as a file does, and is dropped; the next is offered.
+    A copy that can't be opened says why, as a file does, and the next is offered: a damaged one is dropped, and
+    one from a newer version is kept for the next start.
   - **Which are free:** a window holds a Web Lock on its copy for as long as it lives, and the browser drops it
     when the window closes or crashes. In a browser without locks, every copy is offered.
 - **Opening:** Ctrl+O, the ☰ menu's Open…, a double-click in Windows, or dropping the file on
@@ -5160,8 +5161,8 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   `validateEmbeddable={false}`. It is why the testers' Web Embed and live collaboration are refused
   in the plugin ([section 1](#1-what-v1-is-and-what-it-isnt)). The web app loads its own files, and
   keeps embeds: one on a sheet loads from its own site. An embed is a page
-  apart from the app's. Excalidraw draws a post from X and one from Reddit as part of the app's page,
-  so the web app leaves those two sites out and shows the address. Whether an embed is drawn goes by
+  of another site, over `http://` or `https://`. Excalidraw writes the page itself for a post from X, one
+  from Reddit and a gist, so the web app draws none of the three and shows the address. Whether an embed is drawn goes by
   the address it has now, never by one it had, or by a sheet that was open before.
   - **Not set up on this device:** no request, ever. "Set up" means a
     provider is saved in the Math assistant's tab ([section 8](#math-assistant)). It is not
@@ -5335,7 +5336,7 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     is no use of it passes only if the allowlist gives it, with why: one does,
     `localStorageQuotaExceeded`, the name of a message of Excalidraw's. **A budget per file** stands
     beside that cap: `BUDGET` in `scripts/audit-plugin.mjs`, 4,996,000 bytes for `main.js`
-    (4,995,314 measured) and 657,000 for `styles.css` (655,995) in `0.17.0`. The audit prints each
+    (4,995,747 measured) and 657,000 for `styles.css` (655,995) in `0.17.0`. The audit prints each
     size with its budget; a file over the cap is reported against the cap only. Going over fails
     `npm run check` with, for example,
     `main.js is 3,512,004 bytes, over its budget of 3,500,000. If the growth is meant, raise BUDGET and say why.`
@@ -5550,8 +5551,7 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   and a tablet docking by its width. Then **every feature's own lines:** the Math assistant's four
   passes, proposals, attachments, the offline PWA (installed, opens a `.excalimathpad` from Windows,
   works offline), Export, the phone chat on the devices, and `0.17.0`'s right results, two windows, and what a sheet
-  keeps. The
-  week also exercises every feature.
+  keeps. The week also exercises every feature.
   The lines are in `CONTRIBUTING.md` with the rest, one per feature, each pointing at its line
   above.
 - **Before `1.0.0` is published:** the draft's short checklist and the finish line's four

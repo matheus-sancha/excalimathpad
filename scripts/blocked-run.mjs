@@ -9,7 +9,7 @@
 // bundle has no font for (section 14, M4e, Lighter plugin: four are dropped).
 //
 // Run: `node scripts/blocked-run.mjs` (`npm run test:blocked`), after
-// `npm run build:plugin`. `--probe-request` makes the page try one request
+// `npm run build`. `--probe-request` makes the page try one request
 // and `--probe-style` add a <style>, and `--probe-font` draws a KaTeX class
 // whose font was dropped, to show the run fails on each (the deliberate
 // failing cases). `--screenshot
@@ -40,6 +40,10 @@
 // own, that holds a page as an element and a picture that is only an address, and brings the
 // same in by a paste, a paste from a web page and a drop: none is drawn or saved, the rest is,
 // and still no request.
+//
+// It then opens sheets with embeds in the built web app (section 12a, Data protection), one after
+// the other under one element id, with every site answered by a page of the run's own: each embed
+// drawn is a page of another site, never of the app's, and the others show their address.
 //
 // The page also carries a stand-in for Obsidian's global rules for buttons,
 // inputs and selects (plugin/test/obsidian-globals.css), on a dark-theme body:
@@ -224,6 +228,7 @@ try {
   await tab.waitForTimeout(1500)
   if (screenshot) await tab.screenshot({ path: screenshot })
   await keepsItsOwn(await newTab(), manifest)
+  await embedsOfOtherSites()
 
   for (const node of report.added) failures.push(`added at run time: ${node}`)
   for (const url of blocked) failures.push(`request attempted: ${url}`)
@@ -363,6 +368,42 @@ async function keepsItsOwn(tab, manifest) {
   }, scene('drop'))
   // Excalidraw's own: such a drop takes the drawing's place.
   await check('a drop', 'image,rectangle')
+}
+
+/**
+ * The web app's embeds (section 12a, Data protection): Excalidraw keeps an element's frame when its
+ * address changes, so each kind comes after each other one, under one id. A frame's page tells
+ * where it runs: never at the app's own address.
+ */
+async function embedsOfOtherSites() {
+  const context = await browser.newContext({ viewport: { width: 1200, height: 800 }, serviceWorkers: 'block' })
+  await context.route('**/*', (route) =>
+    route.request().url().startsWith(`${origin}/`) ? route.continue() : route.fulfill({ contentType: 'text/html', body: '<p>A page</p>' }),
+  )
+  const tab = await context.newPage()
+  await tab.goto(`${origin}/web/`)
+  await tab.waitForSelector('.excalidraw canvas.interactive', { timeout: 30_000 })
+  const video = 'https://www.youtube.com/watch?v=abcdefghijk'
+  const [gif, gist, post] = ['https://giphy.com/embed/abc', 'https://gist.github.com/a/abcdef', 'https://x.com/a/status/1234567890']
+  let opened = 0
+  for (const link of [video, gif, gist, video, gist, gif, post, video, post]) {
+    const name = `embed-${++opened}`
+    const element = { id: 'embed', type: 'embeddable', x: 0, y: 0, width: 400, height: 300, strokeWidth: 2, opacity: 100, version: 1, versionNonce: opened, link }
+    await tab.evaluate(([text, file]) => {
+      const dataTransfer = new DataTransfer()
+      dataTransfer.items.add(new File([text], file))
+      const canvas = document.querySelector('.excalidraw canvas.interactive')
+      canvas.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer, clientX: 600, clientY: 400 }))
+    }, [JSON.stringify({ type: 'excalidraw', version: 2, elements: [element], appState: {}, files: {} }), `${name}.excalimathpad`])
+    await tab.locator('[data-testid="file-name"]', { hasText: name }).waitFor({ timeout: 10_000 })
+    await tab.waitForTimeout(500)
+    const pages = await Promise.all(tab.frames().filter((frame) => frame !== tab.mainFrame()).map((frame) => frame.evaluate(() => self.origin)))
+    const drawn = link === video || link === gif
+    if (pages.length !== (drawn ? 1 : 0) || pages.includes(origin)) {
+      failures.push(`the web app draws the embed ${link} (sheet ${opened}) as ${JSON.stringify(pages)}`)
+    }
+  }
+  await context.close()
 }
 
 /**

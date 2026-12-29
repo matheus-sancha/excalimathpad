@@ -374,7 +374,7 @@ describe('an embed (section 12a, Data protection)', () => {
     }
   })
 
-  it.each(['https://x.com/a/status/1234567890', 'https://example.com/a', '/web/', null])(
+  it.each(['https://x.com/a/status/1234567890', 'https://gist.github.com/a/abcdef', 'https://example.com/a', '/web/', null])(
     'to %s isn’t drawn, and doesn’t change what the next sheet draws under its id',
     async (link) => {
       const { api, root } = await mount()

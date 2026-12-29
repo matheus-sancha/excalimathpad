@@ -160,7 +160,7 @@ installed Excalidraw. **A new way in asks it too.**
 what was left out waits for Excalidraw's own toast to go, and replaces one of ours. The handle's `partLeftOut` gives it to `sceneFileFor`, for an opened file.
 `SheetCanvas`'s `embeds={false}` passes Excalidraw `validateEmbeddable={false}`,
 so no embed loads an iframe (the plugin's no-network rule); the web passes `validateEmbed` (`embeds.ts`), Excalidraw's
-list less X and Reddit. Excalidraw keeps that answer by element id, whatever the address becomes and across sheets. So
+list less X, Reddit and gists, over `http` and `https` only. Excalidraw keeps that answer by element id, whatever the address becomes and across sheets. So
 `renderEmbeddable` asks `drawsEmbed` again at each drawing, for a kept yes, and `askEmbedsAgain` takes a kept no out of
 Excalidraw's own list (`embedsValidationStatus`, not public) once the embed's address is one that is drawn, so that Excalidraw asks again.
 `SheetCanvas` also turns off Excalidraw's own open, save and export and draws

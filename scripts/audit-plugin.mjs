@@ -33,7 +33,7 @@ export const MAX_BYTES = 5_000_000
  * Raise one only on purpose, in a commit that says what was added.
  */
 export const BUDGET = {
-  // What a sheet keeps and Links on the sheet (0.17.0) take main.js from 4,984,925 to 4,995,314, 10,389
+  // What a sheet keeps and Links on the sheet (0.17.0) take main.js from 4,985,311 to 4,995,747, 10,436
   // more: the checks at each way in, the three messages and the Math guide's lines, in both languages.
   // The build plus a small margin: 4,996,000, 4,000 bytes under the cap. styles.css is unchanged.
   // Right results and safe work in two windows (0.17.0, #571) take main.js from 4,978,345 to

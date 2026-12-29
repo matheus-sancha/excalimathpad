@@ -3,9 +3,10 @@ import { embeddableURLValidator, getEmbedLink } from '@excalidraw/element'
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 
 /**
- * Which of Excalidraw's embeds the web app draws (docs/spec-v1.md section 12a, Data protection):
- * those of Excalidraw's own list, less X and Reddit. An embed is a page apart from the app's, and
- * Excalidraw draws a post from those two as part of it. An embed that isn't drawn shows its address.
+ * Which of Excalidraw's embeds the web app draws (docs/spec-v1.md section 12a, Data protection): a
+ * page of another site, on Excalidraw's own list, over `http` or `https`. X, Reddit and a gist are
+ * left out: Excalidraw writes the page for those itself (`type: 'document'`), so it is no page of
+ * another site. An embed that isn't drawn shows its address.
  *
  * `validateEmbed` is Excalidraw's `validateEmbeddable`, asked of a pasted or dropped address, of one
  * typed for an embed, and once for each embed on the sheet. Excalidraw keeps that last answer by the
@@ -13,16 +14,15 @@ import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
  * again at each drawing (`drawsEmbed`, in `SheetCanvas`'s `renderEmbeddable`), and a kept no is
  * forgotten once the embed's address is one that is drawn (`askEmbedsAgain`).
  */
-const LEFT_OUT = ['x.com', 'twitter.com', 'reddit.com']
+const LEFT_OUT = ['x.com', 'twitter.com', 'reddit.com', 'gist.github.com']
 
 /** Whether an embed of `link` is drawn. */
 export function drawsEmbed(link: string): boolean {
   // Read as Excalidraw reads it when it draws.
   const address = normalizeLink(link)
+  if (!/^https?:\/\//i.test(address)) return false
   const embed = getEmbedLink(address)
-  if (!embed) return false
-  // A page Excalidraw writes itself, such as a gist's: drawn only when it is kept apart from the app.
-  if (embed.type === 'document') return embeddableURLValidator(address, undefined) && !embed.sandbox?.allowSameOrigin
+  if (!embed || embed.type === 'document') return false
   return embeddableURLValidator(embed.link, undefined) && !embeddableURLValidator(embed.link, LEFT_OUT)
 }
 

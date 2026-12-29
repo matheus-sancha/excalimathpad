@@ -10,7 +10,6 @@ describe('the embeds the web app draws (section 12a, Data protection)', () => {
     'https://vimeo.com/123456',
     'https://www.figma.com/file/abc/x',
     'https://stackblitz.com/edit/a?embed=1',
-    'https://gist.github.com/a/abcdef',
   ])('%s: Excalidraw’s own list', (link) => {
     expect(validateEmbed(link)).toBeUndefined()
     expect(drawsEmbed(link)).toBe(true)
@@ -21,13 +20,17 @@ describe('the embeds the web app draws (section 12a, Data protection)', () => {
     'https://x.com/a/status/1234567890',
     'https://twitter.com/a/status/1234567890',
     'https://www.reddit.com/r/a/comments/abc/def/',
-    // Whatever the letters, and however the address is written.
-    'HTTPS://X.COM/a/status/1234567890',
-    'https://x.com/a/st&#38;#38;#97;tus/1234567890',
     'https://x.com/a',
-    // Another site's address, which Excalidraw reads as a post.
+    'https://gist.github.com/a/abcdef',
+    'https://gist.github.com/a',
+    'HTTPS://X.COM/a/status/1234567890',
+    'https://x.com/a/status&#38;#47;1234567890',
+    // Excalidraw writes a page for these too: the second has a slash as HTML writes it.
     'https://stackblitz.com/x.com/a/status/1234567890',
-    'https://stackblitz.com/x&#46;com/a/status/1234567890',
+    'https://stackblitz.com/x.com/a/status&#47;1234567890',
+    // A site on the list, not over the web.
+    'ftp://stackblitz.com/edit/a',
+    'file://www.figma.com/file/abc/x',
   ])('%s: left as a link', (link) => {
     expect(drawn(link)).toBe(false)
     expect(drawsEmbed(link)).toBe(false)
