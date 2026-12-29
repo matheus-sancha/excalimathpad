@@ -124,6 +124,43 @@ describe('a temperature in °C or °F (section 5, Temperatures)', () => {
     expect(sheet[1].plot?.circles[0]).toMatchObject({ cx: expect.closeTo(20, 9), cy: expect.closeTo(68, 9), rx: expect.closeTo(5, 9), ry: expect.closeTo(9, 9) })
   })
 
+  it.each([
+    // math.js reads these from the left, so the °C meets a value per degree before the unit after it.
+    ['45 W/(m degC)*2 m^2*30 degC/m', '2.7 kW'],
+    ['100 ohm*(1 + 0.0039/degC*10 W*2 degC/W)', '107.8 ohm'],
+    ['5 W/(m^2 degC)*2 m^2*0.5 degC/W', '5'],
+    ['5 W/(m degC)*2 m*0.5 degC*m/W', '5 m'],
+    ['5 W/(m degC)*2 m*0.5 degC/m/W', '5 m^-1'],
+    ['5 W/(m^2 degC)*2 m^2*(0.5 degC)/W', '5'],
+    ['10 W*-(0.5 degC)/W', '-5 K'],
+    ['8 m*3 degC/m/W*9 W/degC', '216'],
+    ['f(U) = U*2 m^2*0.5 degC/W\nf(5 W/(m^2 degC))', '5'],
+    ['R_w = 0.5 degC/W\n10 W*R_w in degC', '5 degC'],
+  ])('reads a °C in a unit as a difference: %s', (line, expected) => {
+    expect(last(line)).toEqual({ shows: expected, warns: [] })
+  })
+
+  it('reads a °C before a name that is no unit there, and before K, as a temperature', () => {
+    expect(last('f(W) = 3*20 degC/W\nf(4 kg)')).toEqual({ shows: '219.9 K / kg', warns: [COUNTS] })
+    expect(last('f(m) = 3*20 degC*m/W\nf(4 kg)').warns).toEqual([COUNTS])
+    expect(last('T_1*0.5 degC/W')).toEqual({ shows: '146.6 (s^3 K^2) / (kg m^2)', warns: [COUNTS] })
+    expect(last('5*20 degC/K')).toEqual({ shows: '1466', warns: [COUNTS] })
+  })
+
+  it('leaves math.js’s own error for a number with a unit alone', () => {
+    for (const line of ['to(20, degC)', '[5 to m]', 'round(5, m)']) expect(last(line).shows, line).toMatch(/^error: Unexpected type of argument in function/)
+  })
+
+  it('writes a formula with symbols in kelvin', () => {
+    const text = (...lines: string[]) => run(['symbols P in W, T in degC', ...lines].join('\n')).at(-1)!.result
+    expect(text('q = P*0.5 degC/W')).toMatchObject({ text: '0.5 K * P / W' })
+    expect(text('q = P*0.5 degC*m/W')).toMatchObject({ text: '0.5 K * m * P / W' })
+    expect(text('q = T + 20 degC')).toMatchObject({ text: 'T + 293.15 K' })
+    expect(text('q = 2 degC*m*P')).toMatchObject({ text: '2 K * m * P' })
+    // `K` is the sheet's here.
+    expect(text('K = 5 kg', 'q = P*20 degC')).toMatchObject({ text: '20 degC * P' })
+  })
+
   it('substitutes a temperature into a formula with symbols in kelvin', () => {
     const sheet = run('symbols p in bar, T in degC\nrho = p/(287 J/(kg K)*T)\nq = p*20 degC*2\nw = p*20 degC/W\np = 1 bar\nT = 20 degC\nrho\nq/p\nw/p*3 W')
     expect(sheet[1].result).toMatchObject({ kind: 'formula' })
@@ -154,6 +191,8 @@ describe('a temperature in °C or °F (section 5, Temperatures)', () => {
   it('shows a Custom sheet’s temperatures in °C and its differences in K', () => {
     const settings = { ...DEFAULT_DISPLAY, units: { ...DEFAULT_DISPLAY.units, custom: { temperature: 'degC' } } }
     expect([last('T_1 + 5 K', settings).shows, last('T_3 - T_1', settings).shows]).toEqual(['25 degC', '30 K'])
+    // A symbol's stand-in is a difference, so `T + 20 degC` may be a formula.
+    expect(run('symbols T in degC\nq = T + 20 degC', settings)[1].result).toMatchObject({ kind: 'formula' })
   })
 })
 
@@ -182,9 +221,15 @@ describe('a temperature where a difference may be meant (section 5, Temperatures
       'T_s = 0 degC .. 40 degC step 10 K\nplot(T_s in degC, T_s in degC), circle (T_1 + 5 degC, T_1) 5 K',
       'x = solve x = 200 degC, for x = T_1 .. T_1 + 10 degC',
       'f(a) = solve x = a, guess x = T_1 + 10 degC\nf(T_1)',
+      'sqrt(T_1 + T_3)',
+      '(T_1 + T_3)^2',
+      'T_1 + T_3 in m',
     ]) {
       expect(last(line).shows, line).toMatch('adds temperatures')
     }
+    expect(last('x = solve x = 200 degC, for x = T_1 .. T_1 + 10 degC').shows).toMatch(/^error: for x: adds/)
+    // Each point of a list by itself.
+    expect(run('T_s = 0 degC .. 40 degC step 10 degC\nT_s + 5 degC')[1].result).toMatchObject({ summary: { count: 0, of: 5 }, failed: { inner: { code: 'temperatureSum' } } })
     const less = 'error: subtracts a temperature from a difference: write the difference in K'
     expect(['T_3 - T_1 - 5 degC', '-T_1 in degC'].map((line) => last(line).shows)).toEqual([less, less])
   })
@@ -192,7 +237,7 @@ describe('a temperature where a difference may be meant (section 5, Temperatures
   it('takes a length, a step and a solve’s two sides for what they are', () => {
     const kinds = 'compares a temperature difference with a temperature'
     expect(last('0 degC .. 100 degC step 50 degC').shows).toBe('3 values, 273.2 … 373.2 K')
-    for (const line of ['0 degC .. 100 degC step to(T_1, K)', 'T_3 - T_1 .. T_3 step 5 K', 'x = solve T_3 - T_1 + x*1 K = 20 degC, for x = 0 .. 400', 'x = solve x = T_1, for x = T_3 - T_1 .. T_3']) {
+    for (const line of ['0 degC .. 100 degC step to(T_1, K)', 'T_3 - T_1 .. T_3 step 5 K', 'x = solve T_3 - T_1 + x*1 K = 20 degC, for x = 0 .. 400', 'x = solve x = T_1, for x = T_3 - T_1 .. T_3', 'x = solve x = 300 K, for x = T_3 - T_1 .. T_3', 'range(T_3 - T_1, T_3, 100 K)', 'range(T_1, T_3, to(T_1, K))', 'std(T_3 - T_1, T_1)', '[T_1, T_3] - [5 K; T_1]']) {
       expect(last(line).shows, line).toMatch(kinds)
     }
     // The unknown is what its range is: `x/degC` is the number in °C.
@@ -211,10 +256,52 @@ describe('a temperature where a difference may be meant (section 5, Temperatures
     expect(last('300 K/degC')).toEqual({ shows: '300', warns: ['300 K counts as a difference here; if you mean the temperature in degC, write number(…, degC)'] })
     expect(last('10 K - T_1').warns).toEqual([COUNTS])
     expect(last('mod(T_1, 7 K)').warns).toEqual([COUNTS])
+    expect(last('300 K*2 in degC').warns).toHaveLength(1)
+    expect(last('concat([T_1], [600 W*0.5 degC/W]) in degC').warns).toHaveLength(1)
+    expect(last('T_1 + 5 degC - T_3')).toEqual({ shows: '248.1 K', warns: ['adds temperatures: write a difference in K, and a mean as (T_1 + T_2)/2'] })
+    expect(last('number(10 K, degC)')).toEqual({ shows: '-263.2', warns: ['shown as a temperature: if you mean a difference of 10 K, show it in K'] })
+    expect(last('number(T_3 - T_1, degC)')).toEqual({ shows: '30', warns: ['this is a difference of 30 K, not a temperature'] })
     expect(last('8 kJ/kg/c in degC')).toEqual({
       shows: '-271.2 degC',
       warns: ['shown as a temperature: if you mean a difference of 2 K, show it in K'],
     })
+  })
+
+  it('warns of a list, a table’s column and a plot’s axis in °C', () => {
+    const shownAs = ['shown as a temperature: if you mean a difference of 10 K, show it in K']
+    for (const line of ['k_s*10 K in degC', 'table(k_s, k_s*10 K in degC)', 'plot(k_s, k_s*10 K in degC)']) expect(last(`k_s = 1 .. 3\n${line}`).warns, line).toEqual(shownAs)
+  })
+
+  it('takes a °C value a name, an argument or a point holds for a temperature, over a unit too', () => {
+    const over = (n: string) => `${n} (s^3 K) / (kg m^2)`
+    expect(last('f(x) = x/W\nf(20 degC)')).toEqual({ shows: over('293.2'), warns: [COUNTS] })
+    expect(last('T_s = 0 degC .. 40 degC step 10 degC\nT_s[2]/W')).toEqual({ shows: over('283.2'), warns: ['10 degC counts as 283.2 K here; if you mean a difference, write 10 K'] })
+    expect(last('f(a) = solve x = a, guess x = 30 degC\nf(T_3)/W').shows).toBe(over('323.2'))
+    expect(last('[x = 20 degC, x/W]').shows).toBe('[293.2 K, 293.2 K / W]')
+    expect(last('k_s = 1 .. 2\ny = [x = 20 degC, x/W]*k_s\ny[1]').shows).toBe('[293.2 K, 293.2 K / W]')
+    // In a unit of another kind (section 5).
+    expect([last('T_1 in m').shows, last('T_1 in %').shows]).toEqual(['293.2 m K / m', '2.931·10⁴ K %'])
+  })
+
+  it('warns where a solve’s unknown, its result or a range that is worked out counts from absolute zero', () => {
+    const counts = (typed: string, kelvin: string) => [`${typed} degC counts as ${kelvin} K here; if you mean a difference, write ${typed} K`]
+    const pt100 = 'f(T) = 100 ohm*(1 + 3.9083e-3*T/degC)\n'
+    expect(last('s(R) = solve 100 ohm*(1 + 3.9083e-3*x/degC) = R, guess x = 50 degC\ns(119.54 ohm) in degC')).toEqual({ shows: '-223.2 degC', warns: counts('50', '323.2') })
+    expect(last('x = solve 9/5*x/degC + 32 = 100, for x = -250 degC .. 100 degC in degC').warns).toEqual(counts('-250', '23.15'))
+    expect(last(`${pt100}y = solve x = 50 degC, for x = 0 degC .. 100 degC\nf(y)`).warns).toEqual(counts('50', '323.2'))
+    expect(last(`${pt100}T_l = T_1 + 5 K .. T_1 + 45 K step 20 K\ntable(T_l in degC, f(T_l))`).warns).toEqual(counts('25', '298.2'))
+    // With brackets it is the number in °C.
+    expect(last('s(R) = solve 100 ohm*(1 + 3.9083e-3*(x/degC)) = R, guess x = 50 degC\ns(119.54 ohm) in degC')).toEqual({ shows: '50 degC', warns: [] })
+    // Typed in K, it says which it is.
+    expect(last('s(q) = solve c*x = q, guess x = 300 K\ns(1200 kJ/kg)')).toEqual({ shows: '300 K', warns: [] })
+  })
+
+  it('is silent for a heat balance, whose rise is worked out', () => {
+    expect(last('T_1 - 20 kJ/kg/c in degC')).toEqual({ shows: '15 degC', warns: [] })
+    expect(last('T_1 - 10 W*0.5 K/W in degC')).toEqual({ shows: '15 degC', warns: [] })
+    expect(last('300 K - 20 kJ/kg/c in degC')).toEqual({ shows: '21.85 degC', warns: [] })
+    // Above 200 K it may be a temperature.
+    expect(last('to(700 degC, K) - 1200 kJ/kg/c in degC').warns).toHaveLength(1)
   })
 
   it('is silent where the reading is certain', () => {

@@ -154,7 +154,76 @@ function lines(next: () => number) {
       { source: `${start}y = solve x = T_a + 60 K, for x = T_a .. T_a + ${n} degC\ny in K`, value: Number.NaN },
     ]
   }
-  return { line, misread, misreadEnd }
+  /**
+   * A temperature that a solve looks for, or that a range works out, in a product: `3.9e-3*x/degC`
+   * is read as `(3.9e-3*x)/degC`, so it counts from absolute zero. With brackets it is right.
+   */
+  function misreadUnknown(): { source: string; value: number }[] {
+    const [unit, degree] = pick<[string, number]>(
+      () => ['degC', 1],
+      () => ['degF', 5 / 9],
+    )
+    const [t, warm, n] = [between(-40, 200), between(1, 200), between(1, 40)]
+    const at = (degrees: number) => 100 * (1 + 0.004 * degrees)
+    const f = pick(
+      () => (x: string) => `100*(1 + 0.004*${x}/${unit})`,
+      () => (x: string) => `100*(1 + ${x}*0.004/${unit})`,
+      () => (x: string) => `100*(1 + 0.004*(${x}/${unit}))`,
+    )
+    // The end of the range as it is written: a temperature that is worked out keeps its °C.
+    const from = pick(
+      () => `T_a = ${t} ${unit}\nT_l = T_a + ${n} K .. T_a + ${n + 20} K step 10 K`,
+      () => `T_l = ${t} ${unit} + ${n} K .. ${t} ${unit} + ${n + 20} K step 10 K`,
+    )
+    const end = t + (n + 20) / degree
+    const solved = pick(
+      () => `T_p = solve x = ${t} ${unit}, for x = ${t - 30} ${unit} .. ${t + 30} ${unit}`,
+      () => `s(a) = solve x = a, guess x = ${t + 5} ${unit}\nT_p = s(${t} ${unit})`,
+    )
+    return [
+      { source: `s(a) = solve ${f('x')} = a, guess x = ${t + 5} ${unit}\ns(${at(t)}) in ${unit}`, value: t },
+      { source: `y = solve ${f('x')} = ${at(warm)}, for x = ${unit === 'degC' ? -273 : -459} ${unit} .. ${warm + 30} ${unit} in ${unit}`, value: warm },
+      { source: `s(q) = solve 4 J/(kg K)*x = q, guess x = ${n} degC\ns(${4 * n} J/kg) in degC`, value: n },
+      { source: `${solved}\nf(x) = ${f('x')}\nf(T_p)`, value: at(t) },
+      { source: `${solved}\ny = 4 J/(kg K)*T_p in J/kg`, value: 4 * t },
+      { source: `${from}\nf(x) = ${f('x')}\nmax(f(T_l))`, value: at(end) },
+      { source: `${from}\nf(x) = ${f('x')}\ntable(T_l in degC, f(T_l))`, value: at(end) },
+      { source: `${from}\nf(x) = ${f('x')}\nplot(T_l in degC, f(T_l))`, value: at(end) },
+    ]
+  }
+  /** A product with °C and °F in units only: no temperature, so it has one reading (section 5, As part of a unit). */
+  function inUnits(): Term {
+    const units: [string, number, [number, number, number]][] = [
+      ['W', 1, [1, 0, 0]],
+      ['m', 1, [0, 1, 0]],
+      ['m^2', 1, [0, 2, 0]],
+      ['W/(m degC)', 1, [1, -1, -1]],
+      ['W/(m^2 degF)', 1.8, [1, -2, -1]],
+      ['W/degC', 1, [1, 0, -1]],
+      ['degC/W', 1, [-1, 0, 1]],
+      ['degF/W', 5 / 9, [-1, 0, 1]],
+      ['degC*m/W', 1, [-1, 1, 1]],
+      ['degC/m', 1, [0, -1, 1]],
+      ['degC/m/W', 1, [-1, -1, 1]],
+      ['degC m^2/W', 1, [-1, 2, 1]],
+    ]
+    let [text, value] = ['', 1]
+    const dimensions = [0, 0, 0]
+    for (let i = 0; i < 2 + Math.floor(next() * 3); i++) {
+      const n = between(1, 90) / 10
+      const [unit, size, powers] = units[Math.floor(next() * units.length)]
+      const over = i > 0 && next() < 0.3
+      const sign = next() < 0.1 ? '-' : ''
+      const written = `‹${sign}${n} ${unit}›`
+      text += i === 0 ? written : over ? `/(${written})` : `*${written}`
+      const factor = (sign ? -n : n) * size
+      value = over ? value / factor : value * factor
+      powers.forEach((power, k) => (dimensions[k] += over ? -power : power))
+    }
+    const shown = dimensions.flatMap((power, k) => (power === 0 ? [] : [`${['W', 'm', 'K'][k]}^${power}`])).join('*')
+    return { text: shown === '' ? text : `${text} in ${shown}`, value, sure: true }
+  }
+  return { line, misread, misreadEnd, misreadUnknown, inUnits }
 }
 
 /**
@@ -196,8 +265,13 @@ function sheets({ text, kelvin }: Term, next: () => number): string[] {
 const settings = { ...DEFAULT_DISPLAY, digits: 12 }
 const run = (source: string) => evaluateSheet([{ id: 'a', source }], settings).get('a')!
 
-/** `1.2·10⁻⁴ J / kg` or `true` as a number; null for anything else. */
-function numberOf({ result }: SheetLine): number | null {
+/** `1.2·10⁻⁴ J / kg`, `true`, or the last value of a table or a plot, as a number; null for anything else. */
+function numberOf({ result, table, plot }: SheetLine): number | null {
+  if (plot !== null) return plot.series.at(-1)!.values.at(-1)!
+  if (table !== null) {
+    const cell = table.rows.at(-1)!.at(-1)!
+    return cell.ok ? Number(cell.text) : null
+  }
   if (result.kind !== 'value') return null
   if (result.text === 'true' || result.text === 'false') return Number(result.text === 'true')
   const digits = '⁰¹²³⁴⁵⁶⁷⁸⁹'
@@ -244,14 +318,29 @@ describe('random lines with temperatures (section 5, Temperatures)', () => {
     expect(right / all).toBeGreaterThan(0.8)
   })
 
+  it('give one with °C in its units only its value, with no message', { timeout: 600_000 }, () => {
+    const next = random(9)
+    const { inUnits } = lines(next)
+    const wrong: string[] = []
+    for (let i = 0; i < COUNT; i++) {
+      const term = inUnits()
+      for (const source of sheets(term, next)) {
+        const sheet = run(source)
+        const found = sheet.some(({ warnings }) => warnings.some(isAbout)) ? 'warned' : verdict(source, term.value)
+        if (found !== 'right') wrong.push(`${found} (${term.value}): ${source} → ${JSON.stringify(sheet.at(-1)!.result)}`)
+      }
+    }
+    expect(wrong.slice(0, 20)).toEqual([])
+  })
+
   it('never take a rise typed in °C for a temperature in silence', { timeout: 600_000 }, () => {
     const next = random(17)
-    const { misread, misreadEnd } = lines(next)
+    const { misread, misreadEnd, misreadUnknown } = lines(next)
     const wrong: string[] = []
     for (let i = 0; i < COUNT; i++) {
       const term = misread(i % 3)
       const lined = sheets(term, next).map((source) => ({ source, value: term.value }))
-      for (const { source, value } of [...lined, ...(i % 10 === 0 ? misreadEnd() : [])]) {
+      for (const { source, value } of [...lined, ...(i % 10 === 0 ? [...misreadEnd(), ...misreadUnknown()] : [])]) {
         const found = verdict(source, value)
         if (found === 'wrong') wrong.push(`${found} (${value}): ${source} → ${JSON.stringify(run(source).at(-1)!.result)}`)
       }
