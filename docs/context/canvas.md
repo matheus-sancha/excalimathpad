@@ -162,7 +162,7 @@ what was left out waits for Excalidraw's own toast to go, and replaces one of ou
 so no embed loads an iframe (the plugin's no-network rule); the web passes `validateEmbed` (`embeds.ts`), Excalidraw's
 list less X and Reddit. Excalidraw keeps that answer by element id, whatever the address becomes and across sheets. So
 `renderEmbeddable` asks `drawsEmbed` again at each drawing, for a kept yes, and `askEmbedsAgain` takes a kept no out of
-Excalidraw's own list (`embedsValidationStatus`, not public) once the embed has another address, so that Excalidraw asks again.
+Excalidraw's own list (`embedsValidationStatus`, not public) once the embed's address is one that is drawn, so that Excalidraw asks again.
 `SheetCanvas` also turns off Excalidraw's own open, save and export and draws
 the ☰ menu with the app's file items and, as its last line, the build stamp
 (`__BUILD_STAMP__`, plain text); its handle carries `root`, the box it

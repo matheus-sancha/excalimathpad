@@ -367,7 +367,7 @@ describe('an embed (section 12a, Data protection)', () => {
     cleanup()
 
     const { handle } = await mountCanvas((onReady) => <SheetCanvas onReady={onReady} embeds={false} />)
-    for (const link of ['https://x.com/a/status/1234567890', YOUTUBE]) {
+    for (const link of [YOUTUBE, 'https://x.com/a/status/1234567890', YOUTUBE]) {
       act(() => loadScene(handle.api, embed(link)))
       await later(50)
       expect(framesNow()).toEqual([])
@@ -400,17 +400,46 @@ describe('an embed (section 12a, Data protection)', () => {
     },
   )
 
-  it('whose address is changed to one that isn’t drawn is drawn again when its sheet is opened again', async () => {
-    const { api, root } = await mount()
-    act(() => loadScene(api, embed(YOUTUBE)))
-    await waitFor(() => expect(framesNow()).toEqual([DRAWN]))
+  /** The address field of the embed on the sheet, with `value` typed in it. */
+  const typeAddress = async ({ api, root }: Awaited<ReturnType<typeof mount>>, value: string) => {
     act(() => api.updateScene({ appState: { selectedElementIds: { embed: true }, showHyperlinkPopup: 'editor' } }))
     const field = await waitFor(() => root.querySelector<HTMLInputElement>('.excalidraw-hyperlinkContainer-input')!)
-    fireEvent.change(field, { target: { value: 'https://x.com/a/status/1234567890' } })
-    fireEvent.keyDown(field, { key: 'Enter' })
+    fireEvent.change(field, { target: { value } })
+    return field
+  }
+
+  it('whose address is changed to one that isn’t drawn is drawn again when its sheet is opened again', async () => {
+    const canvas = await mount()
+    const { api } = canvas
+    act(() => loadScene(api, embed(YOUTUBE)))
+    await waitFor(() => expect(framesNow()).toEqual([DRAWN]))
+    fireEvent.keyDown(await typeAddress(canvas, 'https://x.com/a/status/1234567890'), { key: 'Enter' })
     await waitFor(() => expect(framesNow()).toEqual([]))
     expect(api.getSceneElements()).toMatchObject([{ link: 'https://x.com/a/status/1234567890' }])
     act(() => loadScene(api, embed(YOUTUBE)))
     await waitFor(() => expect(framesNow()).toEqual([DRAWN]))
+  })
+
+  // Excalidraw enters the field's text as the field goes, after the other sheet has come.
+  it.each(['https://', 'https://x.com/a/status/1234567890'])('is drawn on the next sheet when %s was typed for it and not entered', async (typed) => {
+    const canvas = await mount()
+    const { api } = canvas
+    act(() => loadScene(api, embed(YOUTUBE)))
+    await waitFor(() => expect(framesNow()).toEqual([DRAWN]))
+    await typeAddress(canvas, typed)
+    act(() => loadScene(api, embed(YOUTUBE)))
+    await later(50)
+    expect(framesNow()).toEqual([DRAWN])
+    expect(api.getSceneElements()).toMatchObject([{ link: YOUTUBE }])
+  })
+
+  // Excalidraw's own list reads the address as it is written, the app as it is drawn.
+  it('that Excalidraw’s own list refuses isn’t asked about again and again', async () => {
+    const { api } = await mount()
+    const refresh = vi.spyOn(api, 'refresh')
+    act(() => loadScene(api, embed('www.youtube.com/watch?v=abcdefghijk')))
+    await later(100)
+    expect(framesNow()).toEqual([])
+    expect(refresh).not.toHaveBeenCalled()
   })
 })

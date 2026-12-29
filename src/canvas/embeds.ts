@@ -11,7 +11,7 @@ import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
  * typed for an embed, and once for each embed on the sheet. Excalidraw keeps that last answer by the
  * element's id, whatever its address becomes and whichever sheet it is on. So a kept yes is asked
  * again at each drawing (`drawsEmbed`, in `SheetCanvas`'s `renderEmbeddable`), and a kept no is
- * forgotten once the embed has another address (`askEmbedsAgain`).
+ * forgotten once the embed's address is one that is drawn (`askEmbedsAgain`).
  */
 const LEFT_OUT = ['x.com', 'twitter.com', 'reddit.com']
 
@@ -35,16 +35,17 @@ export function validateEmbed(link: string): boolean | undefined {
 const keptAnswers = (api: ExcalidrawImperativeAPI) =>
   (api.selection as unknown as { app?: { embedsValidationStatus?: Map<string, boolean> } }).app?.embedsValidationStatus
 
-/** Has Excalidraw ask again about an embed it doesn't draw, once its address has changed: by an edit, an undo or another sheet. Returns the function that stops. */
+/**
+ * Has Excalidraw forget a kept no, and so ask again, wherever its answer would now be yes: after an
+ * edit, an undo or another sheet. It is asked as Excalidraw asks, so the new answer stands. Returns
+ * the function that stops.
+ */
 export function askEmbedsAgain(api: ExcalidrawImperativeAPI): () => void {
-  const addresses = new Map<string, string | null>()
   return api.onChange((elements) => {
+    const answers = keptAnswers(api)
     let ask = false
     for (const { type, id, link } of elements) {
-      if (type !== 'embeddable' || addresses.get(id) === link) continue
-      const answers = addresses.has(id) ? keptAnswers(api) : undefined
-      addresses.set(id, link)
-      if (answers?.get(id) === false) ask = answers.delete(id)
+      if (type === 'embeddable' && answers?.get(id) === false && embeddableURLValidator(link, validateEmbed)) ask = answers.delete(id)
     }
     // Excalidraw asks as it draws.
     if (ask) api.refresh()

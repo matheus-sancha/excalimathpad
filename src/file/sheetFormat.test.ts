@@ -78,6 +78,12 @@ describe('writeSheet and readSheet', () => {
   ])('refuses a file that is %s', (_, text) => {
     expect(readSheet(text)).toEqual({ kind: 'not-a-sheet' })
   })
+
+  // Excalidraw writes null for a frame that has no name of its own.
+  it.each([null, undefined, 'Side view'])('reads a file with a frame whose name is %s', (name) => {
+    const elements = [{ type: 'frame', name, boundElements: null }]
+    expect(readSheet(JSON.stringify({ ...scene, elements }))).toMatchObject({ kind: 'sheet', scene: { elements: [{ type: 'frame' }] } })
+  })
 })
 
 describe('migrations', () => {
