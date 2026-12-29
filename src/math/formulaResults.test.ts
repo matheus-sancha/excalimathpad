@@ -491,7 +491,11 @@ describe('a formula keeps the values of its own line (section 9a, Formula result
     // `y` was checked with x in m; from its new line on, x is in s, a value or a formula.
     expect(results('symbols x in m, k\ny = x*k\nz = y + 1 m\nsymbols x in s\nw = y + 1 m')[4]).toEqual(wrong)
     expect(results('symbols x in m, k\ny = x*k\nz = y + 1 m\nx = 3 s\nw = y + 1 m')[4]).toEqual(wrong)
+    // `a` had a value on `y`'s line, whatever it is declared as below.
+    expect(shows('symbols F\na = 2\ny = a F\nsymbols a in s\nz = y + 1')[4]).toBe('formula 1 + 2 * F')
     expect(results('symbols x in m, k, t in s\ny = x*k\nz = y + 1 m\nx = 2*t\nw = y + 1 m')[4]).toEqual(wrong)
+    // Also where a line that failed has taken its declaration away.
+    expect(results('symbols x in m, k, t in s\ny = x*k\nx = nope\nx = t\nz = y + 1 s\nx = k\nw = y + 1 s')[6]).toEqual(wrong)
   })
 
   it('needs no value for a symbol that cancels', () => {

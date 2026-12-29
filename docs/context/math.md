@@ -513,7 +513,7 @@ had (`literal`), and one that can't be written as a value (a function, a list) i
 the bridge cancelled needs no value: `standInsOf` gives it one. **`runFormula`** runs a formula after those it uses,
 one at a time, so a long chain fills no stack, and stops one that reads itself (`endlessRecursion`). It keeps how each
 ran: in `formulaValues` for one line, and for the unit check in `checked`, with the symbols' stand-ins, until
-a line gives a declared name another meaning.
+a line gives a name that was a symbol above another meaning (`everSymbol`).
 **Units on symbols** (#401): `readSymbols` splits each name's part with `splitDisplayUnit`, so the
 `symbols` `ParsedLine` has each name's `units` (as typed, and the math.js unit, read by
 `display.readTarget`) and the first `unknownUnit`, the line's error once its names are declared.

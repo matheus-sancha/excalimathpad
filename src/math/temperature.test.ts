@@ -224,6 +224,7 @@ describe('a temperature where a difference may be meant (section 5, Temperatures
       'sqrt(T_1 + T_3)',
       '(T_1 + T_3)^2',
       'T_1 + T_3 in m',
+      '(T_1 + T_3)*0.5 degC/W',
     ]) {
       expect(last(line).shows, line).toMatch('adds temperatures')
     }
@@ -311,6 +312,8 @@ describe('a temperature where a difference may be meant (section 5, Temperatures
   })
 
   it('warns of a rule’s condition too', () => {
+    // `result` is a temperature there, no longer a number and its unit.
+    expect(last('20 degC @bold if result/W > 100 K/W').warns).toEqual([COUNTS])
     expect(last('T_1 @bold if c*T_1 > 1 J/kg').warns).toEqual([COUNTS])
     expect(run('T_1 = 20 degC\nT_1 - 10 degC @bold if result > 5 degC')[1].warnings).toEqual([
       { code: 'rule', condition: 'result > 5 degC', inner: { code: 'temperatureWithDifference' } },
