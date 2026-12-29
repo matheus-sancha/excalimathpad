@@ -88,6 +88,12 @@ describe('solveNear (docs/spec-v1.md section 9)', () => {
     expect(root((x) => x ** 3 - 6 * x * x + 12 * x - 8)).toBeCloseTo(2, 4)
   })
 
+  it('finds a flat root whose residual is only rounding near it (#571)', () => {
+    // (x - r)^3, multiplied out.
+    const r = 3.05
+    expect(solveNear((x) => x ** 3 - 3 * r * x ** 2 + 3 * r * r * x - r ** 3, 1)).toMatchObject({ kind: 'root', x: expect.closeTo(3.05, 3) })
+  })
+
   it('passes through what the residual throws', () => {
     expect(() =>
       solveNear(() => {

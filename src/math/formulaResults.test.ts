@@ -475,6 +475,25 @@ describe('a formula keeps the values of its own line (section 9a, Formula result
     expect(shows(area).at(-1)).toBe('1000 MPa')
   })
 
+  it('reads a formula anew on each line, and for its rules', () => {
+    expect(shows('symbols F\ny = 2*F\nF = 3\ny\nF = 4\ny').slice(3)).toEqual(['6', 'empty', '8'])
+    const [, , , ruled] = lines('symbols F\ny = 2*F\nF = 3\nF = y @bold if y == 12')
+    expect(ruled.ruleTruth).toEqual([true])
+  })
+
+  it('runs a long chain of formulas one after the other', { timeout: 20_000 }, () => {
+    const chain = Array.from({ length: 1500 }, (_, k) => `g_${k + 1} = g_${k} + 1`)
+    expect(shows(['symbols x', 'g_0 = x', ...chain, 'x = 2', 'g_1500'].join('\n')).at(-1)).toBe('1502')
+  })
+
+  it('checks the units again once a symbol has another meaning', () => {
+    const wrong = { kind: 'error', message: { code: 'unitsDoNotMatch' } }
+    // `y` was checked with x in m; from its new line on, x is in s, a value or a formula.
+    expect(results('symbols x in m, k\ny = x*k\nz = y + 1 m\nsymbols x in s\nw = y + 1 m')[4]).toEqual(wrong)
+    expect(results('symbols x in m, k\ny = x*k\nz = y + 1 m\nx = 3 s\nw = y + 1 m')[4]).toEqual(wrong)
+    expect(results('symbols x in m, k, t in s\ny = x*k\nz = y + 1 m\nx = 2*t\nw = y + 1 m')[4]).toEqual(wrong)
+  })
+
   it('needs no value for a symbol that cancels', () => {
     expect(shows('symbols x, y\nr = x*y/x\nt = 2*r*x/x\ny = 4\nr\nt').slice(-2)).toEqual(['4', '8'])
     // Also where a formula it uses has it.
@@ -534,6 +553,7 @@ describe('a formula keeps the values of its own line (section 9a, Formula result
     // `f` reads another `k_1` now, and `m` was the metre.
     const stopped = (name: string) => ({ kind: 'error', message: { code: 'formulaNeedsValue', name, symbol: 'F' } })
     expect(results('symbols F\nk_1 = 2\nf(x) = k_1 x\ny = F f(3)\nk_1 = 5\nz = 2 y')[5]).toEqual(stopped('y'))
+    expect(results('symbols F\nk_1 = 2\ns(a) = solve x*k_1 = a, guess x = 1\ny = F*s(4)\nk_1 = 4\nz = 2*y')[5]).toEqual(stopped('y'))
     expect(results('symbols F\ny = 2 m * F\nm = 5 kg\nz = 2 y')[3]).toEqual(stopped('y'))
     expect(shows('symbols F\ny = 2 m * F\nm = 5 kg\nF = 3\ny')[4]).toBe('6 m')
   })
