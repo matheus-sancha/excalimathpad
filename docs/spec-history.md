@@ -1018,6 +1018,13 @@ links, once every entry was checked against the spec's body. A new entry goes at
 edits the rule into its section. Down to 2026-11-20 the entries are newest first; the older ones below mostly run
 oldest first.
 
+- 2026-12-28, [sections 7](spec-v1.md#what-a-sheet-keeps), [8](spec-v1.md#links-on-the-sheet) and
+  [12a](spec-v1.md#data-protection) (found while preparing 1.0.0, for Matheus to confirm on the PR): **a sheet keeps only the
+  pictures it contains, a link opens only `http://` and `https://`, and the web app embeds no X, Reddit or gist.** The agreed rules left a
+  picture's address, a paste from a web page, every kind of link and Excalidraw's whole list of embeds to
+  Excalidraw. The plugin's promise is that nothing is loaded from the web until the assistant is set up, and a
+  sheet's window should stay on the sheet. A paste from a web page follows the same rule in both homes, so
+  that a sheet doesn't depend on where it was made. In `0.17.0`.
 - 2026-12-28, [section 16](spec-v1.md#16-milestones-and-finish-line), the test period (Matheus; #571):
   **`0.17.0` is the last beta, its quiet week is 2027-01-04 to 2027-01-10, and 1.0.0 is planned for
   2027-01-11.** The agreed last beta was `0.16.0`, with no date for 1.0.0. A review of `0.16.0` found four

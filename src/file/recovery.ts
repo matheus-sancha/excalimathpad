@@ -28,6 +28,8 @@ export interface RecoveryStore {
   write(copy: RecoveryCopy): Promise<void>
   /** Drops this window's copy, never another's. */
   clear(): Promise<void>
+  /** Lets this window's copy go but keeps it stored, for a later start: this window isn't offered it again. */
+  leave(): void
 }
 
 const STORE = 'recovery'
@@ -94,7 +96,7 @@ export function indexedDbRecovery(
 ): RecoveryStore {
   const run = appDatabase(name, factory)
   let own: Held | null = null
-  /** Dropped here, so never offered here again, also when the browser couldn't delete it. */
+  /** Dropped or left here, so never offered here again, also when the browser couldn't delete it. */
   const dropped = new Set<string>()
 
   const newKey = () => `${Date.now()}-${Math.random()}`
@@ -168,6 +170,12 @@ export function indexedDbRecovery(
       const { key } = own
       dropped.add(key)
       await run(STORE, 'readwrite', (store) => store.delete(key))
+    },
+    leave() {
+      if (own === null) return
+      dropped.add(own.key)
+      own.release()
+      own = null
     },
   }
 }

@@ -178,7 +178,8 @@ export class SheetView extends TextFileView {
     const sheet = this.sheet
     if (!file || !sheet || this.reconciling) return
     const write = sheet.unwritten()
-    if (!write) return
+    // Nothing for a file that is gone from the vault: a write would bring it back.
+    if (!write || !this.app.vault.getAbstractFileByPath(file.path)) return
     const before = { known: this.known, data: this.data }
     // Set first: the vault's `modify` event for this write can come before it resolves.
     this.known = write.text
@@ -194,9 +195,18 @@ export class SheetView extends TextFileView {
     sheet.written(write)
   }
 
+  /**
+   * Obsidian saves a view's file as it leaves it (`onUnloadFile`), but doesn't say that this
+   * comes before the close. So the close writes what is left first, while the sheet is here
+   * to be read: nothing, when the file has it all.
+   */
   async onClose(): Promise<void> {
-    this.unmount()
-    await super.onClose()
+    try {
+      await this.save()
+    } finally {
+      this.unmount()
+      await super.onClose()
+    }
   }
 
   /**

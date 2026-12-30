@@ -100,7 +100,8 @@ export type ReadSheet =
 
 /**
  * Reads a file's text. Never throws: anything that isn't a sheet or an
- * Excalidraw drawing is `not-a-sheet`, and a format above `FORMAT` is `newer`.
+ * Excalidraw drawing is `not-a-sheet`, one too damaged to restore included, and a
+ * format above `FORMAT` is `newer`.
  * A drawing with no block opens as format 1 with default settings.
  */
 export function readSheet(
@@ -114,7 +115,7 @@ export function readSheet(
   } catch {
     return { kind: 'not-a-sheet' }
   }
-  if (!isRecord(data) || data.type !== 'excalidraw' || !Array.isArray(data.elements)) {
+  if (!isRecord(data) || data.type !== 'excalidraw' || !isRestorable(data)) {
     return { kind: 'not-a-sheet' }
   }
 
@@ -137,6 +138,31 @@ export function readSheet(
   const { excalimathpad, ...scene } = sheet
   const settings = isRecord(excalimathpad) ? excalimathpad.settings : undefined
   return { kind: 'sheet', scene, settings: readSettings(settings) }
+}
+
+/**
+ * Whether Excalidraw's restore can read the scene. It mends or drops most of what is damaged,
+ * and throws on the rest: checked here, before anything of the open sheet is replaced.
+ */
+function isRestorable({ elements, appState }: SheetData): boolean {
+  return Array.isArray(elements) && elements.every(isElement) && isAppState(appState)
+}
+
+/** `name` is a frame's, which Excalidraw draws as it is. */
+function isElement(value: unknown): boolean {
+  return isRecord(value) && isListOrNone(value.boundElements) && isTextOrNone(value.name)
+}
+
+function isListOrNone(value: unknown): boolean {
+  return value === undefined || value === null || (Array.isArray(value) && value.every(isRecord))
+}
+
+function isTextOrNone(value: unknown): boolean {
+  return value === undefined || value === null || typeof value === 'string'
+}
+
+function isAppState(value: unknown): boolean {
+  return value === undefined || value === null || (isRecord(value) && value.activeTool !== null)
 }
 
 /**

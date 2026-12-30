@@ -346,11 +346,12 @@ export function createSheetSession({
         let restored = false
         for (let copy = await next(); copy && !restored; copy = restored ? null : await next()) {
           const read = (await dialogs.askRestore(copy.name)) === 'restore' ? readSheet(copy.text) : null
-          if (read?.kind === 'sheet') {
+          if (read && isReadable(read)) {
             scene.load(read.scene)
             adopt(copy, read.settings)
             restored = true
-          } else await queueRecovery(() => recovery.clear())
+          } else if (read?.kind === 'newer') recovery.leave()
+          else await queueRecovery(() => recovery.clear())
         }
         lastKey = currentKey()
         cleanKey = restored ? null : lastKey

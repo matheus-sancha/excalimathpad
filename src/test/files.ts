@@ -34,9 +34,11 @@ export function fakeFileAccess() {
 /** A recovery store in memory, optionally holding a copy from "before the reload". */
 export function fakeRecovery(initial: RecoveryCopy | null = null) {
   let copy = initial
+  let left = false
   return {
     current: () => copy,
-    read: vi.fn(async () => copy),
+    read: vi.fn(async () => (left ? null : copy)),
+    leave: vi.fn(() => void (left = true)),
     write: vi.fn(async (next: RecoveryCopy) => {
       copy = next
     }),

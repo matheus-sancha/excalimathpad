@@ -58,7 +58,7 @@ and then `git reset --hard` (this discards uncommitted changes).
 | `npm run build:web` | The web app's production build in `dist/` (Vite) |
 | `npm run build:plugin` | The Obsidian plugin in `dist-plugin/`: `main.js`, `styles.css`, `manifest.json` (`esbuild.plugin.mjs`) |
 | `npm run audit:plugin` | Check `dist-plugin/`: three files, each under 5,000,000 bytes and within its budget (`BUDGET` in `scripts/audit-plugin.mjs`), and no host reached but the Math assistant's four built-in providers, each named once |
-| `npm run test:blocked` | Open the built plugin in headless Chromium with the network blocked (Playwright's Chromium: `npx playwright install chromium` once), Export…'s Copy and Save… too |
+| `npm run test:blocked` | Open the built plugin in headless Chromium with the network blocked (Playwright's Chromium: `npx playwright install chromium` once), Export…'s Copy and Save… too, and a sheet, two pastes and a drop that keep only their own content; then the built web app's embeds, each a page of another site |
 | `npm run test:popout` | Open the built plugin in headless Chromium with a sheet tab in a pop-out window, and check it drags, places math, opens Help and the Math guide, pastes, copies, copies a picture through its own clipboard with Export…'s Copy, and prints its own sheet there with Export pages… |
 | `npm run test:touch` | Open the built plugin in headless Chromium by touch, at a phone and a tablet viewport, as Android and as iOS, and check the touch gestures, the quick keys, the phone's bottom sheet, the rename form's 40 px buttons, the rename offer's row at the top of the phone's bottom sheet and its card on the tablet, and that there is no Print…: Export… with Picture and no Pages |
 | `npm run test:follow` | Open the built plugin in headless Chromium, type a long plot line near the window's bottom, press Enter and Esc, and check the math stays drawn on its box and the caret stays in view; then check the line's field wraps at 1280 px and 880 px |
@@ -288,6 +288,7 @@ The web app and the Obsidian plugin share **one version**, from `package.json` (
 - On the four devices, also: no Print… command (from `0.14.0`, Export… with no Pages row), the bottom sheet's sample, and a tablet docking the panel by its width.
 - Export: the draft checklist's Export line, in the test vault on the work laptop and on the four devices (Picture only), and in the web app.
 - Right results and safe work (`0.17.0`): `T_1 = 20 degC` and `1 bar/(287 J/(kg K)*T_1)` give 1.189 kg/m³ with a warning, in Obsidian and in the web app. In the web app in Chrome, with an unsaved sheet in each of two windows: save one, close both from the task manager, and the other's copy is offered at the next start; then open one file in both, save in one, and a save in the other asks.
+- What a sheet keeps and its links (`0.17.0`): a web link on a sheet in the vault opens in the browser and the tab stays on the sheet, on the work laptop, in a pop-out window and on the four devices; a drawing and a picture dropped on a sheet in a pop-out window land where they were dropped; a paste from a web page brings its text and a message, and a picture copied by itself comes in; a sheet's tab closed straight after a change keeps the change.
 
 ## Roadmap
 

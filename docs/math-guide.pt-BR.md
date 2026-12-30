@@ -573,6 +573,8 @@ W_r = b_r * h_r^2 / 6 # módulo de resistência elástico, I_r / (h_r / 2)   →
 
 - **Ctrl+S** salva, **Ctrl+Shift+S** salva como um novo arquivo, e **Ctrl+O** abre um. Os mesmos itens estão no menu ☰. Você também pode soltar um arquivo na folha.
 - Um `●` antes do nome do arquivo significa alterações não salvas. O arquivo só muda quando você salva.
+- **Imagens:** uma folha guarda as imagens que ela contém, não endereços de imagens na web. O que você cola de uma página da web traz o texto dela; para trazer uma imagem, copie a própria imagem e cole-a. Isso vale também num cofre.
+- **Links** em um desenho (**Ctrl+K**) abrem numa nova janela quando são links da web. Um link para outro elemento da folha move a vista até ele. Outros links, como um endereço de e-mail, não abrem.
 - Um desenho `.excalidraw` comum também abre; seu primeiro salvamento pede um novo arquivo `.excalimathpad`, para que o desenho mantenha o seu próprio formato.
 - **A cópia de recuperação:** enquanto houver alterações não salvas, o navegador guarda uma cópia da folha inteira. Se a aba fechar antes de você salvar, a próxima abertura pergunta "Restaurar as alterações não salvas de …?", com Restaurar e Descartar. Cada janela guarda a sua própria cópia, e cada uma é oferecida.
 - **Se o arquivo mudou no disco** desde que você o abriu ou salvou, como por outra janela, salvar pergunta antes de sobrescrever: **Salvar como…** mantém os dois.
@@ -686,7 +688,10 @@ As mensagens dizem o que está errado em palavras simples, na célula de resulta
 | Mensagem | Significa |
 |---|---|
 | Esta folha foi salva por um Excalimathpad mais novo. Atualize o app. | O arquivo é de uma versão posterior; ele não foi aberto nem mudado |
-| Este arquivo não é uma folha, então não foi aberto. | O arquivo não é uma folha nem um desenho |
+| Este arquivo não é uma folha, então não foi aberto. | O arquivo não é uma folha nem um desenho, ou está danificado |
+| Uma imagem ficou de fora, pois era só um endereço na web. Copie a própria imagem e depois cole-a. | O que você colou cita uma imagem de uma página da web. O resto entrou |
+| Uma parte ficou de fora: uma folha guarda só desenhos, cálculos e as imagens que ela contém. | O arquivo, a biblioteca, ou o que você soltou ou colou, traz uma página feita por uma ferramenta de IA, ou uma imagem que é só um endereço na web |
+| Este link não foi aberto. … | Não é um link da web: mude-o com **Ctrl+K**, ou copie-o e abra-o você mesmo |
 | … mudou no disco desde que esta folha o leu. Sobrescrever? | Outra janela ou outro programa salvou o arquivo. Nada é gravado até você escolher |
 | Não foi possível salvar … | O salvamento falhou. Seu trabalho continua aberto: salve de novo |
 | … foi alterado em outro lugar. Sua versão foi salva ao lado como … | Num cofre: a sincronização ou outra aba mudou a folha enquanto você tinha trabalho não salvo |

@@ -403,6 +403,32 @@ describe('two windows (section 7, Saving; #571)', () => {
     expect((await both.browser.copies()).length).toBe(1)
   })
 
+  it.each([
+    ['too damaged to open, and drops it', { elements: [null] }, MESSAGES.notASheet, 1],
+    ['from a newer version, and keeps it for the next start', { excalimathpad: { format: 99 } }, MESSAGES.newer, 2],
+  ])('says when a restored copy is %s, then offers the next', async (_, other, message, left) => {
+    const both = shared()
+    const window = await openWindow(both)
+    await window.edit('work of the first')
+    const second = both.browser.openPage()
+    await second.recovery.write({ text: JSON.stringify({ ...JSON.parse(sheetFile('newest')), ...other }), name: 'pump.excalimathpad', handle: null })
+    window.crash()
+    second.crash()
+
+    const { scene, session, dialogs, crash } = await openWindow(both)
+
+    expect(dialogs.message.mock.calls).toEqual([[message]])
+    expect(dialogs.askRestore.mock.calls).toEqual([['pump.excalimathpad'], [null]])
+    expect(scene.source()).toBe('work of the first')
+    expect(session.getState()).toMatchObject({ name: null, dirty: true })
+    expect((await both.browser.copies()).length).toBe(left)
+    // This window's own copy is the one it restored, whatever it does with it.
+    await session.saveAs()
+    await vi.waitFor(async () => expect((await both.browser.copies()).length).toBe(left - 1))
+    crash()
+    expect((await openWindow(both, 'discard')).dialogs.askRestore).toHaveBeenCalledTimes(left - 1)
+  })
+
   it('asks before a save writes over what the other window saved', async () => {
     const both = shared()
     both.files.disk.set('pump.excalimathpad', sheetFile('as read'))

@@ -112,7 +112,7 @@ an issue touches that module ([`CLAUDE.md`](CLAUDE.md) has the reading route).
   (lazily). [`docs/context/overlay.md`](docs/context/overlay.md)
 - **file** (`src/file/`) — the sheet file (ADR 0004): format 3 and its migrations from 1 and 2, the
   session (save, open, the clean mark, the recovery copy) over ports, and the vault's
-  sheet. Depends on: canvas (file routes, layers), text.
+  sheet. Depends on: canvas (file routes, layers, what a sheet keeps), text.
   [`docs/context/file.md`](docs/context/file.md)
 - **plugin** (`plugin/`) — the Obsidian plugin (ADR 0006), the only code that imports
   `obsidian`: the `Plugin`, the `TextFileView`, and their tests against a fake `obsidian`.
@@ -148,7 +148,7 @@ an issue touches that module ([`CLAUDE.md`](CLAUDE.md) has the reading route).
 - **test setup** (`src/test/`) — jsdom stubs for browser APIs Excalidraw
   touches on mount (canvas, fonts, matchMedia, ResizeObserver, which tests can
   fire), helpers for tests against the real Excalidraw (`mount.tsx`), body sizes for the
-  size tests (`layout.ts`) and readers for the grid (`sheetView.ts`). KaTeX is
+  size tests (`layout.ts`), what a drop and a paste carry (`dataTransfer.ts`) and readers for the grid (`sheetView.ts`). KaTeX is
   loaded before the tests run. Not app code.
 
 ## Domain
@@ -265,6 +265,8 @@ and everything downstream recalculates. Engine: math.js, client-side.
   math cover Excalidraw's toolbar and take its clicks. Excalidraw's z-indexes
   are CSS internals; `layers.test.ts` reads them from the installed package,
   so an upgrade that moves them fails CI.
+- **Whatever comes into a sheet asks `src/canvas/keptContent.ts`** what a sheet keeps (spec section 7), a new way in too:
+  Excalidraw draws and loads what it is given.
 - **Wheel over the line field is forwarded** to Excalidraw's canvas
   (`SheetCanvasHandle.forwardWheel`): Excalidraw listens for `wheel` on its
   own container, which the overlay is not inside. The field is the only part of

@@ -16,7 +16,8 @@ import type { AssistantPorts, SetupStore } from '../src/assistant/ports.ts'
 export function assistantPorts(on: boolean, app: App): AssistantPorts | undefined {
   if (!on) return undefined
   return {
-    request: (address, init) => window.fetch(address, init),
+    // No redirect is followed: a message goes to the address of the setup and to no other (section 12a, Data protection).
+    request: (address, init) => window.fetch(address, { ...init, redirect: 'error' }),
     store: secretStore(app),
   }
 }
