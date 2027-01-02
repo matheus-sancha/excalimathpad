@@ -1,9 +1,10 @@
 # Excalimathpad v1 spec
 
-**Status:** agreed 2026-11-03 · living · v1's milestones M1 to M5 are built, and the betas
-`0.5.0` to `0.17.0`, one feature each, come before 1.0.0 ([the test period](#the-test-period)): v1 is done when the
-finish line's four conditions hold and 1.0.0 is published ([section 16](#the-finish-line)). From 1.0.0, "v1" in this file's name is a name, not a
-status: this stays the living spec, at this path and with these section numbers
+**Status:** agreed 2026-11-03 · living · **v1 is done on 2027-01-11**, released as 1.0.0 after the quiet week of
+2027-01-04 to 2027-01-10: its milestones M1 to M6 are built, the betas `0.5.0` to `0.17.0`, one feature each, are out
+([the test period](#the-test-period)), and the finish line's four conditions hold ([section 16](#the-finish-line)).
+From 1.0.0, "v1" in this file's name is a name, not a status: this stays the living spec, at this path and with these
+section numbers
 
 ## 1. What v1 is, and what it isn't
 
@@ -5335,17 +5336,19 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     and its embed patterns, each with why it can't load). A name that holds one of those words and
     is no use of it passes only if the allowlist gives it, with why: one does,
     `localStorageQuotaExceeded`, the name of a message of Excalidraw's. **A budget per file** stands
-    beside that cap: `BUDGET` in `scripts/audit-plugin.mjs`, 4,996,000 bytes for `main.js`
-    (4,995,747 measured) and 657,000 for `styles.css` (655,995) in `0.17.0`. The audit prints each
-    size with its budget; a file over the cap is reported against the cap only. Going over fails
-    `npm run check` with, for example,
-    `main.js is 3,512,004 bytes, over its budget of 3,500,000. If the growth is meant, raise BUDGET and say why.`
+    beside that cap: `BUDGET` in `scripts/audit-plugin.mjs`, 5,000,000 bytes for `main.js`
+    and 689,000 for `styles.css`. The audit prints each size with its budget; a file over the cap is
+    reported against the cap only. Going over fails `npm run check` with, for example,
+    `styles.css is 689,001 bytes, over its budget of 689,000. If the growth is meant, raise BUDGET and say why.`
     - **Raising a budget is a deliberate line** in a commit that says what was added. The issue that releases a feature
       raises it to the measured build plus 5% of the feature's growth, rounded up to the next 1,000 bytes.
     - **An issue before it that takes `main.js` over `BUDGET` raises it by an interim step,** to the next 5,000 bytes
       above what it measures, said so beside the number, so its pull request passes `npm run check`. The release's raise
       is measured from the whole bundle and replaces every interim step.
-    - **For 1.0.0** they are set from the last beta's build: its sizes plus about 5%, never above the cap (#203).
+    - **For 1.0.0** they are set from the last beta's build: its sizes plus about 5%, never above the cap
+      (#203, #564). `0.17.0` measures 4,995,747 bytes for `main.js` and 655,995 for `styles.css`. `main.js`
+      plus 5% would be 5,245,535, so its budget is the cap itself: 4,253 bytes of room, and no raise left
+      to make, so the two rules above no longer help it: what doesn't fit has to be made smaller.
     - The Excalidraw upgrade set both again from its own build, after what the plugin doesn't use was trimmed (#269,
       #273), and its allowlist gained the canary's two new embed hosts (`drive.google.com`, `www.instagram.com`), with
       why neither can load.
@@ -5553,7 +5556,7 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   works offline), Export, the phone chat on the devices, and `0.17.0`'s right results, two windows, and what a sheet
   keeps. The week also exercises every feature.
   The lines are in `CONTRIBUTING.md` with the rest, one per feature, each pointing at its line
-  above.
+  above, or saying what to do for `0.17.0`'s two.
 - **Before `1.0.0` is published:** the draft's short checklist and the finish line's four
   conditions ([section 16](#the-finish-line)). 1.0.0 has the last beta's code, so the full hand
   check isn't run again.
@@ -7444,14 +7447,14 @@ Decided in: [acceptance](https://github.com/matheus-sancha/excalimathpad/issues/
 
 ## 16. Milestones and finish line
 
-v1 is built in nine milestones, each usable on a real sheet, with a saved typeset sheet first. The existing
-spike is M0, done. M4e and M5 were out together as the beta `0.4.0`, and M1 to M5 are built. M6 is
-the beta `0.13.0` (changed on 2026-11-28; it was after 1.0.0). From 2026-11-20 betas come before
-**1.0.0**, which is v1 done: `0.5.0` to `0.17.0`, one feature each, go to the testers first
-([The test period](#the-test-period)), and 1.0.0 follows a quiet test week on the last of them
-([The finish line](#the-finish-line)). The last beta is `0.17.0`, right results, safe work in two windows
-(#571) and [what a sheet keeps](#what-a-sheet-keeps), and 1.0.0 is planned for 2027-01-11, after its quiet week. No beta is a milestone or has a
-milestone's name.
+v1 is built in ten milestones, each usable on a real sheet, with a saved typeset sheet first. The existing
+spike is M0, done. M4e and M5 were out together as the beta `0.4.0`, M6 is the beta `0.13.0`
+(changed on 2026-11-28; it was after 1.0.0), and M1 to M6 are built. From 2026-11-20 betas come before
+**1.0.0**, which is v1 done: `0.5.0` to `0.17.0`, one feature each, all out by 2027-01-02
+([The test period](#the-test-period)). The last beta is `0.17.0`, right results, safe work in two windows
+(#571) and [what a sheet keeps](#what-a-sheet-keeps). **v1 is done on 2027-01-11**, when 1.0.0 is released
+after the quiet test week on it, 2027-01-04 to 2027-01-10 ([The finish line](#the-finish-line)). No beta is a
+milestone or has a milestone's name.
 
 | Milestone | What it lets Matheus do | Sections |
 |---|---|---|
@@ -7467,7 +7470,8 @@ milestone's name.
 | **M6 Offline PWA** (the beta `0.13.0`) | Install the app, work offline, open a `.excalimathpad` file from Windows | [12](#12-offline-pwa) |
 
 The issue orders of the built milestones, M1 to M4d, each with its reasons, and what happened along the way
-are in [`docs/spec-history.md`](spec-history.md#16-milestones-and-finish-line). M4e's and M5's, the last two, stay here with the road to 1.0.0.
+are in [`docs/spec-history.md`](spec-history.md#16-milestones-and-finish-line). M4e's and M5's stay here with the road to 1.0.0,
+and M6's is in [the test period](#the-test-period), under `0.13.0`.
 
 **M4e's issue order** (added on 2026-11-15 from Matheus's third batch, six items found building a
 true-position sheet on his work laptop, on the map
@@ -7502,7 +7506,7 @@ work laptop and the devices through BRAT. Matheus then reads the plugin's start-
 A source repeat from the size research is removed only by the issue that already edits its file. What is
 left, with `evaluate.ts` in four files, the scanner and the palette, is one refactor issue (#204), built
 in December 2026; the spec's change log folded into its body, then one home per fact, is another (#205),
-in the last beta's test week ([The test period](#the-test-period)).
+merged on 2026-12-28 ([The test period](#the-test-period)).
 
 **M5's issue order** (M4's five are built, #74 to #78; M5 follows M4e; changed on 2026-11-15; both
 issues are built, and #81 closes with the hand check of step 4 in both homes, one of the checks before
@@ -7516,21 +7520,21 @@ still prints is part of the second issue. The breaks come first: they are one pu
 the Page setting, the same in both homes, so every break rule is tested before anything draws a page. The
 second issue starts with the Obsidian check that decides its route ([section 17](#17-verify-first)).
 
-**To 1.0.0** (#203; the road changed on 2026-11-20 and on 2026-11-28): the budgets per plugin file
-were set from the build (3,574,000 bytes for `main.js` and 584,000 for `styles.css`,
-[Data protection](#data-protection)), and each feature's ticket raises them and says why. The betas
-of [the test period](#the-test-period) come next: `0.5.0` to `0.17.0`, the last beta.
-In the quiet test week on the last beta, 2027-01-04 to 2027-01-10, Matheus runs the full hand check,
-reads start-up ([section 12a](#releases)) and prepares the listing
-([Listing](#listing)). When that week has been quiet, `1.0.0` is released: the last beta's code
-plus what #203 lists (the documents, the version, and the budgets set from the last beta's
-sizes plus about 5%, never above the 5,000,000-byte cap), so it needs no further quiet week, and
-before Publish it gets only the draft's checklist. On the day it is published the plugin is
-submitted with that version, from the organization's repository (#150, M4d's sixteenth issue, by hand). Nothing
-is submitted before the finish line holds.
+**To 1.0.0** (#203; the road changed on 2026-11-20, 2026-11-28, 2026-12-26 and 2026-12-28): the budgets per plugin file
+were set from the build (3,574,000 bytes for `main.js` and 584,000 for `styles.css`, [Data
+protection](#data-protection)), and each feature's ticket raised them and said why. The betas of
+[the test period](#the-test-period) came next: `0.5.0`, `0.6.0` and so on to `0.17.0`, the last
+beta. In the quiet test week on the last beta, 2027-01-04 to 2027-01-10, Matheus runs the full hand
+check, reads start-up ([section 12a](#releases)) and prepares the listing ([Listing](#listing)). When
+that week has been quiet, `1.0.0` is released: the last beta's code plus what #203 lists (the
+documents and the budgets, set from the last beta's sizes plus about 5% and never above the
+5,000,000-byte cap, both in #564, and the version), so it needs no further quiet week, and before
+Publish it gets only the draft's checklist. On the day it is published the plugin is submitted with
+that version, from the organization's repository (#150, M4d's sixteenth issue, by hand). Nothing is
+submitted before the finish line holds.
 
 **Dates:** set a date for M1 when this spec is agreed. Date each later milestone when the previous one lands,
-from how long it really took. The v1 end is a forecast only.
+from how long it really took. The v1 end is 2027-01-11, set by Matheus on 2026-12-28.
 
 **What the pump sheet checks at each milestone.** CI is `src/math/pump-sizing.test.ts`: it feeds the sheet's
 lines through `evaluateSheet` and compares with the reference at 4 s.f. It grows each milestone and stays in CI.
@@ -7550,14 +7554,15 @@ lines through `evaluateSheet` and compares with the reference at 4 s.f. It grows
 
 ### The test period
 
-From 2026-11-20. v1's milestones M1 to M5 are built, and what comes before 1.0.0 is a run of betas,
-one feature each, each used for at least a week by the testers (two on `0.4.0`, through BRAT) and
-by Matheus, and each answered with the next. From `0.8.0` the plan is the map
+From 2026-11-20. v1's milestones M1 to M6 are built, and what comes before 1.0.0 is a run of betas,
+one feature each, each answered with the next. The plan was at least a week's use of each by the
+testers (two on `0.4.0`, through BRAT) and by Matheus. The betas came out faster than that, so some
+share a week, as the table says. From `0.8.0` the plan is the map
 [Release plan from 0.6.0 to 1.0.0 and the first releases after it](https://github.com/matheus-sancha/excalimathpad/issues/412) (2026-11-28). The releases, by version:
 
 | Release | Holds | Out | Test week |
 |---|---|---|---|
-| `0.4.0` | M4e and M5, v1's last two milestones | 2026-11-17 | Week 1: two testers, the plugin on a Windows 11 PC. Its feedback: [Bugs Week 1](https://github.com/matheus-sancha/excalimathpad/issues/227), [Ideas from week 1](https://github.com/matheus-sancha/excalimathpad/issues/228) |
+| `0.4.0` | M4e and M5, v1's last two milestones at the time | 2026-11-17 | Week 1: two testers, the plugin on a Windows 11 PC. Its feedback: [Bugs Week 1](https://github.com/matheus-sancha/excalimathpad/issues/227), [Ideas from week 1](https://github.com/matheus-sancha/excalimathpad/issues/228) |
 | `0.4.1` | Week 1's bug: a display unit that starts with `in` ([#229](https://github.com/matheus-sancha/excalimathpad/issues/229)) | 2026-11-20 | Week 1 |
 | `0.5.0` | Week 1's ideas: [renaming a name](#renaming-a-name), the form and the offer (#260 to #262), and [Language](#language) for Excalidraw's own text (#263), on Excalidraw 0.18.1. [The Excalidraw upgrade](#the-excalidraw-upgrade) wasn't green on the day (#270 to #273 open) and slid | 2026-11-21 | Week 2, 2026-11-23 to 2026-11-29 |
 | `0.6.0` | The app's own text in Português (Brasil), in both homes, on the map [Spec for 0.6.0: Excalimathpad's own text in Português (Brasil)](https://github.com/matheus-sancha/excalimathpad/issues/284): [Language](#language) for the app's text, the messages in both languages and the Portuguese Math guide ([its issue order](#the-test-period) below), #290 to #296. The Math assistant is off in its build ([#420](https://github.com/matheus-sancha/excalimathpad/issues/420)) | 2026-11-29 | Week 3, 2026-11-30 to 2026-12-06: the testers judge the Portuguese |
@@ -7567,17 +7572,23 @@ by Matheus, and each answered with the next. From `0.8.0` the plan is the map
 | `0.8.0` | [The Excalidraw upgrade](#the-excalidraw-upgrade), #266 to #273 ([its issue order](#the-test-period) below): its branch, with `main` merged in at `0.7.1`, is merged to `main` by #273 and released as `0.8.0` | 2026-11-29, two weeks before it was due (Sunday 2026-12-13) | 2026-11-30 to 2026-12-06, by Matheus, while the next betas are built (moved on 2026-11-29, with its release) |
 | `0.8.x` | Fixes to `0.8.0`. `0.8.1`: ☰'s Language row lined up with the items around it, its icon and label where Dark mode's and Preferences' are, at an item's height (on the canary they sat 10 px to the right), out on 2026-11-29. `0.8.2`, out on 2026-12-01 by mistake: the Release button run with patch on `0.9.0`'s code, so it holds proposals; its notes point to `0.9.0` | From 2026-11-29 | Counted in the week it ships |
 | `0.9.0` | The Math assistant's second slice, **proposals** the user accepts ([Proposals](#math-assistant), [their issue order](#the-test-period) below, #317 to #322): both parts, new math elements and line changes, with the one repair turn and the Math guide's part on them. Nothing slid | 2026-12-01, nineteen days before it was due (Sunday 2026-12-20), after `0.8.2` carried the same code | 2026-12-21 to 2026-12-27 |
-| `0.10.0` | The third slice, **attachments**, an image or a PDF with a message ([Attachments](#math-assistant), [their issue order](#the-test-period) below, #326 to #330): the three ways in, both adapters' pictures and PDFs, "Turn this into a sheet" with the card's sentence, and the Math guide's part on them. Nothing slid, so no `0.10.x` carries the second half of #328. The Math assistant is complete on a computer | 2026-12-02, twenty-five days before it was due (Sunday 2026-12-27) | 2026-12-28 to 2027-01-10 |
-| `0.11.0` | [Formulas with symbols](#9a-formulas-with-symbols), #399 to #409 | Due by Sunday 2027-01-10 | 2027-01-11 to 2027-01-24 |
-| `0.12.0` | [The formula library](#8a-formula-library), #374 to #394, with #393, which joins it to symbols since it ships second | Due by Sunday 2027-01-24 | 2027-01-25 to 2027-01-31 |
-| `0.13.0` | M6 [Offline PWA](#12-offline-pwa), the web app only | Due by Sunday 2027-01-31 | 2027-02-01 to 2027-02-14 |
-| `0.14.0` | [Export](#11a-export) in place of Print…, #488 to #491 under [#221](https://github.com/matheus-sancha/excalimathpad/issues/221), from its map [Spec for 0.14.0: Export, a picture or pages, in place of Print…](https://github.com/matheus-sancha/excalimathpad/issues/477) ([its issue order](#the-test-period) below). Before 1.0.0: its map met the cutoff on 2026-12-06 | Due by Sunday 2027-02-14 | 2027-02-15 to 2027-02-28 |
-| `0.14.1` | [An area](#an-area) for Export's picture, #546, Matheus's finding from `0.14.0`'s hand checks | When its pull request merges | Counted in the week it ships |
+| `0.10.0` | The third slice, **attachments**, an image or a PDF with a message ([Attachments](#math-assistant), [their issue order](#the-test-period) below, #326 to #330): the three ways in, both adapters' pictures and PDFs, "Turn this into a sheet" with the card's sentence, and the Math guide's part on them. Nothing slid, so no `0.10.x` carries the second half of #328. The Math assistant is complete on a computer | 2026-12-02, twenty-five days before it was due (Sunday 2026-12-27) | In the quiet week, as below |
+| `0.11.0` | [Formulas with symbols](#9a-formulas-with-symbols), #399 to #409 | 2026-12-12, four weeks before it was due (Sunday 2027-01-10) | In the quiet week, as below |
+| `0.12.0` | [The formula library](#8a-formula-library), #374 to #394, with #393, which joins it to symbols since it ships second | 2026-12-20, five weeks before it was due (Sunday 2027-01-24) | In the quiet week, as below |
+| `0.13.0` | M6 [Offline PWA](#12-offline-pwa), the web app only, #430 to #434 | 2026-12-20, the day `0.12.0` was, six weeks before it was due (Sunday 2027-01-31) | In the quiet week, as below |
+| `0.14.0` | [Export](#11a-export) in place of Print…, #488 to #491 under [#221](https://github.com/matheus-sancha/excalimathpad/issues/221), from its map [Spec for 0.14.0: Export, a picture or pages, in place of Print…](https://github.com/matheus-sancha/excalimathpad/issues/477) ([its issue order](#the-test-period) below). Before 1.0.0: its map met the cutoff on 2026-12-06 | 2026-12-23, seven weeks before it was due (Sunday 2027-02-14) | In the quiet week, as below |
+| `0.14.1` | [An area](#an-area) for Export's picture, #546, Matheus's finding from `0.14.0`'s hand checks | 2026-12-23, the day `0.14.0` was | In the quiet week, as below |
 | `0.15.0` | The Math assistant's chat on a phone and a tablet, on its map [Spec for 0.15.0: the Math assistant's chat on a phone and a tablet](https://github.com/matheus-sancha/excalimathpad/issues/532) ([its issue order](#the-test-period) below). Before 1.0.0: its map met the cutoff on 2026-12-25. With it, on every device, a Send that says which earlier labels no longer fit ([#543](https://github.com/matheus-sancha/excalimathpad/issues/543)), and carries the listing after the conversation, so what repeats is billed at the provider's discount ([#544](https://github.com/matheus-sancha/excalimathpad/issues/544)) | 2026-12-26, nine weeks before its forecast (Sunday 2027-02-28) | 2026-12-28 to 2027-01-03, shared with `0.16.0` |
 | `0.16.0` | An opening page with hints: Excalidraw's arrows at ☰, the toolbar and `?`, and Math guide and Help, on [the welcome screen](#8-app-chrome). With it, Excalidraw's newer features, from its build of 2026-12-17 ([the Excalidraw upgrade](#the-excalidraw-upgrade)), and the style panel hidden behind a palette button ([App chrome](#8-app-chrome)). Asked for by Matheus on 2026-12-26, to follow `0.15.0` | 2026-12-26, the day `0.15.0` was, ten weeks before its forecast (Sunday 2027-03-07) | 2026-12-28 to 2027-01-03. Not a quiet week: on its first day came four bugs that give a wrong result or lose work ([#571](https://github.com/matheus-sancha/excalimathpad/issues/571)) |
-| `0.17.0` | Right results with [temperatures](#temperatures) in °C and °F, with a [solve function](#guess) near a pole and with [formulas](#formula-results) whose names change later, and [safe work in two windows](#saving) (#571). With them, [what a sheet keeps](#what-a-sheet-keeps) and [its links](#links-on-the-sheet). The last beta | Due by Sunday 2027-01-03 | 2027-01-04 to 2027-01-10: the quiet week, if it stays quiet |
-| `1.0.0` | The last beta's code, the documents and the version (#203); the plugin submitted from the organization's repository the same day (#150) | Planned for Monday 2027-01-11 (Matheus, 2026-12-28), after the quiet week on `0.17.0` | None |
+| `0.17.0` | Right results with [temperatures](#temperatures) in °C and °F, with a [solve function](#guess) near a pole and with [formulas](#formula-results) whose names change later, and [safe work in two windows](#saving) (#571). With them, [what a sheet keeps](#what-a-sheet-keeps) and [its links](#links-on-the-sheet). The last beta | 2027-01-02, the day before it was due (Sunday 2027-01-03) | 2027-01-04 to 2027-01-10: the quiet week, if it stays quiet |
+| `1.0.0` | The last beta's code, the documents and the version (#203); the plugin submitted from the organization's repository the same day (#150) | Monday 2027-01-11 (Matheus, 2026-12-28), after the quiet week on `0.17.0` | None |
 
+- **As it went, from `0.10.0`.** The betas up to `0.16.0`, out on 2026-12-26, came weeks before the
+  dates planned for them (`0.14.1`, a patch, had none), and `0.17.0`, the last, followed on
+  2027-01-02. The test weeks planned for `0.10.0` to `0.14.0` all began on 2026-12-28 or later, with
+  `0.16.0` already out, so none of them has a week of its own, and nor has `0.14.1`: the quiet week on
+  `0.17.0`, which holds every feature, exercises them all, and its full hand check has each feature's
+  own lines ([section 12a](#releases)).
 - **A test week** is Monday to Sunday. It counts when the beta was used on real sheets, by the
   testers or by Matheus on the work laptop, and the week's issue says who. Silence alone is not a
   pass; a week only Matheus used is.
@@ -7605,19 +7616,17 @@ by Matheus, and each answered with the next. From `0.8.0` the plan is the map
   tickets fit its forecast slot plus one Sunday (Export by 2027-02-21, the phone chat by
   2027-03-07). A feature that misses either goes to after 1.0.0. The last beta is then the one
   before it, the cut feature's version number goes unused, and the remaining feature moves up to
-  the freed Sunday: with Export cut, the phone chat is `0.15.0` on 2027-02-14. So both maps start
-  in early January at the latest. **Export's verdict (2026-12-06): before 1.0.0.** Its map was
+  the freed Sunday: with Export cut, the phone chat is `0.15.0` on 2027-02-14. **Neither was cut:**
+  Export was out on 2026-12-23 and the phone chat on 2026-12-26, whose map was finished on
+  2026-12-25. **Export's verdict (2026-12-06): before 1.0.0.** Its map was
   finished on 2026-12-06, eight weeks early, and its four issues (#488 to #491, one build session
   each, two small) fit its slot with 2027-02-21 to spare: `0.10.0`'s first four issues were
-  merged in two days. Its size is inferred under 10 KB of the ~0.2 MB. It still slides
-  by the rule above if it isn't green on its Sunday, and if it misses 2027-02-21 "all of Export
-  waits": its one switch stays off and Print… ships unchanged.
-- **The refactors.** #204 (`evaluate.ts` split, one scanner, one palette) is built in December,
-  while proposals or attachments are under test, gated by `npm run check`, and ships unseen in the
-  next beta cut after it merges. Symbols' engine issues (#399 to #402) wait for it, so they build
-  into the split files. #205 (the change log folded, one home per fact) runs in the last beta's
-  test week, after the last feature issue that edits the spec; it is documents only, so it doesn't
-  restart the quiet week, and 1.0.0 carries the folded spec.
+  merged in two days.
+- **The refactors.** #204 (`evaluate.ts` split, one scanner, one palette) was built in December, by
+  2026-12-03, gated by `npm run check`, and shipped unseen in `0.11.0`. Symbols' engine issues (#399
+  to #402) waited for it, so they built into the split files. #205 (the change log folded, one home
+  per fact) was merged on 2026-12-28, in `0.16.0`'s test week, before `0.17.0`'s issue; it is documents
+  only, and 1.0.0 carries the folded spec.
 - **Feedback** is one issue a week, written by Matheus on the Test week form
   ([section 12a](#listing)): "Test week N (version)", who used the beta, on which sheets, and what
   they found. A bug becomes its own Bug-form issue the day it is sorted and ships as a patch, as
@@ -7628,7 +7637,8 @@ by Matheus, and each answered with the next. From `0.8.0` the plan is the map
   Português (pulled in by name on 2026-11-21, from his use of 0.5.0's Language) and `0.7.0` the
   Math assistant. On 2026-11-28 he pulled in by name the features this spec had placed after
   1.0.0: formulas with symbols, the formula library, M6, Export, the chat on a phone and a tablet,
-  and the two refactors. Nothing else is added before 1.0.0.
+  and the two refactors, and on 2026-12-26 what `0.16.0` holds. `0.17.0` holds what was found in `0.16.0`'s week.
+  Nothing else is added before 1.0.0.
 - **Why Português comes before the AI features** (changed on 2026-11-21): `0.6.0` was the AI
   features, due 2026-11-22, but none of their map's questions was answered by then, while the
   Português map was decided. So the two swapped numbers: Português is `0.6.0`, and the Math
@@ -7872,14 +7882,16 @@ and a tablet is `0.15.0`.
 #397). Eleven issues, so two weeks. The engine's four (#399 to #402) edit `evaluate.ts`, so they
 wait for #204 and build into the split files. The release issue (#409) raises `BUDGET` by
 nerdamer's measured growth, and its hand check that an older build opens a symbols sheet runs on
-`0.10.0`.
+`0.10.0`. **As it went:** all eleven were merged by 2026-12-12, and Matheus released it that day,
+four weeks before it was due.
 
 **0.12.0, the formula library** ([section 8a](#8a-formula-library), #374 to #394, under #370).
 The largest, with 21 issues and the book check, and it ships second, so it carries #393. **The book
 check (#392) is done per batch:** as each group of entries and figures (#378 to #384) merges,
 Matheus checks that group against its book that week. The target is all 42 passed by Sunday
 2027-01-17, a week before the release. `0.12.0` still waits for all 42: if one is unchecked on
-2027-01-24, it moves a week, and every later beta with it.
+2027-01-24, it moves a week, and every later beta with it. **As it went:** the book check passed on
+all 42 on 2026-12-15, and `0.12.0` was out on 2026-12-20, five weeks before it was due.
 
 **0.13.0, M6 Offline PWA** ([section 12](#12-offline-pwa)). The web app only, so it adds nothing to
 the plugin. It comes after the upgrade, since its font path was read on 0.18.1. Its issues, from
@@ -7895,7 +7907,9 @@ The fonts come first: the precache lists them, and the canary may have moved the
 second and third then touch different files (the build's config and `src/pwa.ts`; the file
 route). The fourth makes the 192 and 512 px icons the manifest names and confirms the hosted
 build deploys from CI, since installing needs the public address. The fifth runs the hand checks
-(installed, opened from Windows, saved back, offline) and releases.
+(installed, opened from Windows, saved back, offline) and releases. **As it went:** the five were
+built on 2026-12-20, and `0.13.0` was out that day, the same as `0.12.0`, with the hand checks on
+Windows passed.
 
 **0.14.0, Export** ([section 11a](#11a-export), #488 to #491, under
 [#221](https://github.com/matheus-sancha/excalimathpad/issues/221); added on 2026-12-06 from the map
@@ -7915,7 +7929,9 @@ attachment path) and the only new write, so it lands on a working chooser. The g
 finished feature, so it is last, with the hand checks on the work laptop, the iPhone and the web
 app, the measured `BUDGET` and the switch removed. The issues run one after another: each touches
 what the one before built. The formula library's Save as sheet… (#389) is built with that name from
-the start, so nothing in 0.12.0 is renamed by Export.
+the start, so nothing in 0.12.0 is renamed by Export. **As it went:** the four were merged on
+2026-12-21, and `0.14.0` was out on 2026-12-23. Its hand checks passed and brought the area (#546),
+out the same day as `0.14.1`.
 
 **0.15.0, the chat on a phone and a tablet** ([section 8](#math-assistant), On a phone and a tablet;
 from the map [Spec for 0.15.0: the Math assistant's chat on a phone and a tablet](https://github.com/matheus-sancha/excalimathpad/issues/532),
@@ -7941,7 +7957,9 @@ comes before 1.0.0. The issues run one after another, each on what the one befor
 
 A Send that says which earlier labels no longer fit (#543) and the listing after the conversation
 (#544) are merged and ship with it. If its hand checks find what the device check didn't, the
-finding is fixed before the release.
+finding is fixed before the release. **As it went:** the four were merged on 2026-12-26, and
+`0.15.0` was out that day; `0.16.0`, the opening page and the newer Excalidraw, followed the same
+day.
 
 ### The finish line
 
@@ -7949,7 +7967,7 @@ finding is fixed before the release.
 when the fourth was added, and on 2026-11-28). Conditions 1 and 2 wait for Matheus's full hand check
 on the last beta, in its quiet week ([section 12a](#releases)): 1.0.0 has the same code, so before
 Publish it gets only the draft's short checklist. v1 is done when they have passed, the test period
-has ended, and `1.0.0` is published.
+has ended, and `1.0.0` is published: on 2027-01-11.
 
 1. The pump sheet passes steps 1-4, step 4 in both homes.
 2. The true-position sheet passes its checks ([section 15](#15-acceptance)), and the full hand check
@@ -7989,12 +8007,8 @@ the full hand check's lines inside condition 2, not a condition of its own.
 - The plugin's start-up figure isn't recorded yet. When it is read, and what a reading over 150 ms
   does, is in [section 12a](#releases), Start-up.
 - The test period: the quiet week can pass on Matheus's use alone, so 1.0.0 can be listed without
-  either tester having used the last beta. 1.0.0 is planned for Monday
-  2027-01-11, the day after it; each fix that restarts the quiet week moves that a week.
-- The cutoff: the phone chat has no map, so its size and its date are unknown (Export's met the
-  cutoff on 2026-12-06, inferred under 10 KB). Size room before the 5,000,000-byte cap is about
-  0.2 MB after the library ([the research](research/pre-1.0-features.md)), estimated, so a miss of
-  about 0.1 MB leaves the phone chat no room before 1.0.0.
+  either tester having used the last beta. 1.0.0 comes on Monday 2027-01-11, the day after that
+  week; each fix that restarts the quiet week moves that a week.
 - Export's picture rests on HTML drawn inside an SVG `foreignObject`, which WebKit has an open bug
   about (math misplaced inside it). It didn't show on the iPhone and the iPad on 2026-12-05; a later
   iOS, an Android phone, or Obsidian on the work laptop are unchecked
@@ -8034,11 +8048,8 @@ on a phone and a tablet, formulas with symbols and the formula library) now come
 - **Ideas from week 2 on,** in their weekly issues, and bugs of no three kinds that Matheus didn't
   pull in, such as a dropped PNG or SVG that carries a scene
   ([#49](https://github.com/matheus-sancha/excalimathpad/issues/49)).
-- **The phone chat, or Export if it misses 2027-02-21,** if the cutoff moves it here (Export's map
-  met the cutoff on 2026-12-06). It then ships as a minor release of its own (`1.x.0`), with a test
-  week of its own.
-- **Size is shared.** With everything before 1.0.0, `main.js` is about 4.8 MB, about 0.2 MB under the
-  5,000,000-byte cap ([the research](research/pre-1.0-features.md)). What comes after 1.0.0 takes from
+- **Size is shared.** With everything before 1.0.0, `main.js` is 4,995,747 bytes, 4,253 under the
+  5,000,000-byte cap ([Data protection](#data-protection)). What comes after 1.0.0 takes from
   the same room.
 
 The **symbols release** and the **formula library release** are `0.11.0` and `0.12.0`

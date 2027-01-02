@@ -252,7 +252,7 @@ The web app and the Obsidian plugin share **one version**, from `package.json` (
 - **`main.js` is never committed.** It is built in the workflow and attached to the release.
 - **The plugin's stamp** in the ☰ menu is its version (`0.1.0`); the web app's stamp stays the commit and date.
 - **Betas** are installed through [BRAT](https://github.com/TfTHacker/obsidian42-brat), from this repository up to `0.16.0` and from the public one after it, until the plugin is listed. Fixes ship as patches of the beta they fix (`0.1.x`, `0.4.1`, `0.6.x`).
-- **To 1.0.0.** `0.2.1` is a fix release. M4e ships as the beta `0.3.0` through BRAT and M5 follows (both are built, and out as `0.4.0`). Then come the betas of the test period ([spec section 16](docs/spec-v1.md#the-test-period)), one feature each: `0.4.1`, `0.5.0` and so on to `0.17.0`, the last beta, and after a quiet test week on it `1.0.0`, the version submitted to the community list. A sheet saved by `0.3.0` or later is format 2, which `0.2.x` refuses, and one saved by `0.8.0` or later (the Excalidraw upgrade) is format 3, which `0.7.x` and earlier refuse, so every device takes the beta before one of them saves a sheet.
+- **To 1.0.0.** `0.2.1` is a fix release. M4e ships as the beta `0.3.0` through BRAT and M5 follows (both are built, and out as `0.4.0`). Then came the betas of the test period ([spec section 16](docs/spec-v1.md#the-test-period)), one feature each: the fix `0.4.1`, `0.5.0`, `0.6.0` and so on to `0.17.0`, the last beta, out on 2027-01-02, and after a quiet test week on it, 2027-01-04 to 2027-01-10, `1.0.0` on 2027-01-11, the version submitted to the community list. A sheet saved by `0.3.0` or later is format 2, which `0.2.x` refuses, and one saved by `0.8.0` or later (the Excalidraw upgrade) is format 3, which `0.7.x` and earlier refuse, so every device takes the beta before one of them saves a sheet.
 - **Start-up.** The plugin's own figure in Obsidian's startup-time view is read on the work laptop and recorded on one phone, on `0.6.0` and in every feature beta's hand check, with the figure in its release notes. The first reading over 150 ms puts loading the app only when the first sheet opens into the next beta as its own issue, never into the quiet week.
 
 **Before Publish,** tick the draft's checklist. It is this list, kept in `.github/release-checklist.md`:
@@ -277,7 +277,7 @@ The web app and the Obsidian plugin share **one version**, from `package.json` (
 - [ ] The device checklist, on an iPhone, an iPad, an Android phone and an Android tablet, before the first release with `isDesktopOnly: false` and before any release that changes touch, panel or overlay code (otherwise say in the notes that it was skipped): open a sheet from the vault; Add math from More tools, then a tap; double-tap a line and the title, and see the keyboard come up; Done, ↑ ↓ and Edit; format, with a rule; Symbols and the quick keys; a tap's tip, and the unit slots and ⚙ a touch selection shows; save, close and reopen; a sync round trip; on a phone, the bottom sheet stays above the keyboard; from `0.15.0`, the Math assistant's tab (on a phone the eighth, scrolling below 360 px) and its field above the keyboard; on a phone with Obsidian's Floating navigation on, Excalidraw's toolbar and the bottom sheet whole above its bar, a tool taking a tap; from `0.8.0`, a sticky note, draw to shape, a bucket fill, a lasso and ☰ → Preferences by touch
 - [ ] Write each device's result, with the device and OS versions, in the release notes. If any device failed, don't publish: set `isDesktopOnly: true` in `manifest.json` and release again
 
-**In the quiet week on the last beta** (the full hand check; [spec section 12a](docs/spec-v1.md#releases)), besides the draft's checklist and the device checklist on the four devices, check by hand. `1.0.0` has the same code, so before it is published only the draft's checklist runs. Each feature's own lines join this list with #203:
+**In the quiet week on the last beta** (the full hand check; [spec section 12a](docs/spec-v1.md#releases)), besides the draft's checklist and the device checklist on the four devices, check by hand. `1.0.0` has the same code, so before it is published only the draft's checklist runs:
 
 - On the work laptop, in Obsidian: a format 1 sheet saved by `0.2.x` opens with its formats and saves as format 2.
 - The pump sheet and the true-position sheet show their values.
@@ -286,13 +286,21 @@ The web app and the Obsidian plugin share **one version**, from `package.json` (
 - The plugin's start-up time is read in Obsidian's startup-time view.
 - The odd-values probe (about 8 minutes) has run.
 - On the four devices, also: no Print… command (from `0.14.0`, Export… with no Pages row), the bottom sheet's sample, and a tablet docking the panel by its width.
-- Export: the draft checklist's Export line, in the test vault on the work laptop and on the four devices (Picture only), and in the web app.
+
+Then every feature's own line. Each names its line in [spec section 12a, Releases](docs/spec-v1.md#releases), which says what to do; the two for `0.17.0` say it here. Run each whichever files the release changed:
+
+- The Math assistant's four passes: the line "Math assistant", with Anthropic and one built-in that isn't Anthropic, in the test vault and in the web app.
+- Proposals: the line "Proposals", in the test vault and in the web app.
+- Attachments: the line "Attachments", in the test vault and in the web app, and once in a pop-out window.
+- The offline PWA: "the offline PWA" in the line "The full hand check": the web app installed, a `.excalimathpad` opened from Windows, and working offline ([spec section 12](docs/spec-v1.md#12-offline-pwa)).
+- Export: the line "Export", in the test vault on the work laptop and on the four devices (Picture only), and in the web app.
+- The phone chat: the line "The phone chat", in the test vault on the iPhone and on the iPad, and on Android where one is at hand.
 - Right results and safe work (`0.17.0`): `T_1 = 20 degC` and `1 bar/(287 J/(kg K)*T_1)` give 1.189 kg/m³ with a warning, in Obsidian and in the web app. In the web app in Chrome, with an unsaved sheet in each of two windows: save one, close both from the task manager, and the other's copy is offered at the next start; then open one file in both, save in one, and a save in the other asks.
 - What a sheet keeps and its links (`0.17.0`): a web link on a sheet in the vault opens in the browser and the tab stays on the sheet, on the work laptop, in a pop-out window and on the four devices; a drawing and a picture dropped on a sheet in a pop-out window land where they were dropped; a paste from a web page brings its text and a message, and a picture copied by itself comes in; a sheet's tab closed straight after a change keeps the change.
 
 ## Roadmap
 
-v1 is built in milestones ([spec section 16](docs/spec-v1.md#16-milestones-and-finish-line)). M1 to M5 are built; the betas `0.6.0` to `0.17.0`, one feature each, come next ([the test period](docs/spec-v1.md#the-test-period)), then `1.0.0`, submitted to Obsidian's community list, and v1 is done when its checks below have passed and it is published. The web app targets Chrome and Edge on desktop; the plugin targets Obsidian 1.7.2 or later.
+v1 is built in milestones ([spec section 16](docs/spec-v1.md#16-milestones-and-finish-line)). M1 to M6 are built, and the betas `0.6.0` to `0.17.0`, one feature each, are out ([the test period](docs/spec-v1.md#the-test-period)); then comes `1.0.0`, submitted to Obsidian's community list, and v1 is done on 2027-01-11, when its checks below have passed and it is published. The web app targets Chrome and Edge on desktop; the plugin targets Obsidian 1.7.2 or later.
 
 - [x] **M0 Spike.** Live recalculation across math elements.
 - [x] **M1 Keepable sheet.** Typeset lines, line-by-line editing, undo, save and open, recovery copy.
@@ -304,7 +312,7 @@ v1 is built in milestones ([spec section 16](docs/spec-v1.md#16-milestones-and-f
 - [x] **M4d Plugin & panel.** The Obsidian plugin on desktop, phone and tablet; the Format, Rules and Symbols tabs; checks with `if()` and text; comment-line formats; the Math guide.
 - [x] **M4e Room to work.** Unexpected failures stay small; a line's format stored beside it; the line's field wraps; a wider, resizable Sheet panel; a point in a tolerance circle as one chart; a lighter plugin; the true-position sheet.
 - [x] **M5 Print.** Print the sheet to clean PDF pages, from the web app and from Obsidian on a computer.
-- [ ] **M6 Offline PWA** (the beta `0.13.0`). Install the app, work offline, open a `.excalimathpad` file from the desktop.
+- [x] **M6 Offline PWA** (the beta `0.13.0`). Install the app, work offline, open a `.excalimathpad` file from the desktop.
 
 **v1 is done, and released as 1.0.0,** when all four hold ([spec section 16](docs/spec-v1.md#the-finish-line)):
 

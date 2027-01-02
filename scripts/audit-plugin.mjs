@@ -20,9 +20,14 @@ export const FILES = ['main.js', 'manifest.json', 'styles.css']
 export const MAX_BYTES = 5_000_000
 
 /**
- * Each file's budget: the measured size plus 5%, rounded up to the next 1,000
- * bytes. Set at 1.0.0 (#203: main.js 3,403,718, styles.css 555,370), and
- * raised on `main` by the Math assistant, the Formulas tab, the Portuguese
+ * Each file's budget. For 1.0.0 (#564) both are set from the last beta's build
+ * (0.17.0: main.js 4,995,747, styles.css 655,995): its size plus 5%, rounded up
+ * to the next 1,000 bytes, and never above the cap (`MAX_BYTES`). main.js plus 5%
+ * is 5,245,535, so its budget is the cap itself, 4,253 bytes above the build, and
+ * a main.js over it is reported against the cap.
+ *
+ * How they got here: first set by #203's rule (main.js 3,403,718, styles.css
+ * 555,370), and raised on `main` by the Math assistant, the Formulas tab, the Portuguese
  * Math guide and 0.7.0's release (#310 to #314, #373, #296: main.js
  * 3,705,000). Set again by the Excalidraw upgrade (#269), from its build on
  * the canary 0.18.0-9fbeaed with CodeMirror trimmed, before `main` was merged
@@ -33,6 +38,7 @@ export const MAX_BYTES = 5_000_000
  * Raise one only on purpose, in a commit that says what was added.
  */
 export const BUDGET = {
+  // Each feature's raise before 1.0.0, newest first.
   // What a sheet keeps and Links on the sheet (0.17.0) take main.js from 4,985,311 to 4,995,747, 10,436
   // more: the checks at each way in, the three messages and the Math guide's lines, in both languages.
   // The build plus a small margin: 4,996,000, 4,000 bytes under the cap. styles.css is unchanged.
@@ -77,8 +83,8 @@ export const BUDGET = {
   // up: 4,931,000, which leaves 69,000 bytes under the cap for the phone chat. styles.css is 629,131.
   // Before it, the formula library's measured raise (0.12.0, #394) set 4,921,000 from its build,
   // 4,911,374.
-  'main.js': 4_996_000,
-  'styles.css': 657_000,
+  'main.js': MAX_BYTES,
+  'styles.css': 689_000,
 }
 
 /**

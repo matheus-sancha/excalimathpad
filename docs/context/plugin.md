@@ -135,8 +135,8 @@ build, by `TALLY`, or the audit fails an upgrade that moves it. **The audit**
 reached), `elementCreation` (the marks of library code that may create a
 `<style>` or `<link>`), and `text`, the names taken out before the forbidden
 words are counted (one: `localStorageQuotaExceeded`, a message's name), each
-entry with why. `BUDGET` is set from the upgrade's build with `main` merged in
-(#269, #273).
+entry with why. `BUDGET` is set for 1.0.0 from `0.17.0`'s build (#564): `main.js`'s is
+the cap itself.
 
 **The Math assistant's ports** (`assistant.ts`, section 12a, One source, two builds, and
 Data protection; section 14, 0.7.0, #306 and #307; [assistant](assistant.md)): the one file
