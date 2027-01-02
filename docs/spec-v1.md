@@ -5337,9 +5337,9 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     is no use of it passes only if the allowlist gives it, with why: one does,
     `localStorageQuotaExceeded`, the name of a message of Excalidraw's. **A budget per file** stands
     beside that cap: `BUDGET` in `scripts/audit-plugin.mjs`, 5,000,000 bytes for `main.js`
-    and 689,000 for `styles.css`. The audit prints each size with its budget; a file over the cap is reported against the cap only. Going over fails
-    `npm run check` with, for example,
-    `main.js is 3,512,004 bytes, over its budget of 3,500,000. If the growth is meant, raise BUDGET and say why.`
+    and 689,000 for `styles.css`. The audit prints each size with its budget; a file over the cap is
+    reported against the cap only. Going over fails `npm run check` with, for example,
+    `styles.css is 689,001 bytes, over its budget of 689,000. If the growth is meant, raise BUDGET and say why.`
     - **Raising a budget is a deliberate line** in a commit that says what was added. The issue that releases a feature
       raises it to the measured build plus 5% of the feature's growth, rounded up to the next 1,000 bytes.
     - **An issue before it that takes `main.js` over `BUDGET` raises it by an interim step,** to the next 5,000 bytes
@@ -5348,7 +5348,7 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     - **For 1.0.0** they are set from the last beta's build: its sizes plus about 5%, never above the cap
       (#203, #564). `0.17.0` measures 4,995,747 bytes for `main.js` and 655,995 for `styles.css`. `main.js`
       plus 5% would be 5,245,535, so its budget is the cap itself: 4,253 bytes of room, and no raise left
-      to make.
+      to make, so the two rules above no longer help it: what doesn't fit has to be made smaller.
     - The Excalidraw upgrade set both again from its own build, after what the plugin doesn't use was trimmed (#269,
       #273), and its allowlist gained the canary's two new embed hosts (`drive.google.com`, `www.instagram.com`), with
       why neither can load.
@@ -7447,7 +7447,7 @@ Decided in: [acceptance](https://github.com/matheus-sancha/excalimathpad/issues/
 
 ## 16. Milestones and finish line
 
-v1 is built in nine milestones, each usable on a real sheet, with a saved typeset sheet first. The existing
+v1 is built in ten milestones, each usable on a real sheet, with a saved typeset sheet first. The existing
 spike is M0, done. M4e and M5 were out together as the beta `0.4.0`, M6 is the beta `0.13.0`
 (changed on 2026-11-28; it was after 1.0.0), and M1 to M6 are built. From 2026-11-20 betas come before
 **1.0.0**, which is v1 done: `0.5.0` to `0.17.0`, one feature each, all out by 2027-01-02
@@ -7470,7 +7470,8 @@ milestone or has a milestone's name.
 | **M6 Offline PWA** (the beta `0.13.0`) | Install the app, work offline, open a `.excalimathpad` file from Windows | [12](#12-offline-pwa) |
 
 The issue orders of the built milestones, M1 to M4d, each with its reasons, and what happened along the way
-are in [`docs/spec-history.md`](spec-history.md#16-milestones-and-finish-line). M4e's and M5's, the last two, stay here with the road to 1.0.0.
+are in [`docs/spec-history.md`](spec-history.md#16-milestones-and-finish-line). M4e's and M5's stay here with the road to 1.0.0,
+and M6's is in [the test period](#the-test-period), under `0.13.0`.
 
 **M4e's issue order** (added on 2026-11-15 from Matheus's third batch, six items found building a
 true-position sheet on his work laptop, on the map
@@ -7519,7 +7520,7 @@ still prints is part of the second issue. The breaks come first: they are one pu
 the Page setting, the same in both homes, so every break rule is tested before anything draws a page. The
 second issue starts with the Obsidian check that decides its route ([section 17](#17-verify-first)).
 
-**To 1.0.0** (#203; the road changed on 2026-11-20 and on 2026-11-28): the budgets per plugin file
+**To 1.0.0** (#203; the road changed on 2026-11-20, 2026-11-28, 2026-12-26 and 2026-12-28): the budgets per plugin file
 were set from the build (3,574,000 bytes for `main.js` and 584,000 for `styles.css`, [Data
 protection](#data-protection)), and each feature's ticket raised them and said why. The betas of
 [the test period](#the-test-period) came next: `0.5.0`, `0.6.0` and so on to `0.17.0`, the last
@@ -7533,7 +7534,7 @@ that version, from the organization's repository (#150, M4d's sixteenth issue, b
 submitted before the finish line holds.
 
 **Dates:** set a date for M1 when this spec is agreed. Date each later milestone when the previous one lands,
-from how long it really took. The v1 end is a forecast only.
+from how long it really took. The v1 end is 2027-01-11, set by Matheus on 2026-12-28.
 
 **What the pump sheet checks at each milestone.** CI is `src/math/pump-sizing.test.ts`: it feeds the sheet's
 lines through `evaluateSheet` and compares with the reference at 4 s.f. It grows each milestone and stays in CI.
@@ -7553,14 +7554,15 @@ lines through `evaluateSheet` and compares with the reference at 4 s.f. It grows
 
 ### The test period
 
-From 2026-11-20. v1's milestones M1 to M5 are built, and what comes before 1.0.0 is a run of betas,
-one feature each, each used for at least a week by the testers (two on `0.4.0`, through BRAT) and
-by Matheus, and each answered with the next. From `0.8.0` the plan is the map
+From 2026-11-20. v1's milestones M1 to M6 are built, and what comes before 1.0.0 is a run of betas,
+one feature each, each answered with the next. The plan was at least a week's use of each by the
+testers (two on `0.4.0`, through BRAT) and by Matheus. The betas came out faster than that, so some
+share a week, as the table says. From `0.8.0` the plan is the map
 [Release plan from 0.6.0 to 1.0.0 and the first releases after it](https://github.com/matheus-sancha/excalimathpad/issues/412) (2026-11-28). The releases, by version:
 
 | Release | Holds | Out | Test week |
 |---|---|---|---|
-| `0.4.0` | M4e and M5, v1's last two milestones | 2026-11-17 | Week 1: two testers, the plugin on a Windows 11 PC. Its feedback: [Bugs Week 1](https://github.com/matheus-sancha/excalimathpad/issues/227), [Ideas from week 1](https://github.com/matheus-sancha/excalimathpad/issues/228) |
+| `0.4.0` | M4e and M5, v1's last two milestones at the time | 2026-11-17 | Week 1: two testers, the plugin on a Windows 11 PC. Its feedback: [Bugs Week 1](https://github.com/matheus-sancha/excalimathpad/issues/227), [Ideas from week 1](https://github.com/matheus-sancha/excalimathpad/issues/228) |
 | `0.4.1` | Week 1's bug: a display unit that starts with `in` ([#229](https://github.com/matheus-sancha/excalimathpad/issues/229)) | 2026-11-20 | Week 1 |
 | `0.5.0` | Week 1's ideas: [renaming a name](#renaming-a-name), the form and the offer (#260 to #262), and [Language](#language) for Excalidraw's own text (#263), on Excalidraw 0.18.1. [The Excalidraw upgrade](#the-excalidraw-upgrade) wasn't green on the day (#270 to #273 open) and slid | 2026-11-21 | Week 2, 2026-11-23 to 2026-11-29 |
 | `0.6.0` | The app's own text in Português (Brasil), in both homes, on the map [Spec for 0.6.0: Excalimathpad's own text in Português (Brasil)](https://github.com/matheus-sancha/excalimathpad/issues/284): [Language](#language) for the app's text, the messages in both languages and the Portuguese Math guide ([its issue order](#the-test-period) below), #290 to #296. The Math assistant is off in its build ([#420](https://github.com/matheus-sancha/excalimathpad/issues/420)) | 2026-11-29 | Week 3, 2026-11-30 to 2026-12-06: the testers judge the Portuguese |
@@ -7581,11 +7583,12 @@ by Matheus, and each answered with the next. From `0.8.0` the plan is the map
 | `0.17.0` | Right results with [temperatures](#temperatures) in °C and °F, with a [solve function](#guess) near a pole and with [formulas](#formula-results) whose names change later, and [safe work in two windows](#saving) (#571). With them, [what a sheet keeps](#what-a-sheet-keeps) and [its links](#links-on-the-sheet). The last beta | 2027-01-02, the day before it was due (Sunday 2027-01-03) | 2027-01-04 to 2027-01-10: the quiet week, if it stays quiet |
 | `1.0.0` | The last beta's code, the documents and the version (#203); the plugin submitted from the organization's repository the same day (#150) | Monday 2027-01-11 (Matheus, 2026-12-28), after the quiet week on `0.17.0` | None |
 
-- **As it went, from `0.10.0`.** Each beta was out weeks before the date the plan of 2026-11-28 gave
-  it, up to `0.16.0` on 2026-12-26; `0.17.0`, the last, followed on 2027-01-02. The test weeks planned
-  for `0.10.0` to `0.14.0` all began on 2026-12-28 or later, with `0.16.0` already out, so none has a
-  week of its own: the quiet week on `0.17.0`, which holds every feature, exercises them all, and its
-  full hand check has each feature's own lines ([section 12a](#releases)).
+- **As it went, from `0.10.0`.** The betas up to `0.16.0`, out on 2026-12-26, came weeks before the
+  dates planned for them (`0.14.1`, a patch, had none), and `0.17.0`, the last, followed on
+  2027-01-02. The test weeks planned for `0.10.0` to `0.14.0` all began on 2026-12-28 or later, with
+  `0.16.0` already out, so none of them has a week of its own, and nor has `0.14.1`: the quiet week on
+  `0.17.0`, which holds every feature, exercises them all, and its full hand check has each feature's
+  own lines ([section 12a](#releases)).
 - **A test week** is Monday to Sunday. It counts when the beta was used on real sheets, by the
   testers or by Matheus on the work laptop, and the week's issue says who. Silence alone is not a
   pass; a week only Matheus used is.
@@ -7634,7 +7637,8 @@ by Matheus, and each answered with the next. From `0.8.0` the plan is the map
   Português (pulled in by name on 2026-11-21, from his use of 0.5.0's Language) and `0.7.0` the
   Math assistant. On 2026-11-28 he pulled in by name the features this spec had placed after
   1.0.0: formulas with symbols, the formula library, M6, Export, the chat on a phone and a tablet,
-  and the two refactors. Nothing else is added before 1.0.0.
+  and the two refactors, and on 2026-12-26 what `0.16.0` holds. `0.17.0` holds what was found in `0.16.0`'s week.
+  Nothing else is added before 1.0.0.
 - **Why Português comes before the AI features** (changed on 2026-11-21): `0.6.0` was the AI
   features, due 2026-11-22, but none of their map's questions was answered by then, while the
   Português map was decided. So the two swapped numbers: Português is `0.6.0`, and the Math

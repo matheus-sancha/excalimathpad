@@ -42,9 +42,8 @@ describe('the bundle audit (docs/spec-v1.md section 12a, Data protection)', () =
     expect(bundle({ sizes: { 'styles.css': 689_000 } })).toEqual([])
   })
 
-  it('fails on main.js over its budget, which is the cap itself from 1.0.0, and passes one at it', () => {
+  it('gives main.js the cap itself as its budget from 1.0.0, and passes one at it', () => {
     expect(BUDGET['main.js']).toBe(MAX_BYTES)
-    expect(bundle({ sizes: { 'main.js': 5_000_001 } })).toEqual(['main.js is 5,000,001 bytes, over 5,000,000'])
     expect(bundle({ sizes: { 'main.js': 5_000_000 } })).toEqual([])
   })
 
