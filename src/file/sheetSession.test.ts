@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { PickedFile } from './fileAccess.ts'
+import { fingerprint, UNKNOWN_FILE, type PickedFile } from './fileAccess.ts'
 import type { RecoveryCopy } from './recovery.ts'
 import {
   createSheetSession,
@@ -10,7 +10,7 @@ import {
   type SessionDialogs,
 } from './sheetSession.ts'
 import { DEFAULT_SETTINGS, FORMAT, readSheet, writeSheet, type SheetData } from './sheetFormat.ts'
-import { fakeFileAccess, fakeRecovery, handleFor } from '../test/files.ts'
+import { fakeBrowser, fakeFileAccess, fakeRecovery, handleFor } from '../test/files.ts'
 
 /** A scene that is just a source string with a version, like Excalidraw's. */
 function fakeScene(source = 'seed') {
@@ -60,6 +60,7 @@ function fakeDialogs() {
   return {
     askRestore: vi.fn<SessionDialogs['askRestore']>(async () => 'restore'),
     askSaveChanges: vi.fn<SessionDialogs['askSaveChanges']>(async () => 'cancel'),
+    askOverwrite: vi.fn<SessionDialogs['askOverwrite']>(async () => 'cancel'),
     message: vi.fn<SessionDialogs['message']>(),
   }
 }
@@ -103,7 +104,7 @@ describe('starting', () => {
 
     // Its handle came back too, so Ctrl+S writes back to the same file.
     await session.save()
-    expect(files.save).toHaveBeenCalledWith(copy.handle, expect.any(String))
+    expect(files.save).toHaveBeenCalledWith(copy.handle, expect.any(String), expect.any(String))
     expect(files.saveAs).not.toHaveBeenCalled()
   })
 
@@ -211,7 +212,7 @@ describe('saving', () => {
     await session.save()
 
     expect(files.saveAs).toHaveBeenCalledOnce()
-    expect(files.save).toHaveBeenCalledWith(handleFor('Untitled.excalimathpad'), expect.any(String))
+    expect(files.save).toHaveBeenCalledWith(handleFor('Untitled.excalimathpad'), expect.any(String), expect.any(String))
     expect(files.disk.get('Untitled.excalimathpad')).toContain('b = 2')
   })
 
@@ -325,6 +326,166 @@ describe('the recovery copy', () => {
   })
 })
 
+describe('two windows (section 7, Saving; #571)', () => {
+  beforeEach(() => void vi.useRealTimers())
+
+  /** A window: its own session and dialogs, on the disk and the copies all windows share. */
+  async function openWindow(shared: { files: ReturnType<typeof fakeFileAccess>; browser: ReturnType<typeof fakeBrowser> }, answer: 'restore' | 'discard' = 'restore') {
+    const scene = fakeScene()
+    const dialogs = fakeDialogs()
+    dialogs.askRestore.mockResolvedValue(answer)
+    const page = shared.browser.openPage()
+    const session = createSheetSession({
+      scene,
+      files: shared.files,
+      recovery: page.recovery,
+      dialogs,
+      line: { commitLine: vi.fn(), leaveLine: vi.fn() },
+      recoveryDelayMs: 0,
+    })
+    session.attach()
+    await session.start()
+    const edit = async (source: string) => {
+      scene.edit(source)
+      await vi.waitFor(async () => expect((await shared.browser.copies()).join()).toContain(source))
+      // The copies are offered by the time they were written, in milliseconds.
+      await new Promise((resolve) => setTimeout(resolve, 2))
+    }
+    return { scene, dialogs, session, edit, crash: page.crash }
+  }
+  const shared = () => ({ files: fakeFileAccess(), browser: fakeBrowser() })
+
+  it('keep a copy each, whatever the other opens, saves or discards', async () => {
+    const both = shared()
+    const first = await openWindow(both)
+    await first.edit('work of the first')
+    const second = await openWindow(both, 'discard')
+    // A copy its window still has isn't offered.
+    expect(second.dialogs.askRestore).not.toHaveBeenCalled()
+    await second.edit('work of the second')
+
+    second.dialogs.askSaveChanges.mockResolvedValue('dont-save')
+    await second.session.open(async () => ({ name: 'other.excalimathpad', text: sheetFile('other'), handle: handleFor('other.excalimathpad') }))
+    await second.edit('more of the second')
+    await second.session.save()
+
+    await vi.waitFor(async () => expect((await both.browser.copies()).length).toBe(1))
+    expect((await both.browser.copies())[0]).toContain('work of the first')
+  })
+
+  it('offers each copy again after a crash, the newest first, one to a window', async () => {
+    const both = shared()
+    const windows = [await openWindow(both), await openWindow(both)]
+    await windows[0].edit('work of the first')
+    await windows[1].edit('work of the second')
+    windows.forEach((window) => window.crash())
+
+    const [one, other] = [await openWindow(both), await openWindow(both)]
+    expect([one.scene.source(), other.scene.source()]).toEqual(['work of the second', 'work of the first'])
+    expect([one, other].map(({ dialogs }) => dialogs.askRestore.mock.calls.length)).toEqual([1, 1])
+    expect((await openWindow(both)).dialogs.askRestore).not.toHaveBeenCalled()
+  })
+
+  it('offers the next copy when one is discarded, and drops only that one', async () => {
+    const both = shared()
+    const windows = [await openWindow(both), await openWindow(both)]
+    await windows[0].edit('work of the first')
+    await windows[1].edit('work of the second')
+    windows.forEach((window) => window.crash())
+
+    const scene = fakeScene()
+    const dialogs = fakeDialogs()
+    dialogs.askRestore.mockResolvedValueOnce('discard').mockResolvedValueOnce('restore')
+    const session = createSheetSession({ scene, files: both.files, recovery: both.browser.openPage().recovery, dialogs, line: { commitLine: vi.fn(), leaveLine: vi.fn() } })
+    await session.start()
+
+    expect(scene.source()).toBe('work of the first')
+    expect((await both.browser.copies()).length).toBe(1)
+  })
+
+  it.each([
+    ['too damaged to open, and drops it', { elements: [null] }, MESSAGES.notASheet, 1],
+    ['from a newer version, and keeps it for the next start', { excalimathpad: { format: 99 } }, MESSAGES.newer, 2],
+  ])('says when a restored copy is %s, then offers the next', async (_, other, message, left) => {
+    const both = shared()
+    const window = await openWindow(both)
+    await window.edit('work of the first')
+    const second = both.browser.openPage()
+    await second.recovery.write({ text: JSON.stringify({ ...JSON.parse(sheetFile('newest')), ...other }), name: 'pump.excalimathpad', handle: null })
+    window.crash()
+    second.crash()
+
+    const { scene, session, dialogs, crash } = await openWindow(both)
+
+    expect(dialogs.message.mock.calls).toEqual([[message]])
+    expect(dialogs.askRestore.mock.calls).toEqual([['pump.excalimathpad'], [null]])
+    expect(scene.source()).toBe('work of the first')
+    expect(session.getState()).toMatchObject({ name: null, dirty: true })
+    expect((await both.browser.copies()).length).toBe(left)
+    // This window's own copy is the one it restored, whatever it does with it.
+    await session.saveAs()
+    await vi.waitFor(async () => expect((await both.browser.copies()).length).toBe(left - 1))
+    crash()
+    expect((await openWindow(both, 'discard')).dialogs.askRestore).toHaveBeenCalledTimes(left - 1)
+  })
+
+  it('asks before a save writes over what the other window saved', async () => {
+    const both = shared()
+    both.files.disk.set('pump.excalimathpad', sheetFile('as read'))
+    const open = async () => {
+      const window = await openWindow(both)
+      await window.session.open(() => both.files.read(handleFor('pump.excalimathpad')))
+      return window
+    }
+    const [first, second] = [await open(), await open()]
+    await first.edit('from the first')
+    await second.edit('from the second')
+    const saved = () => sourceIn(both.files.disk.get('pump.excalimathpad'))
+
+    expect(await first.session.save()).toBe(true)
+    expect(await second.session.save()).toBe(false)
+    expect(second.dialogs.askOverwrite).toHaveBeenCalledExactlyOnceWith('pump.excalimathpad')
+    expect([saved(), second.session.getState().dirty]).toEqual(['from the first', true])
+
+    second.dialogs.askOverwrite.mockResolvedValue('save-as')
+    both.files.saveAs.mockImplementationOnce(async (_, text) => {
+      both.files.disk.set('pump-2.excalimathpad', text)
+      return { name: 'pump-2.excalimathpad', handle: handleFor('pump-2.excalimathpad') }
+    })
+    expect(await second.session.save()).toBe(true)
+    expect([saved(), sourceIn(both.files.disk.get('pump-2.excalimathpad'))]).toEqual(['from the first', 'from the second'])
+
+    both.files.disk.set('pump.excalimathpad', sheetFile('from another program'))
+    await first.edit('the first again')
+    first.dialogs.askOverwrite.mockResolvedValue('overwrite')
+    expect(await first.session.save()).toBe(true)
+    expect([saved(), first.session.getState().dirty]).toEqual(['the first again', false])
+    // Its own save isn't a change to ask about.
+    await first.edit('and once more')
+    expect(await first.session.save()).toBe(true)
+    expect(first.dialogs.askOverwrite).toHaveBeenCalledOnce()
+  })
+
+  it('asks after a restore too, unless the file is as the copy last knew it', async () => {
+    const both = shared()
+    both.files.disk.set('pump.excalimathpad', sheetFile('as read'))
+    const window = await openWindow(both)
+    await window.session.open(() => both.files.read(handleFor('pump.excalimathpad')))
+    await window.edit('restored work')
+    window.crash()
+
+    const restored = await openWindow(both)
+    expect(await restored.session.save()).toBe(true)
+    expect(restored.dialogs.askOverwrite).not.toHaveBeenCalled()
+
+    // A copy 0.16.0 wrote doesn't know the file, so the first save asks.
+    const old = await setup({ recovery: { text: sheetFile('old work'), name: 'pump.excalimathpad', handle: handleFor('pump.excalimathpad') } })
+    old.files.disk.set('pump.excalimathpad', sheetFile('on disk'))
+    expect(await old.session.save()).toBe(false)
+    expect(old.dialogs.askOverwrite).toHaveBeenCalledOnce()
+  })
+})
+
 describe('opening', () => {
   it('opens a sheet clean, with its name, as the file to write back to', async () => {
     const { session, scene, files } = await setup()
@@ -335,7 +496,7 @@ describe('opening', () => {
     expect(scene.source()).toBe('D = 4 in')
     expect(session.getState()).toMatchObject({ name: 'pump.excalimathpad', dirty: false })
     await session.save()
-    expect(files.save).toHaveBeenCalledWith(handleFor('pump.excalimathpad'), expect.any(String))
+    expect(files.save).toHaveBeenCalledWith(handleFor('pump.excalimathpad'), expect.any(String), expect.any(String))
   })
 
   it('reads the settings from the file and writes them back', async () => {
@@ -763,7 +924,7 @@ describe('a failed view (docs/spec-v1.md section 4, Unexpected failures)', () =>
     expect(kept).toMatchObject({ dirty: true, name: null, handle: null })
     expect(sourceIn(kept?.text)).toBe('committed')
     await vi.runAllTimersAsync()
-    expect(recovery.current()).toEqual({ text: kept?.text, name: null, handle: null })
+    expect(recovery.current()).toEqual({ text: kept?.text, name: null, handle: null, onDisk: UNKNOWN_FILE })
     expect(recovery.write).toHaveBeenCalledTimes(1)
   })
 
@@ -774,7 +935,9 @@ describe('a failed view (docs/spec-v1.md section 4, Unexpected failures)', () =>
     recovery.write.mockClear()
 
     const kept = session.fail()
-    expect(kept).toMatchObject({ dirty: false, name: 'Untitled.excalimathpad', handle: handleFor('Untitled.excalimathpad') })
+    // The fingerprint too, so the next view's save doesn't ask about a file nobody changed.
+    const onDisk = fingerprint(files.disk.get('Untitled.excalimathpad')!)
+    expect(kept).toMatchObject({ dirty: false, name: 'Untitled.excalimathpad', handle: handleFor('Untitled.excalimathpad'), onDisk })
     expect(sourceIn(kept?.text)).toBe('saved')
     await vi.runAllTimersAsync()
     expect(recovery.write).not.toHaveBeenCalled()
@@ -840,7 +1003,7 @@ describe('a failed view (docs/spec-v1.md section 4, Unexpected failures)', () =>
     expect(scene.source()).toBe('kept')
     expect(session.getState()).toMatchObject({ name: 'pump.excalimathpad', dirty: true })
     await session.save()
-    expect(files.save).toHaveBeenCalledWith(resume.handle, expect.any(String))
+    expect(files.save).toHaveBeenCalledWith(resume.handle, expect.any(String), expect.any(String))
     expect(sourceIn(files.disk.get('pump.excalimathpad'))).toBe('kept')
     expect(session.getState().dirty).toBe(false)
   })

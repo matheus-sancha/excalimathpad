@@ -58,7 +58,7 @@ and then `git reset --hard` (this discards uncommitted changes).
 | `npm run build:web` | The web app's production build in `dist/` (Vite) |
 | `npm run build:plugin` | The Obsidian plugin in `dist-plugin/`: `main.js`, `styles.css`, `manifest.json` (`esbuild.plugin.mjs`) |
 | `npm run audit:plugin` | Check `dist-plugin/`: three files, each under 5,000,000 bytes and within its budget (`BUDGET` in `scripts/audit-plugin.mjs`), and no host reached but the Math assistant's four built-in providers, each named once |
-| `npm run test:blocked` | Open the built plugin in headless Chromium with the network blocked (Playwright's Chromium: `npx playwright install chromium` once), Export…'s Copy and Save… too |
+| `npm run test:blocked` | Open the built plugin in headless Chromium with the network blocked (Playwright's Chromium: `npx playwright install chromium` once), Export…'s Copy and Save… too, and a sheet, two pastes and a drop that keep only their own content; then the built web app's embeds, each a page of another site |
 | `npm run test:popout` | Open the built plugin in headless Chromium with a sheet tab in a pop-out window, and check it drags, places math, opens Help and the Math guide, pastes, copies, copies a picture through its own clipboard with Export…'s Copy, and prints its own sheet there with Export pages… |
 | `npm run test:touch` | Open the built plugin in headless Chromium by touch, at a phone and a tablet viewport, as Android and as iOS, and check the touch gestures, the quick keys, the phone's bottom sheet, the rename form's 40 px buttons, the rename offer's row at the top of the phone's bottom sheet and its card on the tablet, and that there is no Print…: Export… with Picture and no Pages |
 | `npm run test:follow` | Open the built plugin in headless Chromium, type a long plot line near the window's bottom, press Enter and Esc, and check the math stays drawn on its box and the caret stays in view; then check the line's field wraps at 1280 px and 880 px |
@@ -242,6 +242,8 @@ The ☰ menu's last line shows the build stamp: the short commit and date (`389d
 
 ## Releasing
 
+**Where a release comes out.** The public repository is [MS-Engineering-Labs/excalimathpad](https://github.com/MS-Engineering-Labs/excalimathpad), a copy of each release's source with a history of its own ([spec section 12a](docs/spec-v1.md#releases)). Once this repository has the Actions variable `PUBLIC_REPOSITORY` and the secret `PUBLIC_DEPLOY_KEY` (a deploy key with write access there), the Release button copies the version there, and the draft to publish is on **that** repository's Releases page, with empty notes; the checklist is in the run's summary here. Without them, the draft is made here, as before. Actions → **Public copy** copies `main` with no tag, or repeats a version's copy that failed. A file is private until `scripts/public-copy.mjs` lists it, and `npm test` fails when a public file names the maintainer.
+
 The web app and the Obsidian plugin share **one version**, from `package.json` ([spec section 12a](docs/spec-v1.md#releases)). The hosted web app still deploys on every push to `main`; the plugin moves only when the maintainer releases it.
 
 - **The Release button.** Actions → **Release** → **Run workflow**, on `main`, with patch, minor or major. The first release is **minor**, from `0.0.0` to `0.1.0`; `1.0.0` waits for v1's finish line. The workflow (`.github/workflows/release.yml`) runs `npm version`, then `npm run check` against the bumped build, then pushes the version commit and tag to `main` together, and drafts a GitHub release with `main.js`, `manifest.json` and `styles.css`, this checklist and generated notes. If the check fails, nothing is pushed.
@@ -249,8 +251,8 @@ The web app and the Obsidian plugin share **one version**, from `package.json` (
 - **Publish the workflow's draft.** Open the draft it made on the Releases page, click **Edit**, then **Publish release**. Don't use **Draft a new release**: a release made by hand on the same tag has no files, and BRAT refuses it.
 - **`main.js` is never committed.** It is built in the workflow and attached to the release.
 - **The plugin's stamp** in the ☰ menu is its version (`0.1.0`); the web app's stamp stays the commit and date.
-- **Betas** are installed through [BRAT](https://github.com/TfTHacker/obsidian42-brat) from this repository until the plugin is listed. Fixes ship as patches of the beta they fix (`0.1.x`, `0.4.1`, `0.6.x`).
-- **To 1.0.0.** `0.2.1` is a fix release. M4e ships as the beta `0.3.0` through BRAT and M5 follows (both are built, and out as `0.4.0`). Then came the betas of the test period ([spec section 16](docs/spec-v1.md#the-test-period)), one feature each: the fix `0.4.1`, `0.5.0`, `0.6.0` and so on to `0.16.0`, the last beta, out on 2026-12-26, and after a quiet test week on it `1.0.0`, the version submitted to the community list. A sheet saved by `0.3.0` or later is format 2, which `0.2.x` refuses, and one saved by `0.8.0` or later (the Excalidraw upgrade) is format 3, which `0.7.x` and earlier refuse, so every device takes the beta before one of them saves a sheet.
+- **Betas** are installed through [BRAT](https://github.com/TfTHacker/obsidian42-brat), from this repository up to `0.16.0` and from the public one after it, until the plugin is listed. Fixes ship as patches of the beta they fix (`0.1.x`, `0.4.1`, `0.6.x`).
+- **To 1.0.0.** `0.2.1` is a fix release. M4e ships as the beta `0.3.0` through BRAT and M5 follows (both are built, and out as `0.4.0`). Then came the betas of the test period ([spec section 16](docs/spec-v1.md#the-test-period)), one feature each: the fix `0.4.1`, `0.5.0`, `0.6.0` and so on to `0.17.0`, the last beta, out on 2027-01-02, and after a quiet test week on it, 2027-01-04 to 2027-01-10, `1.0.0` on 2027-01-11, the version submitted to the community list. A sheet saved by `0.3.0` or later is format 2, which `0.2.x` refuses, and one saved by `0.8.0` or later (the Excalidraw upgrade) is format 3, which `0.7.x` and earlier refuse, so every device takes the beta before one of them saves a sheet.
 - **Start-up.** The plugin's own figure in Obsidian's startup-time view is read on the work laptop and recorded on one phone, on `0.6.0` and in every feature beta's hand check, with the figure in its release notes. The first reading over 150 ms puts loading the app only when the first sheet opens into the next beta as its own issue, never into the quiet week.
 
 **Before Publish,** tick the draft's checklist. It is this list, kept in `.github/release-checklist.md`:
@@ -285,7 +287,7 @@ The web app and the Obsidian plugin share **one version**, from `package.json` (
 - The odd-values probe (about 8 minutes) has run.
 - On the four devices, also: no Print… command (from `0.14.0`, Export… with no Pages row), the bottom sheet's sample, and a tablet docking the panel by its width.
 
-Then every feature's own line. Each names its line in [spec section 12a, Releases](docs/spec-v1.md#releases), which says what to do; run it whichever files the release changed:
+Then every feature's own line. Each names its line in [spec section 12a, Releases](docs/spec-v1.md#releases), which says what to do; the two for `0.17.0` say it here. Run each whichever files the release changed:
 
 - The Math assistant's four passes: the line "Math assistant", with Anthropic and one built-in that isn't Anthropic, in the test vault and in the web app.
 - Proposals: the line "Proposals", in the test vault and in the web app.
@@ -293,10 +295,12 @@ Then every feature's own line. Each names its line in [spec section 12a, Release
 - The offline PWA: "the offline PWA" in the line "The full hand check": the web app installed, a `.excalimathpad` opened from Windows, and working offline ([spec section 12](docs/spec-v1.md#12-offline-pwa)).
 - Export: the line "Export", in the test vault on the work laptop and on the four devices (Picture only), and in the web app.
 - The phone chat: the line "The phone chat", in the test vault on the iPhone and on the iPad, and on Android where one is at hand.
+- Right results and safe work (`0.17.0`): `T_1 = 20 degC` and `1 bar/(287 J/(kg K)*T_1)` give 1.189 kg/m³ with a warning, in Obsidian and in the web app. In the web app in Chrome, with an unsaved sheet in each of two windows: save one, close both from the task manager, and the other's copy is offered at the next start; then open one file in both, save in one, and a save in the other asks.
+- What a sheet keeps and its links (`0.17.0`): a web link on a sheet in the vault opens in the browser and the tab stays on the sheet, on the work laptop, in a pop-out window and on the four devices; a drawing and a picture dropped on a sheet in a pop-out window land where they were dropped; a paste from a web page brings its text and a message, and a picture copied by itself comes in; a sheet's tab closed straight after a change keeps the change.
 
 ## Roadmap
 
-v1 is built in milestones ([spec section 16](docs/spec-v1.md#16-milestones-and-finish-line)). M1 to M6 are built, and the betas `0.6.0` to `0.16.0`, one feature each, are out ([the test period](docs/spec-v1.md#the-test-period)); then comes `1.0.0`, submitted to Obsidian's community list, and v1 is done when its checks below have passed and it is published. The web app targets Chrome and Edge on desktop; the plugin targets Obsidian 1.7.2 or later.
+v1 is built in milestones ([spec section 16](docs/spec-v1.md#16-milestones-and-finish-line)). M1 to M6 are built, and the betas `0.6.0` to `0.17.0`, one feature each, are out ([the test period](docs/spec-v1.md#the-test-period)); then comes `1.0.0`, submitted to Obsidian's community list, and v1 is done on 2027-01-11, when its checks below have passed and it is published. The web app targets Chrome and Edge on desktop; the plugin targets Obsidian 1.7.2 or later.
 
 - [x] **M0 Spike.** Live recalculation across math elements.
 - [x] **M1 Keepable sheet.** Typeset lines, line-by-line editing, undo, save and open, recovery copy.
@@ -321,10 +325,10 @@ What v1 deliberately leaves out is listed in [spec section 1](docs/spec-v1.md#1-
 
 ## Reporting Issues
 
-Support is free and best effort, with no response time. Open an issue from the Bug or the Idea [form](https://github.com/matheus-sancha/excalimathpad/issues/new/choose); blank issues are off. A third form, **Test week**, is the maintainer's weekly record during the test period before `1.0.0`.
+Support is free and best effort, with no response time. Open an issue from the Bug or the Idea [form](https://github.com/MS-Engineering-Labs/excalimathpad/issues/new/choose); blank issues are off. A third form, **Test week**, is the maintainer's weekly record during the test period before `1.0.0`.
 
-- **[Bug](https://github.com/matheus-sancha/excalimathpad/issues/new?template=bug.yml):** the version from the last line of the ☰ menu, the home (Obsidian or the browser), the device, and the steps, with the sheet lines that show the problem. Attach a `.excalimathpad` file only if it holds nothing confidential.
-- **[Idea](https://github.com/matheus-sancha/excalimathpad/issues/new?template=idea.yml):** the calculation you are trying to do, what is missing, and the approach you propose, if you have one.
+- **[Bug](https://github.com/MS-Engineering-Labs/excalimathpad/issues/new?template=bug.yml):** the version from the last line of the ☰ menu, the home (Obsidian or the browser), the device, and the steps, with the sheet lines that show the problem. Attach a `.excalimathpad` file only if it holds nothing confidential.
+- **[Idea](https://github.com/MS-Engineering-Labs/excalimathpad/issues/new?template=idea.yml):** the calculation you are trying to do, what is missing, and the approach you propose, if you have one.
 - **A security problem** goes through private vulnerability reporting, never an issue: see [SECURITY.md](SECURITY.md).
 
 The forms live in [`.github/ISSUE_TEMPLATE/`](.github/ISSUE_TEMPLATE/).

@@ -101,6 +101,17 @@ Write a unit after a number: `15 L/s`, `102.3 mm`, `1.002 cP`, `20 degC`. Units 
 | `0.05 in %` | `5 %` | A number with no unit can show in percent |
 | `y_b = 2 kg + 3 m` | ● `Units do not match` | Adding different kinds is an error |
 
+**Temperatures.** `20 degC` and `68 degF` are temperatures: every calculation takes them in kelvin. Write a **difference** in `K`. In a unit, as in `0.5 degC/W`, a °C is already a difference.
+
+| Write | Shows | Note |
+|---|---|---|
+| `T_1 = 20 degC` | — | |
+| `T_3 = 50 degC` | — | |
+| `T_3 - T_1` | `30 K` | |
+| `T_1 + 5 K in degC` | `25 degC` | |
+| `T_1 + 5 degC` | ● `adds temperatures: write a difference in K, and a mean as (T_1 + T_2)/2` | |
+| `1 bar / (287 J/(kg K) * T_1)` | `1.189 kg/m³` ⚠ `20 degC counts as 293.2 K here; if you mean a difference, write 20 K` | Only you know which one a product needs. `to(T_1, K)` says it is the temperature, with no ⚠ |
+
 **Choosing a unit with the mouse.** Hover a result and click its unit: that is its **unit slot**. A list opens with **Sheet units** at the top, then the units of the same kind, each with the value. Type to filter, use **↑ ↓**, and press **Enter**. **Esc** cancels. Choosing writes `in <unit>` at the end of the line for you; choosing Sheet units removes it.
 
 **Unit systems.** A result with no `in` follows the sheet's unit system, set in the [Sheet panel](#16-the-sheet-panel)'s Settings tab:
@@ -248,6 +259,7 @@ A **solve line** finds where an equation holds. It comes in two forms.
 | `f_d = f(1.86e5, 4.4e-4)` | `0.01864` | Hover it for the method, iterations and residual |
 
 - A solved value takes `for`; a solve function takes `guess`. Each tells you if you swap them.
+- A place where the equation jumps or runs to infinity isn't a root: the search goes on past it.
 - A solve function can call another solve, and a range search can call a solve function.
 - A solve can't sit inside an expression (`2 * solve …`): solve into a name, then use the name.
 
@@ -265,7 +277,7 @@ sigma_num = sigma in MPa      → 31.83 MPa
 ```
 
 - `A` has nothing above to put in. It reads as its own equation, so its result cell stays empty, as a plain input's does.
-- **A later value** (`F = 10 kN`) counts from its line down: `sigma_num` is a number, and the formulas above stay formulas.
+- **A later value** (`F = 10 kN`) counts from its line down: `sigma_num` is a number, and the formulas above stay formulas. The other names in a formula keep the value they had at its line.
 - A declared name is a symbol even where it would read as a unit or a constant, with no warning: `F` is also the farad. `A` is assigned, not declared, so it keeps the ⚠ from [Lines and names](#2-lines-and-names).
 - Any other name with no value is still an error, so a typo is still caught.
 
@@ -561,8 +573,11 @@ W_r = b_r * h_r^2 / 6 # elastic section modulus, I_r / (h_r / 2)   → 83.33 cm�
 
 - **Ctrl+S** saves, **Ctrl+Shift+S** saves as a new file, and **Ctrl+O** opens one. The same items are in the ☰ menu. You can also drop a file on the sheet.
 - A `●` before the file name means unsaved changes. The file changes only when you save.
+- **Pictures:** a sheet keeps the pictures it contains, not addresses of pictures on the web. A paste from a web page brings in its text; to bring in a picture, copy the picture itself and paste it. This holds in a vault too.
+- **Links** on a drawing (**Ctrl+K**) open in a new window when they are web links. A link to another element of the sheet moves the view to it. Other links, such as a mail address, don't open.
 - A plain `.excalidraw` drawing opens too; its first save asks for a new `.excalimathpad` file, so the drawing keeps its own format.
-- **The recovery copy:** while there are unsaved changes, the browser keeps a copy of the whole sheet. If the tab closes before you save, the next launch asks "Restore unsaved changes to …?" with Restore and Discard.
+- **The recovery copy:** while there are unsaved changes, the browser keeps a copy of the whole sheet. If the tab closes before you save, the next launch asks "Restore unsaved changes to …?" with Restore and Discard. Each window keeps its own copy, and each is offered.
+- **If the file changed on disk** since you opened or saved it, as from another window, saving asks before it overwrites: **Save as…** keeps both.
 - A file from a newer Excalimathpad is refused rather than overwritten: update the app.
 - A sheet saved by Excalimathpad 0.8.0 or later is refused by an older one, so update every device, browser or vault, before one of them saves.
 - **Export…** in the ☰ menu, or **Ctrl+Shift+E**, has two rows. **Picture** is one PNG of what is selected, or of the whole sheet when nothing is, as its grey line says. Only what is selected is in it, so nothing is cut at an edge; while a line is open, press **Esc** twice first to picture the whole sheet. **Pick an area…** pictures what is inside a box you drag on the sheet instead, cut at the box's edge; the wheel moves the sheet before you drag. **Copy** puts it on the clipboard: on an iPhone it pastes into Notes, not into Photos. **Save…** asks where to save it, as the sheet's name with `.png`, or downloads it where the browser can't ask.
@@ -673,7 +688,11 @@ Messages say what is wrong in plain words, in the result cell and in the Problem
 | Message | Means |
 |---|---|
 | This sheet was saved by a newer Excalimathpad. Update the app. | The file is from a later version; it wasn't opened or changed |
-| This file isn't a sheet, so it wasn't opened. | The file isn't a sheet or a drawing |
+| This file isn't a sheet, so it wasn't opened. | The file isn't a sheet or a drawing, or it is damaged |
+| A picture was left out, as it was only an address on the web. Copy the picture itself, then paste it. | What you pasted names a picture on a web page. The rest came in |
+| Part of it was left out: a sheet keeps only drawings, math and the pictures it contains. | The file, library, drop or paste holds a page made by an AI tool, or a picture that is only a web address |
+| This link wasn't opened. … | It isn't a web link: change it with **Ctrl+K**, or copy it and open it yourself |
+| … has changed on disk since this sheet read it. Overwrite it? | Another window or program saved the file. Nothing is written until you choose |
 | Couldn't save … | The save failed. Your work is still open: save again |
 | … changed elsewhere. Your version was saved beside it as … | In a vault: sync or another tab changed the sheet while you had unsaved work |
 

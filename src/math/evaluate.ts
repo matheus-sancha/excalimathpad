@@ -7,7 +7,7 @@ import {
   type MathNode,
   type Unit,
 } from 'mathjs'
-import { breakPoints, createBridge } from './bridge.ts'
+import { breakPoints, createBridge, MAX_NODES } from './bridge.ts'
 import { SHORT_CONSTANTS } from './constants.ts'
 import type { DisplaySettings, DisplayUnit, ShownUnit } from './display.ts'
 import {
@@ -16,12 +16,15 @@ import {
   ENGINE_FACTS,
   ENGINE_NAMES,
   forget,
+  type Formula,
+  type Past,
   math,
   parse,
   parseSheet,
   resolve,
   ranges,
   setMessageSettings,
+  temperatures,
   SheetScope,
 } from './engine.ts'
 import { createCalls, isSheetFunction, messageOf, SheetError, thrownMessage } from './functions.ts'
@@ -35,6 +38,7 @@ import { IF_FN } from './conditionals.ts'
 import { AGGREGATES, isSheetList, listSummary, MAX_POINTS, SheetList, type Point } from './lists.ts'
 import { codeText, LimitError, matrixSize, tooManyValues, wordLimit } from './limits.ts'
 import { lineTex, nameTex, rangeTex, solveTex, textTex, unitTex, type Names } from './typeset.ts'
+import { hasOffset, hold, takeTemperatureWarning } from './temperature.ts'
 import { bodyNames, lineWarnings, solveWarnings, usedNames } from './warnings.ts'
 import {
   declarationRefusal,
@@ -91,6 +95,12 @@ const MAX_WRITTEN_ROOTS = 5
 
 /** Formula results (section 9a; ADR 0009): math.js substitutes, the bridge writes one fraction. */
 const bridge = createBridge(math, parse)
+
+/** How a formula ran: its value, or what it threw. */
+interface Ran {
+  value?: unknown
+  error?: Error
+}
 
 /**
  * Evaluates the whole sheet: every block's lines, one math.js statement per
@@ -166,10 +176,10 @@ export function evaluateSheet(
   // line above assigned (its fraction, which `resolve` substitutes). Both empty on a sheet with no
   // symbols line. math.js reads such a name through the scope, never as a unit or a constant.
   const symbols = new Set<string>()
-  const formulas = new Map<string, MathNode>()
+  const formulas = new Map<string, Formula<MathNode>>()
   const scope = new SheetScope(new Set([...definedAt.keys()].filter((name) => SHORT_CONSTANTS.has(name))), {
-    has: (name) => symbols.has(name) || formulas.has(name),
-    read: (name) => readStanding(name),
+    has: (name, past) => (past === null ? symbols.has(name) || formulas.has(name) : past.formulas.has(name)),
+    read: (name, past) => readStanding(name, ((past as Past<MathNode> | null)?.formulas ?? formulas).get(name)),
   })
   // Each function the sheet defines is wrapped, to word its errors (section 13).
   const calls = createCalls(
@@ -205,8 +215,12 @@ export function evaluateSheet(
   let lineSymbol: string | null = null
   // The formula the line being read assigns, as the Variables tab lists it (section 9a, #405).
   let lineFormula: { tex: string; text: string; unit: string | null } | null = null
-  // The formulas being read through the scope, to stop one that reads itself.
-  const reading = new Set<string>()
+  // How each formula read through the scope ran, on the line being read.
+  const formulaValues = new Map<Formula<MathNode>, Ran>()
+  // How each formula ran with the symbols' stand-ins (`formulaLine`), until a line defines a name
+  // that was a symbol on any line above, even one whose own line failed since.
+  const checked = new Map<Formula<MathNode>, Ran>()
+  const everSymbol = new Set<string>()
   // The names a symbols line above declared, which win silently from there down (section 5,
   // Warnings), until a line fails to assign one: then it falls back as any failed name does.
   const declared = new Set<string>()
@@ -272,7 +286,9 @@ export function evaluateSheet(
     lineSymbol = null
     lineFormula = null
     ranWarnings = []
+    takeTemperatureWarning()
     const result = evaluateLine(line)
+    if (line.kind !== 'blank' && line.defines.some((name) => everSymbol.has(name))) checked.clear()
     warnings.push(...ranWarnings)
     let typeset = typesetLine(line, names)
     const ruled = runRules(line, result, position - 1)
@@ -281,6 +297,9 @@ export function evaluateSheet(
       warnings.push(...ruled.warnings)
       if (ruled.counts.length > 0 && preview !== null) preview = [...preview, ...ruled.counts]
     }
+    // The line's first one about a temperature, or its rules'.
+    const temperature = takeTemperatureWarning()
+    if (temperature !== null) warnings.push(temperature)
     return {
       result,
       typeset,
@@ -311,6 +330,7 @@ export function evaluateSheet(
     here: number,
   ): { format: LineFormat; warnings: EngineMessage[]; counts: EngineMessage[]; truth: boolean[]; states: RuleState[] } | null {
     if (line.kind === 'blank' || line.kind === 'syntax-error' || line.rules.length === 0) return null
+    formulaValues.clear()
     const none = () => line.rules.map(() => false)
     if (result.kind === 'error') {
       return { format: line.format, warnings: [], counts: [], truth: none(), states: none().map(() => ({ kind: 'false' })) }
@@ -528,6 +548,7 @@ export function evaluateSheet(
 
   function evaluateLine(line: ParsedLine): LineResult {
     const here = position++
+    formulaValues.clear()
     // A comment line's clause problem (section 3, M4d): it defines nothing, so nothing below fails.
     if (line.kind === 'blank') return line.formatError === null ? { kind: 'empty' } : { kind: 'error', message: line.formatError }
     const fail = (message: EngineMessage): LineResult => {
@@ -549,6 +570,7 @@ export function evaluateSheet(
       if (refused) return fail(refused)
       line.names.forEach((name, i) => {
         symbols.add(name)
+        everSymbol.add(name)
         declared.add(name)
         const unit = line.units[i]
         declaredUnits.set(name, unit?.unit ? { unit: unit.unit, text: unit.text } : null)
@@ -646,6 +668,7 @@ export function evaluateSheet(
             : { kind: 'roots', written, summary: summaryOf(value, unit, 'roots') }
         }
         if (isSheetList(value)) {
+          warnIfUnsure(value.points, unit)
           preview = previewOf(value, unit)
           return { kind: 'list', summary: summaryOf(value, unit), failed: failureOf(value) }
         }
@@ -655,6 +678,7 @@ export function evaluateSheet(
           preview = large.preview
           return { kind: 'list', summary: large.summary, failed: null }
         }
+        temperatures.warnIfUnsure(value, unit)
         const text = display.show(value, unit, settings)
         const offered = display.slot(value, settings)
         slot = offered && { ...offered, chosen: line.displayText }
@@ -680,35 +704,90 @@ export function evaluateSheet(
   }
 
   /**
-   * A line's node with the formulas above substituted in (section 9a: math.js `resolve`), the
-   * symbols with no value it then holds as values, and the first one it calls like a function. A
+   * A line's node, the symbols with no value it holds, through the formulas above too, and the
+   * first one it calls like a function. While it holds one, the formulas are substituted in
+   * (section 9a: math.js `resolve`); else the line reads their values through the scope. A
    * function's definition and an indexed assignment are left as they are: their names are read
    * through the scope when they run.
    */
   function substitute(node: MathNode): { node: MathNode; free: string[]; called: string | null } {
     if (isFunctionAssignmentNode(node) || (isAssignmentNode(node) && node.index)) return { node, free: [], called: null }
     const expression = isAssignmentNode(node) ? node.value : node
-    const resolved = formulas.size === 0 ? expression : resolve(expression, formulas)
-    const free = new Set<string>()
     let called: string | null = null
-    resolved.traverse((part, path, parent) => {
-      if (!isSymbolNode(part) || !symbols.has(part.name)) return
-      if (path === 'fn' && isFunctionNode(parent)) called ??= part.name
-      else free.add(part.name)
+    expression.traverse((part, path, parent) => {
+      if (isSymbolNode(part) && symbols.has(part.name) && path === 'fn' && isFunctionNode(parent)) called ??= part.name
     })
-    const substituted =
-      resolved === expression ? node : isAssignmentNode(node) ? new math.AssignmentNode(new math.SymbolNode(node.name), resolved) : resolved
-    return { node: substituted, free: [...free], called }
+    const typed = usedNames(expression)
+    const free = [...new Set(typed.flatMap((name) => (symbols.has(name) ? [name] : freeIn(formulas.get(name)))))]
+    if (called !== null || free.length === 0) return { node, free, called }
+    const written = { nodes: 0 }
+    const above = new Map(typed.flatMap((name) => (formulas.has(name) ? [[name, expanded(name, written)] as const] : [])))
+    const resolved = temperatures.inKelvin(above.size === 0 ? expression : resolve(expression, above), (name) => scope.has(name))
+    if (resolved === expression) return { node, free, called }
+    return { node: isAssignmentNode(node) ? new math.AssignmentNode(new math.SymbolNode(node.name), resolved) : resolved, free, called }
+  }
+
+  /** The symbols a formula still waits for: its own that have no value now. */
+  function freeIn(formula: Formula<MathNode> | undefined, seen = new Set<Formula<MathNode>>()): string[] {
+    if (formula === undefined || seen.has(formula)) return []
+    seen.add(formula)
+    return usedNames(formula.node)
+      .filter((name) => formula.past.symbols.has(name))
+      .flatMap((name) => (symbols.has(name) ? [name] : freeIn(formulas.get(name), seen)))
+  }
+
+  /**
+   * A formula above as this line can write it. A name that has meant something else since its
+   * line stands as the value it had there, `(20 mm)`. One that can't be written (a function, a
+   * list, a unit's name the sheet has taken) is the error of a formula with no value. `size` counts
+   * the nodes written for one line, so formulas that double each other stop at the bridge's bound.
+   */
+  function expanded(name: string, size: { nodes: number }, inside: readonly string[] = []): MathNode {
+    const { node, past } = formulas.get(name)!
+    if (inside.includes(name)) throw new SheetError({ code: 'endlessRecursion', name })
+    const changed = () => new SheetError({ code: 'formulaNeedsValue', name, symbol: inOrder(freeIn(formulas.get(name)))[0] })
+    return node.transform((part, path, parent) => {
+      if (++size.nodes > MAX_NODES) throw new SheetError({ code: 'formulaTooLarge' })
+      if (!isSymbolNode(part)) return part
+      if (past.symbols.has(part.name)) return formulas.has(part.name) ? expanded(part.name, size, [...inside, name]) : part
+      if (means(part.name, past)) return part
+      const value = past.values.get(part.name)
+      const written = path === 'fn' && isFunctionNode(parent) ? null : literal(value)
+      if (written === null) throw changed()
+      return written
+    })
+  }
+
+  /**
+   * Whether a name still means what it did at a line above, what a function reads included. `seen`
+   * holds the names already looked at: each is read once, however many functions use it.
+   */
+  function means(name: string, past: Past, seen = new Set<string>()): boolean {
+    if (seen.has(name) || past.symbols.has(name)) return true
+    seen.add(name)
+    if (symbols.has(name) || formulas.get(name) !== past.formulas.get(name)) return false
+    if (scope.holds(name) !== past.values.has(name)) return false
+    const value = scope.holds(name) ? scope.peek(name) : undefined
+    if (!Object.is(value, past.values.get(name))) return false
+    return !isSheetFunction(value) || (value.sheetFunction.uses ?? []).every((used) => means(used, past, seen))
+  }
+
+  /** A number or a quantity as a node, exact to 15 digits; null for any other value. */
+  function literal(value: unknown): MathNode | null {
+    if (typeof value !== 'number' && !(math.isUnit(value) && typeof value.value === 'number')) return null
+    const node = parseSheet(`(${math.format(value, { precision: 15 })})`)
+    return usedNames(node).some((name) => scope.has(name)) ? null : node
+  }
+
+  /** Names in the sheet's order, each once (section 9a). */
+  function inOrder(names: readonly string[]): string[] {
+    const rank = (name: string) => order.indexOf(name)
+    return [...new Set(names)].sort((a, b) => rank(a) - rank(b))
   }
 
   /** The symbols with no value a node holds, in the sheet's order (section 9a). */
   function symbolsIn(node: MathNode): string[] {
-    const held = new Set<string>()
-    node.traverse((part) => {
-      if (isSymbolNode(part) && symbols.has(part.name)) held.add(part.name)
-    })
-    const rank = (name: string) => order.indexOf(name)
-    return [...held].sort((a, b) => rank(a) - rank(b))
+    return inOrder(usedNames(node).filter((name) => symbols.has(name)))
   }
 
   /**
@@ -726,7 +805,7 @@ export function evaluateSheet(
       if (symbols.has(name)) {
         found = path === 'fn' && isFunctionNode(parent) ? { code: 'symbolNotFunction', name } : { code: 'symbolNeedsValue', name }
       } else if (formula !== undefined) {
-        const symbol = symbolsIn(formula).at(0)
+        const symbol = inOrder(freeIn(formula)).at(0)
         if (symbol !== undefined) found = { code: 'formulaNeedsValue', name, symbol }
       }
     })
@@ -742,21 +821,80 @@ export function evaluateSheet(
   /**
    * What math.js gets for a name with no value of its own (section 9a), wherever a line reads it:
    * in a function's body, a rule's condition, a solve. A symbol is the line's error, and so is a
-   * formula that still holds one. A formula whose symbols all have a value is its number, run
-   * in the scope as it is here.
+   * formula that still holds one. A formula whose symbols all have a value is its number: its line
+   * run as typed, as if the symbols had had their values, with its other names as they were there.
    */
-  function readStanding(name: string): unknown {
-    const formula = formulas.get(name)
+  function readStanding(name: string, formula: Formula<MathNode> | undefined): unknown {
     if (formula === undefined) throw new SheetError({ code: 'symbolNeedsValue', name })
-    const symbol = symbolsIn(formula).at(0)
-    if (symbol !== undefined) throw new SheetError({ code: 'formulaNeedsValue', name, symbol })
-    if (reading.has(name)) throw new SheetError({ code: 'endlessRecursion', name })
-    reading.add(name)
-    try {
-      return argValue(formula)
-    } finally {
-      reading.delete(name)
+    if (!formulaValues.has(formula)) {
+      const symbol = inOrder(freeIn(formula)).at(0)
+      if (symbol !== undefined) throw new SheetError({ code: 'formulaNeedsValue', name, symbol })
+      const standIns = standInsOf(formula)
+      if (standIns.size > 0) formulaValues.set(formula, runFormula(name, formula, standIns, new Map()))
     }
+    return resultOf(runFormula(name, formula, new Map(), formulaValues))
+  }
+
+  function resultOf({ value, error }: Ran): unknown {
+    if (error !== undefined) throw error
+    return value
+  }
+
+  /**
+   * How a formula runs as typed, after the formulas it uses: one at a time, not one inside the
+   * other, so a long chain doesn't fill the stack. `standIns` are for the symbols among their names
+   * that have no value; `done` holds how each has run with them. One that reads itself never ends.
+   */
+  function runFormula(name: string, formula: Formula<MathNode>, standIns: ReadonlyMap<string, unknown>, done: Map<Formula<MathNode>, Ran>): Ran {
+    const waiting: [string, Formula<MathNode>][] = done.has(formula) ? [] : [[name, formula]]
+    while (waiting.length > 0) {
+      const [own, one] = waiting.at(-1)!
+      const uses = usedNames(one.typed).flatMap((used): [string, Formula<MathNode>][] => {
+        const above = formulaAt(used, one.past)
+        return above === undefined ? [] : [[used, above]]
+      })
+      const missing = uses.filter(([, above]) => !done.has(above))
+      if (!done.has(one)) done.set(one, { error: new SheetError({ code: 'endlessRecursion', name: own }) })
+      if (missing.length > 0) {
+        waiting.push(...missing)
+        continue
+      }
+      waiting.pop()
+      try {
+        const given = new Map(uses.map(([used, above]) => [used, resultOf(done.get(above)!)]))
+        for (const [symbol, value] of standIns) if (one.past.symbols.has(symbol)) given.set(symbol, value)
+        done.set(one, { value: scope.asOf(one.past, () => runCode(one.typed, given)) })
+      } catch (error) {
+        done.set(one, { error: error as Error })
+      }
+    }
+    return done.get(formula)!
+  }
+
+  /** The formula a name stands for on a line above: a symbol of that line may have become one since. */
+  function formulaAt(name: string, past: Past<MathNode>): Formula<MathNode> | undefined {
+    if (past.symbols.has(name)) return formulas.get(name)
+    return past.formulas.get(name)
+  }
+
+  /**
+   * The symbols that are in a formula as typed and that the bridge cancelled, `x*y/x`, so it
+   * doesn't wait for them. Any value does for them, and this one makes no `x - 1` zero.
+   */
+  function standInsOf(formula: Formula<MathNode>): Map<string, unknown> {
+    const found = new Map<string, unknown>()
+    const seen = new Set<Formula<MathNode>>()
+    const look = (one: Formula<MathNode>) => {
+      if (seen.has(one)) return
+      seen.add(one)
+      for (const name of usedNames(one.typed)) {
+        if (one.past.symbols.has(name) && symbols.has(name)) found.set(name, standIn(name, Math.E))
+        const used = formulaAt(name, one.past)
+        if (used !== undefined) look(used)
+      }
+    }
+    look(formula)
+    return found
   }
 
   /**
@@ -776,16 +914,27 @@ export function evaluateSheet(
     // The unit check (section 9a, Every formula is checked for units): each symbol stands in as one
     // of its declared kind's unit in the sheet's system, a pure number as 1. Only a name with no
     // value or a unit error fails the line: the stand-ins' domain, a comparison or a zero never do.
+    // The formulas above run as typed with them, so a mean of temperatures is still one.
     let probe: unknown
     try {
-      probe = expression.compile().evaluate(new LayeredScope(scope, new Map(free.map((name) => [name, standIn(name)]))))
+      const typed = isAssignmentNode(line.node) ? line.node.value : line.node
+      const standIns = new Map([...symbols].map((name) => [name, standIn(name)]))
+      const given = usedNames(typed).flatMap((name): [string, unknown][] => {
+        const formula = formulas.get(name)
+        return symbols.has(name) ? [[name, standIns.get(name)]] : formula === undefined ? [] : [[name, resultOf(runFormula(name, formula, standIns, checked))]]
+      })
+      probe = runCode(typed, new Map(given))
     } catch (error) {
       const message = messageOf(error, expression, (name) => scope.peek(name))
+      // A temperature where only a difference has a meaning (section 5), whatever the symbols are.
+      if (message.code.startsWith('temperature')) return fail(message)
       if (message.code === 'mathjs' && UNDEFINED_NAME.test(message.text)) return fail(explain(message, here, definedAt, failed))
       // A value before `(` is a call here too, not a function to keep whole.
       if (message.code === 'valueNotFunction') return fail(message)
       if (isUnitError(error)) return fail({ code: 'unitsDoNotMatch' })
     }
+    // Its warnings name values: they are for the line that has them.
+    takeTemperatureWarning()
     const combined = bridge.combine(expression, { symbols, order })
     if (!combined.ok) {
       if (combined.reason === 'tooLarge') return fail({ code: 'formulaTooLarge' })
@@ -793,8 +942,9 @@ export function evaluateSheet(
       const typed = isAssignmentNode(line.node) ? line.node.value : line.node
       return fail(needsValue(typed) ?? { code: 'symbolNeedsValue', name: free[0] })
     }
+    const past: Past<MathNode> = { values: new Map(scope), formulas: new Map(formulas), symbols: new Set(symbols) }
     for (const name of line.defines) {
-      formulas.set(name, combined.node)
+      formulas.set(name, { node: combined.node, typed: isAssignmentNode(line.node) ? line.node.value : line.node, past })
       failed.delete(name)
       symbols.delete(name)
       forget(scope, name)
@@ -825,8 +975,8 @@ export function evaluateSheet(
         isOperatorNode(part) && part.implicit ? new math.OperatorNode(part.op, part.fn, part.args.map(explicit)) : part,
       )
     const own = explicit(isAssignmentNode(line.node) ? line.node.value : line.node)
-    const inOrder = symbolsIn(combined.node)
-    lineSymbol = inOrder[0] ?? null
+    const held = symbolsIn(combined.node)
+    lineSymbol = held[0] ?? null
     if (lineTex(own, names).expression === tex) return { kind: 'empty' }
     const texOf = (part: MathNode): string => lineTex(part, names).expression
     const points = breakPoints(combined.node)
@@ -834,8 +984,8 @@ export function evaluateSheet(
       kind: 'formula',
       ...lineFormula,
       node: combined.node,
-      symbols: inOrder,
-      first: inOrder[0] ?? null,
+      symbols: held,
+      first: held[0] ?? null,
       unit,
       unitKind,
       breaks: points && {
@@ -850,11 +1000,12 @@ export function evaluateSheet(
   }
 
   /** A symbol's stand-in for the unit check: one of its declared kind's unit in the sheet's system. */
-  function standIn(name: string): unknown {
+  function standIn(name: string, size = 1): unknown {
     const declaredUnit = declaredUnits.get(name)
     const text = declaredUnit ? display.sheetUnit(declaredUnit.unit.dimensions, settings) : null
     const target = text === null ? null : display.readTarget(text)
-    return target?.kind === 'unit' ? math.multiply(1, target.unit) : 1
+    if (target?.kind !== 'unit') return size
+    return math.multiply(size, hasOffset(target.unit) ? temperatures.plainUnit(target.unit) : target.unit)
   }
 
   /**
@@ -880,17 +1031,17 @@ export function evaluateSheet(
     })
   }
 
-  function runCode(node: MathNode): unknown {
+  function runCode(node: MathNode, given: ReadonlyMap<string, unknown> = new Map()): unknown {
     // Section 10: a function body can't reach a list from outside.
     for (const { params, expr } of functionDefinitions(node)) {
       const outside = bodyNames(expr).find((name) => !params.includes(name) && isSheetList(scope.peek(name)))
       if (outside !== undefined) throw new SheetError({ code: 'passAsArgument', name: outside })
     }
-    const bound = new Map<string, unknown>()
+    const bound = new Map(given)
     const folded = foldAggregates(node, bound)
     const assigned = isAssignmentNode(folded) && !folded.index ? folded : null
     const expression = assigned ? assigned.value : folded
-    if (listsIn(expression).length > 0 && !isFunctionAssignmentNode(folded)) {
+    if (listsIn(expression, bound).length > 0 && !isFunctionAssignmentNode(folded)) {
       const list = iterate(expression, bound)
       if (assigned) scope.set(assigned.name, list)
       return list
@@ -905,9 +1056,9 @@ export function evaluateSheet(
     for (const definition of functionDefinitions(node)) {
       const { name, params, expr } = definition
       const fn = scope.peek(name) as (...args: unknown[]) => unknown
-      scope.set(name, calls.wrap({ name, params }, expr, fn))
+      scope.set(name, calls.wrap({ name, params, uses: bodyNames(expr).filter((used) => !params.includes(used)) }, expr, fn))
     }
-    return value
+    return hold(value)
   }
 
   /**
@@ -940,7 +1091,9 @@ export function evaluateSheet(
       lastSolve = details
       return value
     }
-    const wrapped = calls.wrap({ name, params, solve: true }, line.parts.lhs, fn)
+    const read = [parts.lhs, parts.rhs, parts.guess, parts.range?.from, parts.range?.to].flatMap((node) => (node ? bodyNames(node) : []))
+    const uses = read.filter((used) => used !== parts.unknown && !params.includes(used))
+    const wrapped = calls.wrap({ name, params, solve: true, uses }, line.parts.lhs, fn)
     scope.set(name, wrapped)
     return wrapped
   }
@@ -1076,7 +1229,7 @@ export function evaluateSheet(
       if (!range) return null
       const unit = axis === 'x' ? xAxis : yAxis
       const end = (node: MathNode) => {
-        const value: unknown = node.compile().evaluate(scope)
+        const value = valueOf(node)
         const n = numberIn(value, unit.unit, unit.reference)
         if (n === null) throw new SheetError({ code: 'axisRangeKind', axis, range: range.text })
         return n
@@ -1084,7 +1237,7 @@ export function evaluateSheet(
       return [end(range.start), end(range.end)]
     }
     const marks = line.marks.map(({ node, text }) => {
-      const value: unknown = node.compile().evaluate(scope)
+      const value = valueOf(node)
       const n = numberIn(value, xAxis.unit, xAxis.reference)
       if (n === null || isSheetList(value)) throw new SheetError({ code: 'markKind', text })
       return { x: n, label: `${text} = ${display.show(value, xAxis.unit, settings)}` }
@@ -1097,11 +1250,12 @@ export function evaluateSheet(
       throw new SheetError({ code: 'equalRanges' })
     }
     /** One value of a clause, or null when it is a list or not of `axis`'s kind. */
-    const single1 = (node: MathNode, axis: typeof xAxis): { value: unknown; n: number } | null => {
+    const single1 = (node: MathNode, axis: typeof xAxis, span = false): { value: unknown; n: number } | null => {
       if (listsIn(node).length > 0) return null
-      const value: unknown = node.compile().evaluate(scope)
+      let value = valueOf(node)
       if (isSheetList(value)) return null
-      const n = numberIn(value, axis.unit, axis.reference)
+      if (span) value = temperatures.asStep(value)
+      const n = numberIn(value, span ? spanUnit(axis.unit) : axis.unit, axis.reference)
       return n === null || !Number.isFinite(n) ? null : { value, n }
     }
     const pointLabel = (vx: unknown, vy: unknown): string => {
@@ -1160,8 +1314,8 @@ export function evaluateSheet(
         cx = a.n
         cy = b.n
       }
-      const r = single1(radius, xAxis)
-      const ry = r && numberIn(r.value, yAxis.unit, yAxis.reference)
+      const r = single1(radius, xAxis, true)
+      const ry = r && numberIn(r.value, spanUnit(yAxis.unit), yAxis.reference)
       if (r === null || ry === null || !(r.n > 0) || !(ry > 0)) {
         throw new SheetError({ code: 'circleRadius', text })
       }
@@ -1204,9 +1358,20 @@ export function evaluateSheet(
   function yUnitsPerX(xAxis: { unit: ShownUnit | null }, yAxis: { unit: ShownUnit | null }, xs: readonly (number | null)[]): number {
     const at = xs.find((n) => n !== null && n !== 0 && Number.isFinite(n))
     if (at === undefined || at === null) return 1
-    const value = xAxis.unit === null ? at : xAxis.unit === 'percent' ? at / 100 : math.unit(at, xAxis.unit.formatUnits())
-    const inY = numberIn(value, yAxis.unit)
+    const [xUnit, yUnit] = [spanUnit(xAxis.unit), spanUnit(yAxis.unit)]
+    const value = xUnit === null ? at : xUnit === 'percent' ? at / 100 : math.unit(at, xUnit.formatUnits())
+    const inY = numberIn(value, yUnit)
     return inY === null || !Number.isFinite(inY) || inY === 0 ? 1 : inY / at
+  }
+
+  /** An axis's unit for a length on it, which in °C is a difference: K. */
+  function spanUnit(unit: ShownUnit | null): ShownUnit | null {
+    return unit !== null && unit !== 'percent' && hasOffset(unit) ? temperatures.plainUnit(unit) : unit
+  }
+
+  /** Warns of a value shown in °C or °F that may be meant the other way (section 5, Temperatures). */
+  function warnIfUnsure(points: readonly Point[], unit: ShownUnit | null): void {
+    for (const point of points) if (point.ok) temperatures.warnIfUnsure(point.value, unit)
   }
 
   /**
@@ -1241,6 +1406,7 @@ export function evaluateSheet(
   ): { unit: ShownUnit | null; text: string; reference: unknown } {
     const ok = points.filter((point): point is Extract<Point, { ok: true }> => point.ok)
     const unit = columnUnit(arg, ok, single)
+    warnIfUnsure(ok, unit)
     const sample = ok[0]?.value
     const text = sample === undefined ? '' : unitPart(display.show(sample, unit, settings))
     return { unit, text, reference: sample }
@@ -1255,7 +1421,7 @@ export function evaluateSheet(
       return value.dimensions.every((d) => d === 0) ? value.toNumber('') * (unit === 'percent' ? 100 : 1) : value.value
     }
     try {
-      return value.toNumber(unit.formatUnits())
+      return temperatures.toUnit(value, unit).toNumber(unit.formatUnits())
     } catch {
       return null
     }
@@ -1288,6 +1454,7 @@ export function evaluateSheet(
     const ok = points.filter((point): point is Extract<Point, { ok: true }> => point.ok)
     // One unit for the whole column.
     const unit = columnUnit(arg, ok)
+    warnIfUnsure(ok, unit)
     const texts = points.map((point) => (point.ok ? display.show(point.value, unit, settings) : null))
     const first = texts.find((text) => text !== null) ?? ''
     const unitText = unitPart(first)
@@ -1310,7 +1477,12 @@ export function evaluateSheet(
 
   /** A table's or a plot's argument: run point by point when it names a list, else one value. */
   function argValue(node: MathNode): unknown {
-    return listsIn(node).length > 0 ? iterate(node, new Map()) : (node.compile().evaluate(scope) as unknown)
+    return listsIn(node).length > 0 ? iterate(node, new Map()) : valueOf(node)
+  }
+
+  /** A node's value where a line reads it by itself. */
+  function valueOf(node: MathNode): unknown {
+    return hold(node.compile().evaluate(scope) as unknown)
   }
 
   /** The names in a node that hold a list here, in order, each once. */
@@ -1353,7 +1525,7 @@ export function evaluateSheet(
         // Section 10: a list times a matrix would hold a matrix at every point.
         const size = matrixSize(math, value)
         if (size !== null && size.reduce((total, n) => total * n, 1) * length > MAX_POINTS) throw tooManyValues(codeText(line))
-        points.push({ ok: true, value })
+        points.push({ ok: true, value: hold(value) })
       } catch (error) {
         points.push({ ok: false, message: messageOf(error, expression, (name) => local.get(name)) })
       }
@@ -1396,7 +1568,8 @@ export function evaluateSheet(
         return items
       })
       const key = `__aggregate${bound.size}`
-      const aggregate = (math as unknown as Record<string, (...args: unknown[]) => unknown>)[name]
+      // The function a line calls, which takes temperatures in kelvin and holds the limit.
+      const aggregate = (math as unknown as { expression: { mathWithTransform: Record<string, (...args: unknown[]) => unknown> } }).expression.mathWithTransform[name]
       bound.set(key, name === 'count' ? values.length : aggregate(...values))
       return new math.SymbolNode(key)
     })

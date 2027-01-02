@@ -9,7 +9,7 @@
 // bundle has no font for (section 14, M4e, Lighter plugin: four are dropped).
 //
 // Run: `node scripts/blocked-run.mjs` (`npm run test:blocked`), after
-// `npm run build:plugin`. `--probe-request` makes the page try one request
+// `npm run build`. `--probe-request` makes the page try one request
 // and `--probe-style` add a <style>, and `--probe-font` draws a KaTeX class
 // whose font was dropped, to show the run fails on each (the deliberate
 // failing cases). `--screenshot
@@ -35,6 +35,15 @@
 // image/png item on the clipboard and Picture copied., then one PNG written by
 // `vault.createBinary` at the path the fake's attachment setting gives, and
 // its notice (section 12a, Reach: the one new write, nothing listed).
+//
+// From 0.17.0 (section 7, What a sheet keeps) it also opens a second sheet, in a page of its
+// own, that holds a page as an element and a picture that is only an address, and brings the
+// same in by a paste, a paste from a web page and a drop: none is drawn or saved, the rest is,
+// and still no request.
+//
+// It then opens sheets with embeds in the built web app (section 12a, Data protection), one after
+// the other under one element id, with every site answered by a page of the run's own: each embed
+// drawn is a page of another site, never of the app's, and the others show their address.
 //
 // The page also carries a stand-in for Obsidian's global rules for buttons,
 // inputs and selects (plugin/test/obsidian-globals.css), on a dark-theme body:
@@ -84,6 +93,7 @@ const page = `<!doctype html>
     await leaf.openFile(new FakeObsidian.TFile(${JSON.stringify(SHEET)}))
     window.__app = app
     window.__plugin = plugin
+    window.__view = leaf.view
     return leaf.view.getViewType()
   }
 </script>
@@ -111,12 +121,16 @@ try {
   })
   context.on('websocket', (socket) => blocked.push(socket.url()))
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin })
-  const tab = await context.newPage()
-  tab.on('pageerror', (error) => failures.push(`page error: ${error.message}`))
-  tab.on('console', (message) => {
-    if (message.type() === 'error') failures.push(`console error: ${message.text()}`)
-  })
-  await tab.goto(`${origin}/`)
+  const newTab = async () => {
+    const page = await context.newPage()
+    page.on('pageerror', (error) => failures.push(`page error: ${error.message}`))
+    page.on('console', (message) => {
+      if (message.type() === 'error') failures.push(`console error: ${message.text()}`)
+    })
+    await page.goto(`${origin}/`)
+    return page
+  }
+  const tab = await newTab()
 
   const sheet = await readFile(join(root, 'plugin/test/pump-sizing.excalimathpad'), 'utf8')
   const manifest = JSON.parse(await readFile(join(dist, 'manifest.json'), 'utf8'))
@@ -213,6 +227,8 @@ try {
   // Let late work (fonts, the plot's chunk, image decoding) try anything it would.
   await tab.waitForTimeout(1500)
   if (screenshot) await tab.screenshot({ path: screenshot })
+  await keepsItsOwn(await newTab(), manifest)
+  await embedsOfOtherSites()
 
   for (const node of report.added) failures.push(`added at run time: ${node}`)
   for (const url of blocked) failures.push(`request attempted: ${url}`)
@@ -284,6 +300,110 @@ async function exportOffline(tab) {
   ) {
     failures.push(`Export…'s Save…, offline: notices ${JSON.stringify(saved)}, the vault after ${JSON.stringify(after)}`)
   }
+}
+
+/**
+ * What a sheet keeps (section 7), in the built plugin: a sheet with a page as an element and a
+ * picture that is only an address opens, then the same comes in by a paste, by a paste from a
+ * web page and by a drop of a drawing under another name. What the tab would save after each
+ * holds the rectangles and the text and neither of the two; any request is in the run's own log.
+ */
+async function keepsItsOwn(tab, manifest) {
+  const element = (id, type, x, more = {}) => ({
+    id, type, x, y: 0, width: 200, height: 120, angle: 0, strokeColor: '#1e1e1e', backgroundColor: 'transparent',
+    fillStyle: 'solid', strokeWidth: 2, strokeStyle: 'solid', roughness: 1, opacity: 100, groupIds: [], frameId: null,
+    roundness: null, seed: 1, version: 1, versionNonce: 1, isDeleted: false, boundElements: null, updated: 1, link: null,
+    locked: false, ...more,
+  })
+  const drawing = (from) => ({
+    elements: [
+      element(`${from}-box`, 'rectangle', 0),
+      element(`${from}-page`, 'iframe', 250, {
+        customData: { generationData: { status: 'done', html: `<img src="https://example.com/${from}-page.png">` } },
+      }),
+      element(`${from}-picture`, 'image', 500, { fileId: `${from}-file`, status: 'saved', scale: [1, 1] }),
+    ],
+    files: { [`${from}-file`]: { id: `${from}-file`, mimeType: 'image/png', dataURL: `https://example.com/${from}.png`, created: 1 } },
+  })
+  const scene = (from) => JSON.stringify({ type: 'excalidraw', version: 2, appState: {}, ...drawing(from) })
+  const check = async (after, expected) => {
+    await tab.waitForTimeout(1500)
+    const { elements, files } = JSON.parse(await tab.evaluate(() => window.__view.getViewData()))
+    const types = elements.map(({ type }) => type).sort().join()
+    if (types !== expected) failures.push(`after ${after} the sheet holds ${types}, not ${expected}`)
+    if (Object.keys(files ?? {}).length > 0) failures.push(`after ${after} the sheet holds a picture that is only an address`)
+    if (await tab.locator('iframe').count()) failures.push(`after ${after} the sheet draws a page as an element`)
+  }
+  const paste = async (data) => {
+    await tab.evaluate(async (types) => {
+      const blobs = Object.fromEntries(Object.entries(types).map(([type, text]) => [type, new Blob([text], { type })]))
+      await navigator.clipboard.write([new ClipboardItem(blobs)])
+    }, data)
+    await tab.keyboard.press('Control+v')
+  }
+
+  await tab.evaluate(([text, m]) => window.__open(text, m), [scene('file'), manifest])
+  await tab.waitForSelector('.excalidraw canvas.interactive', { timeout: 30_000 })
+  await tab.waitForTimeout(1500)
+  if (await tab.locator('iframe').count()) failures.push('an opened sheet draws a page as an element')
+  // The user is told, in Excalidraw's toast on a computer.
+  const told = (message) =>
+    tab
+      .locator('.Toast__message', { hasText: message })
+      .waitFor({ timeout: 20_000 })
+      .catch(() => failures.push(`no message says “${message}”`))
+  await told('Part of it was left out')
+  await tab.mouse.move(700, 700)
+  await tab.mouse.click(700, 700)
+  await paste({ 'text/plain': JSON.stringify({ type: 'excalidraw/clipboard', ...drawing('paste') }) })
+  await check('a paste', 'image,image,rectangle,rectangle')
+  await paste({ 'text/html': '<p>Web text</p><img src="https://example.com/web.png">', 'text/plain': 'Web text' })
+  await check('a paste from a web page', 'image,image,rectangle,rectangle,text')
+  await told('A picture was left out')
+  await tab.evaluate((text) => {
+    const dataTransfer = new DataTransfer()
+    dataTransfer.items.add(new File([text], 'drawing.txt', { type: 'text/plain' }))
+    const canvas = document.querySelector('.excalidraw canvas.interactive')
+    canvas.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer, clientX: 700, clientY: 500 }))
+  }, scene('drop'))
+  // Excalidraw's own: such a drop takes the drawing's place.
+  await check('a drop', 'image,rectangle')
+}
+
+/**
+ * The web app's embeds (section 12a, Data protection): Excalidraw keeps an element's frame when its
+ * address changes, so each kind comes after each other one, under one id. A frame's page tells
+ * where it runs: never at the app's own address.
+ */
+async function embedsOfOtherSites() {
+  const context = await browser.newContext({ viewport: { width: 1200, height: 800 }, serviceWorkers: 'block' })
+  await context.route('**/*', (route) =>
+    route.request().url().startsWith(`${origin}/`) ? route.continue() : route.fulfill({ contentType: 'text/html', body: '<p>A page</p>' }),
+  )
+  const tab = await context.newPage()
+  await tab.goto(`${origin}/web/`)
+  await tab.waitForSelector('.excalidraw canvas.interactive', { timeout: 30_000 })
+  const video = 'https://www.youtube.com/watch?v=abcdefghijk'
+  const [gif, gist, post] = ['https://giphy.com/embed/abc', 'https://gist.github.com/a/abcdef', 'https://x.com/a/status/1234567890']
+  let opened = 0
+  for (const link of [video, gif, gist, video, gist, gif, post, video, post]) {
+    const name = `embed-${++opened}`
+    const element = { id: 'embed', type: 'embeddable', x: 0, y: 0, width: 400, height: 300, strokeWidth: 2, opacity: 100, version: 1, versionNonce: opened, link }
+    await tab.evaluate(([text, file]) => {
+      const dataTransfer = new DataTransfer()
+      dataTransfer.items.add(new File([text], file))
+      const canvas = document.querySelector('.excalidraw canvas.interactive')
+      canvas.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer, clientX: 600, clientY: 400 }))
+    }, [JSON.stringify({ type: 'excalidraw', version: 2, elements: [element], appState: {}, files: {} }), `${name}.excalimathpad`])
+    await tab.locator('[data-testid="file-name"]', { hasText: name }).waitFor({ timeout: 10_000 })
+    await tab.waitForTimeout(500)
+    const pages = await Promise.all(tab.frames().filter((frame) => frame !== tab.mainFrame()).map((frame) => frame.evaluate(() => self.origin)))
+    const drawn = link === video || link === gif
+    if (pages.length !== (drawn ? 1 : 0) || pages.includes(origin)) {
+      failures.push(`the web app draws the embed ${link} (sheet ${opened}) as ${JSON.stringify(pages)}`)
+    }
+  }
+  await context.close()
 }
 
 /**
@@ -436,5 +556,5 @@ if (failures.length) {
   process.exit(1)
 }
 console.log(
-  `Network-blocked run passed: math, a table, a plot, an image, CJK text, the Math guide, the Math assistant's setup card typed in and nothing saved, Export…'s Copy and Save…, and Português, and no request.`,
+  `Network-blocked run passed: math, a table, a plot, an image, CJK text, the Math guide, the Math assistant's setup card typed in and nothing saved, Export…'s Copy and Save…, Português, and a sheet, two pastes and a drop that keep only their own content, and no request.`,
 )

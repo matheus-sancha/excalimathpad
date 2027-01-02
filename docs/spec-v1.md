@@ -1,9 +1,10 @@
 # Excalimathpad v1 spec
 
-**Status:** agreed 2026-11-03 · living · v1's milestones M1 to M6 are built, and the betas
-`0.5.0` to `0.16.0`, one feature each, are out before 1.0.0 ([the test period](#the-test-period)): v1 is done when the
-finish line's four conditions hold and 1.0.0 is published ([section 16](#the-finish-line)). From 1.0.0, "v1" in this file's name is a name, not a
-status: this stays the living spec, at this path and with these section numbers
+**Status:** agreed 2026-11-03 · living · **v1 is done on 2027-01-11**, released as 1.0.0 after the quiet week of
+2027-01-04 to 2027-01-10: its milestones M1 to M6 are built, the betas `0.5.0` to `0.17.0`, one feature each, are out
+([the test period](#the-test-period)), and the finish line's four conditions hold ([section 16](#the-finish-line)).
+From 1.0.0, "v1" in this file's name is a name, not a status: this stays the living spec, at this path and with these
+section numbers
 
 ## 1. What v1 is, and what it isn't
 
@@ -136,7 +137,7 @@ terms?](https://github.com/matheus-sancha/excalimathpad/issues/286).
 | **Result colour** | One per sheet: the text colour of every result's number and unit. Blue by default | Cor dos resultados |
 | **Sheet file** | Excalidraw scene JSON + the `excalimathpad` block. The sheet's only durable form | arquivo da folha |
 | **Dirty** | The scene or settings changed since the last save or open | alterações não salvas |
-| **Recovery copy** | The whole sheet file, its name and its file handle in IndexedDB. Exists only while dirty | cópia de recuperação |
+| **Recovery copy** | The whole sheet file, its name and its file handle in IndexedDB, one for each window. Exists only while dirty | cópia de recuperação |
 | **Sheet panel** | Excalidraw's sidebar, labelled **Math settings**, with the tabs Format, Symbols, Variables, Problems, Constants, Formulas, Settings and Math assistant | painel de cálculo, labelled Configurações de cálculo; tabs Formato, Símbolos, Variáveis, Problemas, Constantes, Fórmulas, Configurações, Assistente de cálculo |
 | **Format tab** | The Sheet panel's tab that formats the open line or title. The only place to format; it replaced the format bar and the title's bar | aba Formato |
 | **Symbols tab** | The Sheet panel's tab of buttons that type, at the caret, text the engine reads | aba Símbolos |
@@ -541,6 +542,8 @@ Q_op = solve Hp(Q) = Hs(Q), for Q = 1 L/s .. 30 L/s in L/s
 - On a single value, `x[1]` is the value itself, so a line written with `[1]` works
   whether a solve found one root or several.
 - An index on a failed point is that point's error.
+- **A value set by its index, `a[1] = 9`, changes that name only** (from `0.17.0`): a `b = a` above keeps the matrix
+  as it was, and so does a [formula](#formula-results) that uses `a`.
 
 **How a line is read, in this order:**
 
@@ -1700,6 +1703,75 @@ file stores nothing about them.
 - `mH2O`, `inH2O` and `inHg` weren't chosen. `cmH2O`, `mmH2O` and `mmHg` are already in
   math.js.
 
+### Temperatures
+
+From `0.17.0`. math.js keeps `20 degC` as the number 20 and adds the 273.15 only when it converts, so
+until `0.16.0` a gas law with `T_1 = 20 degC` was wrong, with no message.
+
+**A value typed in °C or °F is a temperature, and every calculation takes it in kelvin.** That holds
+for an operation, a comparison, a function's argument, a list, a range, a table, a plot, a solve and a
+formula with symbols. After `T_1 = 20 degC` and `T_3 = 50 degC`:
+
+| Line | Result |
+|---|---|
+| `1 bar/(287 J/(kg K)*T_1)` | `1.189 kg/m³` |
+| `T_3 - T_1` | `30 K` |
+| `T_1/T_3` | `0.9072` |
+| `T_1 > 290 K` | `true` |
+| `0 degC .. 100 degC step 50 K` | `3 values, 273.2 … 373.2 K` |
+| `T_1 + 5 K in degC`, `(T_1 + T_3)/2 in degC` | `25 degC`, `35 degC` |
+
+- **A difference is written in K** (°R beside °F). The difference of two temperatures is in K, and so is
+  each step of a range, a circle's radius and equal scales on a plot: `step 10 degC` is 10 K.
+- **As part of a unit, a °C is a difference of 1 K,** and stays right: `1 J/degC`, `12e-6/degC`,
+  `10 W * 0.5 degC/W`. A °C with units after it up to a division is part of one, whatever stands before it:
+  `45 W/(m degC) * 2 m^2 * 30 degC/m` is `2.7 kW`. So is one after a list of numbers: `[0.2, 0.5]
+  degC/W` is 0.2 and 0.5 K/W, but `[20 degC, 50 degC]/W` is two temperatures over a unit. A name that
+  is no unit there ends it, and so does K: after `m = 2 kg`, `30 degC/m` is a temperature over a mass.
+- **Only a °C typed after a number is a temperature.** One that is left of the units of a value that is
+  worked out is a difference: with `a_1 = 12e-6/degC`, `1e-3/a_1` is `83.33 K`.
+- **A temperature over its unit alone is its number:** `T_1/degC` is `20`, as `number(T_1, degC)` is. A
+  value that can be a difference is read as one, as in `12e-6/degC * dT`: `(T_3 - T_1)/degC` and
+  `(323 K - 293 K)/degC` are `30`.
+- **Custom with °C or °F** shows temperatures in it, and a difference, or a value that can be either, in
+  K or °R.
+
+**The app tells a temperature from a difference** by how often a value counts from absolute zero:
+once for a temperature, not at all for `T_3 - T_1`, twice for `T_1 + T_3`. **Only `+`, `-` and a number's `*`
+and `/` take a value that is neither.** Anywhere else such a value goes (a name, an argument, a point, an
+end of a range or of a solve's search, a comparison, a function, a unit it is shown in), and where a °C
+stands for a difference for certain, the line is an **error** that says what to write:
+
+- **A sum of temperatures:** `T_1 + 5 degC`. Divided by their number, in the same line, it is a mean and is
+  right.
+- **A temperature taken from a difference:** `T_3 - T_1 - 5 degC`.
+- **A difference compared with a temperature:** `T_3 - T_1 > 20 degC`, `max`, `min`, the two ends of a range
+  and a solve's two sides included. A temperature as a step or a radius too, `step to(T_1, K)`.
+- **A temperature times a unit per degree:** `12e-6/degC * 20 degC`.
+
+**A value typed in K can be either.** Above 200 K it is taken for a temperature, and below it for a
+difference. What was worked out (`Q/(m*c)`), and what a function the app has no rule for gives, can be
+either too. Taken from a temperature, it goes by the same size, so `T_in - Q/(m*c) in degC` has no message
+for a rise of 20 K. Where only the user can tell, the line keeps its result and gets an amber `⚠` with both
+readings:
+
+- **A °C or °F value in a product, a quotient, a power or a root:** `c * T_1` is right for a
+  temperature and wrong for a rise typed as `20 degC`, and the units are the same. It warns until the
+  sheet converts the value (`to(T_1, K)`), which says that the temperature is meant. A value typed in K
+  never warns. The points of a range that is worked out (`T_1 + 5 K .. T_1 + 45 K step 20 K`) and a solve's
+  unknown are what their start or their guess is, so they warn as it does:
+  `solve 100 ohm*(1 + 3.9083e-3*x/degC) = R, guess x = 50 degC` reads `(3.9083e-3*x)/degC`, and
+  `3.9083e-3*(x/degC)` is the number in °C.
+- **A °C value beside one in K that reads the other way:** `300 K + 10 degC`, `T_1 > 30 K`, `10 K - T_1`.
+- **A result shown in °C or °F that can be the other kind:** `T_3 - T_1 in degC` shows `30 degC`, a
+  difference; `Q/(m*c) in degC` and `10 K in degC` show a temperature.
+- **A value in K over °C or °F that is likely a temperature:** `300 K/degC` is `300`.
+
+**Three readings no app can tell apart** are the ones above, with no message: `20 degC` alone is a temperature,
+`T_1 - 10 degC` is a difference of 10 K, and a value typed in K goes by its size.
+
+A line shows its first one. The words are in [section 13](#13-messages).
+
 ### Numbers
 
 **Digits** are significant digits, an integer from 2 to 15, default 4, per sheet only.
@@ -1968,6 +2040,28 @@ between devices, every device takes the newer build before one of them saves.
   drawing with empty dashed rectangles. That's a fallback: a sheet saved back from those
   tools may lose the block.
 
+### What a sheet keeps
+
+One rule for everything that comes into a sheet, by any way: a file (opened, dropped, reloaded,
+or the recovery copy), a paste, a drop, Excalidraw's library and My formulas.
+
+- **Drawings, math and embeds.** Every element Excalidraw's own tools make. An element that is a
+  page of its own (Excalidraw's `iframe`, which only its AI items make, and those are off) is left
+  out.
+- **Pictures it contains.** An image is kept when its data is in the file, a `data:` address of any type
+  and in any letters, since a browser tells a picture by its data. One that is only
+  an address is left out: its element stays, as Excalidraw's empty picture, and nothing is loaded.
+- **A paste from a web page** brings in the page's text. Its pictures are only addresses, so they are left out
+  and a toast says so ([section 13](#13-messages), App). Copying the picture itself and pasting it works,
+  as the clipboard then holds its data. A paste of a drawing that names a picture by its address says the
+  same.
+- **Any other time something is left out**, of a file as it opens or reloads, a library file, a drop or a paste, a toast says that a part was.
+  Both messages wait for a toast of Excalidraw's own to go, so its offer to split a pasted text stays.
+- **A drop** that Excalidraw takes for a drawing by what it holds, whatever its name (a picture
+  saved with its scene, a text file), follows the same rule, and is otherwise Excalidraw's. A
+  drawing or a library that can't be read brings in nothing, and Excalidraw says that it can't be loaded.
+- What is left out is left out of the next save too. The file on disk doesn't change until then.
+
 ### Saving
 
 - **Ctrl+S** writes back to the sheet's file. On an untitled sheet it works as Save as.
@@ -1979,21 +2073,32 @@ between devices, every device takes the newer build before one of them saves.
    A clause typed in that line is saved in its text, and moves to the line's stored
   format when the edit leaves the line ([section 3](#3-sheet-lines-every-form)).
 - **A failed save** (permission refused, a disk error) shows a message and leaves the sheet dirty.
+- **A file that changed on disk** since the sheet read or last wrote it (another window, a sync, another
+  program) isn't written over unasked (from `0.17.0`): "pump-sizing.excalimathpad has changed on disk since this
+  sheet read it. Overwrite it?", with Save as…, Overwrite and Cancel. Cancel leaves the sheet dirty. The app
+  compares the text, not the time, so a file that was only touched doesn't ask. A sheet restored from a copy that
+  `0.16.0` left doesn't know the file, so its first save asks unless the file is gone.
 - **Unsaved changes** show as `●` before the file name. Closing the tab or window with
   unsaved changes asks to confirm.
 - **Recovery copy:** after every line commit and every scene change, the app writes the
   whole sheet, its file name and its file handle to IndexedDB, about half a second after the last
   change and at once when the page goes away. It holds every line up to the last commit. It is
-  cleared on a successful save, when you discard it, and when another file is opened. There is one
-  at a time. Because it keeps the handle, Ctrl+S after Restore writes back to the same file, once
+  cleared on a successful save, when you discard it, and when another file is opened. **Each window has
+  its own** (from `0.17.0`), which nothing another window opens, saves or discards touches. Because it keeps the handle, Ctrl+S after Restore writes back to the same file, once
   the browser grants permission again.
 
 ### Opening
 
 - **The app starts on a new untitled sheet,** with no seeded demo. It's titled "Untitled".
-- **If a recovery copy exists, it is offered first:** "Restore unsaved changes to
+- **If a recovery copy exists that no open window holds, it is offered first:** "Restore unsaved changes to
   pump-sizing.excalimathpad?" (or "to an untitled sheet"), with Restore and Discard. This
   also comes before a file opened by double-click, and before opening another file.
+  - **With several,** as after a crash with two windows, the newest is offered first. Discard offers the next;
+    Restore ends the offers, and the rest wait for the next window or start. A copy that `0.16.0` left comes last.
+    A copy that can't be opened says why, as a file does, and the next is offered: a damaged one is dropped, and
+    one from a newer version is kept for the next start.
+  - **Which are free:** a window holds a Web Lock on its copy for as long as it lives, and the browser drops it
+    when the window closes or crashes. In a browser without locks, every copy is offered.
 - **Opening:** Ctrl+O, the ☰ menu's Open…, a double-click in Windows, or dropping the file on
   the canvas. A dropped `.excalimathpad`, `.excalidraw` or `.json` goes through Open, so it gets the
   unsaved-changes question and the refusals below. Dropped images and libraries stay Excalidraw's.
@@ -2007,7 +2112,7 @@ between devices, every device takes the newer build before one of them saves.
 | Older `format` | Upgraded in memory, one step at a time, by a pure function per step. The next save writes the current format |
 | Newer `format` | Refused with a message, so an old app never overwrites a newer file |
 | No `excalimathpad` block (a plain drawing) | Opens as format 1 with default settings. Rectangles without `customData.kind === "math"` stay plain rectangles |
-| Doesn't parse | Refused with a message. The current sheet is left as it was |
+| Doesn't parse, or is too damaged for Excalidraw to restore | Refused with a message. The current sheet is left as it was |
 
 **Browsers:** Chrome and Edge on desktop, through the File System Access API. Elsewhere,
 Save falls back to a download and Open to a file picker, with no write-back. Not tested
@@ -2020,7 +2125,8 @@ Opening above are unchanged. In a vault the file is the sheet, and it autosaves 
 Obsidian's views do.
 
 - **Autosave.** The view is a `TextFileView`. After a line commit or a scene change it asks
-  Obsidian to save (`requestSave`, 2 s), and it writes at once when its tab closes or
+  Obsidian to save (`requestSave`, 2 s), and it writes at once when its tab closes (before the
+  view goes, whichever Obsidian asks first: to leave the file or to close; nothing for a file that is gone from the vault) or
   Obsidian quits, committing an open line first. Only a change of `saveKey` writes, so
   opening, selecting, scrolling, zooming or a theme change never touches the file.
   Obsidian's "Save current file" (Ctrl+S) writes at once.
@@ -2266,7 +2372,7 @@ in-app dialog that scrolls and starts at its contents list. (The build turns it 
 elements that the dialog draws, so nothing sets `innerHTML`, as Obsidian's review asks.) It has no shortcut (`?` stays
 Excalidraw's Help). It is the same on the web, offline and in a vault, and makes no request.
 
-- It is written for a newcomer engineer, in at least 400 and at most 764 lines, a limit raised only by what a feature
+- It is written for a newcomer engineer, in at least 400 and at most 783 lines, a limit raised only by what a feature
   adds. It has 20 sections in learning order: a first sheet; lines and names; units; numbers and constants; functions;
   checks and conditions; solve; formulas with symbols; ranges and lists; tables; plots; comments and notes; formatting;
   the Symbols tab; the Formulas tab; the Sheet panel; files and recovery; keys and gestures (saying that Excalidraw's
@@ -2307,7 +2413,7 @@ Excalidraw's Help). It is the same on the web, offline and in a vault, and makes
   test runs each against the engine in its own language: an error from math.js that isn't in
   the [known list](#13-messages) reads the same English in both guides. A CI test fails if the
   two files differ in sections, rows or Write cells, so a form added to one is added to the
-  other in the same pull request. Each stays within the 764 lines.
+  other in the same pull request. Each stays within the 783 lines.
 
 ### Language
 
@@ -3259,6 +3365,16 @@ rules above, and:
   1](#1-what-v1-is-and-what-it-isnt)) refuses. No Android device was on hand
   ([`phone-chat-camera-photo.md`](research/phone-chat-camera-photo.md)).
 
+### Links on the sheet
+
+A link on an element ([Excalidraw's](#8-app-chrome), Ctrl+K), in both homes, opened from its icon on the canvas or
+from the address in its popup, with the middle button too:
+
+- **To an element or a group of the sheet** (Excalidraw's Copy link to object): the view moves to it.
+- **`http://` and `https://`** open in a new window, in the browser from a vault, with no access to the app's.
+- **Anything else** (`mailto:`, `obsidian://`, `file:`, an address without `https://`) doesn't open, and a toast says so
+  ([section 13](#13-messages), App). The app's own window always stays on the sheet.
+
 ### Inside an Obsidian tab
 
 In the plugin, where this differs from the web app's chrome above.
@@ -3928,6 +4044,11 @@ f_d = f(Re_d, eps/D)
 - The search steps out from the guess to a sign change, then Brent. It returns one root. The steps are 0.1·s·1.6ⁿ
   (s is the guess's size, 1 for a zero guess), right then left, up to 60 of them, about 10¹² times the guess. A
   point where the equation has no value is skipped.
+- **A pole or a jump isn't a root** (from `0.17.0`). Brent converges on both, so a crossing counts only if the
+  residual goes to zero on both sides of it: at each end of the final bracket it is at most half of what it is
+  a million bracket widths further out, or at most 1e-10 of the larger residual at the crossing's two steps. Any
+  other crossing is passed, and the search steps on: `solve tan(x) = a, guess x = 1.5` gives `0.7854` for
+  `a = 1`, not the pole at `1.571`. With no root further out it is the usual `no root near …` error.
 - **A root at exactly zero** that the residual never reaches exactly (`x^3 = 0`) can't meet a relative
   tolerance, so it fails at the iteration cap.
 - **A missing guess is the line's error,** which names the unknown to write: the first free name in the equation,
@@ -4048,6 +4169,17 @@ error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
   a value, it shows a number, as any line does (`sigma_num = sigma` above). That number is what
   every other reader of the name gets too: a table's or a plot's argument, a range's ends, a solve,
   a rule's condition and a function's body.
+- **A formula keeps the values of its own line** (from `0.17.0`). The names in it that had a value there keep that
+  value, as on a line that shows a number, whatever a line below makes of them. Only its symbols take the value
+  they have where it is read. After `d = 20 mm`, `s_1 = F/(pi*d^2/4)`, `d = 40 mm` and `F = 10 kN`, `s_1` is
+  `31.83 MPa`, with d at 20 mm. A function it calls, a list and a unit whose name the sheet takes later
+  (`2 m`, then `m = 5 kg`) stay as they were too. Its value is its line run as typed, so it gives the same result
+  and the same messages about temperatures as the line without symbols. A temperature that has no meaning there
+  whatever the symbols are, `m*(20 degC + 5 degC)`, is the formula line's own error.
+  - **A later formula that uses it writes the old value** where the name now means something else:
+    `s_1 * d`, after `d = 40 mm`, holds `20 mm` and `d`. When the old meaning can't be written (a function, a
+    list, a unit's name), that line is the error of a formula with no value, `s_1 is a formula; give F a value
+    first`.
 - **Substitution** is math.js `resolve`: each formula name above is replaced by its formula.
 - **One fraction, and nothing else.** The result is written as one numerator over one denominator,
   and common factors cancel: `sigma = F / A` with `A = pi * d^2 / 4` gives `4 F / (π d²)`.
@@ -4056,7 +4188,9 @@ error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
   - **A name with a value stays its name** in a formula. Known numbers are not folded in.
   - **Integers combine and cancel** (the `12` and `2` above give `6`). **A decimal stays as typed**
     and is not combined: `0.85 f_ck / 1.5` and `1.2 D / 2` come back as typed.
-  - **Unit literals stay as typed** (`y = 2 m * (a + 3 mm)` shows `2 m (a + 3 mm)`). The same unit
+  - **Unit literals stay as typed** (`y = 2 m * (a + 3 mm)` shows `2 m (a + 3 mm)`), except °C and °F (from
+    `0.17.0`): a temperature shows in K, and one that is part of a unit in K or °R. `T + 20 degC` shows
+    `T + 293.15 K`, and `P*0.5 degC/W` shows `0.5 K P / W`. Where the sheet has its own `K`, they stay. The same unit
     combines with itself (`m · m` is `m²`, `4 kN / (a · 2 kN)` is `2 / a`). Different units never
     convert and never cancel (`m` and `mm`), so a formula is not reduced across units.
   - **A function call** other than `sqrt` is kept whole, with its arguments substituted:
@@ -4095,12 +4229,14 @@ error (`Undefined symbol x` / `Símbolo indefinido x`) is not reworded.
 - **A symbol before `(` is a call, as a value is** (ADR 0005). `M (h/2)` with `M` a symbol is the
   line's error, `M is a symbol, not a function: write M * (...) to multiply`. A value there keeps
   its own message on a formula line too (`M is a value, not a function: …`).
-- **Every formula is checked for units.** The app evaluates the substituted formula in math.js with a
-  stand-in value of the declared unit for each symbol (a pure number for a symbol with no unit). The
-  build picks the stand-ins, under this rule: only
-  a **unit** error from that run counts: a function's domain, a comparison or a zero in the stand-ins
+- **Every formula is checked for units.** The app evaluates the line in math.js, as typed, with a
+  stand-in value of the declared unit for each symbol (a pure number for a symbol with no unit); a formula
+  above that it uses is evaluated the same way. The build picks the stand-ins, under this rule: only
+  a **unit** error from that run counts, or that of a temperature with no meaning there
+  ([section 5](#temperatures)): a function's domain, a comparison or a zero in the stand-ins
   never fails the line. A mismatch (`bad = F + d`) is the line's **error**, `Units do not match`, as
-  on a numeric line. No formula is shown, and lines below that use it get `bad has an error above`.
+  on a numeric line, and a temperature's keeps its own words. No formula is shown, and lines below that use it get
+  `bad has an error above`.
   The check is math.js alone: nerdamer is not involved.
 - **`in <unit>` on a formula line is a kind check.** `sigma = F / A in MPa` checks that the formula
   is a pressure. A wrong kind is an amber `⚠` warning that gives the formula's unit only, composed in
@@ -4372,6 +4508,8 @@ passthrough of math.js: small ones (`inv`, `det`, `cross`, `sum(1:100)`) work as
   `diag` of a list, `setCartesian`, `setPowerset`, a column times a row, a list times a matrix)
   is checked on the size its result would have. A list times a matrix would hold a matrix at
   every point: its points fail when points × the matrix's values pass the limit.
+- An indexed assignment past a matrix's end grows the matrix, so it is checked on the size it would
+  get (from `0.17.0`): `a[20000] = 1` is refused, and `a` stays as it was.
 - An end of `a:b` that isn't a finite number is its own error. So is its step, in the same
   words, and a `0/0`: `0/0 is not a number`.
 - **The message names the call as typed** (`zeros(n) has more than 10,000 values`), inside a
@@ -4963,9 +5101,10 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   `src/main.tsx` stays the web entry. `tsconfig.plugin.json`; one `package.json`.
   `manifest.json` sits at the repository root.
 - **The plugin build** is `esbuild.plugin.mjs`: one CommonJS `main.js` with no splitting (the
-  KaTeX and Plot `import()`s fold in), minified, `obsidian` external, fonts as `data:` URLs, a
-  post-build rewrite of Excalidraw's run-time `./fonts/…` strings to `data:` URLs, no worker,
-  and one `styles.css` keeping KaTeX's woff2 only. Licence notices stay at the end of `main.js`
+  KaTeX and Plot `import()`s fold in), minified, its letters as they are (UTF-8, from `0.17.0`),
+  `obsidian` external, fonts as `data:` URLs, a post-build rewrite of Excalidraw's run-time
+  `./fonts/…` strings to `data:` URLs, no worker, and one `styles.css` keeping KaTeX's woff2 only.
+  Licence notices stay at the end of `main.js`
   (`legalComments: 'eof'`). No `<style>` or `<link>` is created at run time.
 - **Trims, plugin only** (the web build is untrimmed):
   - **Stubbed:** Mermaid to Excalidraw, the code editor of its dialog (CodeMirror, about 300 kB, which Excalidraw
@@ -5017,14 +5156,19 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
 - **Network only for the Math assistant, only on a press,** in both homes. For everything else the
   plugin's rule is "No network, ever": Excalidraw's embeds, Browse libraries, the `esm.sh` fallback
   and excalidraw.com's Firebase config (the `AIza…` key) are removed or stripped; Xiaolai is
-  `local:`. A link on an element opens the browser when clicked. The plugin turns embeds off with
+  `local:`. A sheet, a paste and a drop load nothing from the web ([What a sheet
+  keeps](#what-a-sheet-keeps)). A web link on an element opens the browser when clicked
+  ([Links on the sheet](#links-on-the-sheet)). The plugin turns embeds off with
   `validateEmbeddable={false}`. It is why the testers' Web Embed and live collaboration are refused
   in the plugin ([section 1](#1-what-v1-is-and-what-it-isnt)). The web app loads its own files, and
-  keeps embeds: one you add loads from its own site.
+  keeps embeds: one on a sheet loads from its own site. An embed is a page
+  of another site, over `http://` or `https://`. Excalidraw writes the page itself for a post from X, one
+  from Reddit and a gist, so the web app draws none of the three and shows the address. Whether an embed is drawn goes by
+  the address it has now, never by one it had, or by a sheet that was open before.
   - **Not set up on this device:** no request, ever. "Set up" means a
     provider is saved in the Math assistant's tab ([section 8](#math-assistant)). It is not
     "a key": a local model needs no key.
-  - **Set up:** a request goes only when the user presses one of three buttons: **Send**,
+  - **Set up:** a request goes to the setup's address and to no other (a redirect isn't followed), only when the user presses one of three buttons: **Send**,
     **Show models** or **Check key** (both are `GET <address>/models`). Nothing else makes
     one: not opening a sheet or the tab, not typing, not saving the setup, not an answer (no
     image loads, no link is fetched), and no retry the user didn't press (Try again is a
@@ -5128,10 +5272,11 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     only whether its own candidate names exist.
 
   What it **sends:** on Send, the open sheet's listing and the attached files, to the setup's host.
-- **Identity:** `manifest.json`'s `author` is `matheus-sancha` and `authorUrl`
-  `https://github.com/matheus-sancha`, with no email and no `fundingUrl`; the listing matches.
-  `LICENSE` stays "Excalimathpad Contributors". Before listing, the history is rewritten to his
-  GitHub `noreply` address ([Listing](#listing)).
+- **Identity:** `manifest.json`'s `author` is `MS-Engineering-Labs` and `authorUrl`
+  `https://github.com/MS-Engineering-Labs`, with no email and no `fundingUrl`; the listing matches.
+  `LICENSE` stays "Excalimathpad Contributors". The public repository names Matheus and his personal
+  account nowhere: `scripts/public-copy.mjs` refuses to copy a file that does, and CI runs the same
+  check on every pull request ([Releases](#releases)).
 - **Written promise:** the listing's last sentences ([Listing](#listing)), and a README "Privacy" section for both homes,
   which is also Obsidian's disclosure of the services used and why. It never promises ahead of the build: the issue
   that changes what is sent, kept or written changes it. It reads:
@@ -5139,7 +5284,7 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   **In Obsidian:**
   - **No network requests until you set up the Math assistant.** Until then, the plugin loads
     nothing from the internet and sends nothing to it. Every font is inside the plugin, embeds
-    are off, and a link on the sheet opens your browser only when you click it.
+    are off, a sheet keeps only the pictures it contains, and a link on the sheet opens your browser only when you click it.
   - **The Math assistant, if you set it up,** sends to one place: the AI provider you choose
     in its tab, at the address shown there, with your own key.
     - **When:** only when you press Send, Show models or Check key. The first time it sends
@@ -5165,7 +5310,7 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     it too. A phone restored from an encrypted backup may bring it along, and on an iPhone or an
     iPad it stays after Obsidian is deleted: press Forget this setup first.
   - **No telemetry and no account.** Excalimathpad has no server; nothing goes to us.
-  - **Nothing outside your vault:** your sheets are files in it, and the plugin's own memory is in its `data.json`.
+  - **Nothing outside your vault:** your sheets are files in it, and the plugin's own memory, My formulas included, is in its `data.json`.
   - **It reads only what you open:** the sheet open in its tab, an image you pick to place on it, and a file you attach
     to a message, which it reads only to send it. It writes only that sheet, its `data.json`, the new sheets you
     create, a conflict copy and a picture you save with Export.
@@ -5180,7 +5325,8 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
     profile only. Anyone using this browser profile can send with it; remove it when you leave
     a shared computer.
   - Your sheets save as files on your own disk; a recovery copy of one with unsaved changes is in the browser's
-    IndexedDB and the panel's memory in its local storage. An embed you add loads from its own site.
+    IndexedDB, as My formulas is, and the panel's memory in its local storage. An embed on a sheet loads from its own site;
+    a sheet keeps only the pictures it contains, so nothing else on it is loaded from another site.
 - **Checked on every pull request and in Release, blocking both:**
   - **Bundle audit** over `dist-plugin/`: exactly three files; each at most 5,000,000 bytes (both
     sizes printed); the manifest version equals `package.json`'s; and no `./fonts/` path, `esm.sh`,
@@ -5200,8 +5346,8 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
       above what it measures, said so beside the number, so its pull request passes `npm run check`. The release's raise
       is measured from the whole bundle and replaces every interim step.
     - **For 1.0.0** they are set from the last beta's build: its sizes plus about 5%, never above the cap
-      (#203, #564). `0.16.0` measures 4,978,340 bytes for `main.js` and 655,995 for `styles.css`. `main.js`
-      plus 5% would be 5,227,257, so its budget is the cap itself: 21,660 bytes of room, and no raise left
+      (#203, #564). `0.17.0` measures 4,995,747 bytes for `main.js` and 655,995 for `styles.css`. `main.js`
+      plus 5% would be 5,245,535, so its budget is the cap itself: 4,253 bytes of room, and no raise left
       to make.
     - The Excalidraw upgrade set both again from its own build, after what the plugin doesn't use was trimmed (#269,
       #273), and its allowlist gained the canary's two new embed hosts (`drive.google.com`, `www.instagram.com`), with
@@ -5223,7 +5369,9 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   - **Network-blocked run:** the built bundle loads in headless Chromium against the fake
     `obsidian`, with every non-local request blocked and logged, and opens a sample sheet with
     math, a plot, an image and CJK text. Any attempted request fails, and so does any `<style>` or
-    `<link>` added at run time. The page also carries a stand-in for Obsidian's global rules for
+    `<link>` added at run time. A second sheet holds what a sheet doesn't keep ([What a sheet
+    keeps](#what-a-sheet-keeps)), and the same comes in by two pastes and a drop: none of it is
+    drawn, and no request is made. The page also carries a stand-in for Obsidian's global rules for
     buttons, inputs and selects on a dark theme, and the run fails if a Sheet panel row takes any.
     It also opens the Math assistant's tab, types in the setup card, saves
     nothing, and still sees no request: it stays the proof of "not set up, no request".
@@ -5296,6 +5444,17 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   build, then pushes the commit and the tag to `main` together, and only after that drafts a GitHub
   release with `main.js`, `manifest.json` and `styles.css` and generated notes. So a failed check
   changes nothing on `main`. Matheus publishes it. The workflow may push to `main`.
+- **The public copy:** the public repository is
+  [MS-Engineering-Labs/excalimathpad](https://github.com/MS-Engineering-Labs/excalimathpad), and the
+  work goes on in this one. Once this repository has the variable `PUBLIC_REPOSITORY` and the
+  secret `PUBLIC_DEPLOY_KEY`, the Release button, after its push, copies the version's files there as
+  one commit with the tag (`public-copy.yml`), drafts nothing here, and shows the checklist in
+  its run's summary. The public repository's own workflow (`public-release.yml`) then builds the
+  plugin from that source and drafts the release, with empty notes for Matheus to write. The copy
+  holds what `scripts/public-copy.mjs` lists: the source, the Math guide, the acceptance sheets,
+  the README, the policies and the Bug and Idea forms. The spec, its history, the ADRs, the research,
+  `CONTEXT.md`, `CONTRIBUTING.md` and `CLAUDE.md` stay here. The same workflow run by hand copies `main`
+  with no tag.
 - **An unfinished feature is off in a release build** (#413). A feature's tickets merge on
   `main` as they land, before the feature ships. Until the ticket that ships it, a build-time
   switch keeps it out of every release build, the web app's and the plugin's, so a beta cut from
@@ -5394,9 +5553,10 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   minutes) has run. On the four devices, also: Export… with no Pages row, the bottom sheet's sample,
   and a tablet docking by its width. Then **every feature's own lines:** the Math assistant's four
   passes, proposals, attachments, the offline PWA (installed, opens a `.excalimathpad` from Windows,
-  works offline), Export, and the phone chat on the devices. The week also exercises every feature.
+  works offline), Export, the phone chat on the devices, and `0.17.0`'s right results, two windows, and what a sheet
+  keeps. The week also exercises every feature.
   The lines are in `CONTRIBUTING.md` with the rest, one per feature, each pointing at its line
-  above.
+  above, or saying what to do for `0.17.0`'s two.
 - **Before `1.0.0` is published:** the draft's short checklist and the finish line's four
   conditions ([section 16](#the-finish-line)). 1.0.0 has the last beta's code, so the full hand
   check isn't run again.
@@ -5422,8 +5582,9 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   light, the pump sheet with its table and plot, the panel on Variables, retaken only when the look
   changes a lot, and taken by Matheus for the version submitted, in the quiet week on the last
   beta); **Get it** (Obsidian's Community plugins, or the web app with its own screenshot); **Your
-  first sheet** in about five steps; **Math guide**; **Privacy**; **Support**; **Contributing** (a
-  link to `CONTRIBUTING.md` and one line to the spec, `CONTEXT.md` and the ADRs); **Licence and
+  first sheet** in about five steps; **Math guide**; **Privacy**; **Support**; **Contributing** (that
+  the repository holds each release's source and takes reports and ideas, not pull requests, and how
+  to build it); **Licence and
   credits** (MIT; Excalidraw, math.js, KaTeX and the other bundled libraries). Scripts, Build and
   Deploy, Architecture, Tech Stack and Roadmap move to `CONTRIBUTING.md`; Line forms, Things to know
   and Keyboard Shortcuts move to the Math guide.
@@ -5434,18 +5595,17 @@ touch in [section 4](#touch). Research: [`docs/research/obsidian-plugin.md`](res
   used it, on which sheets, the bugs and the ideas. `SECURITY.md` points to GitHub's
   private vulnerability reporting.
 - **The listing is prepared in the quiet week on the last beta:** the screenshot, the README, and
-  the preview scan, so the plugin can be submitted on the day 1.0.0 is published, right after the
-  history is rewritten.
+  the preview scan, so the plugin can be submitted on the day 1.0.0 is published.
 - **The preview scan** runs on the listing branch before submission. If it fails only because
   no built `main.js` is committed, the Release workflow commits the built `main.js` at the root in
   the release commit; otherwise `main.js` is never committed.
-- **Before submitting, by hand (Matheus):** the history is rewritten so every commit carries
-  `110572403+matheus-sancha@users.noreply.github.com` (`git filter-repo` with a mailmap, one
-  force-push; every clone re-clones), and GitHub support is asked to purge cached refs. The rewrite
-  waits for 1.0.0, when the fewest branches are live. The leak is stopped first, on 2026-11-28
-  ([#421](https://github.com/matheus-sancha/excalimathpad/issues/421)): the noreply address in every
-  clone's git config, and "Block command line pushes that expose my email" turned on. A rewrite
-  cannot recall copies already made.
+- **Submitted from the organization.** The repository submitted is the public copy
+  ([Releases](#releases)), before anything is listed: afterwards only Obsidian's admins can change a
+  plugin's repository. Its history starts with its first copy, and its commits are the Actions bot's,
+  so no commit there carries a personal address and nothing is rewritten. The GitHub account connected
+  at community.obsidian.md must be a public member of the organization, which is how Obsidian checks
+  who owns the repository. The working repository turns private after `1.0.0` is published and
+  every tester's BRAT reads the public one. That cannot recall copies already made.
 - **The gate to submit** at community.obsidian.md: a clean preview scan, and at least one real
   calculation at work with no data-loss or blocker bug. The version submitted keeps
   `isDesktopOnly: false` only if the device checklist passed. After listing, BRAT is removed and
@@ -5563,6 +5723,19 @@ types math.js writes (`number or Complex`) keeps its names, with `or` as `ou`.
 | A comment word on a math line | `@L is for comment lines`, `@upright is for comment lines` | `@L é para comentários`, `@upright é para comentários` |
 | A rule on a comment line | `rules need a math line` | `regras precisam de uma linha de cálculo` |
 
+**Temperatures** ([section 5](#temperatures))
+
+| When | Message | Português |
+|---|---|---|
+| A sum of temperatures | `adds temperatures: write a difference in K, and a mean as (T_1 + T_2)/2` | `soma temperaturas: escreva uma diferença em K, e uma média como (T_1 + T_2)/2` |
+| A temperature taken from a difference | `subtracts a temperature from a difference: write the difference in K` | `subtrai uma temperatura de uma diferença: escreva a diferença em K` |
+| A difference compared with a temperature | `compares a temperature difference with a temperature: write the difference in K` | `compara uma diferença de temperatura com uma temperatura: escreva a diferença em K` |
+| A temperature times a unit per degree | `20 degC is a temperature, and this needs a difference: write 20 K`, or `… : subtract a temperature` | `20 degC é uma temperatura, e aqui é preciso uma diferença: escreva 20 K` ou `… : subtraia uma temperatura` |
+| A °C or °F value that a product may mean as a difference (warning) | `20 degC counts as 293.2 K here; if you mean a difference, write 20 K` | `20 degC conta como 293.2 K aqui; se for uma diferença, escreva 20 K` |
+| A value in K, likely a temperature, over °C or °F (warning) | `300 K counts as a difference here; if you mean the temperature in degC, write number(…, degC)` | `300 K conta como uma diferença aqui; se for a temperatura em degC, escreva number(…, degC)` |
+| A difference shown in °C or °F (warning) | `this is a difference of 30 K, not a temperature` | `isto é uma diferença de 30 K, não uma temperatura` |
+| A result shown in °C or °F that can be a difference (warning) | `shown as a temperature: if you mean a difference of 2 K, show it in K` | `mostrado como temperatura: se for uma diferença de 2 K, mostre em K` |
+
 **Conditionals and text**
 
 | When | Message | Português |
@@ -5641,7 +5814,7 @@ types math.js writes (`number or Complex`) keeps its names, with `or` as `ou`.
 | An index that isn't a whole number from 1 | `x_r[0]: an index is a whole number from 1` | `x_r[0]: um índice é um número inteiro a partir de 1` |
 | An index on something that isn't a name | `an index goes on a name: x_r[2]` | `um índice vai em um nome: x_r[2]` |
 | `a:b` with too many points | `1:1e7 has more than 10,000 points`, `0:1e-7:1 has more than 10,000 points` | `1:1e7 tem mais de 10 000 pontos`, `0:1e-7:1 tem mais de 10 000 pontos` |
-| A math.js builder with too many values | `zeros(1e8) has more than 10,000 values`, `ones(3000, 3000) has more than 10,000 values`, `nthRoots(2, 1e7) has more than 10,000 values` | `zeros(1e8) tem mais de 10 000 valores`, `ones(3000, 3000) tem mais de 10 000 valores`, `nthRoots(2, 1e7) tem mais de 10 000 valores` |
+| A math.js builder with too many values | `zeros(1e8) has more than 10,000 values`, `ones(3000, 3000) has more than 10,000 values`, `nthRoots(2, 1e7) has more than 10,000 values`, `a[20000] = 1 has more than 10,000 values` | `zeros(1e8) tem mais de 10 000 valores`, `ones(3000, 3000) tem mais de 10 000 valores`, `nthRoots(2, 1e7) tem mais de 10 000 valores`, `a[20000] = 1 tem mais de 10 000 valores` |
 | An end of `a:b` that isn't a finite number | `a range's ends must be finite numbers: log(0) is -∞`, `a range's ends must be finite numbers: 1/0 is ∞` | `as extremidades de um intervalo devem ser números finitos: log(0) é -∞`, `… 1/0 é ∞` |
 | A call that is slow without building anything large | `combinations(1e9, 5e8) is too large to compute` | `combinations(1e9, 5e8) é grande demais para calcular` |
 | One single value against a list in a plot | `x must be a list: 2 m is a single value` (two single values draw a point) | `x deve ser uma lista: 2 m é um valor único` |
@@ -5657,8 +5830,12 @@ types math.js writes (`number or Complex`) keeps its names, with `or` as `ou`.
 |---|---|---|
 | Newer file | `This sheet was saved by a newer Excalimathpad. Update the app.` | `Esta folha foi salva por um Excalimathpad mais novo. Atualize o app.` |
 | File that doesn't parse | `This file isn't a sheet, so it wasn't opened.` | `Este arquivo não é uma folha, então não foi aberto.` |
+| A picture that is only an address, left out of a paste (toast; on a phone in a vault, a notice) | `A picture was left out, as it was only an address on the web. Copy the picture itself, then paste it.` | `Uma imagem ficou de fora, pois era só um endereço na web. Copie a própria imagem e depois cole-a.` |
+| Another part left out, or anything of an opened file, a library file or a drop (as above) | `Part of it was left out: a sheet keeps only drawings, math and the pictures it contains.` | `Uma parte ficou de fora: uma folha guarda só desenhos, cálculos e as imagens que ela contém.` |
+| A link that isn't `http://`, `https://` or to an element of the sheet (as above) | `This link wasn't opened. A sheet opens links that start with http:// or https://.` | `Este link não foi aberto. Uma folha abre links que começam com http:// ou https://.` |
 | Recovery copy | `Restore unsaved changes to pump-sizing.excalimathpad?` or `… to an untitled sheet?` | `Restaurar as alterações não salvas de pump-sizing.excalimathpad?` ou `… de uma folha sem título?` |
 | Opening with unsaved changes | `Save changes to pump-sizing.excalimathpad?` Save, Don't save, Cancel | `Salvar as alterações em pump-sizing.excalimathpad?` Salvar, Não salvar, Cancelar |
+| Saving over a file that changed on disk | `pump-sizing.excalimathpad has changed on disk since this sheet read it. Overwrite it?` Save as…, Overwrite, Cancel | `pump-sizing.excalimathpad mudou no disco desde que esta folha o leu. Sobrescrever?` Salvar como…, Sobrescrever, Cancelar |
 | A save that fails | `Couldn't save pump-sizing.excalimathpad: <reason>` | `Não foi possível salvar pump-sizing.excalimathpad: <reason>` |
 | The picker or the file read fails | `Couldn't open the file: <reason>` | `Não foi possível abrir o arquivo: <reason>` |
 | Hint, one math element selected | `Double-click a line or press Enter to edit` (on touch: `Double-tap a line, or tap Edit in Math settings`; none on a phone) | `Clique duas vezes em uma linha ou pressione Enter para editar` (no toque: `Toque duas vezes em uma linha, ou toque em Editar em Configurações de cálculo`; nenhuma num celular) |
@@ -6207,6 +6384,7 @@ Evidence: [`excalidraw-gestures.md`](research/excalidraw-gestures.md).
 | `data-prevent-outside-click` keeps a floating sidebar open | A press in the line field leaves the floating panel open (control: without it, it closes) | M4d |
 | A focused `<select>` gets Excalidraw's shortcuts | Delete on a focused Settings `<select>` leaves the selected element (control: unpatched, it deletes it) | M4d |
 | Two taps reach the app first | Two touches within 300 ms that the app takes never reach Excalidraw: no editor, no label (control: left, Excalidraw opens its editor); a tap's click is its release; and, by touch in Chromium at a phone and a tablet, as Android and as iOS, a double tap on a selected element's line opens it while a drawing on top keeps Excalidraw's | #147, `canvasEvents.excalidraw.test.tsx` and `scripts/touch-run.mjs` (`npm run test:touch`, in CI) |
+| Excalidraw keeps whether an embed is drawn by the element's id (`embedsValidationStatus`, which isn't public: a kept no is forgotten once the embed's address is one that is drawn) | An embed that isn't drawn, then one that is under the same id, twice in one canvas, one whose address was edited, and one with another address typed and not entered | 0.17.0, `keptContent.excalidraw.test.tsx` |
 | Hidden items in the plugin | Web Embed, Mermaid, Browse libraries and Copy as SVG aren't in their menus, and Ctrl+/ and Ctrl+Shift+P open no palette | #137, `vaultItems.excalidraw.test.tsx` (the selectors pick exactly those items, and `SheetCanvas.css` hides them; jsdom applies no CSS) |
 | Excalidraw answers Ctrl+P and Ctrl+Shift+E | Confined, Ctrl+P that Obsidian took shows no toast and Ctrl+Shift+E opens no export (controls: unconfined, both do) | #137, `vaultItems.excalidraw.test.tsx` |
 | Excalidraw listens on the code's window in a pop-out | In a pop-out tab, and one moved there, a drag moves, M and a click place, `?` opens Help there and Esc removes it, a paste adds text, a paste of several lines into a placed element's line becomes lines (0.7.0), and a copy writes the element (control: the main window's tab) | #137, `scripts/popout-run.mjs` (`npm run test:popout`, in CI) |
@@ -7272,10 +7450,11 @@ Decided in: [acceptance](https://github.com/matheus-sancha/excalimathpad/issues/
 v1 is built in nine milestones, each usable on a real sheet, with a saved typeset sheet first. The existing
 spike is M0, done. M4e and M5 were out together as the beta `0.4.0`, M6 is the beta `0.13.0`
 (changed on 2026-11-28; it was after 1.0.0), and M1 to M6 are built. From 2026-11-20 betas come before
-**1.0.0**, which is v1 done: `0.5.0` to `0.16.0`, one feature each, all out by 2026-12-26
-([The test period](#the-test-period)), and 1.0.0 follows a quiet test week on the last of them
-([The finish line](#the-finish-line)). The last beta is `0.16.0`, the opening page and the newer
-Excalidraw. No beta is a milestone or has a milestone's name.
+**1.0.0**, which is v1 done: `0.5.0` to `0.17.0`, one feature each, all out by 2027-01-02
+([The test period](#the-test-period)). The last beta is `0.17.0`, right results, safe work in two windows
+(#571) and [what a sheet keeps](#what-a-sheet-keeps). **v1 is done on 2027-01-11**, when 1.0.0 is released
+after the quiet test week on it, 2027-01-04 to 2027-01-10 ([The finish line](#the-finish-line)). No beta is a
+milestone or has a milestone's name.
 
 | Milestone | What it lets Matheus do | Sections |
 |---|---|---|
@@ -7326,7 +7505,7 @@ work laptop and the devices through BRAT. Matheus then reads the plugin's start-
 A source repeat from the size research is removed only by the issue that already edits its file. What is
 left, with `evaluate.ts` in four files, the scanner and the palette, is one refactor issue (#204), built
 in December 2026; the spec's change log folded into its body, then one home per fact, is another (#205),
-in the last beta's test week ([The test period](#the-test-period)).
+merged on 2026-12-28 ([The test period](#the-test-period)).
 
 **M5's issue order** (M4's five are built, #74 to #78; M5 follows M4e; changed on 2026-11-15; both
 issues are built, and #81 closes with the hand check of step 4 in both homes, one of the checks before
@@ -7343,15 +7522,15 @@ second issue starts with the Obsidian check that decides its route ([section 17]
 **To 1.0.0** (#203; the road changed on 2026-11-20 and on 2026-11-28): the budgets per plugin file
 were set from the build (3,574,000 bytes for `main.js` and 584,000 for `styles.css`, [Data
 protection](#data-protection)), and each feature's ticket raised them and said why. The betas of
-[the test period](#the-test-period) came next: `0.5.0`, `0.6.0` and so on to `0.16.0`, the last
-beta. In the quiet test week on the last beta, Matheus runs the full hand check, reads start-up
-([section 12a](#releases)) and prepares the listing ([Listing](#listing)). When that week has been
-quiet, `1.0.0` is released: the last beta's code plus what #203 lists (the documents and the
-budgets, set from the last beta's sizes plus about 5% and never above the 5,000,000-byte cap, both
-in #564, and the version), so it needs no further quiet week, and before Publish it gets only the
-draft's checklist. On the day it is published the history is rewritten and the plugin submitted with
-that version (#150, M4d's sixteenth issue, by hand). Nothing is submitted before the finish line
-holds.
+[the test period](#the-test-period) came next: `0.5.0`, `0.6.0` and so on to `0.17.0`, the last
+beta. In the quiet test week on the last beta, 2027-01-04 to 2027-01-10, Matheus runs the full hand
+check, reads start-up ([section 12a](#releases)) and prepares the listing ([Listing](#listing)). When
+that week has been quiet, `1.0.0` is released: the last beta's code plus what #203 lists (the
+documents and the budgets, set from the last beta's sizes plus about 5% and never above the
+5,000,000-byte cap, both in #564, and the version), so it needs no further quiet week, and before
+Publish it gets only the draft's checklist. On the day it is published the plugin is submitted with
+that version, from the organization's repository (#150, M4d's sixteenth issue, by hand). Nothing is
+submitted before the finish line holds.
 
 **Dates:** set a date for M1 when this spec is agreed. Date each later milestone when the previous one lands,
 from how long it really took. The v1 end is a forecast only.
@@ -7398,14 +7577,15 @@ by Matheus, and each answered with the next. From `0.8.0` the plan is the map
 | `0.14.0` | [Export](#11a-export) in place of Print…, #488 to #491 under [#221](https://github.com/matheus-sancha/excalimathpad/issues/221), from its map [Spec for 0.14.0: Export, a picture or pages, in place of Print…](https://github.com/matheus-sancha/excalimathpad/issues/477) ([its issue order](#the-test-period) below). Before 1.0.0: its map met the cutoff on 2026-12-06 | 2026-12-23, seven weeks before it was due (Sunday 2027-02-14) | In the quiet week, as below |
 | `0.14.1` | [An area](#an-area) for Export's picture, #546, Matheus's finding from `0.14.0`'s hand checks | 2026-12-23, the day `0.14.0` was | In the quiet week, as below |
 | `0.15.0` | The Math assistant's chat on a phone and a tablet, on its map [Spec for 0.15.0: the Math assistant's chat on a phone and a tablet](https://github.com/matheus-sancha/excalimathpad/issues/532) ([its issue order](#the-test-period) below). Before 1.0.0: its map met the cutoff on 2026-12-25. With it, on every device, a Send that says which earlier labels no longer fit ([#543](https://github.com/matheus-sancha/excalimathpad/issues/543)), and carries the listing after the conversation, so what repeats is billed at the provider's discount ([#544](https://github.com/matheus-sancha/excalimathpad/issues/544)) | 2026-12-26, nine weeks before its forecast (Sunday 2027-02-28) | 2026-12-28 to 2027-01-03, shared with `0.16.0` |
-| `0.16.0` | An opening page with hints: Excalidraw's arrows at ☰, the toolbar and `?`, and Math guide and Help, on [the welcome screen](#8-app-chrome). With it, Excalidraw's newer features, from its build of 2026-12-17 ([the Excalidraw upgrade](#the-excalidraw-upgrade)), and the style panel hidden behind a palette button ([App chrome](#8-app-chrome)). Asked for by Matheus on 2026-12-26, to follow `0.15.0`. The last beta | 2026-12-26, the day `0.15.0` was, ten weeks before its forecast (Sunday 2027-03-07) | 2026-12-28 to 2027-01-03: the quiet week, if it stays quiet |
-| `1.0.0` | The last beta's code, the documents and the version (#203); the history rewritten and the plugin submitted the same day (#150) | After a quiet week on the last beta, so not before Sunday 2027-01-03; Matheus hasn't set a date | None |
+| `0.16.0` | An opening page with hints: Excalidraw's arrows at ☰, the toolbar and `?`, and Math guide and Help, on [the welcome screen](#8-app-chrome). With it, Excalidraw's newer features, from its build of 2026-12-17 ([the Excalidraw upgrade](#the-excalidraw-upgrade)), and the style panel hidden behind a palette button ([App chrome](#8-app-chrome)). Asked for by Matheus on 2026-12-26, to follow `0.15.0` | 2026-12-26, the day `0.15.0` was, ten weeks before its forecast (Sunday 2027-03-07) | 2026-12-28 to 2027-01-03. Not a quiet week: on its first day came four bugs that give a wrong result or lose work ([#571](https://github.com/matheus-sancha/excalimathpad/issues/571)) |
+| `0.17.0` | Right results with [temperatures](#temperatures) in °C and °F, with a [solve function](#guess) near a pole and with [formulas](#formula-results) whose names change later, and [safe work in two windows](#saving) (#571). With them, [what a sheet keeps](#what-a-sheet-keeps) and [its links](#links-on-the-sheet). The last beta | 2027-01-02, the day before it was due (Sunday 2027-01-03) | 2027-01-04 to 2027-01-10: the quiet week, if it stays quiet |
+| `1.0.0` | The last beta's code, the documents and the version (#203); the plugin submitted from the organization's repository the same day (#150) | Monday 2027-01-11 (Matheus, 2026-12-28), after the quiet week on `0.17.0` | None |
 
 - **As it went, from `0.10.0`.** Each beta was out weeks before the date the plan of 2026-11-28 gave
-  it, and `0.16.0`, the last, on 2026-12-26. The test weeks planned for `0.10.0` to `0.14.0` all
-  began on 2026-12-28 or later, with the last beta already out, so none has a week of its own: the
-  quiet week on `0.16.0`, which holds every feature, exercises them all, and its full hand check has
-  each feature's own lines ([section 12a](#releases)).
+  it, up to `0.16.0` on 2026-12-26; `0.17.0`, the last, followed on 2027-01-02. The test weeks planned
+  for `0.10.0` to `0.14.0` all began on 2026-12-28 or later, with `0.16.0` already out, so none has a
+  week of its own: the quiet week on `0.17.0`, which holds every feature, exercises them all, and its
+  full hand check has each feature's own lines ([section 12a](#releases)).
 - **A test week** is Monday to Sunday. It counts when the beta was used on real sheets, by the
   testers or by Matheus on the work laptop, and the week's issue says who. Silence alone is not a
   pass; a week only Matheus used is.
@@ -7442,9 +7622,8 @@ by Matheus, and each answered with the next. From `0.8.0` the plan is the map
 - **The refactors.** #204 (`evaluate.ts` split, one scanner, one palette) was built in December, by
   2026-12-03, gated by `npm run check`, and shipped unseen in `0.11.0`. Symbols' engine issues (#399
   to #402) waited for it, so they built into the split files. #205 (the change log folded, one home
-  per fact) was merged on 2026-12-28, in the last beta's test week, after the last feature issue
-  that edits the spec; it is documents only, so it doesn't restart the quiet week, and 1.0.0 carries
-  the folded spec.
+  per fact) was merged on 2026-12-28, in `0.16.0`'s test week, before `0.17.0`'s issue; it is documents
+  only, and 1.0.0 carries the folded spec.
 - **Feedback** is one issue a week, written by Matheus on the Test week form
   ([section 12a](#listing)): "Test week N (version)", who used the beta, on which sheets, and what
   they found. A bug becomes its own Bug-form issue the day it is sorted and ships as a patch, as
@@ -7776,7 +7955,7 @@ A Send that says which earlier labels no longer fit (#543) and the listing after
 (#544) are merged and ship with it. If its hand checks find what the device check didn't, the
 finding is fixed before the release. **As it went:** the four were merged on 2026-12-26, and
 `0.15.0` was out that day; `0.16.0`, the opening page and the newer Excalidraw, followed the same
-day as the last beta.
+day.
 
 ### The finish line
 
@@ -7784,7 +7963,7 @@ day as the last beta.
 when the fourth was added, and on 2026-11-28). Conditions 1 and 2 wait for Matheus's full hand check
 on the last beta, in its quiet week ([section 12a](#releases)): 1.0.0 has the same code, so before
 Publish it gets only the draft's short checklist. v1 is done when they have passed, the test period
-has ended, and `1.0.0` is published.
+has ended, and `1.0.0` is published: on 2027-01-11.
 
 1. The pump sheet passes steps 1-4, step 4 in both homes.
 2. The true-position sheet passes its checks ([section 15](#15-acceptance)), and the full hand check
@@ -7824,8 +8003,8 @@ the full hand check's lines inside condition 2, not a condition of its own.
 - The plugin's start-up figure isn't recorded yet. When it is read, and what a reading over 150 ms
   does, is in [section 12a](#releases), Start-up.
 - The test period: the quiet week can pass on Matheus's use alone, so 1.0.0 can be listed without
-  either tester having used the last beta. 1.0.0 can come on Sunday 2027-01-03 at the earliest, and has
-  no date set; each fix that restarts the quiet week moves that a week.
+  either tester having used the last beta. 1.0.0 comes on Monday 2027-01-11, the day after that
+  week; each fix that restarts the quiet week moves that a week.
 - Export's picture rests on HTML drawn inside an SVG `foreignObject`, which WebKit has an open bug
   about (math misplaced inside it). It didn't show on the iPhone and the iPad on 2026-12-05; a later
   iOS, an Android phone, or Obsidian on the work laptop are unchecked
@@ -7865,7 +8044,7 @@ on a phone and a tablet, formulas with symbols and the formula library) now come
 - **Ideas from week 2 on,** in their weekly issues, and bugs of no three kinds that Matheus didn't
   pull in, such as a dropped PNG or SVG that carries a scene
   ([#49](https://github.com/matheus-sancha/excalimathpad/issues/49)).
-- **Size is shared.** With everything before 1.0.0, `main.js` is 4,978,340 bytes, 21,660 under the
+- **Size is shared.** With everything before 1.0.0, `main.js` is 4,995,747 bytes, 4,253 under the
   5,000,000-byte cap ([Data protection](#data-protection)). What comes after 1.0.0 takes from
   the same room.
 

@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FORMULA_ENTRIES, FORMULA_GROUPS, type FormulaEntry } from '../math/formulas.ts'
 import { en } from '../text/en.ts'
@@ -561,7 +561,8 @@ describe('useMyFormulas (section 8a, My formulas)', () => {
     const probe: { mine?: ReturnType<typeof useMyFormulas> } = {}
     function Probe() {
       const mine = useMyFormulas(store)
-      useEffect(() => {
+      // Set in the commit that draws the list: an effect can run after `titles()` already shows it.
+      useLayoutEffect(() => {
         probe.mine = mine
       })
       return <FormulasTab memory={fakeMemory()} own={mine.entries} />

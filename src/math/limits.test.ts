@@ -53,6 +53,17 @@ describe('the messages (section 13, Ranges, tables, plots)', () => {
 })
 
 describe('the limit', () => {
+  it('stops a matrix that an indexed assignment would grow past it, before it grows', () => {
+    const [, , far, , wide, , , text, , inside, ok] = evaluateSheet([
+      { id: 'a', source: 'a = [1, 2]\nm = zeros(9000)\na[20000] = 1\na\nm[2, 2] = 1\ns = "abc"\no = {q: [1, 2]}\ns[20000] = "d"\nb = 1\no.q[1, 20000] = 1\na[10000] = 1' },
+    ])
+      .get('a')!
+      .map(({ result }) => result)
+    const refused = (what: string) => ({ kind: 'error', message: `${what} has more than 10,000 values` })
+    expect([far, wide, text, inside]).toEqual([refused('a[20000] = 1'), refused('m[2, 2] = 1'), refused('s[20000] = "d"'), refused('o.q[1, 20000] = 1')])
+    expect(ok).toEqual({ kind: 'value', text: '1' })
+  })
+
   it('is one number, shared with the sheet’s own range: 10,000 is allowed, one more refused', () => {
     expect(MAX_POINTS).toBe(10_000)
     expect(last('identity(100)').kind).toBe('list')

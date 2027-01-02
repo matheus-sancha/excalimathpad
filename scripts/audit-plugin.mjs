@@ -21,9 +21,9 @@ export const MAX_BYTES = 5_000_000
 
 /**
  * Each file's budget. For 1.0.0 (#564) both are set from the last beta's build
- * (0.16.0: main.js 4,978,340, styles.css 655,995): its size plus 5%, rounded up
+ * (0.17.0: main.js 4,995,747, styles.css 655,995): its size plus 5%, rounded up
  * to the next 1,000 bytes, and never above the cap (`MAX_BYTES`). main.js plus 5%
- * is 5,227,257, so its budget is the cap itself, 21,660 bytes above the build, and
+ * is 5,245,535, so its budget is the cap itself, 4,253 bytes above the build, and
  * a main.js over it is reported against the cap.
  *
  * How they got here: first set by #203's rule (main.js 3,403,718, styles.css
@@ -39,6 +39,14 @@ export const MAX_BYTES = 5_000_000
  */
 export const BUDGET = {
   // Each feature's raise before 1.0.0, newest first.
+  // What a sheet keeps and Links on the sheet (0.17.0) take main.js from 4,985,311 to 4,995,747, 10,436
+  // more: the checks at each way in, the three messages and the Math guide's lines, in both languages.
+  // The build plus a small margin: 4,996,000, 4,000 bytes under the cap. styles.css is unchanged.
+  // Right results and safe work in two windows (0.17.0, #571) take main.js from 4,978,345 to
+  // 4,985,311, 6,966 more. The temperature rules, a formula's values at its own line, the root check,
+  // the messages and the guides in both languages add 25,167, which is over the cap (5,003,512).
+  // `charset: 'utf8'` (`esbuild.plugin.mjs`) takes 18,201 off: letters such as ã as they are, not as
+  // \xE3. The build plus a small margin: 4,986,000, 14,000 bytes under the cap. styles.css is unchanged.
   // The style panel's buttons (0.16.0) take main.js from 4,975,523 (with the opening page) to
   // 4,978,340, 2,817 more: the palette, Duplicate and Delete, and their words. The build plus 5% of
   // the growth, rounded up: 4,979,000, which leaves 21,000 bytes under the cap. styles.css goes from

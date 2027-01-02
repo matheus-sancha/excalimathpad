@@ -37,6 +37,7 @@ rules, `iterate`, `typesetLine`) and re-exports the three files it is built on, 
 imports `evaluate.ts` only. `engine.ts` is the only file that creates the math.js instance: the
 setup order and the closed routes below, the captured `parse`, the display and solver
 instances, the engine's facts (`knownName`, `engineFunctionNames`) and `setMessageSettings`.
+`temperature.ts` is what a °C or °F means (below).
 `parseLine.ts` reads a line's text into a `ParsedLine` (`readSheetLine`, `splitLines`,
 `parseCondition`, the reserved names, what a line defines). `sheetLine.ts` holds the result
 types (`SheetLine`, `LineResult`, `TableView`, `PlotView` and the rest) and `UNEXPECTED_LINE`.
@@ -148,6 +149,35 @@ stops recursion at a fixed depth, prefixes an error from its body with
 turns math.js's errors (a value called, a function used as a number) into the app's codes.
 `table`, `plot`, `solve` (and from 9a `symbols` and `symbol`) can't be assigned, nor `if` (a
 function, with its own message).
+**Temperatures** (spec section 5, Temperatures, 0.17.0, #571; `temperature.ts`,
+`createTemperatures`, given the instance at setup). math.js multiplies a unit with an offset by its
+size, so `guard` wraps the namespace's operators and functions, before `guardEngine`: an argument in
+°C or °F goes in as kelvin (`settle`). Beside each result in K, a WeakMap holds its **zeros**: how often it
+counts from absolute zero, as a range (`T_3 - T_1` none, `(T_1 + T_3)/2` once, `300 K` either), the unit it was
+typed in, and whether that is `unsure`. A value with no zeros is unsure, so one that lost them warns and
+isn't silent. **`gate`** refuses a count that is neither once nor none (`temperatureSum`,
+`temperatureSubtracted`). Only sums and a number's product take one, so every operation passes its
+arguments through it (`pass`), and `hold` does for what a name, an argument or a point gets: `SheetScope`,
+`LayeredScope`, a call, a range's points and `evaluate.ts` (a line's or a point's value) call it, so a new
+reader needs no rule of its own. `hold` leaves `20 degC` as it is; it only marks it, so `T_1/W` isn't read
+as a unit. **A °C in a unit** (`P*0.5 degC/W`): math.js runs it from the left, so `readUnits` has
+`OperatorNode` mark `0.5 degC`, or `[0.2, 0.5] degC`, as it runs (`inUnit`), when `beforeUnits` finds it
+before units and a division, and they are units there. A °C that math.js leaves of the units of a result
+(`1e-3/(12e-6/degC)`) was never typed after a number, so `run` has `derived` make it K, a difference, but
+not for a product or a function that hands values on. `inKelvin` reads a formula with `beforeUnits` too.
+`operations` names what each function does with temperatures, and one it doesn't name warns as a product
+does (`temperatureCounts`, from `warnOfZero`). `checkAlike` is for values of one kind
+(`temperatureWithDifference`), `asStep` for a step or a radius, `likeStart` for a solve's unknown. `toUnit`
+shows a value, and `warnIfUnsure` warns there (`temperatureOrDifference`); `takeTemperatureWarning` gives
+`evaluate.ts` the line's first one.
+`inKelvin(node)` rewrites the literals of a formula for the bridge, which knows no offset: for what it
+shows only, because its value is the line run as typed.
+`temperature.test.ts` holds each operation, line form and message, and `temperatureRandom.test.ts` builds random
+lines and compares each with its value worked out in kelvin; `TEMPERATURE_LINES=5000` runs more of them.
+**An indexed assignment writes into a copy** (`assignments.ts`, `assignmentsCopy`, 0.17.0, #571): math.js's
+`a[1] = 9` changes the matrix that `b = a` and a formula's `past` hold too, so this instance's
+`AssignmentNode` gives the name a copy first, with the same values in it. It also refuses an index that
+would make the matrix larger than `MAX_POINTS` (`bounded`).
 **One statement** (spec section 3, ADR 0005 step 6): `hasTopLevelSemicolon`
 (`lineForm.ts`, pure) finds a `;` outside brackets and strings, and
 `parseLine` makes it the line's error before any line form is read; every
@@ -204,7 +234,9 @@ in a `LayeredScope` where the unknown wins, reduced to SI numbers, so a
 dimension mismatch is the app's message. `solver.ts` (pure numbers) has two
 searches. `solveNear` steps out from a guess for a sign change, skipping
 points with no value (NaN), then runs Brent to 1e-12 relative, 100
-iterations at most. `solveRange` samples 200 points of the range, runs Brent
+iterations at most. From 0.17.0 (#571) a crossing is a root only if the residual goes to zero there
+(`goesToZero`: it shrinks with the distance from the crossing, so a steep root passes and a pole or a jump
+doesn't); else it steps on, and with no other crossing it is no root. `solveRange` samples 200 points of the range, runs Brent
 on each sign change, keeps a crossing only if its residual is at most 1e-6
 of its samples' (a pole or a jump isn't a root), and runs a dip pass (golden
 section) for double roots; more than 100 roots is an error. The solved value
@@ -441,13 +473,15 @@ its names in `symbols` (declared, no value at this line) and in `declared`, whic
 reads as the `declared` fact: from there down a declared name neither shadows nor falls back (a
 parameter of that name still warns), until a line fails to assign it. Its typeset form is
 `\mathrm{symbols}` and the names, with the note. `symbols` and `symbol` are in `RESERVED`, so `isReservedName` (a rename) refuses them too. Before a parsed line runs,
-`substitute` puts the `formulas` above into it with `resolve` (captured in `engine.ts` before it is
-disabled; a function or indexed assignment is left alone); if a symbol is still free, `formulaLine`
-makes it a **formula result** (`kind: 'formula'`: `tex` from `lineTex`, `text`, `node`, the
+`substitute` looks for the symbols with no value that it holds, through the `formulas` above too (`freeIn`;
+a function or indexed assignment is left alone). With none, the line runs as it is, and reads those formulas'
+values through the scope. With one, `substitute` puts the formulas into it with `resolve` (captured in
+`engine.ts` before it is disabled), and `formulaLine` makes it a **formula result** (`kind: 'formula'`: `tex` from `lineTex`, `text`, `node`, the
 `symbols` it holds in sheet order and the `first`). A symbol before `(` is `symbolNotFunction`,
-read by `substitute` before anything runs; then **the unit check** (#401), a stand-in run in math.js, turns only an
+read by `substitute` before anything runs; then **the unit check** (#401), a run in math.js of the line as typed
+with stand-ins, turns only a temperature with no meaning there (its own message, `temperature…`), an
 undefined name (as `explain` words it), a value called (`valueNotFunction`) or a unit error (`isUnitError`, math.js's wordings, pinned by
-tests; a comparison's isn't one) into the line's error, `unitsDoNotMatch`; then `bridge.combine`, whose refusals are
+tests; a comparison's isn't one: `unitsDoNotMatch`) into the line's error; then `bridge.combine`, whose refusals are
 `formulaTooLarge` and, for `unsupported`, what `needsValue` reads from the line as typed. The
 defined name joins `formulas`, and a result that typesets as the line's own right side (products
 made explicit) is `empty`. A formula result's `breaks` (#404) is where its own row can break:
@@ -473,8 +507,16 @@ solved value's sides and range (the unknown is `bound`), and a rule's condition 
 a plot's clauses) the run's `SheetScope` takes a `StandsFor` (`engine.ts`): `has` is true for a
 symbol and a formula, so math.js never falls back to the unit, the constant or the built-in of
 that name, and `read` (`readStanding`) throws the same two messages, or gives a formula's value
-(`argValue` of its node, in the scope as it is) once its symbols all have one; `reading` stops a
-formula that reads itself (`endlessRecursion`).
+(`runFormula`) once its symbols all have one. **A formula keeps the values of its own line** (0.17.0,
+#571): `formulas` holds each `node` as the bridge wrote it, which is what shows, its expression as `typed`,
+which is what runs, and its `past`, what the names stood for there, and
+`SheetScope.asOf(past, run)` runs a read with those names as they were, so only the formula's symbols are
+read as they are now. `substitute` puts a formula whose name has changed since into a later one as the value it
+had (`literal`), and one that can't be written as a value (a function, a list) is `formulaNeedsValue`. A symbol that
+the bridge cancelled needs no value: `standInsOf` gives it one. **`runFormula`** runs a formula after those it uses,
+one at a time, so a long chain fills no stack, and stops one that reads itself (`endlessRecursion`). It keeps how each
+ran: in `formulaValues` for one line, and for the unit check in `checked`, with the symbols' stand-ins, until
+a line gives a name that was a symbol above another meaning (`everSymbol`).
 **Units on symbols** (#401): `readSymbols` splits each name's part with `splitDisplayUnit`, so the
 `symbols` `ParsedLine` has each name's `units` (as typed, and the math.js unit, read by
 `display.readTarget`) and the first `unknownUnit`, the line's error once its names are declared.

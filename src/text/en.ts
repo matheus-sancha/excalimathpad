@@ -44,6 +44,12 @@ export const en = {
     /** The badge's accessible name: the sheet's error count. */
     errors: (count: number) => (count === 1 ? '1 error' : `${count} errors`),
   },
+  /** What the canvas says about what comes in and a link (section 7, What a sheet keeps; section 8, Links on the sheet). */
+  canvas: {
+    pictureLeftOut: 'A picture was left out, as it was only an address on the web. Copy the picture itself, then paste it.',
+    partLeftOut: 'Part of it was left out: a sheet keeps only drawings, math and the pictures it contains.',
+    linkNotOpened: "This link wasn't opened. A sheet opens links that start with http:// or https://.",
+  },
   /** The welcome screen of an empty untitled sheet (section 8, App chrome). */
   welcome: {
     hint: 'Press M, or choose Add math under More tools, then click the sheet to place math',
@@ -1154,6 +1160,9 @@ export const en = {
       name ? `Restore unsaved changes to ${name}?` : 'Restore unsaved changes to an untitled sheet?',
     /** Opening with unsaved changes; `name` is the file's, `Untitled.excalimathpad` unsaved. */
     saveChanges: (name: string) => `Save changes to ${name}?`,
+    /** Saving over a file that something else has changed. */
+    fileChanged: (name: string) => `${name} has changed on disk since this sheet read it. Overwrite it?`,
+    overwrite: 'Overwrite',
     restoreButton: 'Restore',
     discard: 'Discard',
     save: 'Save',

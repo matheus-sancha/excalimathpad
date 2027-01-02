@@ -987,8 +987,8 @@ async function pass(home, target) {
             recovery: await new Promise((resolve) => {
               const open = indexedDB.open('excalimathpad')
               open.onsuccess = () => {
-                const get = open.result.transaction('recovery', 'readonly').objectStore('recovery').get('current')
-                get.onsuccess = () => resolve(get.result?.text ?? '')
+                const get = open.result.transaction('recovery', 'readonly').objectStore('recovery').getAll()
+                get.onsuccess = () => resolve(get.result.map(({ text }) => text).join(''))
                 get.onerror = () => resolve('')
               }
               open.onerror = () => resolve('')

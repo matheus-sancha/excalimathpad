@@ -365,7 +365,7 @@ function Sheet({
       // Reload the sheet: what the failed view kept, in place of the file.
       const kept = resume && readSheet(resume.text)
       const sheet = createVaultSheet({
-        scene: sceneFileFor(canvas.api),
+        scene: sceneFileFor(canvas.api, canvas.partLeftOut),
         line,
         sheet: kept && kept.kind === 'sheet' ? { scene: kept.scene, settings: kept.settings } : vault.sheet,
         onUnwritten: vault.onUnwritten,
@@ -378,7 +378,7 @@ function Sheet({
       canvas.api.setToast({ message, closable: true, duration: 6000 }),
     )
     const session = createSheetSession({
-      scene: sceneFileFor(canvas.api),
+      scene: sceneFileFor(canvas.api, canvas.partLeftOut),
       files,
       recovery,
       dialogs,
@@ -1121,6 +1121,7 @@ function Sheet({
           language={language}
           phone={phone}
           touch={touch}
+          notify={vault?.notify}
           imageTool={imageTool ?? undefined}
           fileMenu={fileMenu ?? undefined}
           exportChooser={vault ? exportChooser : undefined}

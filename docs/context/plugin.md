@@ -57,7 +57,7 @@ passes `contentEl.onWindowMigrated` for the bridge, and, unless `Platform.isMobi
 vault sheet calls `onUnwritten` when its `saveKey` (plus the settings)
 leaves the key the file holds, and the view calls `requestSave`; `save` is
 the view's own and writes only `unwritten()` (an open line committed
-first), so viewing never writes; close, quit (`workspace.on('quit')`) and
+first), so viewing never writes, and nothing once the file is gone from the vault; close (`onClose` saves before it unmounts, whichever comes first with Obsidian's own save on leaving the file), quit (`workspace.on('quit')`) and
 Obsidian's Save current file write at once; a failed write is a Notice and
 stays unwritten; saves run one at a time (`saving`). **Outside changes:**
 `vault.on('modify')` for its file and `setViewData(data, false)` are only
@@ -135,7 +135,7 @@ build, by `TALLY`, or the audit fails an upgrade that moves it. **The audit**
 reached), `elementCreation` (the marks of library code that may create a
 `<style>` or `<link>`), and `text`, the names taken out before the forbidden
 words are counted (one: `localStorageQuotaExceeded`, a message's name), each
-entry with why. `BUDGET` is set for 1.0.0 from `0.16.0`'s build (#564): `main.js`'s is
+entry with why. `BUDGET` is set for 1.0.0 from `0.17.0`'s build (#564): `main.js`'s is
 the cap itself.
 
 **The Math assistant's ports** (`assistant.ts`, section 12a, One source, two builds, and

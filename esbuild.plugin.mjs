@@ -255,6 +255,8 @@ export async function buildPlugin({ outDir = out, log = console.log } = {}) {
     target: ['es2022'],
     splitting: false,
     minify: true,
+    // Letters such as ã as they are, not as \xE3 (0.17.0): Obsidian reads main.js as UTF-8.
+    charset: 'utf8',
     conditions: ['production'],
     external: ['obsidian'],
     tsconfig: 'tsconfig.plugin.json',

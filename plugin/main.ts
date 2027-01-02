@@ -47,7 +47,7 @@ interface SheetCommand {
  * group, worded at `onload` (section 8, Language). From 0.14.0 "Export…"
  * (section 11a) is in "Print…"'s place, on every device, opening the chooser;
  * it keeps Print…'s id, `print`, so a hotkey someone gave "Print…" carries over
- * (Matheus's choice, 2026-12-21, section 14 As built #489).
+ * (2026-12-21, section 14 As built #489).
  */
 export const SHEET_COMMANDS: readonly SheetCommand[] = [
   { id: 'add-math', name: 'addMath', run: 'addMath' },

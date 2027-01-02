@@ -151,6 +151,29 @@ describe('autosave (section 7: only a change of saveKey writes)', () => {
     expect(sourceIn(fileText())).toBe('a = 2 m\nb = a * 5')
   })
 
+  it('writes when Obsidian closes the view before it leaves its file, and only once', async () => {
+    const { view, leaf } = await setUp()
+    commitLine(1, 'a = 8 m')
+    expect(writes()).toEqual([])
+    await act(() => view.onClose())
+    expect(writes()).toHaveLength(1)
+    expect(sourceIn(fileText())).toBe('a = 8 m\nb = a * 3')
+    await act(() => leaf.detach())
+    open.splice(open.indexOf(leaf), 1)
+    expect(writes()).toHaveLength(1)
+  })
+
+  it('writes nothing when the tab closes because its file is gone', async () => {
+    const { view, leaf } = await setUp()
+    commitLine(1, 'a = 8 m')
+    const modify = vi.spyOn(vault.app.vault, 'modify')
+    vault.app.vault.files.delete(view.file!.path)
+    await act(() => leaf.detach())
+    open.splice(open.indexOf(leaf), 1)
+    expect(modify).not.toHaveBeenCalled()
+    expect(notices).toEqual([])
+  })
+
   it("writes at once on Obsidian's Save current file, and the line stays open", async () => {
     const { view } = await setUp()
     typeLine(1, 'a = 7 m')
@@ -517,7 +540,8 @@ describe('a sheet file dropped on the canvas (section 7: ignored in a vault)', (
     act(() => {
       drop(new File([new Uint8Array([137, 80, 78, 71])], 'photo.png', { type: 'image/png' }))
     })
-    expect(reached).toHaveBeenCalled()
+    // Once what it holds has been read (What a sheet keeps).
+    await waitFor(() => expect(reached).toHaveBeenCalled())
   })
 })
 

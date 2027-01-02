@@ -9,6 +9,7 @@ import {
 import type { ImportedDataState } from '@excalidraw/excalidraw/data/types'
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import type { AppState, ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
+import { keepsAll, keptElements, keptFiles } from './keptContent.ts'
 
 /**
  * The Excalidraw half of the sheet file (ADR 0004): the scene as Excalidraw's
@@ -29,12 +30,16 @@ export type SceneFileApi = Pick<
   | 'onChange'
 >
 
-/** The scene as the sheet session sees it (`src/file/sheetSession.ts`'s `SceneFile`). */
-export function sceneFileFor(api: SceneFileApi) {
+/**
+ * The scene as the sheet session sees it (`src/file/sheetSession.ts`'s `SceneFile`). `leftOut` is
+ * called after a load of a file that holds something a sheet doesn't keep.
+ */
+export function sceneFileFor(api: SceneFileApi, leftOut: () => void = () => {}) {
   return {
     serialize: () => serializeScene(api),
-    load: (scene: Record<string, unknown>, options?: { keepView?: boolean }) =>
-      loadScene(api, scene, options),
+    load: (scene: Record<string, unknown>, options?: { keepView?: boolean }) => {
+      if (!loadScene(api, scene, options)) leftOut()
+    },
     saveKey: () => saveKey(api),
     onChange: (listener: () => void) => api.onChange(listener),
     ready: () => sceneReady(api),
@@ -105,22 +110,24 @@ export function emptyScene(): string {
  * undo history, so Ctrl+Z never reaches back into the previous sheet. Settings
  * that aren't saved (theme, zoom) stay as they are. It scrolls to the content,
  * unless `keepView`: a sheet reloaded after an outside change keeps scroll and
- * zoom where they were.
+ * zoom where they were. Only what a sheet keeps comes in (section 7, What a sheet
+ * keeps): every open, reload and recovery passes here. Returns whether that was all of it.
  */
 export function loadScene(
   api: SceneFileApi,
   scene: Record<string, unknown>,
   { keepView = false }: { keepView?: boolean } = {},
-) {
+): boolean {
   // Excalidraw's `restore` took the whole file; since the canary its halves are separate.
   const data = scene as ImportedDataState
   const restored = {
-    elements: restoreElements(data.elements, null, { repairBindings: true }),
+    // Before the restore, which then unbinds what was bound to an element left out.
+    elements: restoreElements(keptElements(data.elements ?? []), null, { repairBindings: true }),
     // Only the file's saved keys are applied, each from the file or Excalidraw's default,
     // never the previous sheet's: the grid comes back with its sheet and with no other
     // (section 8, Preferences).
     appState: restoreAppState(data.appState, null),
-    files: data.files ?? {},
+    files: keptFiles(data.files),
   }
   api.updateScene({
     elements: restored.elements,
@@ -138,6 +145,7 @@ export function loadScene(
   if (!keepView && restored.elements.length > 0) {
     api.setViewport({ target: contentToShow(restored.elements, api.getAppState()), fit: 'none', animation: false })
   }
+  return keepsAll(data.elements ?? [], data.files)
 }
 
 /** What `contentToShow` reads of the view: its size, zoom and place, as Excalidraw's app state holds them. */

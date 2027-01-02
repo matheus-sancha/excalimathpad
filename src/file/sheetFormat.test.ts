@@ -67,8 +67,22 @@ describe('writeSheet and readSheet', () => {
     ['a block with no format', JSON.stringify({ ...scene, excalimathpad: {} })],
     ['a format of zero', JSON.stringify({ ...scene, excalimathpad: { format: 0 } })],
     ['a fractional format', JSON.stringify({ ...scene, excalimathpad: { format: 1.5 } })],
+    // Each of these made Excalidraw's restore throw, and the open sheet stayed with no word said.
+    ['an element that is nothing', JSON.stringify({ ...scene, elements: [null] })],
+    ['text where an element’s bound elements go', JSON.stringify({ ...scene, elements: [{ type: 'rectangle', boundElements: 'x' }] })],
+    ['a bound element that is nothing', JSON.stringify({ ...scene, elements: [{ type: 'rectangle', boundElements: [null] }] })],
+    // Excalidraw drew this one as it was, and stopped after the open sheet had gone.
+    ['a frame whose name isn’t text', JSON.stringify({ ...scene, elements: [{ type: 'frame', name: {} }] })],
+    ['text where the view’s settings go', JSON.stringify({ ...scene, appState: 'x' })],
+    ['settings with no tool', JSON.stringify({ ...scene, appState: { activeTool: null } })],
   ])('refuses a file that is %s', (_, text) => {
     expect(readSheet(text)).toEqual({ kind: 'not-a-sheet' })
+  })
+
+  // Excalidraw writes null for a frame that has no name of its own.
+  it.each([null, undefined, 'Side view'])('reads a file with a frame whose name is %s', (name) => {
+    const elements = [{ type: 'frame', name, boundElements: null }]
+    expect(readSheet(JSON.stringify({ ...scene, elements }))).toMatchObject({ kind: 'sheet', scene: { elements: [{ type: 'frame' }] } })
   })
 })
 

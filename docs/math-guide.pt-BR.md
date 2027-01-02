@@ -101,6 +101,17 @@ Escreva uma unidade depois de um número: `15 L/s`, `102.3 mm`, `1.002 cP`, `20 
 | `0.05 in %` | `5 %` | Um número sem unidade pode aparecer em porcentagem |
 | `y_b = 2 kg + 3 m` | ● `As unidades não correspondem` | Somar grandezas diferentes é um erro |
 
+**Temperaturas.** `20 degC` e `68 degF` são temperaturas: todo cálculo as usa em kelvin. Escreva uma **diferença** em `K`. Numa unidade, como em `0.5 degC/W`, um °C já é uma diferença.
+
+| Escreva | Mostra | Nota |
+|---|---|---|
+| `T_1 = 20 degC` | — | |
+| `T_3 = 50 degC` | — | |
+| `T_3 - T_1` | `30 K` | |
+| `T_1 + 5 K in degC` | `25 degC` | |
+| `T_1 + 5 degC` | ● `soma temperaturas: escreva uma diferença em K, e uma média como (T_1 + T_2)/2` | |
+| `1 bar / (287 J/(kg K) * T_1)` | `1.189 kg/m³` ⚠ `20 degC conta como 293.2 K aqui; se for uma diferença, escreva 20 K` | Só você sabe de qual das duas um produto precisa. `to(T_1, K)` diz que é a temperatura, sem ⚠ |
+
 **Escolher uma unidade com o mouse.** Passe o mouse sobre um resultado e clique na sua unidade: esse é o seu **seletor de unidade**. Abre-se uma lista com **Unidades da folha** no topo, depois as unidades da mesma grandeza, cada uma com o valor. Digite para filtrar, use **↑ ↓** e pressione **Enter**. **Esc** cancela. Escolher escreve `in <unidade>` no fim da linha para você; escolher Unidades da folha o remove.
 
 **Sistemas de unidades.** Um resultado sem `in` segue o sistema de unidades da folha, definido na aba Configurações do [painel de cálculo](#16-o-painel-de-cálculo):
@@ -248,6 +259,7 @@ Uma **linha solve** encontra onde uma equação vale. Ela tem duas formas.
 | `f_d = f(1.86e5, 4.4e-4)` | `0.01864` | Passe o mouse sobre ele para ver o método, as iterações e o resíduo |
 
 - Um valor resolvido leva `for`; uma função solve leva `guess`. Cada uma avisa se você os trocar.
+- Um ponto em que a equação salta ou vai ao infinito não é uma raiz: a busca segue além dele.
 - Uma função solve pode chamar outro solve, e uma busca num intervalo pode chamar uma função solve.
 - Um solve não pode ficar dentro de uma expressão (`2 * solve …`): resolva para um nome, depois use o nome.
 
@@ -265,7 +277,7 @@ sigma_num = sigma in MPa      → 31.83 MPa
 ```
 
 - `A` não tem nada acima para entrar nela. Ela é lida como a sua própria equação, então sua célula de resultado fica vazia, como a de uma entrada simples.
-- **Um valor posterior** (`F = 10 kN`) vale da sua linha para baixo: `sigma_num` é um número, e as fórmulas acima continuam fórmulas.
+- **Um valor posterior** (`F = 10 kN`) vale da sua linha para baixo: `sigma_num` é um número, e as fórmulas acima continuam fórmulas. Os outros nomes de uma fórmula mantêm o valor que tinham na linha dela.
 - Um nome declarado é um símbolo mesmo onde seria lido como uma unidade ou uma constante, sem aviso: `F` também é o farad. `A` é atribuído, não declarado, então mantém o ⚠ de [Linhas e nomes](#2-linhas-e-nomes).
 - Qualquer outro nome sem valor continua sendo um erro, então um erro de digitação ainda é pego.
 
@@ -561,8 +573,11 @@ W_r = b_r * h_r^2 / 6 # módulo de resistência elástico, I_r / (h_r / 2)   →
 
 - **Ctrl+S** salva, **Ctrl+Shift+S** salva como um novo arquivo, e **Ctrl+O** abre um. Os mesmos itens estão no menu ☰. Você também pode soltar um arquivo na folha.
 - Um `●` antes do nome do arquivo significa alterações não salvas. O arquivo só muda quando você salva.
+- **Imagens:** uma folha guarda as imagens que ela contém, não endereços de imagens na web. O que você cola de uma página da web traz o texto dela; para trazer uma imagem, copie a própria imagem e cole-a. Isso vale também num cofre.
+- **Links** em um desenho (**Ctrl+K**) abrem numa nova janela quando são links da web. Um link para outro elemento da folha move a vista até ele. Outros links, como um endereço de e-mail, não abrem.
 - Um desenho `.excalidraw` comum também abre; seu primeiro salvamento pede um novo arquivo `.excalimathpad`, para que o desenho mantenha o seu próprio formato.
-- **A cópia de recuperação:** enquanto houver alterações não salvas, o navegador guarda uma cópia da folha inteira. Se a aba fechar antes de você salvar, a próxima abertura pergunta "Restaurar as alterações não salvas de …?", com Restaurar e Descartar.
+- **A cópia de recuperação:** enquanto houver alterações não salvas, o navegador guarda uma cópia da folha inteira. Se a aba fechar antes de você salvar, a próxima abertura pergunta "Restaurar as alterações não salvas de …?", com Restaurar e Descartar. Cada janela guarda a sua própria cópia, e cada uma é oferecida.
+- **Se o arquivo mudou no disco** desde que você o abriu ou salvou, como por outra janela, salvar pergunta antes de sobrescrever: **Salvar como…** mantém os dois.
 - Um arquivo de um Excalimathpad mais novo é recusado em vez de sobrescrito: atualize o app.
 - Uma folha salva pelo Excalimathpad 0.8.0 ou mais novo é recusada por um mais antigo, então atualize todos os dispositivos, navegador ou cofre, antes que um deles salve.
 - **Exportar…** no menu ☰, ou **Ctrl+Shift+E**, tem duas fileiras. **Imagem** é um PNG do que está selecionado, ou da folha inteira quando nada está, como diz a sua linha cinza. Só o que está selecionado entra nela, então nada é cortado numa borda; com uma linha aberta, pressione **Esc** duas vezes antes para ter a folha inteira. **Escolher área…** põe na imagem o que está dentro de uma caixa que você arrasta na folha, cortado na borda da caixa; a roda do mouse move a folha antes de você arrastar. **Copiar** a põe na área de transferência: num iPhone ela cola no Notas, não no Fotos. **Salvar…** pergunta onde salvá-la, com o nome da folha e `.png`, ou a baixa onde o navegador não pode perguntar.
@@ -673,7 +688,11 @@ As mensagens dizem o que está errado em palavras simples, na célula de resulta
 | Mensagem | Significa |
 |---|---|
 | Esta folha foi salva por um Excalimathpad mais novo. Atualize o app. | O arquivo é de uma versão posterior; ele não foi aberto nem mudado |
-| Este arquivo não é uma folha, então não foi aberto. | O arquivo não é uma folha nem um desenho |
+| Este arquivo não é uma folha, então não foi aberto. | O arquivo não é uma folha nem um desenho, ou está danificado |
+| Uma imagem ficou de fora, pois era só um endereço na web. Copie a própria imagem e depois cole-a. | O que você colou cita uma imagem de uma página da web. O resto entrou |
+| Uma parte ficou de fora: uma folha guarda só desenhos, cálculos e as imagens que ela contém. | O arquivo, a biblioteca, ou o que você soltou ou colou, traz uma página feita por uma ferramenta de IA, ou uma imagem que é só um endereço na web |
+| Este link não foi aberto. … | Não é um link da web: mude-o com **Ctrl+K**, ou copie-o e abra-o você mesmo |
+| … mudou no disco desde que esta folha o leu. Sobrescrever? | Outra janela ou outro programa salvou o arquivo. Nada é gravado até você escolher |
 | Não foi possível salvar … | O salvamento falhou. Seu trabalho continua aberto: salve de novo |
 | … foi alterado em outro lugar. Sua versão foi salva ao lado como … | Num cofre: a sincronização ou outra aba mudou a folha enquanto você tinha trabalho não salvo |
 
